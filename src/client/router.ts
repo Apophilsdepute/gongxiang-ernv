@@ -1,14 +1,15 @@
 // Tiny hash router: no dependency, works when served from any local port.
 import { useEffect, useState } from 'preact/hooks';
+import type { MessageKey } from './i18n.ts';
 
 export type Route = 'community' | 'discover' | 'messages' | 'me' | 'demo' | 'ops';
 
 export const TABS = [
-  { route: 'community', label: '社区' },
-  { route: 'discover', label: '发现' },
-  { route: 'messages', label: '消息' },
-  { route: 'me', label: '我的' },
-] as const satisfies readonly { route: Route; label: string }[];
+  { route: 'community', key: 'tab.community' },
+  { route: 'discover', key: 'tab.discover' },
+  { route: 'messages', key: 'tab.messages' },
+  { route: 'me', key: 'tab.me' },
+] as const satisfies readonly { route: Route; key: MessageKey }[];
 
 const ROUTES: ReadonlySet<string> = new Set<Route>(['community', 'discover', 'messages', 'me', 'demo', 'ops']);
 

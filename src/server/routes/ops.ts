@@ -1,7 +1,7 @@
 // Demo-operator routes (D00/OPS). Only mounted when DEMO_MODE=1.
 import { randomBytes } from 'node:crypto';
 import { Hono } from 'hono';
-import { canOperate, canSwitchTo, RESET_CONFIRM_TEXT } from '../../domain/access.ts';
+import { canOperate, canSwitchTo, isResetConfirmWord } from '../../domain/access.ts';
 import { PERSONAS } from '../../domain/personas.ts';
 import { resetToFixture } from '../../store/reset.ts';
 import type { AppEnv, AppServices } from '../app.ts';
@@ -89,7 +89,7 @@ export function opsRoutes({ config, store, sessions, setSessionCookie, now }: Ap
       | null;
     const token = body?.token;
     if (typeof token !== 'string') return c.json({ error: 'invalid_token' }, 400);
-    if (body?.confirmText !== RESET_CONFIRM_TEXT) return c.json({ error: 'confirmation_required' }, 400);
+    if (!isResetConfirmWord(body?.confirmText)) return c.json({ error: 'confirmation_required' }, 400);
 
     // Check and consume synchronously: a parallel duplicate sees the token as used.
     if (usedTokens.has(token)) return c.json({ error: 'already_used' }, 409);

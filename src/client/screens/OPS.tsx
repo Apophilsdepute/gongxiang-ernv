@@ -1,9 +1,10 @@
 // OPS 演示控制台 (WF_OPS): fixture version, current persona, switch, guarded reset.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { RESET_CONFIRM_TEXT } from '../../domain/access.ts';
+import { RESET_CONFIRM_WORDS } from '../../domain/access.ts';
 import { api } from '../api.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
-import { resetErrorMessage } from '../messages.ts';
+import { type MessageKey, useI18n } from '../i18n.ts';
+import { resetErrorKey } from '../messages.ts';
 import { navigate } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 
@@ -15,22 +16,24 @@ type OpsState = {
 };
 
 function NotOperator() {
+  const { t } = useI18n();
   return (
     <div class="card">
-      <h2>仅限演示操作员</h2>
-      <p>此页面只对已登录的演示操作员开放。</p>
+      <h2>{t('ops.notOperator.title')}</h2>
+      <p>{t('ops.notOperator.body')}</p>
       <a class="btn" href="#/demo">
-        前往演示入口
+        {t('ops.notOperator.link')}
       </a>
     </div>
   );
 }
 
 function Console({ refreshSession }: ScreenProps) {
+  const { t, locale } = useI18n();
   const [state, setState] = useState<OpsState | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const inFlight = useRef(false); // blocks a second submission before re-render
 
   useEffect(() => {
@@ -47,14 +50,14 @@ function Console({ refreshSession }: ScreenProps) {
     setError(null);
     const intent = await api.post<{ token: string }>('/api/ops/reset-intent');
     const res = intent.data
-      ? await api.post('/api/ops/reset', { token: intent.data.token, confirmText: RESET_CONFIRM_TEXT })
+      ? await api.post('/api/ops/reset', { token: intent.data.token, confirmText: RESET_CONFIRM_WORDS[locale] })
       : intent;
     inFlight.current = false;
     setPending(false);
     // On success the reset epoch changes and App resets all client state.
     if (res.status === 200) setDialogOpen(false);
     else {
-      setError(resetErrorMessage(res.status));
+      setError(resetErrorKey(res.status));
       if (res.status === 403) void refreshSession();
     }
   }
@@ -69,36 +72,36 @@ function Console({ refreshSession }: ScreenProps) {
   return (
     <>
       <div class="card">
-        <h2>演示控制台</h2>
-        <p class="muted">AUTHORIZED RESET · 仅限开发团队测试环境</p>
+        <h2>{t('ops.heading')}</h2>
+        <p class="muted">{t('ops.subtitle')}</p>
       </div>
       <div class="card">
         <div class="row">
-          <span>当前数据集版本</span>
+          <span>{t('ops.fixtureVersion')}</span>
           <strong>{state?.fixtureVersion ?? '…'}</strong>
         </div>
-        <div class="row">
-          <span>当前模拟身份</span>
-          <strong>{state ? (acting ? acting.display_name : '无') : '…'}</strong>
+        <div class="row" data-testid="current-persona">
+          <span>{t('ops.currentPersona')}</span>
+          <strong>{state ? (acting ? acting.display_name : t('ops.none')) : '…'}</strong>
         </div>
       </div>
       <a class="btn" href="#/demo">
-        切换虚构角色
+        {t('ops.switch')}
       </a>
       <div class="card">
-        <p>当前数据会正常持久化，服务器重启后仍然保留。</p>
+        <p>{t('ops.persist')}</p>
       </div>
       <button type="button" class="btn danger" onClick={() => setDialogOpen(true)}>
-        重置为初始测试数据
+        {t('ops.reset')}
       </button>
-      <p class="muted">重置需要再次确认；仅作用于本机演示数据库</p>
+      <p class="muted">{t('ops.resetNote')}</p>
       <button type="button" class="btn secondary" onClick={logout}>
-        退出操作员
+        {t('ops.logout')}
       </button>
       {dialogOpen && (
         <ConfirmDialog
           pending={pending}
-          error={error}
+          error={error && t(error)}
           onCancel={() => {
             setDialogOpen(false);
             setError(null);

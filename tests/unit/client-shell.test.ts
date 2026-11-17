@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { createApi } from '../../src/client/api.ts';
+import { translate } from '../../src/client/i18n.ts';
 import { parseRoute, startRoute, TABS } from '../../src/client/router.ts';
 
 const clientDir = join(import.meta.dirname, '../../src/client');
@@ -20,7 +21,8 @@ describe('router', () => {
   });
 
   it('has the four WeChat-style tabs in order', () => {
-    expect(TABS.map((t) => t.label)).toEqual(['社区', '发现', '消息', '我的']);
+    expect(TABS.map((t) => translate('zh-CN', t.key))).toEqual(['社区', '发现', '消息', '我的']);
+    expect(TABS.map((t) => translate('en', t.key))).toEqual(['Community', 'Discover', 'Messages', 'Me']);
   });
 
   it('defines the post-reset start screen: OPS for operators, 我的 otherwise', () => {

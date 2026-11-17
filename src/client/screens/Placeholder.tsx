@@ -1,10 +1,13 @@
 // Friendly empty state for features that belong to later milestones.
-export function Placeholder({ title, detail, milestone }: { title: string; detail: string; milestone: string }) {
+import { type MessageKey, useI18n } from '../i18n.ts';
+
+export function Placeholder({ title, detail, milestone }: { title: MessageKey; detail: MessageKey; milestone: string }) {
+  const { t } = useI18n();
   return (
     <section class="card empty">
-      <h2>{title}</h2>
-      <p>{detail}</p>
-      <p class="muted">本功能尚未开放（计划于 {milestone} 实现）</p>
+      <h2>{t(title)}</h2>
+      <p>{t(detail)}</p>
+      <p class="muted">{t('placeholder.notYet', { milestone })}</p>
     </section>
   );
 }

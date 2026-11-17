@@ -1,16 +1,18 @@
+import { useI18n } from '../i18n.ts';
 import { type Route, TABS } from '../router.ts';
 
 export function TabBar({ current }: { current: Route }) {
+  const { t } = useI18n();
   return (
-    <nav class="tab-bar" aria-label="主导航">
-      {TABS.map((t) => (
+    <nav class="tab-bar" aria-label={t('nav.main')}>
+      {TABS.map((tab) => (
         <a
-          key={t.route}
-          href={`#/${t.route}`}
-          class={t.route === current ? 'tab active' : 'tab'}
-          aria-current={t.route === current ? 'page' : undefined}
+          key={tab.route}
+          href={`#/${tab.route}`}
+          class={tab.route === current ? 'tab active' : 'tab'}
+          aria-current={tab.route === current ? 'page' : undefined}
         >
-          {t.label}
+          {t(tab.key)}
         </a>
       ))}
     </nav>

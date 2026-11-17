@@ -26,5 +26,9 @@ export function isValidBio(bio: unknown): bio is string {
   return typeof bio === 'string' && [...bio].length <= MAX_BIO_CHARS;
 }
 
-/** Word the operator must type to confirm a demo reset. */
-export const RESET_CONFIRM_TEXT = '重置';
+/** Word the operator must type to confirm a demo reset, per interface language. */
+export const RESET_CONFIRM_WORDS = { 'zh-CN': '重置', en: 'RESET' } as const;
+
+export function isResetConfirmWord(text: unknown): boolean {
+  return Object.values(RESET_CONFIRM_WORDS).some((w) => w === text);
+}

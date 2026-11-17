@@ -1,40 +1,39 @@
-// User-facing Chinese messages. Never show raw errors (screen map §5).
-import { RESET_CONFIRM_TEXT } from '../domain/access.ts';
+// Maps server status codes to dictionary keys. Never show raw errors (screen map §5).
+import { RESET_CONFIRM_WORDS } from '../domain/access.ts';
+import type { Locale, MessageKey } from './i18n.ts';
 
-const OFFLINE = '无法连接本地服务，请确认演示服务已启动';
-
-export function canConfirmReset(typed: string): boolean {
-  return typed.trim() === RESET_CONFIRM_TEXT;
+export function canConfirmReset(typed: string, locale: Locale): boolean {
+  return typed.trim() === RESET_CONFIRM_WORDS[locale];
 }
 
-export function loginErrorMessage(status: number): string {
+export function loginErrorKey(status: number): MessageKey {
   switch (status) {
     case 401:
-      return '口令不正确';
+      return 'error.login.wrong';
     case 429:
-      return '尝试次数过多，已锁定 15 分钟';
+      return 'error.login.locked';
     case 503:
-      return '本机未配置操作员口令（见 .env.local）';
+      return 'error.login.notConfigured';
     case 404:
-      return '演示模式未开启（DEMO_MODE=1）';
+      return 'error.login.demoOff';
     case 0:
-      return OFFLINE;
+      return 'error.offline';
     default:
-      return '暂时无法登录，请稍后再试';
+      return 'error.login.generic';
   }
 }
 
-export function resetErrorMessage(status: number): string {
+export function resetErrorKey(status: number): MessageKey {
   switch (status) {
     case 409:
-      return '重置已提交，请勿重复操作';
+      return 'error.reset.duplicate';
     case 400:
-      return '确认已过期，请重试';
+      return 'error.reset.expired';
     case 403:
-      return '仅限演示操作员，请重新登录';
+      return 'error.reset.forbidden';
     case 0:
-      return OFFLINE;
+      return 'error.offline';
     default:
-      return '重置失败，数据未改变';
+      return 'error.reset.failed';
   }
 }

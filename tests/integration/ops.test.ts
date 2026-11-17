@@ -108,6 +108,15 @@ describe('guarded reset', () => {
     expect(resetCount()).toBe(0);
   });
 
+  it('accepts the English confirmation word RESET (bilingual UI) but not lowercase', async () => {
+    t = makeTestApp();
+    const c = await operator();
+    const token = await intent(c);
+    expect((await c.post('/api/ops/reset', { token, confirmText: 'reset' })).status).toBe(400);
+    expect((await c.post('/api/ops/reset', { token, confirmText: 'RESET' })).status).toBe(200);
+    expect(resetCount()).toBe(1);
+  });
+
   it('rejects an expired token (60 s)', async () => {
     let now = 5_000_000;
     t = makeTestApp({}, { now: () => now });

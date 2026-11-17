@@ -1,29 +1,33 @@
 // 我的: the acting persona's profile and editable 个人简介.
+// Name, role label, area and bio are fictional content: shown as stored, never translated.
 import { useEffect, useState } from 'preact/hooks';
 import { isValidBio, MAX_BIO_CHARS } from '../../domain/access.ts';
 import { api } from '../api.ts';
+import { type MessageKey, useI18n } from '../i18n.ts';
 import type { ScreenProps } from '../session.ts';
 
 type Me = { id: string; display_name: string; age: number; area_label: string; role_label: string; bio: string };
 
 function NoPersona({ operator }: { operator: boolean }) {
+  const { t } = useI18n();
   return (
     <div class="card empty">
-      <h2>{operator ? '当前无模拟身份' : '当前为访客'}</h2>
-      <p>{operator ? '请在演示入口选择一个虚构身份。' : '本演示中的所有人物与数据均为虚构。'}</p>
+      <h2>{t(operator ? 'me.none.title' : 'me.guest.title')}</h2>
+      <p>{t(operator ? 'me.none.body' : 'me.guest.body')}</p>
       <a class={operator ? 'btn' : 'btn secondary'} href="#/demo">
-        {operator ? '选择模拟身份' : '演示入口（仅限演示操作员）'}
+        {t(operator ? 'me.none.link' : 'me.guest.link')}
       </a>
     </div>
   );
 }
 
 function Profile({ refreshSession }: ScreenProps) {
+  const { t } = useI18n();
   const [me, setMe] = useState<Me | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -46,53 +50,51 @@ function Profile({ refreshSession }: ScreenProps) {
     } else if (res.status === 401) {
       void refreshSession();
     } else {
-      setError(res.status === 0 ? '无法连接本地服务' : '保存失败，请检查内容后重试');
+      setError(res.status === 0 ? 'error.offline' : 'me.bio.failed');
     }
   }
 
-  if (!me) return <p class="muted">正在加载…</p>;
+  if (!me) return <p class="muted">{t('common.loading')}</p>;
   const length = [...draft].length;
   return (
     <>
       <div class="card">
         <h2>{me.display_name}</h2>
         <p>
-          {me.role_label} · {me.age} 岁 · {me.area_label}
+          {me.role_label} · {t('me.age', { age: me.age })} · {me.area_label}
         </p>
-        <p class="muted">虚构人物 · 仅用于课堂演示</p>
+        <p class="muted">{t('me.fictional')}</p>
       </div>
       <div class="card">
-        <h2>个人简介</h2>
+        <h2>{t('me.bio.title')}</h2>
         {editing ? (
           <>
             <label class="field">
-              <span class="muted">
-                {length} / {MAX_BIO_CHARS} 字
-              </span>
+              <span class="muted">{t('me.bio.counter', { count: length, max: MAX_BIO_CHARS })}</span>
               <textarea
                 value={draft}
                 maxLength={MAX_BIO_CHARS * 2}
                 onInput={(e) => setDraft(e.currentTarget.value)}
                 disabled={pending}
-                aria-label="个人简介"
+                aria-label={t('me.bio.title')}
               />
             </label>
-            {length > MAX_BIO_CHARS && <p class="error">最多 {MAX_BIO_CHARS} 字</p>}
-            {error && <p class="error">{error}</p>}
+            {length > MAX_BIO_CHARS && <p class="error">{t('me.bio.tooLong', { max: MAX_BIO_CHARS })}</p>}
+            {error && <p class="error">{t(error)}</p>}
             <p />
             <div class="btn-row">
               <button type="button" class="btn secondary" onClick={() => setEditing(false)} disabled={pending}>
-                取消
+                {t('me.bio.cancel')}
               </button>
               <button type="button" class="btn" onClick={save} disabled={pending || !isValidBio(draft)}>
-                {pending ? '正在保存…' : '保存'}
+                {pending ? t('me.bio.saving') : t('me.bio.save')}
               </button>
             </div>
           </>
         ) : (
           <>
             <p class="bio">{me.bio}</p>
-            {saved && <p class="muted">已保存</p>}
+            {saved && <p class="muted">{t('me.bio.saved')}</p>}
             <button
               type="button"
               class="btn secondary"
@@ -102,7 +104,7 @@ function Profile({ refreshSession }: ScreenProps) {
                 setEditing(true);
               }}
             >
-              编辑简介
+              {t('me.bio.edit')}
             </button>
           </>
         )}

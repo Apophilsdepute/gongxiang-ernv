@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import { DemoBanner } from './components/DemoBanner.tsx';
 import { NavBar } from './components/NavBar.tsx';
 import { TabBar } from './components/TabBar.tsx';
+import { I18nContext, type Locale, localeSearch, type MessageKey, parseLocale, translate } from './i18n.ts';
 import { navigate, type Route, startRoute, useRoute } from './router.ts';
 import { D00 } from './screens/D00.tsx';
 import { MeScreen } from './screens/Me.tsx';
@@ -10,23 +11,27 @@ import { OPS } from './screens/OPS.tsx';
 import { Placeholder } from './screens/Placeholder.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
 
-const TITLES: Record<Route, string> = {
-  community: '社区',
-  discover: '发现',
-  messages: '消息',
-  me: '我的',
-  demo: '演示入口',
-  ops: '演示控制台',
+const TITLES: Record<Route, MessageKey> = {
+  community: 'tab.community',
+  discover: 'tab.discover',
+  messages: 'tab.messages',
+  me: 'tab.me',
+  demo: 'title.demo',
+  ops: 'title.ops',
 };
 
 function Screen({ route, ...props }: ScreenProps & { route: Route }) {
   switch (route) {
     case 'community':
-      return <Placeholder title="社区动态" detail="这里将展示虚构的社区故事与动态。" milestone="M09" />;
+      return (
+        <Placeholder title="placeholder.community.title" detail="placeholder.community.detail" milestone="M09" />
+      );
     case 'discover':
-      return <Placeholder title="发现陪伴" detail="这里将展示虚构的陪伴订单与陪伴者资料。" milestone="M03–M04" />;
+      return (
+        <Placeholder title="placeholder.discover.title" detail="placeholder.discover.detail" milestone="M03–M04" />
+      );
     case 'messages':
-      return <Placeholder title="消息" detail="这里将展示站内消息与消息请求。" milestone="M08" />;
+      return <Placeholder title="placeholder.messages.title" detail="placeholder.messages.detail" milestone="M08" />;
     case 'me':
       return <MeScreen {...props} />;
     case 'demo':
@@ -36,10 +41,31 @@ function Screen({ route, ...props }: ScreenProps & { route: Route }) {
   }
 }
 
+/** Language lives in the URL (?lang=en): survives reloads without browser storage. */
+function useLocale() {
+  const [locale, setLocaleState] = useState<Locale>(() => parseLocale(location.search));
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = translate(locale, 'app.title');
+  }, [locale]);
+  const setLocale = useCallback((next: Locale) => {
+    // replaceState: no reload, so sessions, personas and unsaved form text are untouched.
+    history.replaceState(history.state, '', location.pathname + localeSearch(location.search, next) + location.hash);
+    setLocaleState(next);
+  }, []);
+  return { locale, setLocale };
+}
+
 export function App() {
   const route = useRoute();
+  const { locale, setLocale } = useLocale();
+  const i18n = useMemo(
+    () => ({ locale, setLocale, t: (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars) }),
+    [locale, setLocale],
+  );
+  const { t } = i18n;
   const [session, setSession] = useState<SessionInfo | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState(false);
   // Bumping this remounts every screen, discarding any per-screen state.
   const [generation, setGeneration] = useState(0);
 
@@ -56,7 +82,7 @@ export function App() {
     const off = api.onEpochChange(async () => {
       setGeneration((g) => g + 1);
       const s = await refreshSession();
-      setNotice('演示数据已重置为初始测试数据（fixture-v1）· 当前无模拟身份');
+      setResetNotice(true);
       navigate(startRoute(s));
     });
     const onVisible = () => document.visibilityState === 'visible' && void refreshSession();
@@ -68,32 +94,34 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (route !== 'ops') setNotice(null);
+    if (route !== 'ops') setResetNotice(false);
   }, [route]);
 
   const isConsole = route === 'demo' || route === 'ops';
   return (
-    <div class="app">
-      <DemoBanner />
-      <NavBar title={TITLES[route]} back={isConsole ? 'me' : undefined} />
-      <main class="content">
-        {notice && route === 'ops' && (
-          <div class="notice" role="status">
-            {notice}
-          </div>
+    <I18nContext.Provider value={i18n}>
+      <div class="app">
+        <DemoBanner />
+        <NavBar title={t(TITLES[route])} back={isConsole ? 'me' : undefined} />
+        <main class="content">
+          {resetNotice && route === 'ops' && (
+            <div class="notice" role="status">
+              {t('notice.reset')}
+            </div>
+          )}
+          {session ? (
+            <Screen key={`${generation}-${route}`} route={route} session={session} refreshSession={refreshSession} />
+          ) : (
+            <p class="muted">{t('common.loading')}</p>
+          )}
+        </main>
+        {session?.operator && !isConsole && (
+          <a class="floating-ops" href="#/ops">
+            {t('ops.floating')}
+          </a>
         )}
-        {session ? (
-          <Screen key={`${generation}-${route}`} route={route} session={session} refreshSession={refreshSession} />
-        ) : (
-          <p class="muted">正在加载…</p>
-        )}
-      </main>
-      {session?.operator && !isConsole && (
-        <a class="floating-ops" href="#/ops">
-          返回演示控制台
-        </a>
-      )}
-      {!isConsole && <TabBar current={route} />}
-    </div>
+        {!isConsole && <TabBar current={route} />}
+      </div>
+    </I18nContext.Provider>
   );
 }
