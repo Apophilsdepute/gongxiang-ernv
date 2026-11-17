@@ -15,6 +15,9 @@ function sourceFiles(dir: string): string[] {
     .map((f) => join(root, dir, f));
 }
 
+// Built by concatenation so this file does not match its own pattern.
+const PASSCODE_VALUE = new RegExp('OPERATOR_' + 'PASSCODE=[^\\s`\'"]');
+
 describe('repository hygiene', () => {
   it('does not track local env files', () => {
     expect(tracked.filter((f) => /(^|\/)\.env(\.local)?$/.test(f))).toEqual([]);
@@ -24,7 +27,7 @@ describe('repository hygiene', () => {
     for (const f of tracked) {
       if (/\.(png|jpg|sqlite)$/.test(f)) continue;
       const text = readFileSync(join(root, f), 'utf8');
-      expect(text, f).not.toMatch(/OPERATOR_PASSCODE=[^\s`'"]/);
+      expect(text, f).not.toMatch(PASSCODE_VALUE);
     }
   });
 
