@@ -8,6 +8,7 @@
     "node": ">=24.15 <25"
   },
   "scripts": {
+    "start": "node --env-file-if-exists=.env.local src/server/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

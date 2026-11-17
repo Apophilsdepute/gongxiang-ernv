@@ -1,0 +1,39 @@
+// Repository-level isolation checks (P-18, AT-22): no secrets tracked, no outbound code.
+import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const root = join(import.meta.dirname, '../..');
+const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
+  .split('\n')
+  .filter(Boolean);
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => join(root, dir, f));
+}
+
+describe('repository hygiene', () => {
+  it('does not track local env files', () => {
+    expect(tracked.filter((f) => /(^|\/)\.env(\.local)?$/.test(f))).toEqual([]);
+  });
+
+  it('has no non-empty OPERATOR_PASSCODE value in any tracked file', () => {
+    for (const f of tracked) {
+      if (/\.(png|jpg|sqlite)$/.test(f)) continue;
+      const text = readFileSync(join(root, f), 'utf8');
+      expect(text, f).not.toMatch(/OPERATOR_PASSCODE=[^\s`'"]/);
+    }
+  });
+
+  it('server, store and domain code contain no outbound network calls', () => {
+    const files = [...sourceFiles('src/server'), ...sourceFiles('src/store'), ...sourceFiles('src/domain')];
+    for (const f of files) {
+      // `import type` lines are erased at runtime, so they cannot make calls.
+      const text = readFileSync(f, 'utf8').replace(/^import type .*$/gm, '');
+      expect(text, f).not.toMatch(/\bfetch\(|node:https|node:net|node:dns|node:tls|\.request\(/);
+    }
+  });
+});
