@@ -1,10 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
 import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV1 } from '../../src/domain/fixture.ts';
-import { EXCLUDED_TABLES, openStore, type Store } from '../../src/store/db.ts';
+import { DB_FILE_NAME, EXCLUDED_TABLES, openStore, type Store } from '../../src/store/db.ts';
 
 let dataDir: string;
 let store: Store;
@@ -49,10 +50,54 @@ describe('store', () => {
     for (const t of FIXTURE_TABLES) expect(tables).toContain(t);
   });
 
+  it('creates only demo.sqlite (plus SQLite side files) inside the data directory', () => {
+    const files = readdirSync(dataDir).filter((f) => !/-(wal|shm|journal)$/.test(f));
+    expect(files).toEqual([DB_FILE_NAME]);
+  });
+
   it('keeps audit events append-only', () => {
     store.appendAudit({ actor: 'test', operation: 'probe', detail: '{}' });
     expect(() => store.db.exec("UPDATE audit_events SET operation = 'x'")).toThrow(/append-only/);
     expect(() => store.db.exec('DELETE FROM audit_events')).toThrow(/append-only/);
     expect(store.auditEvents()).toHaveLength(1);
+  });
+});
+
+describe('store refuses anything but the isolated demo database', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'gx-guard-'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const tablesIn = (file: string) => {
+    const db = new DatabaseSync(file);
+    const names = (db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {
+      name: string;
+    }[]).map((r) => r.name);
+    db.close();
+    return names;
+  };
+
+  it('rejects a relative data directory', () => {
+    expect(() => openStore('data')).toThrow(/absolute/);
+  });
+
+  it('rejects an existing non-demo database and leaves it untouched', () => {
+    const file = join(dir, DB_FILE_NAME);
+    const foreign = new DatabaseSync(file);
+    foreign.exec('CREATE TABLE customers (id INTEGER PRIMARY KEY)');
+    foreign.close();
+
+    expect(() => openStore(dir)).toThrow(/isolated-demo/);
+    expect(tablesIn(file)).toEqual(['customers']);
+  });
+
+  it('rejects a database whose environment marker is not isolated-demo', () => {
+    const s = openStore(dir);
+    s.db.prepare("UPDATE meta SET value = 'production' WHERE key = 'environment'").run();
+    s.close();
+
+    expect(() => openStore(dir)).toThrow(/isolated-demo/);
   });
 });

@@ -1,6 +1,6 @@
 // SQLite adapter (built-in node:sqlite). Holds fictional demo data only.
 import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { FIXTURE_VERSION, type FixtureData, fixtureV1 } from '../domain/fixture.ts';
 import type { Persona } from '../domain/personas.ts';
@@ -47,11 +47,19 @@ export type Store = ReturnType<typeof openStore>;
 
 /** Opens (and if empty, seeds) `<dataDir>/demo.sqlite`. The store never opens any other path. */
 export function openStore(dataDir: string) {
+  if (!isAbsolute(dataDir)) throw new Error('Data directory must be an absolute path');
   mkdirSync(dataDir, { recursive: true });
   const db = new DatabaseSync(join(dataDir, DB_FILE_NAME), {
     timeout: 2000,
     enableForeignKeyConstraints: true,
   });
+
+  try {
+    assertEmptyOrDemo(db);
+  } catch (e) {
+    db.close();
+    throw e;
+  }
   db.exec(SCHEMA);
 
   const meta = (key: string): string | undefined =>
@@ -110,6 +118,23 @@ export function openStore(dataDir: string) {
       return db.prepare('SELECT * FROM audit_events ORDER BY seq').all() as AuditEvent[];
     },
   };
+}
+
+/** Accept only a brand-new empty file or a database already marked isolated-demo. Never modify anything else. */
+function assertEmptyOrDemo(db: DatabaseSync): void {
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as {
+    name: string;
+  }[];
+  if (tables.length === 0) return;
+  const hasMeta = tables.some((t) => t.name === 'meta');
+  const env = hasMeta
+    ? (db.prepare("SELECT value FROM meta WHERE key = 'environment'").get() as
+        | { value: string }
+        | undefined)
+    : undefined;
+  if (env?.value !== 'isolated-demo') {
+    throw new Error('Refusing to open: database is not an isolated-demo database');
+  }
 }
 
 export function appendAudit(db: DatabaseSync, e: AuditInput): void {
