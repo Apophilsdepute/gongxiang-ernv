@@ -46,6 +46,8 @@ export function createApp({ config, store, now = Date.now }: AppDeps) {
   app.use('/api/*', async (c, next) => {
     await next();
     c.header('Cache-Control', 'no-store');
+    // Lets clients detect a reset and drop stale state (T8).
+    c.header('X-Demo-Epoch', store.meta('reset_epoch') ?? '0');
   });
   app.use('/api/*', bodyLimit({ maxSize: 16 * 1024 }));
   app.use('/api/*', sameOriginJson);

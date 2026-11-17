@@ -29,9 +29,11 @@ export function client(app: Requester) {
         headers,
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
       });
-      const set = res.headers.get('set-cookie');
-      const m = set?.match(/gx_sid=([^;]*)/);
-      if (m) sid = m[1] || undefined;
+      // Like a browser: when several gx_sid cookies are set, the last one wins.
+      for (const set of res.headers.getSetCookie()) {
+        const m = set.match(/^gx_sid=([^;]*)/);
+        if (m) sid = m[1] || undefined;
+      }
       return res;
     },
     get: (path: string, opts?: { headers?: Record<string, string>; cookie?: string }) =>
