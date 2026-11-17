@@ -6,6 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { Store } from '../store/db.ts';
 import type { Config } from './config.ts';
 import { sameOriginJson } from './guards.ts';
+import { meRoutes } from './routes/me.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { type Session, SessionStore } from './session.ts';
 
@@ -78,6 +79,8 @@ export function createApp({ config, store, now = Date.now }: AppDeps) {
     const s = c.get('session');
     return c.json({ operator: s.operator, actingPersonaId: s.actingPersonaId });
   });
+
+  app.route('/api/me', meRoutes(services));
 
   // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
   if (config.demoMode) app.route('/api/ops', opsRoutes(services));
