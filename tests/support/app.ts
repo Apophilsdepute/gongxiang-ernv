@@ -10,9 +10,10 @@ export const TEST_PASSCODE = 'test-passcode-only-in-tests';
 
 export function makeTestApp(
   env: Record<string, string | undefined> = {},
-  extra: { now?: () => number } = {},
+  { beforeCreate, ...extra }: { now?: () => number; beforeCreate?: (projectRoot: string) => void } = {},
 ) {
   const projectRoot = mkdtempSync(join(tmpdir(), 'gx-app-'));
+  beforeCreate?.(projectRoot);
   const config: Config = loadConfig(
     { DEMO_MODE: '1', OPERATOR_PASSCODE: TEST_PASSCODE, ...env },
     projectRoot,

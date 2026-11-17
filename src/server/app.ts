@@ -1,4 +1,5 @@
 // Hono application. Every authorization decision is made here, server-side.
+import { serveStatic } from '@hono/node-server/serve-static';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { getCookie, setCookie } from 'hono/cookie';
@@ -84,6 +85,9 @@ export function createApp({ config, store, now = Date.now }: AppDeps) {
 
   // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
   if (config.demoMode) app.route('/api/ops', opsRoutes(services));
+
+  // Classroom mode: serve the built client (only files inside dist/client).
+  app.use('*', serveStatic({ root: config.clientDir }));
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
   app.onError((_err, c) => c.json({ error: 'server_error' }, 500));

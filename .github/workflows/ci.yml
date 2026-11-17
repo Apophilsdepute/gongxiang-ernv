@@ -1,6 +1,6 @@
 # CI for the fictional classroom demo. Runs tests only; deploys nothing.
-# Introduced progressively (plan §6): build and Playwright steps are added
-# in the tasks that create them (T8/T10). Windows browser smoke job arrives with T10.
+# Introduced progressively (plan §6): build added with the client (T8);
+# Playwright steps are added in T10. Windows browser smoke job arrives with T10.
 name: ci
 
 on:
@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
 
   windows-unit:
@@ -40,3 +41,4 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build

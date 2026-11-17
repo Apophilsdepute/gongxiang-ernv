@@ -8,6 +8,8 @@ export type Config = {
   port: number;
   /** Fixed: <project>/data. Not configurable, so the server can only open the demo database. */
   dataDir: string;
+  /** Fixed: <project>/dist/client, the Vite build served in classroom mode. */
+  clientDir: string;
 };
 
 export function loadConfig(env: Record<string, string | undefined>, projectRoot: string): Config {
@@ -21,5 +23,6 @@ export function loadConfig(env: Record<string, string | undefined>, projectRoot:
     host: '127.0.0.1',
     port,
     dataDir: join(projectRoot, 'data'),
+    clientDir: join(projectRoot, 'dist', 'client'),
   };
 }
