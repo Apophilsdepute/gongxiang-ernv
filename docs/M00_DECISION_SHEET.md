@@ -1,7 +1,7 @@
 # M00 Decision Sheet — 共享儿女 classroom demo
 
 **Date:** 17 November 2026
-**Status:** M00 planning review complete — **AWAITING FINAL DOCUMENTATION SIGN-OFF.** No application code, dependency installation, infrastructure or M01 work is authorized by this sheet.
+**Status:** **M00 COMPLETE** — final documentation sign-off given by the project owner on 17 November 2026 (after merge of PR #1, commit 1c66957). No application code, dependency installation, infrastructure or M01 work is authorized by this sheet.
 **Change record:** CR-001 in `docs/master/09_DECISION_LOG.md`.
 
 Labels: **CONFIRMED** = PR-001..049 or a user-confirmed clarification. **APPROVED (M00)** = M00 decision approved by the project owner. **PROPOSED** = recommendation not yet explicitly approved.

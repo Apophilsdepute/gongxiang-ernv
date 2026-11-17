@@ -30,7 +30,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M00 — Planning and feasibility gate (NOW; no code)
 
-**Goal:** resolve only the design choices that would make the first functional demo incoherent, and decide how the classroom demo is to be shown. **Status: planning review complete; awaiting final documentation sign-off (see `docs/M00_DECISION_SHEET.md`).**
+**Goal:** resolve only the design choices that would make the first functional demo incoherent, and decide how the classroom demo is to be shown. **Status: COMPLETE (final documentation sign-off given 2026-11-17; see `docs/M00_DECISION_SHEET.md`).**
 
 **Input:** approved PR register; screen and data design v1; architecture review v1.
 

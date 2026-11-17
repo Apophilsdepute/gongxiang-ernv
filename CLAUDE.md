@@ -1,6 +1,6 @@
 # 共享儿女 — Claude Code project instructions
 
-**State:** M00 planning review complete — awaiting final documentation sign-off (`docs/M00_DECISION_SHEET.md`). M01 NOT authorized. Do not implement application code or scaffold the web app until the user explicitly authorizes a named milestone.
+**State:** M00 COMPLETE — final documentation sign-off given by the project owner on 2026-11-17 (`docs/M00_DECISION_SHEET.md`). M01 NOT authorized. Do not implement application code or scaffold the web app until the user explicitly authorizes a named milestone.
 
 ## Read order
 1. `docs/CURRENT_DECISIONS_2026-11-17.md` (newest approved platform/scope clarification)

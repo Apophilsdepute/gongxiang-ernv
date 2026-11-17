@@ -1,6 +1,6 @@
 # START HERE — 共享儿女 Claude Code handoff
 
-> **Status:** M00 planning review complete — awaiting final documentation sign-off. See `docs/M00_DECISION_SHEET.md`.
+> **Status:** M00 COMPLETE — signed off by the project owner on 2026-11-17. M01 not authorized. See `docs/M00_DECISION_SHEET.md`.
 
 This folder contains **the Markdown source equivalents of all five Word specifications**, including the original master PRD, screen wireframes, data/permissions, architecture review and development milestones. Images referenced by Markdown are in `docs/design/assets/`.
 
