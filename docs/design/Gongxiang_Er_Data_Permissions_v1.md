@@ -552,7 +552,7 @@ Each future data-model change must state: affected PR IDs; entity/field addition
 
 | Moderation automation and operating SLA | Demonstrate deterministic sample checks; no claim of live response | O-10 |
 
-| Actual WeChat APIs and hosting | Select/verify when coding is separately approved | O-11/12/17 |
+| Actual WeChat APIs and hosting | Classroom demo: local web stack and hosting decided (M00 D1/D2, CR-001). Future WeChat channel: select/verify later | O-11/12/17 |
 
 
 
@@ -576,7 +576,7 @@ Each future data-model change must state: affected PR IDs; entity/field addition
 
 ## 11. Proposed read projections (examples, not implementation code)
 
-The same conceptual record may have different allowed views. Do not send all fields to a Mini Program and rely on client code to hide the sensitive ones. Build these as separate authorization-tested data projections when development is approved.
+The same conceptual record may have different allowed views. Do not send all fields to the client and rely on client code to hide the sensitive ones. Build these as separate authorization-tested data projections when development is approved.
 
 | View | Allowed sample fields | Explicitly excluded |
 

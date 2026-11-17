@@ -1,6 +1,6 @@
 # Screen Map & Wireframes
 
-**共享儿女 · WeChat Mini Program · Functional classroom prototype**
+**共享儿女 · Mobile web (WeChat-style UI; CR-001) · Functional classroom prototype**
 
 *v1.0 · 17 November 2026 · Planning only*
 

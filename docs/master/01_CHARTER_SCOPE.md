@@ -17,7 +17,7 @@ The broader value proposition is to alleviate social isolation while creating fl
 
 ## 1.3 Actual deliverable and non-goals
 
-**Target:** demonstrate a functional WeChat Mini Program to a professor, supported by a credible marketing strategy. Working within-demo behaviors should include creation and discovery of orders, companion applications, direct booking requests, counteroffers, schedule agreement, permissions, simulated elderly consent, booking state changes, in-app test-account messaging, mock payments/payouts, check-in/check-out, reviews, posting/liking/commenting, and moderator actions. A guided demo and authorized reset must be available.
+**Target:** demonstrate a functional mobile-first browser web application (WeChat-Mini-Program-inspired interface, projector-friendly; CR-001) to a professor, supported by a credible marketing strategy. Working within-demo behaviors should include creation and discovery of orders, companion applications, direct booking requests, counteroffers, schedule agreement, permissions, simulated elderly consent, booking state changes, in-app test-account messaging, mock payments/payouts, check-in/check-out, reviews, posting/liking/commenting, and moderator actions. A guided demo and authorized reset must be available.
 
 **Not goals now:** a live customer marketplace, real credential/ID verification, live payment transfers, actual notification delivery, location tracking of real people, home visits, real safety response, public onboarding, nationwide launch, a standalone app, or a claim of compliance/production readiness.
 

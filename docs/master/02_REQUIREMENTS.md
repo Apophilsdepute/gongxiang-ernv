@@ -142,8 +142,8 @@
 
 ### PR-027 — Primary platform
 **Decision:** WeChat Mini Program first, with possibility of later native mobile apps.
-**Classroom treatment:** P0/P2.
-**Acceptance evidence:** Demo runs in intended Mini Program environment if feasible; business rules remain separable.
+**Classroom treatment:** P0/P2. Classroom demo is a mobile-first browser web app; WeChat Mini Program remains the intended first commercial channel (future). *(Classroom treatment amended per `docs/CURRENT_DECISIONS_2026-11-17.md` / CR-001.)*
+**Acceptance evidence:** Demo runs in a mobile browser and on desktop/projector; business rules remain separable from the UI so the future WeChat channel can reuse concepts.
 
 ### PR-028 — Layered account checks
 **Decision:** WeChat login, marketplace phone verification, separate real-name and companion student verification.
@@ -236,7 +236,7 @@
 
 ### PR-045 — Live demo backup
 **Decision:** Live Mini Program presentation with prerecorded walkthrough and screenshots backup.
-**Classroom treatment:** P0 presentation.
+**Classroom treatment:** P0 presentation. Live demo runs as the mobile-first browser web app on the presenter's laptop/phone browser. *(Classroom treatment amended per `docs/CURRENT_DECISIONS_2026-11-17.md` / CR-001.)*
 **Acceptance evidence:** Video/screenshots truthfully depict same working app; backups available without live network.
 
 ## Marketing and evidence (PR-046–PR-049)

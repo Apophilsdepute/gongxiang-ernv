@@ -4,10 +4,11 @@
 
 ## Objective
 
-When authorized, build a **functional, isolated and resettable WeChat Mini Program classroom demonstration** of the 共享儿女 companionship marketplace. Do not mistake marketing presentation realism for genuine onboarding, verification, payments, notifications, welfare visits or legal readiness.
+When authorized, build a **functional, isolated and resettable mobile-first browser web application classroom demonstration** (WeChat-Mini-Program-inspired UI; the Mini Program itself is the future commercial channel, not this build — CR-001) of the 共享儿女 companionship marketplace. Do not mistake marketing presentation realism for genuine onboarding, verification, payments, notifications, welfare visits or legal readiness.
 
 ## Mandatory reading order
 
+0. `../CURRENT_DECISIONS_2026-11-17.md` and `../M00_DECISION_SHEET.md`
 1. `00_README.md` and `01_CHARTER_SCOPE.md`
 2. Relevant PR entries in `02_REQUIREMENTS.md` and user-approved change history
 3. `03_PERSONAS_JOURNEYS.md`, `04_WORKFLOWS_STATES.md`, role and disclosure rules

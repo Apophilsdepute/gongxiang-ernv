@@ -12,7 +12,7 @@
 
 | Review area | Assessment | Recommended disposition |
 |---|---|---|
-| Scope and product intent | Aligned | Functional Mini Program demo, real actions mocked, no launch. |
+| Scope and product intent | Aligned | Functional mobile-first web demo (CR-001), real actions mocked, no launch. |
 | Hybrid matching | Aligned | One versioned terms → consent → mock-payment → appointment engine for both matching entry points. |
 | Role and data permissions | Aligned but implementation-sensitive | Enforce on the trusted service/data layer, never with hidden UI alone. |
 | Family/elderly consent | Aligned with a presentation pitfall | Distinguish manager authorization, recipient prior consent, arrival reconfirmation and photo authorization in state and UI. |
@@ -21,7 +21,7 @@
 | Map/list discoverability | Aligned with a feasibility dependency | Shared synthetic order query; mock/approximate map pins; provider/API choice remains open. |
 | Moderator and safety flows | Aligned at demo level | Deterministic test screening + review queue; no claim of 24/7 response. |
 | Guided demo and reset | Aligned but privileged | Reversible fixture reset is atomic and operator-only; no access in future production. |
-| Real-device presentation | OPEN external dependency | Confirm WeChat experience-member access, required account permissions and device/network before any platform choice is locked. |
+| Real-device presentation | Resolved for classroom (M00 D2) | ~~Confirm WeChat experience-member access~~ — superseded by CR-001: local browser demo on owner's laptop; phone browser optional. |
 | Research and marketing evidence | Aligned | Independent research workstream; never use simulated orders as adoption data. |
 
 ### Explicit non-goals in this architecture
@@ -30,11 +30,11 @@ No microservices, live identity verification, live WeChat Pay, SMS/email push, p
 
 ## B. Recommended conceptual structure
 
-**Preferred pattern: one small modular backend/service boundary plus a WeChat Mini Program interface and a separate isolated demo-operator surface.** Vendor/framework decisions remain open. A single codebase with clearly separated modules is sufficient; introduce network/distributed boundaries only when driven by a confirmed need.
+**Preferred pattern: one small modular backend/service boundary plus a mobile-first web client (WeChat-style UI; CR-001) and a separate isolated demo-operator surface.** Vendor/framework decisions remain open. A single codebase with clearly separated modules is sufficient; introduce network/distributed boundaries only when driven by a confirmed need.
 
 | Logical layer | Proposed responsibilities | Must never do |
 |---|---|---|
-| WeChat Mini Program client | Chinese-language screens, navigation, forms, request/response rendering, loading/empty/error states | Decide whether a user is authorized; contain live payment/verification secrets; receive full private records and merely hide fields. |
+| Mobile-web client (CR-001) | Chinese-language screens, navigation, forms, request/response rendering, loading/empty/error states | Decide whether a user is authorized; contain live payment/verification secrets; receive full private records and merely hide fields. |
 | Trusted application boundary | Role/record checks, order screening, proposals and terms versioning, consent gates, booking transitions, message gating, moderation policies | Trust a client-supplied role, selected-person ID or status flag without verification. |
 | Persistent synthetic store | Fictional accounts, recipient profiles, applications, versions, appointments, messages, posts, mock ledger, audit events and fixture metadata | Mix with any real personal records or future production dataset. |
 | Mock external adapters | Simulated WeChat/phone/real-name/student checks, prior-consent confirmation, payment, notifications and emergency status | Make real outbound side-effect calls or carry production credentials. |
@@ -81,7 +81,7 @@ These are not contradictions in user choices; they are places where an eager cod
 
 | Finding | Why it matters | Proposed response | Gate |
 |---|---|---|---|
-| A1. Professor's unreleased Mini Program access is undecided | Classroom live demo can fail despite correct app logic | Confirm test-account/experience-version eligibility, access permissions, device and backup path with current official WeChat rules before committing to platform workflow. No public publishing. | Before M01/M11 |
+| A1. *(Superseded by CR-001 / M00 D2 — classroom demo is a local browser app; retained for the future WeChat channel.)* Professor's unreleased Mini Program access is undecided | Classroom live demo can fail despite correct app logic | Confirm test-account/experience-version eligibility, access permissions, device and backup path with current official WeChat rules before committing to platform workflow. No public publishing. | Before M01/M11 |
 | A2. “Public feed” is demo-only at present | Public feed in PR-009 sounds like an Internet release | Label **演示环境 · 虚构数据**; implement guest-visible *within isolated test deployment*, no global discoverability. | M01/M09 |
 | A3. WeChat login vs fictional role-switching | Real WeChat account identity could accidentally be conflated with fictional persona | Establish clear test-member access identity vs synthetic app-account persona. Role switches require privileged operator action and trusted backend change, not a client flag. | M01/M02 |
 | A4. Independent consent without real recipient account | A family manager might click a checkbox on behalf of the elder | Represent a separate *operator-driven mock recipient confirmation event*; manager alone cannot produce it. For future real operation, verification method remains open. | M02/M06 |
@@ -102,7 +102,7 @@ These are not contradictions in user choices; they are places where an eager cod
 
 - **One deployable back-end application** with internal modules rather than multiple independently deployed services.
 - **One isolated synthetic database** that supports persistent state, field-level projections and an atomic reset; specific database vendor later.
-- **One Mini Program client** with role-aware navigation; admin/operator paths strongly separated from ordinary user flows.
+- **One mobile-first web client** (CR-001) with role-aware navigation; admin/operator paths strongly separated from ordinary user flows.
 - **Mock providers by explicit interface boundary**, with outbound side effects disabled by default. No live payment, SMS or personal-identification integrations.
 - **Real authorization tests for synthetic records**, not real verification providers.
 - **Deterministic screening and fixtures** for reproducible moderation, disputes, timeouts and demo presentations.
@@ -116,7 +116,7 @@ The following are *implementation detail approvals*, not reconsideration of the 
 
 | Gate | Specific decision needed | Safe provisional approach for class demo |
 |---|---|---|
-| G1: WeChat demo access | Developer account ownership, test-device model, tester/professor access mechanism, local vs private hosted backend | Verify experience-member route against official account setup; if professor cannot be a tester, show from team's device + approved screen projection/video. |
+| G1: WeChat demo access *(superseded by CR-001 / M00 D2 for the classroom demo)* | Developer account ownership, test-device model, tester/professor access mechanism, local vs private hosted backend | Verify experience-member route against official account setup; if professor cannot be a tester, show from team's device + approved screen projection/video. |
 | G2: Initial allowed activities | Define small precise whitelist for the first journey | Mahjong, chatting, gentle public walk, smartphone help; exclude medication, intimate care, lifting/transfers. Any errands need bounded description. |
 | G3: Fictional recipient consent | Who can trigger the independent simulated recipient approval and where it is logged | Demo operator (not family manager) switches to an independent “recipient confirmation” view or verifies pre-seeded event; no real call. |
 | G4: Demo identities | How the operator toggles personas versus platform real identity | Dedicated isolated operator-only role selection, with server-enforced synthetic account identity. |

@@ -30,13 +30,13 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M00 — Planning and feasibility gate (NOW; no code)
 
-**Goal:** resolve only the design choices that would make the first functional demo incoherent, and decide how the unreleased Mini Program is to be shown.
+**Goal:** resolve only the design choices that would make the first functional demo incoherent, and decide how the classroom demo is to be shown. **Status: planning review complete; awaiting final documentation sign-off (see `docs/M00_DECISION_SHEET.md`).**
 
 **Input:** approved PR register; screen and data design v1; architecture review v1.
 
 **Tasks:**
 1. Review/select the proposed role-aware navigation and core screen inventory (without treating all 18 sketches as final visual designs).
-2. Confirm the class-demo path inside WeChat: eligible developer/test accounts, experience preview access, devices, network, whether professor needs direct access or watches on team's device, and backup options. Verify current account restrictions before committing.
+2. ~~Confirm the class-demo path inside WeChat~~ — superseded by CR-001: confirm local browser demo on the owner's laptop, phone-browser option, projector and backup (resolved by M00 D2).
 3. Specify a small allowed-service whitelist and an explicit excluded-service list (PR-003).
 4. Agree a simulated but **independent** accountless elderly consent mechanism; family manager must not be able to self-approve.
 5. Choose the simplest feasible approximate synthetic map presentation, without actual-user GPS.
@@ -51,7 +51,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 **Screen IDs:** D00, OPS and a shared demo banner.  
 **PRs:** 038–044, 027, 040–041.  
-**Proposed slice:** minimal Mini Program navigation shell; synthetic accounts; persisted fixture dataset; version label; separate operator ability to switch persona; explicit reset confirmation and coherent restoration.
+**Proposed slice:** minimal mobile-web navigation shell (CR-001); synthetic accounts; persisted fixture dataset; version label; separate operator ability to switch persona; explicit reset confirmation and coherent restoration.
 
 **Acceptance evidence:**
 - Reloading preserves an edited fictional record; reset restores the entire graph to the baseline, including its linked ledger/message records.
@@ -217,7 +217,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M11 — Integration, target-device assurance, and presentation freeze
 
-**Goal:** demonstrate an end-to-end fictional booking on the intended WeChat runtime and phone, reliably, with honest fallback artifacts.
+**Goal:** demonstrate an end-to-end fictional booking in the mobile browser and on the projector laptop (CR-001), reliably, with honest fallback artifacts.
 
 **Screen IDs:** all selected; OPS reset; test status.  
 **PRs:** 026–027, 038–045, 049 and all relevant earlier PRs.
@@ -227,7 +227,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 **Acceptance evidence:**
 - All P0 AT-series cases and blocking negative tests pass; known P1 simplifications clearly documented.
 - Operator performs complete reset then full classroom walkthrough with distinct elder, family and student personas; no external side effects.
-- Live demo runs on the intended approved experience/test account and mobile device. Backup video/screenshots match the actual working app.
+- Live demo runs in the mobile browser and on the projector laptop (CR-001). Backup video/screenshots match the actual working app.
 - Marketing narrative explicitly separates public research, primary respondents, assumptions, MiroFish and fictional app activity.
 
 **Negative tests:** AT-22–26, AT-29–30 plus full regression; P-01–P-20 as applicable.  
