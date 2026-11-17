@@ -79,7 +79,7 @@ All entries below reflect user-confirmed direction as of the baseline. PR-037 an
 
 ## 9.4 Current decision-gate summary
 
-- **M00:** planning review complete; D1–D5 approved (see `docs/M00_DECISION_SHEET.md`); **awaiting final documentation sign-off.**
+- **M00: COMPLETE** — D1–D5 approved (see `docs/M00_DECISION_SHEET.md`); final documentation sign-off given by the project owner on 2026-11-17.
 - **No implementation authorization** has been given. M01 requires separate explicit approval.
 - **No real-world pilot or public launch** has been authorized.
 - **PR-037:** platform fee payer/rate unresolved.
