@@ -1,0 +1,55 @@
+// Atomic restore of fixture v1 (PR-044; reset contract in Data Permissions v1 §8.1).
+// All-or-nothing: any error inside the transaction leaves the database unchanged.
+// Clearing sessions and reset tokens is the server's job after this returns (T6).
+import { checksum } from '../domain/checksum.ts';
+import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV1 } from '../domain/fixture.ts';
+import { appendAudit, insertFixture, type Store } from './db.ts';
+
+export type ResetOptions = {
+  actor: string;
+  /** Test-only fault/tamper injection point, called inside the transaction. */
+  afterRestore?: () => void;
+};
+
+export type ResetResult = { fixtureVersion: string; resetEpoch: number };
+
+export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
+  const { db } = store;
+  const fixture = fixtureV1();
+  const expected = checksum(fixture);
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (store.meta('environment') !== 'isolated-demo') {
+      throw new Error('Reset refused: database is not marked isolated-demo');
+    }
+    const before = checksum(store.dumpFixtureTables());
+
+    for (const table of FIXTURE_TABLES) db.exec(`DELETE FROM ${table}`);
+    insertFixture(db, fixture);
+    opts.afterRestore?.();
+
+    const after = checksum(store.dumpFixtureTables());
+    if (after !== expected) throw new Error('Reset aborted: checksum mismatch after restore');
+
+    const resetEpoch = Number(store.meta('reset_epoch') ?? '0') + 1;
+    db.prepare("UPDATE meta SET value = ? WHERE key = 'reset_epoch'").run(String(resetEpoch));
+    db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_VERSION);
+    appendAudit(db, {
+      actor: opts.actor,
+      operation: 'demo_reset',
+      detail: JSON.stringify({
+        fixture_version: FIXTURE_VERSION,
+        checksum_before: before,
+        checksum_after: after,
+        reset_epoch: resetEpoch,
+      }),
+    });
+
+    db.exec('COMMIT');
+    return { fixtureVersion: FIXTURE_VERSION, resetEpoch };
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
