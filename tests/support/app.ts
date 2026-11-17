@@ -8,14 +8,17 @@ import { openStore } from '../../src/store/db.ts';
 
 export const TEST_PASSCODE = 'test-passcode-only-in-tests';
 
-export function makeTestApp(env: Record<string, string | undefined> = {}) {
+export function makeTestApp(
+  env: Record<string, string | undefined> = {},
+  extra: { now?: () => number } = {},
+) {
   const projectRoot = mkdtempSync(join(tmpdir(), 'gx-app-'));
   const config: Config = loadConfig(
     { DEMO_MODE: '1', OPERATOR_PASSCODE: TEST_PASSCODE, ...env },
     projectRoot,
   );
   const store = openStore(config.dataDir);
-  const ctx = createApp({ config, store });
+  const ctx = createApp({ config, store, ...extra });
   return {
     ...ctx,
     config,

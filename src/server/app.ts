@@ -1,13 +1,35 @@
 // Hono application. Every authorization decision is made here, server-side.
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { getCookie, setCookie } from 'hono/cookie';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Store } from '../store/db.ts';
 import type { Config } from './config.ts';
+import { sameOriginJson } from './guards.ts';
+import { opsRoutes } from './routes/ops.ts';
+import { type Session, SessionStore } from './session.ts';
 
-export type AppDeps = { config: Config; store: Store };
+export type AppDeps = { config: Config; store: Store; now?: () => number };
+export type AppEnv = { Variables: { sid: string; session: Session } };
 
-export function createApp({ store }: AppDeps) {
-  const app = new Hono();
+const COOKIE = 'gx_sid';
+
+function setSessionCookie(c: Context, sid: string): void {
+  setCookie(c, COOKIE, sid, { httpOnly: true, sameSite: 'Strict', path: '/' });
+}
+
+export type AppServices = {
+  config: Config;
+  store: Store;
+  sessions: SessionStore;
+  setSessionCookie: typeof setSessionCookie;
+  now: () => number;
+};
+
+export function createApp({ config, store, now = Date.now }: AppDeps) {
+  const sessions = new SessionStore();
+  const services: AppServices = { config, store, sessions, setSessionCookie, now };
+  const app = new Hono<AppEnv>();
 
   app.use(
     secureHeaders({
@@ -25,6 +47,22 @@ export function createApp({ store }: AppDeps) {
     await next();
     c.header('Cache-Control', 'no-store');
   });
+  app.use('/api/*', bodyLimit({ maxSize: 16 * 1024 }));
+  app.use('/api/*', sameOriginJson);
+
+  // Session: an unknown or missing cookie always yields a fresh, non-operator session.
+  app.use('/api/*', async (c, next) => {
+    let sid = getCookie(c, COOKIE);
+    let session = sessions.get(sid);
+    if (!sid || !session) {
+      sid = sessions.create();
+      session = sessions.get(sid)!;
+      setSessionCookie(c, sid);
+    }
+    c.set('sid', sid);
+    c.set('session', session);
+    await next();
+  });
 
   app.get('/api/health', (c) =>
     c.json({
@@ -34,8 +72,16 @@ export function createApp({ store }: AppDeps) {
     }),
   );
 
+  app.get('/api/session', (c) => {
+    const s = c.get('session');
+    return c.json({ operator: s.operator, actingPersonaId: s.actingPersonaId });
+  });
+
+  // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
+  if (config.demoMode) app.route('/api/ops', opsRoutes(services));
+
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
   app.onError((_err, c) => c.json({ error: 'server_error' }, 500));
 
-  return { app };
+  return { app, sessions };
 }
