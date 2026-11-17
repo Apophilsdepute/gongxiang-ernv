@@ -18,3 +18,13 @@ export function canSwitchTo(personaId: string): boolean {
 export function canEditBio(session: ActingSession, personaId: string): boolean {
   return session?.actingPersonaId != null && session.actingPersonaId === personaId;
 }
+
+/** Maximum persona bio length, in characters (emoji count as one). Shared by client and server. */
+export const MAX_BIO_CHARS = 200;
+
+export function isValidBio(bio: unknown): bio is string {
+  return typeof bio === 'string' && [...bio].length <= MAX_BIO_CHARS;
+}
+
+/** Word the operator must type to confirm a demo reset. */
+export const RESET_CONFIRM_TEXT = '重置';

@@ -1,13 +1,13 @@
 // Demo-operator routes (D00/OPS). Only mounted when DEMO_MODE=1.
 import { randomBytes } from 'node:crypto';
 import { Hono } from 'hono';
-import { canOperate, canSwitchTo } from '../../domain/access.ts';
+import { canOperate, canSwitchTo, RESET_CONFIRM_TEXT } from '../../domain/access.ts';
+import { PERSONAS } from '../../domain/personas.ts';
 import { resetToFixture } from '../../store/reset.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { LoginLimiter, MIN_PASSCODE_LENGTH, passcodeMatches } from '../guards.ts';
 
 const RESET_TOKEN_TTL_MS = 60_000;
-const CONFIRM_TEXT = '重置';
 
 export function opsRoutes({ config, store, sessions, setSessionCookie, now }: AppServices) {
   const ops = new Hono<AppEnv>();
@@ -53,7 +53,8 @@ export function opsRoutes({ config, store, sessions, setSessionCookie, now }: Ap
       fixtureVersion: store.meta('fixture_version'),
       resetEpoch: Number(store.meta('reset_epoch')),
       actingPersonaId: c.get('session').actingPersonaId,
-      personas: store.dumpFixtureTables().personas.map((p) => ({
+      // Fixture order (D00 wireframe), not database order.
+      personas: PERSONAS.map((f) => store.getPersona(f.id)!).map((p) => ({
         id: p.id,
         display_name: p.display_name,
         role_label: p.role_label,
@@ -88,7 +89,7 @@ export function opsRoutes({ config, store, sessions, setSessionCookie, now }: Ap
       | null;
     const token = body?.token;
     if (typeof token !== 'string') return c.json({ error: 'invalid_token' }, 400);
-    if (body?.confirmText !== CONFIRM_TEXT) return c.json({ error: 'confirmation_required' }, 400);
+    if (body?.confirmText !== RESET_CONFIRM_TEXT) return c.json({ error: 'confirmation_required' }, 400);
 
     // Check and consume synchronously: a parallel duplicate sees the token as used.
     if (usedTokens.has(token)) return c.json({ error: 'already_used' }, 409);

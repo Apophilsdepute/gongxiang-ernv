@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
 import { fixtureV1 } from '../../src/domain/fixture.ts';
+import { PERSONAS } from '../../src/domain/personas.ts';
 import { makeTestApp, TEST_PASSCODE } from '../support/app.ts';
 import { client } from '../support/client.ts';
 
@@ -70,6 +71,8 @@ describe('state and persona switch', () => {
     expect(state.resetEpoch).toBe(0);
     expect(state.actingPersonaId).toBeNull();
     expect(state.personas).toHaveLength(7);
+    // same order as the fixture / D00 wireframe (王阿姨 first)
+    expect(state.personas.map((p: { id: string }) => p.id)).toEqual(PERSONAS.map((p) => p.id));
     expect(state.personas.find((p: { id: string }) => p.id === 'p-li-recipient').switchable).toBe(false);
   });
 

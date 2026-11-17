@@ -1,10 +1,8 @@
 // The acting persona's own record. The persona ID always comes from the
 // server-side session, never from the request.
 import { Hono } from 'hono';
-import { canEditBio } from '../../domain/access.ts';
+import { canEditBio, isValidBio } from '../../domain/access.ts';
 import type { AppEnv, AppServices } from '../app.ts';
-
-export const MAX_BIO_CHARS = 200;
 
 export function meRoutes({ store }: AppServices) {
   const me = new Hono<AppEnv>();
@@ -30,7 +28,7 @@ export function meRoutes({ store }: AppServices) {
 
     const body = (await c.req.json().catch(() => null)) as { bio?: unknown } | null;
     const bio = body?.bio;
-    if (typeof bio !== 'string' || [...bio].length > MAX_BIO_CHARS) {
+    if (!isValidBio(bio)) {
       return c.json({ error: 'invalid_bio' }, 400);
     }
     store.updateBio(id, bio);
