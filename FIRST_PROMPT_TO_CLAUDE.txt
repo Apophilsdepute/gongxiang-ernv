@@ -1,0 +1,16 @@
+We are beginning M00 (planning only) for my project 共享儿女.
+
+Before doing anything else, read CLAUDE.md and docs/CURRENT_DECISIONS_2026-11-17.md. Then read the Master PRD, 49 confirmed requirements, screen/wireframe proposal, data/permissions proposal, architecture review, milestones and relevant acceptance tests in this folder. Do not assume the older "WeChat Mini Program classroom demo" language is still current: the demo is a mobile-first BROWSER web application; WeChat Mini Program is only the intended FUTURE commercial launch channel.
+
+IMPORTANT: NO APPLICATION CODE, SCAFFOLDING, DEPENDENCY INSTALLATION, DATABASE SETUP, DEPLOYMENT, EXTERNAL ACTIONS OR REAL USER ACCOUNTS YET. I will separately authorize coding when planning is done. Do not automatically execute an implementation plan.
+
+Inspect the four installed skills (Karpathy, Octopus, Superpowers, I Have ADHD) and identify their actual package names and purposes. Recommend where each is appropriate but do not invoke all of them. In particular, tell me which Octopus is installed.
+
+Using a planning approach, do exactly this:
+1. Summarize our actual classroom-demo goal in at most 8 sentences.
+2. List the differences between the older WeChat-first docs and the latest mobile-web decision.
+3. Draft a concise M00 decision sheet, separating CONFIRMED, OPEN, and PROPOSED decisions. Address allowed companionship categories, independent simulated elderly consent, fictional fixtures, map approach, reviewer/approval gate, and tentative minimal web stack.
+4. Identify up to five true blocking questions we need to answer before M01. Do not reopen questions already answered by PR-001..PR-049.
+5. Propose the smallest testable M01 scope and acceptance criteria.
+
+Present your findings and STOP for my approval. Do not write or modify files unless I explicitly approve a documentation-only change.

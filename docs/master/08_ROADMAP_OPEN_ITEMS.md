@@ -1,0 +1,74 @@
+# 8. Development roadmap, dependencies and unresolved decisions
+
+## 8.1 Workstreams and stage gates (no coding authorized yet)
+
+| Phase | Planning / future work | Gate to advance |
+|---|---|---|
+| 0. Baseline freeze | Confirm PR register, open decisions, user flows and mock-vs-real rules | User approves specification changes; still no coding |
+| 1. UI and fixture design | Sketch core navigation, content models, fictional personas, demo scenarios, visual design system | Core paths understandable on paper; privacy boundaries visible |
+| 2. Foundation (future coding) | Establish project structure, test isolation, roles, synthetic fixtures, reset, traceable changes | AT-01, AT-22–24 and negative role/reset tests pass |
+| 3. Marketplace (future coding) | Orders, profile discovery, map/list, moderation, applications, pricing, counteroffers, schedule | AT-03, AT-05–07, AT-14–17 pass |
+| 4. Appointments (future coding) | Family authorization, two-stage consent, booking states, check-in/out, mock payment/dispute/reviews | AT-02, AT-10–13, AT-18, AT-27–28 pass |
+| 5. Community and safety (future coding) | Feed, posts/comments, DM requests, photo permissions, reports, risk restrictions | AT-08–09, AT-11, AT-19–20, AT-29 pass |
+| 6. Integrated demo QA (future coding) | Regression pack, real-device Mini Program testing, seeded walkthrough, recorded backup | All P0 and blocking negative tests pass; demo can be reset |
+| 7. Marketing evidence (parallel planning/research) | Source review, interviews/survey, MiroFish exploration, segmentation and channels | Evidence protocol satisfied; unverified claims labeled |
+| 8. Class presentation | Live demo + backup walkthrough + research narrative | No fabricated metrics, no real-world side effects |
+| 9. Optional future pilot or launch | Separate, explicit decision plus legal, payments, platform and safety operational review | Not authorized; no implied timeline |
+
+Phase numbering is a proposed engineering order, not a promise of completion dates or exact tech choices. Research can happen in parallel with later specification work.
+
+## 8.2 Dependencies that should not be inverted
+
+1. Synthetic roles, access controls and fixtures **before** private order discovery and any appointment data.
+2. Identity/student/manager eligibility states **before** applying or creating family-managed bookings.
+3. Matching terms, price negotiation and fixed final time **before** recipient pre-visit consent and mock payment.
+4. Consent and final booking authorization **before** revealing meeting address.
+5. Arrival consent **before** check-in.
+6. Check-out and completion review **before** mock payout.
+7. Basic moderation, privacy and reporting **before** presenting social and order flows as safe.
+8. Reset/recording readiness **before** rehearsal and classroom presentation.
+9. Real market research **before** marketing-segment prioritization or platform-fee claims.
+
+## 8.3 Open choices / decision backlog
+
+| ID | Open issue | Importance | Suggested next action |
+|---|---|---|---|
+| O-01 | Platform fee payer/rate and processing/tax assumptions (PR-037) | Marketing | After competitor research and price/cost evidence |
+| O-02 | Primary demand-side segment (PR-047) | Marketing | Decide after interviews/surveys and literature review |
+| O-03 | Exact scope of allowable “light assistance” (e.g., cleaning, cooking, appointment accompaniment) | Safety | Define a permitted/prohibited activity catalogue before forms |
+| O-04 | How accountless recipient authorizes manager, consent evidence, revocation and accessibility | Product/safety | Design simulated demo method now; real protocol only after legal/operational review |
+| O-05 | Precise cancellation notice, emergency exceptions and no-show consequences | Business | Pick mock demo defaults and flag them illustrative |
+| O-06 | Mock dispute window, settlement timing, real provider suitability | Transaction | Choose reversible demo defaults; later financial/provider review |
+| O-07 | Companion profile visibility, review indicators and what limited client reputation means | Privacy | Define per-field permissions and copy |
+| O-08 | Role eligibility of minors for social use, if any | Legal/safety | Decide demo age assumption; real deployment requires policy review |
+| O-09 | Photo authorization scope, record form, expiration, withdrawal/takedown details | Privacy/legal | Design explicit mock consent; legal review before real people |
+| O-10 | Moderation rules, escalation SLAs and what counts as automatic vs human-reviewed | Operations | Create transparent sample rulebook and queue fixtures |
+| O-11 | Exact WeChat Mini Program SDK/runtime, development/test access and map provider | Technical | Verify current capabilities before choosing dependencies |
+| O-12 | Whether anonymous public-style feed is technically possible in chosen private demo distribution | Technical | Define guest-mode test representation; avoid public release |
+| O-13 | Simple recurring-booking UI, companion availability controls and rebooking interactions | UX | Draw minimal flows and test with personas |
+| O-14 | Design language, prototype name/logo, typography scale, UI patterns | Branding | Agree on a coherent China-appropriate design system |
+| O-15 | Survey sample, recruiting channels, interview consent script and marketing report deadline | Research | Set practical class deliverable plan |
+| O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate |
+| O-17 | Cloud-hosted testing vs local-only demo, backups, and device availability | Technical | Choose only after platform constraints confirmed |
+| O-18 | Intended time/date zone formatting and localized location granularity | UX | Set China time/¥ defaults without exposing exact coordinates |
+
+**Default rule:** unresolved details should appear as configurable *mock assumptions* only when needed to demonstrate a flow and should be labeled clearly. Never turn a proposed example into an irreversible business policy without approval.
+
+## 8.4 Risk register (highest-to-lower urgency)
+
+| Risk | Impact | Preventive control | Evidence of mitigation |
+|---|---|---|---|
+| Private recipient address or ID exposed | Critical | Server-side role/record checks, staged disclosure | AT-15, AT-16, negative access tests |
+| Elderly consent bypassed | Critical | Distinct family and two-stage recipient consent gates | AT-02, AT-18, AT-28 |
+| Real payment/notification accidentally triggered | Critical | Isolated mock adapters, no live keys, egress restrictions | AT-22 and network-side-effect inspection |
+| Double mock charge or wrong payout | High | Idempotent ledger transitions and dispute guards | AT-13, AT-27 |
+| AI change breaks earlier state flow | High | Git, narrow changes, CI/regression, independent review | AT-23 and test history |
+| Live classroom demo fails | High | Fixture reset, target-device rehearsal, backup recording | AT-24–25, AT-30 |
+| Marketing report overclaims demand | High | Source/method/sample/uncertainty labeling | AT-26 and evidence table audit |
+| Inappropriate care order or harmful post published | High | Screening, review and incident channels | AT-03, AT-17 |
+| Overengineering delays usable prototype | Medium | P0-first milestone gates; defer actual external integrations | Phase gates and scope review |
+| UI inaccessible to elderly persona | Medium | Large touch targets, clear copy, device testing | Human usability checklist |
+
+## 8.5 Proposed next preparatory artifact (not yet approved)
+
+Before implementation, produce a compact **screen map + click-through wireframe** and a **field-level permissions/data dictionary**. Those deliverables would clarify navigation, which data each role can see, and what exactly should be persisted. They are planning artifacts only.

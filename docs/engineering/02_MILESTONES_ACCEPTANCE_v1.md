@@ -1,0 +1,299 @@
+# 共享儿女 | Independently Testable Development Milestones
+
+**Planning revision:** v1.0 — 17 November 2026  
+**Purpose:** Break the functional classroom demonstration into small, reviewable, reversible implementation slices, with acceptance evidence.  
+**Status:** PROPOSED ROADMAP. **NO APPLICATION CODING, INTEGRATION, ACCOUNT SETUP, OR DEPLOYMENT AUTHORIZED.**
+
+> **Scope rule:** All people, services, addresses, appointments, messages, transactions and incidents in the app are fictional. Authentication, verification, money, outbound notifications and emergency operations remain mocked. Real research surveys/interviews are *separate* from in-app participation. The 49 confirmed PRs remain authoritative; the details below are suggested engineering milestones, not 12 additional product requirements.
+
+## 1. Definition of done for every future milestone
+
+A milestone is **not done** because a button appears or an AI says it has finished. It must satisfy all of these gates:
+
+- **Scope:** exact PR IDs, relevant screen IDs and known out-of-scope behaviors recorded; no unauthorized requirement change.
+- **Behavior:** a reviewer can demonstrate the specific happy path and a negative/error path from a versioned fictional fixture.
+- **Permissions:** role, record ownership, state and data classification enforced at the trusted application boundary, including direct attempts that bypass the UI.
+- **Tests:** applicable AT-series baseline, P-series negative cases and newly added unit/integration checks pass; double actions are idempotent where material.
+- **Isolation:** no real payments, IDs, emails/SMS, emergency escalation, GPS tracking or publicly distributed content.
+- **Quality:** clear Chinese copy, accessible controls, no raw errors, loading/empty/error states and no obvious layout failures.
+- **Reviewability:** focused change, source control checkpoint, code-review notes, smoke-test evidence and known limitations documented.
+- **Rollback:** a reliable revert to the last passing milestone and fixture version exists.
+- **Approval:** team explicitly accepts the milestone before moving forward; implementation itself still requires separate initial authorization.
+
+For non-code Milestone M00, this definition applies to design reviews and documentation rather than software tests.
+
+## 2. Milestone dependency chain
+
+**M00 planning/feasibility** → **M01 demo sandbox/fixtures** → **M02 identities and permissions** → **M03 orders/moderation** → **M04 discovery and profiles** → **M05 matching and accepted terms** → **M06 family/consent/mock-payment/confirmation** → **M07 visits/settlement** → **M08 messaging** → **M09 social** → **M10 repeat/reviews/enforcement** → **M11 integrated classroom readiness**.
+
+Research workstream **R0 → R1 → R2** proceeds separately and joins the presentation at M11. No milestone grants permission for a real pilot or public launch.
+
+### Milestone M00 — Planning and feasibility gate (NOW; no code)
+
+**Goal:** resolve only the design choices that would make the first functional demo incoherent, and decide how the unreleased Mini Program is to be shown.
+
+**Input:** approved PR register; screen and data design v1; architecture review v1.
+
+**Tasks:**
+1. Review/select the proposed role-aware navigation and core screen inventory (without treating all 18 sketches as final visual designs).
+2. Confirm the class-demo path inside WeChat: eligible developer/test accounts, experience preview access, devices, network, whether professor needs direct access or watches on team's device, and backup options. Verify current account restrictions before committing.
+3. Specify a small allowed-service whitelist and an explicit excluded-service list (PR-003).
+4. Agree a simulated but **independent** accountless elderly consent mechanism; family manager must not be able to self-approve.
+5. Choose the simplest feasible approximate synthetic map presentation, without actual-user GPS.
+6. Freeze initial fictional personas, sample orders, mock amounts and the illustrative mock clock/cancellation/dispute settings, explicitly *not* treating values as real policies.
+7. Assign the team member who verifies sensitive permissions and accepts milestone results independently of the coding agent.
+
+**Evidence/gate:** a one-page M00 decision sheet listing G1–G7 from the architecture review with each item marked approved / deferred / blocker. No coding until an explicit implementation authorization and no public publication requirement.
+
+### Milestone M01 — Demo sandbox, persistent fixtures and guarded reset
+
+**Goal:** an isolated shell that knows it is a fictional demo, remembers state, allows operator-only persona switching, and can reset atomically.
+
+**Screen IDs:** D00, OPS and a shared demo banner.  
+**PRs:** 038–044, 027, 040–041.  
+**Proposed slice:** minimal Mini Program navigation shell; synthetic accounts; persisted fixture dataset; version label; separate operator ability to switch persona; explicit reset confirmation and coherent restoration.
+
+**Acceptance evidence:**
+- Reloading preserves an edited fictional record; reset restores the entire graph to the baseline, including its linked ledger/message records.
+- Ordinary persona or direct request cannot reset or switch role; only the authorized operator can.
+- No real credentials or active external payment/notification connections exist.
+- Guest and ordinary screens visibly say 演示环境 / 虚构数据.
+
+**Negative tests:** P-16, P-17, P-18; AT-22, AT-24.  
+**Rollback point:** clean fixture snapshot and tagged source revision.
+
+### Milestone M02 — Mock eligibility, role/record permissions and family authorization
+
+**Goal:** establish trusted access boundaries *before* private marketplace data exists.
+
+**Screen IDs:** verification subpages, E01, F02 (minimal), operator persona controls.  
+**PRs:** 001–002, 006, 011–012, 022–023, 028–030, 033, 035.
+
+**Proposed slice:** synthetic account capabilities and mock phone/identity/student/orientation statuses; adult student eligible vs ineligible; elderly self-account; accountless recipient; one active manager whose authorization is independently represented; suspension/revocation gates.
+
+**Acceptance evidence:**
+- Eligible companion role requires mock identity, student status and safety orientation, not just a profile checkbox.
+- Family manager can access their assigned recipient but cannot see unrelated recipient records, create a second active manager, or self-record elder's consent.
+- Revoking manager authority immediately removes related actions; generic role flag injection does not grant access.
+
+**Negative tests:** P-04–06, P-15; AT-01, AT-06, AT-18.  
+**Rollback point:** account/recipient/authorization fixture v1.
+
+### Milestone M03 — Order authoring and deterministic screening
+
+**Goal:** authorized requesters can publish an allowed order and see a rejected/held disallowed one.
+
+**Screen IDs:** E01/E02, MOD queue (minimal).  
+**PRs:** 001, 003, 005, 008, 021, 024, 033.
+
+**Proposed slice:** create/edit draft with category, description, duration, proposed fee, fixed date or flexible window, public/home meeting type and approximate synthetic zone; screen initial and material edits with simple deterministic rules; allow moderator review.
+
+**Acceptance evidence:**
+- A Mahjong order publishes; medication/intimate-care/lifting request is held or rejected.
+- An edit from allowed to disallowed is rescreened; private address or phone isn't returned in published card fields.
+- Only appropriate requester can modify their own order; closed/held order cannot accept applications.
+
+**Negative tests:** P-01, P-13; AT-03, AT-17 (order part).  
+**Rollback point:** pre-order schema + seeded permissible/flagged orders.
+
+### Milestone M04 — Restricted list/map discovery and companion profiles
+
+**Goal:** approved student sees consistent list/map search and requesters can view companion profiles, without leaking a recipient's identity or address.
+
+**Screen IDs:** C01/C02/C03/C05.  
+**PRs:** 004–008, 018, 020, 022–023, 033.
+
+**Proposed slice:** common filtered synthetic order projection shown in cards and approximate map bubbles; empty/loading cases; approved student-only access; a simple allowed companion profile with rates, allowed activities and eligibility indicator; direct booking entry point (confirmation later).
+
+**Acceptance evidence:**
+- Map/list produce identical order identifiers for the same filters; only approximate location visible.
+- Guest, basic member and unauthorized companion cannot fetch detailed order data, even by guessed ID or direct call.
+- Profile rate can be viewed by an eligible requester but is not itself a confirmed booking.
+
+**Negative tests:** P-01, P-02, P-15; AT-05, AT-15, AT-16 (pre-booking).  
+**Rollback point:** query/projection and order map fixture checkpoint.
+
+### Milestone M05 — Two entry paths, applications, structured counteroffers, final terms
+
+**Goal:** posted-order application and direct-profile request converge into the same negotiated and agreed booking proposal.
+
+**Screen IDs:** C04/E03/C05 and common agreement summary.  
+**PRs:** 008, 018–019, 021, 023.
+
+**Proposed slice:** applicant proposal; direct request; price/time/duration/activity as one immutable terms revision; counteroffer with explicit dual acceptance; invalidation of stale approvals on material changes; exact time finalized from a flexible window.
+
+**Acceptance evidence:**
+- Student counters ¥80 to illustrative ¥100; both must accept the **same** revision before proceeding.
+- Direct request and order application produce equivalent agreed terms and the same subsequent workflow.
+- A revised start time invalidates prior acceptance; simultaneous/stale submissions cannot confirm incompatible terms.
+
+**Negative tests:** P-07; AT-07, AT-14.  
+**Rollback point:** proposal/terms versioning with automated race/idempotency checks.
+
+### Milestone M06 — Consent, mock payment, confirmation and restricted meeting details
+
+**Goal:** finalize a fictional booking only after manager permission where applicable, independent recipient prior consent, accepted final terms and mock payment; then disclose a fake meeting address only to the selected companion.
+
+**Screen IDs:** F02, A01 and meeting-detail sheet.  
+**PRs:** 002, 005, 012–013, 017, 023, 028–030, 039, 042.
+
+**Proposed slice:** independent mock recipient consent tied to exact appointment version; simulated payment adapter/ledger; confirmed booking creation; fake address field classified separately; access revocation after cancel/suspension.
+
+**Acceptance evidence:**
+- Family manager approval alone never confirms; mock consent must be recorded by the independent simulator.
+- Confirm blocked until final dual agreement, recipient pre-consent and exactly one successful mock payment event.
+- Unselected, canceled or unrelated actor cannot fetch fictional meeting secret; no actual charge or address lookup.
+
+**Negative tests:** P-02, P-03, P-06, P-09; AT-02, AT-13 (payment piece), AT-16, AT-22, AT-27.  
+**Rollback point:** agreed-terms/consent/mock-ledger/secret fixture checkpoint.
+
+### Milestone M07 — Visit lifecycle, cancellation, dispute and simulated settlement
+
+**Goal:** complete the booking journey without assuming a companion's checkout alone proves service delivery.
+
+**Screen IDs:** A02, completion/dispute and notification sheets.  
+**PRs:** 013–014, 016–017, 031–032.
+
+**Proposed slice:** arrival reconfirmation, check-in/check-out, requester completion confirmation/dispute, an illustrative mock clock advancing the dispute window, automated *mock* payout only when uncontested, canceled/no-show/emergency states, in-app simulated status notices and reporting.
+
+**Acceptance evidence:**
+- Arrival consent refusal prevents check-in; an authorized participant can open a report.
+- Disputed visit never settles automatically; an unanswered but undisputed review may settle after the simulated window.
+- Double check-out or payment callbacks do not create duplicate ledger entries; no emergency provider is contacted.
+
+**Negative tests:** P-08–10, P-18; AT-10, AT-12, AT-13, AT-27–28.  
+**Rollback point:** appointment lifecycle and mock ledger invariants checkpoint.
+
+### Milestone M08 — Member messaging and booking conversation access
+
+**Goal:** make ordinary social DMs and booking-associated communication work among fictional accounts without bypassing trust boundaries.
+
+**Screen IDs:** M01 and booking chat.  
+**PRs:** 010, 023, 031, 035, 042.
+
+**Proposed slice:** stranger request inbox, accept/decline/block, thread membership, booking conversation between legitimate parties, send/read persistence, concise report action and friendly failure states.
+
+**Acceptance evidence:**
+- Stranger's message enters requests; normal conversation cannot proceed until acceptance.
+- Unrelated/blocked account fails direct thread read; restricted or canceled booking access follows documented limits.
+- Messages survive reload and reset with fixtures; no SMS/WeChat message leaves sandbox.
+
+**Negative tests:** P-11–12; AT-09, AT-22.  
+**Rollback point:** messaging and thread-membership test state.
+
+### Milestone M09 — Community feed, photo authorization and content moderation
+
+**Goal:** demonstrate the app's social differentiation without creating a real public community.
+
+**Screen IDs:** F01/F03/MOD.  
+**PRs:** 009–010, 025, 034–035, 038–039, 042.
+
+**Proposed slice:** guest-visible demo feed; member post/comment/like/follow; simple deterministic moderation checks and a case queue; standing scoped *mock* permission for identifiable fictional recipients, withdrawal and removal of affected content.
+
+**Acceptance evidence:**
+- Guest sees only public-style synthetic posts and cannot publish or see private order data.
+- Member can post and interact; flagged or edited harmful content routes to a reviewer.
+- Revoking media authorization blocks new publication and changes availability of affected controlled media; no real photograph or unlicensed third-party content.
+
+**Negative tests:** P-14, P-19; AT-08, AT-17 (social part), AT-19, AT-29.  
+**Rollback point:** social/media fixture and moderation records.
+
+### Milestone M10 — Repeat visits, reviews, risk controls and full secondary paths
+
+**Goal:** ensure the 49 approved requirements are represented at least minimally beyond the one happiest booking path.
+
+**Screen IDs:** REV, favorites/rebook, recurrence, cancellation and appeal sheets, moderator UI.  
+**PRs:** 004, 015–016, 021, 024–025, 031, 034–036.
+
+**Proposed slice:** favorite and direct rebook, simple recurring plan with individually cancellable visits, bilateral review with selective visibility, confidential incident separate from star ratings, temporary suspension + human decision + appeal, clear platform booking policy without private-chat surveillance.
+
+**Acceptance evidence:**
+- A canceled weekly instance is not treated as consent to the next one.
+- Sensitive client review text never appears in public projection; serious complaint follows confidential case workflow.
+- Temporary risk restriction blocks new service actions; false report alone does not permanently ban someone; authorized moderator can decide appeal.
+
+**Negative tests:** P-19–20; AT-04, AT-11, AT-20–21.  
+**Rollback point:** repeat-booking and review/enforcement fixture checkpoint.
+
+### Milestone M11 — Integration, target-device assurance, and presentation freeze
+
+**Goal:** demonstrate an end-to-end fictional booking on the intended WeChat runtime and phone, reliably, with honest fallback artifacts.
+
+**Screen IDs:** all selected; OPS reset; test status.  
+**PRs:** 026–027, 038–045, 049 and all relevant earlier PRs.
+
+**Proposed slice:** full regression/security suite, two matching paths, family path, safety refusal, real-device testing, fixture reset rehearsal, deterministic sample records, graceful failure messages, truthful video and screenshots, coherent Chinese copy and citations in marketing slides.
+
+**Acceptance evidence:**
+- All P0 AT-series cases and blocking negative tests pass; known P1 simplifications clearly documented.
+- Operator performs complete reset then full classroom walkthrough with distinct elder, family and student personas; no external side effects.
+- Live demo runs on the intended approved experience/test account and mobile device. Backup video/screenshots match the actual working app.
+- Marketing narrative explicitly separates public research, primary respondents, assumptions, MiroFish and fictional app activity.
+
+**Negative tests:** AT-22–26, AT-29–30 plus full regression; P-01–P-20 as applicable.  
+**Rollback point:** frozen classroom-demo candidate, immutable fixture version and matching backup recording.
+
+## 3. Parallel marketing workstream (independent of coding)
+
+| Research gate | Task | Evidence required |
+|---|---|---|
+| R0: protocol design | Specify research question, Beijing segment hypotheses, sampling plan, interview/survey wording, consent for research participation | Methodology sheet; source ledger; no app recruitment/real booking. |
+| R1: evidence gathering | Secondary demographics and competitor scan; modest student and demand-side interviews/surveys if feasible; optional MiroFish scenarios | Dates, sample counts, recruitment channels, questionnaire, raw aggregated responses, simulation assumptions and limitations. |
+| R2: recommendation | Compare elderly vs relative demand segments, pricing interest vs student pay expectation, channel feasibility and differentiation | Evidence-labeled segment recommendation, uncertainty statement, actionable acquisition experiment ideas; platform-fee decision remains open pending economics. |
+
+Research interviewees are not app participants. Do not use simulated adoption rates as measured demand, and never invent quotations, sample sizes or survey responses (PR-046–049).
+
+## 4. Minimal classroom walkthrough and fallback
+
+| Sequence | Operator action | Observable outcome | Negative safeguard shown |
+|---|---|---|---|
+| 0 | Authorized operator resets to fixture v1 | Fictional profiles/orders/posts restored | Ordinary role cannot reset |
+| 1 | Switch to elderly requester, create Mahjong order | Published after screening | Medical-care order rejected/held |
+| 2 | Switch to approved student; list/map and apply | Same filtered results; synthetic neighborhood only | Basic user denied order details |
+| 3 | Counter ¥80 → ¥100; requester accepts | Both accept same final price/time | Stale one-sided revision blocked |
+| 4 | Operator records recipient's separate prior mock consent; requester mock pays | Booking confirmed and ledger updated | No manager self-consent, no real charge |
+| 5 | Selected student views fake location, obtains arrival consent, checks in/out | Restricted address, state and in-app notices update | Unselected student denied; arrival refusal blocks |
+| 6 | Requester confirms completion; show payout/review | Single mock settlement; review eligible | Dispute blocks payout |
+| 7 | Family-manager accountless recipient example | Manager linked to one recipient; separate visit consent | Unrelated manager denied |
+| 8 | Show DM request, post/comment, scoped photo consent | Social and messaging effects persisted | Stranger DM blocked until accepted; revocation prevents post |
+| 9 | Rebook/favorite; demonstrate moderator report | Repeat relationship and safety workflow | No automatic permanent ban from report count |
+| 10 | Present market evidence and show backup video option | Research and app separate; live demo can fail gracefully | No fictional evidence represented as real survey data |
+
+## 5. Traceability and global stop conditions
+
+| Baseline requirement group | Primary milestone(s) | Source tests |
+|---|---|---|
+| PR-001–008 roles, scope and matching | M02–M06, M10 | AT-01–07 |
+| PR-009–016 social, messaging, safety | M02, M07–M10 | AT-08–12, AT-28–29 |
+| PR-017–023 money, discovery and privacy | M03–M07 | AT-13–16, AT-27 |
+| PR-024–030 moderation, platform and family | M00–M04, M06, M09–M10 | AT-17–18, AT-30 |
+| PR-031–037 safety, verification, fee | M02, M06–M07, M10 | AT-10–13, AT-19–21 |
+| PR-038–045 isolation, agent governance and demo | M00–M02, M11 | AT-22–25, AT-30 |
+| PR-046–049 research and evidence | R0–R2, M11 | AT-26 |
+
+**Global stop:** no source-control checkpoint; regression failure; unauthorized record read; hidden live call; fabricated/sensitive user data; missing consent gate; broken ledger invariants; unapproved PR change; unrepeatable fixture reset; or an attempted public release. Fix and retest before further milestones.
+
+## 6. Agent handoff template for future, explicitly approved milestones
+
+Use the following one-page briefing **only after separately authorizing that specific coding milestone**:
+
+| Field | Required content |
+|---|---|
+| Milestone | Mxx name and current source-of-truth version |
+| Goal | One observable user task and negative test, not “build entire app” |
+| Approved PRs | Exact PR IDs and unchanged policy |
+| Screens/data | Specific screen IDs, entities, projections and permissions |
+| Mock/live boundary | Explicit forbidden external calls and sample fixtures |
+| State rules | Entry, transition, exit, revocation and retry behavior |
+| Tests before acceptance | Mapped AT/P IDs, fresh negative test, device check if appropriate |
+| Deliverables | Files affected, screenshots/test evidence, changed fixture version |
+| Rollback | Commit/tag and data reset/migration reversal |
+| Approval gate | Team review status; do not autonomously begin next milestone |
+
+**Requested completion report:** `PR coverage | change summary | touched files | tests and observations | data/privacy consequences | remaining defects | rollback | next design decision`.
+
+## 7. Assumptions deliberately NOT locked by this plan
+
+We are **not** choosing a specific front-end framework, backend language, database vendor, cloud service, map SDK, WeChat merchant account, actual consent contact channel, real student screening provider, age/minor policy, duration for cancellation/dispute window, detailed recurring scheduler, public legal terms, platform-fee model, or initial demand-side target. Each needs the appropriate level of later review or research; class fixtures may hold illustrative labels but not pretend to settle business or legal policy.
+
+**Implementation remains prohibited until a separate explicit request.** This plan is for preparation, review and eventual constrained handoff.
