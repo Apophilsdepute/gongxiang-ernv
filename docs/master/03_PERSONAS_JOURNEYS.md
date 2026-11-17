@@ -2,7 +2,7 @@
 
 ## 3.1 Personas (all examples fictional)
 
-- **王阿姨 / Ms. Wang, 73, Haidian:** independently uses the Mini Program to request two hours of Mahjong. Wants large, simple controls and reassurance about who is visiting.
+- **王阿姨 / Ms. Wang, 73, Haidian:** independently uses the demo app to request two hours of Mahjong. Wants large, simple controls and reassurance about who is visiting.
 - **李奶奶 / Ms. Li, 80, Beijing:** receives companionship but does not use the app. Her wishes are confirmed independently in a simulated two-step process.
 - **李女士 / Ms. Li's daughter, 45, Shanghai:** verified and independently authorized as *the one active manager* of Ms. Li's recipient profile; handles orders, bookings and mock payment.
 - **小陈 / Chen, 21, fictional Beijing university student:** verified through synthetic identity, student and safety-training states. Offers companionship and negotiates a quote.

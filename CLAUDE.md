@@ -1,6 +1,6 @@
 # 共享儿女 — Claude Code project instructions
 
-**State:** PREPARATION / M00 ONLY. Do not implement application code or scaffold the web app until the user explicitly authorizes a named milestone.
+**State:** M00 planning review complete — awaiting final documentation sign-off (`docs/M00_DECISION_SHEET.md`). M01 NOT authorized. Do not implement application code or scaffold the web app until the user explicitly authorizes a named milestone.
 
 ## Read order
 1. `docs/CURRENT_DECISIONS_2026-11-17.md` (newest approved platform/scope clarification)
@@ -10,7 +10,7 @@
 
 ## Authority and safety
 - Explicit approved PRs and later user-confirmed clarifications outrank design/architecture proposals. Preserve PR-001..PR-049.
-- Goal is a mobile-first **browser-based classroom demo**, not a native WeChat Mini Program; future market distribution may use WeChat.
+- Goal is a mobile-first **browser-based classroom demo**, not a native WeChat Mini Program; a WeChat Mini Program is the intended first commercial distribution channel (whether it increases consumer trust is a research hypothesis).
 - Synthetic data only; no public deployment, actual users, real identities, visits, SMS/email, live payments, or emergency alerts.
 - Never implement role-based access solely by hiding UI elements. Separate manager authorization, recipient's visit consent and photo consent.
 - Mark hypotheses / draft parameters as PROPOSED rather than quietly adopting them.

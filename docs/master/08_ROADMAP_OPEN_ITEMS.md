@@ -10,7 +10,7 @@
 | 3. Marketplace (future coding) | Orders, profile discovery, map/list, moderation, applications, pricing, counteroffers, schedule | AT-03, AT-05–07, AT-14–17 pass |
 | 4. Appointments (future coding) | Family authorization, two-stage consent, booking states, check-in/out, mock payment/dispute/reviews | AT-02, AT-10–13, AT-18, AT-27–28 pass |
 | 5. Community and safety (future coding) | Feed, posts/comments, DM requests, photo permissions, reports, risk restrictions | AT-08–09, AT-11, AT-19–20, AT-29 pass |
-| 6. Integrated demo QA (future coding) | Regression pack, real-device Mini Program testing, seeded walkthrough, recorded backup | All P0 and blocking negative tests pass; demo can be reset |
+| 6. Integrated demo QA (future coding) | Regression pack, real-device mobile-browser testing, seeded walkthrough, recorded backup | All P0 and blocking negative tests pass; demo can be reset |
 | 7. Marketing evidence (parallel planning/research) | Source review, interviews/survey, MiroFish exploration, segmentation and channels | Evidence protocol satisfied; unverified claims labeled |
 | 8. Class presentation | Live demo + backup walkthrough + research narrative | No fabricated metrics, no real-world side effects |
 | 9. Optional future pilot or launch | Separate, explicit decision plus legal, payments, platform and safety operational review | Not authorized; no implied timeline |
@@ -43,13 +43,13 @@ Phase numbering is a proposed engineering order, not a promise of completion dat
 | O-08 | Role eligibility of minors for social use, if any | Legal/safety | Decide demo age assumption; real deployment requires policy review |
 | O-09 | Photo authorization scope, record form, expiration, withdrawal/takedown details | Privacy/legal | Design explicit mock consent; legal review before real people |
 | O-10 | Moderation rules, escalation SLAs and what counts as automatic vs human-reviewed | Operations | Create transparent sample rulebook and queue fixtures |
-| O-11 | Exact WeChat Mini Program SDK/runtime, development/test access and map provider | Technical | Verify current capabilities before choosing dependencies |
+| O-11 | Exact WeChat Mini Program SDK/runtime, development/test access and map provider | Technical | **Classroom demo: resolved by M00 D1 (web stack) — map approach still PROPOSED (static SVG).** Future WeChat channel: verify current capabilities before choosing dependencies |
 | O-12 | Whether anonymous public-style feed is technically possible in chosen private demo distribution | Technical | Define guest-mode test representation; avoid public release |
 | O-13 | Simple recurring-booking UI, companion availability controls and rebooking interactions | UX | Draw minimal flows and test with personas |
 | O-14 | Design language, prototype name/logo, typography scale, UI patterns | Branding | Agree on a coherent China-appropriate design system |
 | O-15 | Survey sample, recruiting channels, interview consent script and marketing report deadline | Research | Set practical class deliverable plan |
 | O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate |
-| O-17 | Cloud-hosted testing vs local-only demo, backups, and device availability | Technical | Choose only after platform constraints confirmed |
+| O-17 | Cloud-hosted testing vs local-only demo, backups, and device availability | Technical | **Resolved by M00 D2:** local-only on owner's Windows laptop; LAN phone access only with owner approval |
 | O-18 | Intended time/date zone formatting and localized location granularity | UX | Set China time/¥ defaults without exposing exact coordinates |
 
 **Default rule:** unresolved details should appear as configurable *mock assumptions* only when needed to demonstrate a flow and should be labeled clearly. Never turn a proposed example into an irreversible business policy without approval.

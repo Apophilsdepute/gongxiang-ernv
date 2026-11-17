@@ -38,12 +38,12 @@ Every test below runs with synthetic fixture accounts and isolated internal serv
 | AT-22 | 038, 039, 042 | All external payments, credential checks and notifications are mocked; no actual side effect. |
 | AT-23 | 040, 041 | Change is traceable to approved PR and tests; revert checkpoint exists; direct overrides cannot silently change PR. |
 | AT-24 | 043, 044 | Authorized fictional role switch works only in demo; data persists; reset fully restores versioned baseline. |
-| AT-25 | 045 | Presentation runs on target phone; matching truthful prerecorded walkthrough and screenshots accessible. |
+| AT-25 | 045 | Presentation runs in the target phone browser and on the projector laptop (CR-001); matching truthful prerecorded walkthrough and screenshots accessible. |
 | AT-26 | 046–049 | Marketing data tables distinguish observation, assumption, simulation; sample sizes and sources shown. |
 | AT-27 | 017, 032, 040 | Double-click and repeated callback create at most one mock charge and one eligible payout. |
 | AT-28 | 002, 013, 014 | Arrival consent denied: check-in prevented and safety/cancellation state visible. |
 | AT-29 | 009, 022, 023 | Public-style social feed does not accidentally expose detailed orders or recipients' personal data. |
-| AT-30 | 027, 028, 040 | Main demo works on intended Mini Program runtime and actual target mobile devices; known device limitations documented. |
+| AT-30 | 027, 028, 040 | Main demo works in a mobile browser (375px) on actual target devices and on desktop/projector (1280px); known device/browser limitations documented. Future WeChat runtime is not tested in the classroom build (CR-001). |
 
 ## 5.3 Negative security regression pack (release-blocking even for demo)
 

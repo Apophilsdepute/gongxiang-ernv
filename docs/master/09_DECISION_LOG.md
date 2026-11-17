@@ -69,11 +69,18 @@ All entries below reflect user-confirmed direction as of the baseline. PR-037 an
 
 | Date | Change ID | Affected PR | Before → after | Rationale | Approved by | Test impact |
 |---|---|---|---|---|---|---|
-| TBD | CR-001 | PR-xxx | TBD | TBD | Pending | TBD |
+| TBD | CR-xxx | PR-xxx | TBD | TBD | Pending | TBD |
+
+## 9.3a Change log
+
+| Date | Change ID | Affected PR | Before → after | Rationale | Approved by | Test impact |
+|---|---|---|---|---|---|---|
+| 2026-11-17 | CR-001 | PR-027, PR-045 (classroom treatment only; Decision text unchanged) | Classroom demo as WeChat Mini Program → mobile-first browser web app with WeChat-inspired UI. WeChat Mini Program stays the intended first commercial channel; whether it increases consumer trust is a research hypothesis. | User clarification `docs/CURRENT_DECISIONS_2026-11-17.md`; M00 review | Project owner (M00 review) | AT-25, AT-30 reworded for mobile browser + projector |
 
 ## 9.4 Current decision-gate summary
 
-- **No implementation authorization** has been given.
+- **M00:** planning review complete; D1–D5 approved (see `docs/M00_DECISION_SHEET.md`); **awaiting final documentation sign-off.**
+- **No implementation authorization** has been given. M01 requires separate explicit approval.
 - **No real-world pilot or public launch** has been authorized.
 - **PR-037:** platform fee payer/rate unresolved.
 - **PR-047:** demand-side segment priority unresolved pending evidence.
