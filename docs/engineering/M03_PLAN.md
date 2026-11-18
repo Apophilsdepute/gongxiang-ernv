@@ -2,9 +2,9 @@
 
 **Milestone:** M03 — Order authoring and deterministic screening
 
-**Implementation status (T0 checkpoint):**
-- **Batch 1 (T0–T3) AUTHORIZED** by the owner on 2026-11-19 (Beijing time) and **IN PROGRESS** on branch `claude/exciting-knuth-8z3v7p`.
-- **Batches 2 and 3 (T4–T8) NOT AUTHORIZED.**
+**Implementation status:**
+- **Batch 1 (T0–T3) FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time). Accepted checkpoint: `df11fc6` on branch `claude/exciting-knuth-8z3v7p`, not merged. Evidence: `M03_BATCH1_REPORT.md`.
+- **Batch 2 (T4–T5) NOT AUTHORIZED. Batch 3 (T6–T8) NOT AUTHORIZED.** Batch 1 acceptance does not authorize Batch 2.
 - **M03 milestone NOT YET ACCEPTED.**
 - **M01 AC8** (the physical classroom projector check) is still **PENDING**.
 - **M04 and later NOT AUTHORIZED.**
@@ -461,7 +461,7 @@ From 2026-12-19, editing `o-wang-1` without changing its date is refused. This i
 
 **Rehearsal note:** run W6 once during a rehearsal before 2026-12-17 on the presentation laptop, with its clock set to Beijing time or a time zone whose date matches.
 
-**Status:** OD-11 is resolved. No planning gate remains open for Batch 1. Batch 1 still needs separate implementation authorization.
+**Status:** OD-11 is resolved. Batch 1 was later authorized, implemented and FORMALLY ACCEPTED (2026-11-19).
 
 ## 9. API contract (PROPOSED)
 

@@ -1,10 +1,35 @@
 # 共享儿女 — M03 Batch 1 Report (T0–T3)
 
-**Status:**
-- Batch 1 (T0–T3) is implemented on branch `claude/exciting-knuth-8z3v7p`. It is **not merged** and is **awaiting owner review**.
-- Batches 2–3 (T4–T8) are **NOT AUTHORIZED**. **M03 is NOT accepted.**
+**Status: Batch 1 (T0–T3) FORMALLY ACCEPTED by the project owner on 2026-11-19 (Beijing time).**
+
+**Accepted scope:**
+- T0: authorization and status documentation.
+- T1: order validation, screening and contact/privacy safeguards, including both owner-review corrections (§0, §0.1).
+- T2: order lifecycle, permissions and moderation domain logic.
+- T3: the fixture-v3 database foundation, verified migrations, atomic reset, rollback safeguards and tests.
+
+**Accepted checkpoint:** `df11fc6` on branch `claude/exciting-knuth-8z3v7p`. It is **not merged**.
+
+**Acceptance evidence:**
+- GitHub Actions run `44385087303` on `667b188`, which has the same application code as `df11fc6`:
+  - linux PASS
+  - windows-unit PASS
+  - windows-e2e-smoke PASS
+- 628 unit and integration tests passing.
+- 50 browser tests passing.
+- Typecheck and build passing.
+
+**Accepted limitations:** the known limitations in this report, including the non-production-grade screening and contact detection, are accepted by the owner for this fictional, local-only classroom prototype.
+
+**Independent review:** under CR-004, independent human review is optional for M03. **No independent human review was performed.**
+
+**Still open:**
+- **Batch 2 (T4–T5): NOT AUTHORIZED.**
+- **Batch 3 (T6–T8): NOT AUTHORIZED.**
+- **The M03 milestone as a whole is NOT YET ACCEPTED.**
 - M01 AC8 (the physical projector check) is still **PENDING**.
 - M04 and later are **NOT AUTHORIZED**.
+- Acceptance of Batch 1 is not authorization for Batch 2.
 
 **Authorization:** the owner authorized M03 Batch 1 (T0–T3) on 2026-11-19, Beijing time. Specification: `M03_PLAN.md` Revision 3, with all 14 owner decisions approved.
 

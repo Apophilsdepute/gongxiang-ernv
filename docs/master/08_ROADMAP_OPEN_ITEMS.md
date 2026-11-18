@@ -5,7 +5,7 @@
 **Status 2026-11-19:**
 - Phase 2 (Foundation) is implemented as milestone **M01** and merged into `main` (PR #3). Its physical projector acceptance check is pending.
 - Phase 3 milestone **M02**: formally accepted 2026-11-19, merged into `main` via PR #5 (`7de46b49`); owner Windows testing and CI passed. Independent review optional per CR-003, not performed. M01 AC8 projector check still PENDING.
-- M03: all 14 design decisions APPROVED (OD-11: presentation Thursday 2026-12-17, Beijing time). **Batch 1 (T0–T3) AUTHORIZED by the owner on 2026-11-19 (Beijing time) — IN PROGRESS** on branch `claude/exciting-knuth-8z3v7p` (not merged). Batches 2–3 (T4–T8) NOT AUTHORIZED. M03 NOT YET ACCEPTED. M04 and later NOT AUTHORIZED. O-03 and O-10 are answered for M03 by OD-1–OD-3 (`M03_PLAN.md` §7, §15).
+- M03: all 14 design decisions APPROVED (OD-11: presentation Thursday 2026-12-17, Beijing time). **Batch 1 (T0–T3) FORMALLY ACCEPTED by the owner on 2026-11-19 (Beijing time)**, checkpoint `df11fc6` on branch `claude/exciting-knuth-8z3v7p` (not merged; report `docs/engineering/M03_BATCH1_REPORT.md`). Batch 2 (T4–T5) NOT AUTHORIZED. Batch 3 (T6–T8) NOT AUTHORIZED. M03 milestone as a whole NOT YET ACCEPTED. M04 and later NOT AUTHORIZED. O-03 and O-10 are answered for M03 by OD-1–OD-3 (`M03_PLAN.md` §7, §15).
 - Mapping to milestones: `../engineering/02_MILESTONES_ACCEPTANCE_v1.md`.
 
 | Phase | Planning / future work | Gate to advance |
