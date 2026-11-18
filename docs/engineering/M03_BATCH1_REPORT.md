@@ -310,10 +310,11 @@ The rule applied: only fixture-version constants, the "current baseline" fixture
 
 | Commit | Run | linux | windows-unit | windows-e2e-smoke |
 |---|---|---|---|---|
-| `44d27aa` (T3, final code) | push [44379598718](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44379598718) | ✅ every step through `npm run test:e2e` passed (typecheck, test, build, audit, e2e); artifact upload still finishing when recorded | ✅ success | skipped (runs only on PRs into `main` or manual runs) |
+| `44d27aa` (T3, final code) | push [44379598718](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44379598718) | ✅ (typecheck, test, build, audit, full e2e) | ✅ | skipped (PR or manual runs only) |
+| `f9cf8e8` (same code + this report) | push 44380014351 | cancelled by the manual run below (same concurrency group) | — | — |
+| `f9cf8e8` | manual [44380059387](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44380059387) | ✅ (incl. all 50 browser tests) | ✅ | ✅ (`@smoke`, mobile) |
 
 - Earlier pushes of this branch (`db734eb`, `c17a59e`, `91bd774`, docs only) all succeeded.
-- A manual run, needed for the Windows `@smoke` browser job, is reported separately in the Batch 1 hand-off message. It is not claimed here.
 
 ## 12. Statement
 
