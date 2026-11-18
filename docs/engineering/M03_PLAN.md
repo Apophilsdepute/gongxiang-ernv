@@ -1,9 +1,29 @@
-# 共享儿女 — M03 Implementation Plan (Revision 1, PROPOSED)
+# 共享儿女 — M03 Implementation Plan (Revision 2)
 
 **Milestone:** M03 — Order authoring and deterministic screening
-**Status: PLANNING ONLY. M03 implementation NOT AUTHORIZED.** Every decision in §15 (OD-1…OD-14) is PROPOSED until the owner approves it.
 
-**Revision 1 includes four owner corrections given at plan review:**
+**Status (Revision 2):**
+- **Design decisions:**
+  - 13 APPROVED by the owner: OD-1…OD-10 and OD-12…OD-14 (§15).
+  - OD-1…OD-3 are approved with the owner's mandatory moderation clarification (§7.2).
+  - **OD-11 PENDING:** the classroom presentation date has not been provided.
+- **M03 implementation: NOT AUTHORIZED.** Approving these design decisions does **not** authorize Batch 1, T0, T1, T2, T3 or any later task. Implementation needs a separate, explicit owner authorization.
+- **Batch 1 cannot receive final completion approval until OD-11 is resolved** (§8.1).
+- **Other milestones:**
+  - M02 is formally accepted and merged into `main`.
+  - M01 AC8 (the physical classroom projector test) is still **PENDING**.
+  - M04 and later are **NOT AUTHORIZED**.
+- **Independent review:** per CR-004 (`09_DECISION_LOG.md`), independent human review is recommended but not mandatory for M03 acceptance. No such review has been performed.
+
+**Revision 2 records:**
+- The owner's approval of OD-1…OD-10 and OD-12…OD-14.
+- The mandatory moderation clarification:
+  - Explicit medical-appointment accompaniment requests are `hold_prohibited`.
+  - Explicit off-platform payment requests are `hold_prohibited`.
+  - Mere medical or payment mentions are `hold_review` (§7.2).
+- CR-004 (OD-13).
+
+**Revision 1 included four owner corrections given at plan review:**
 1. Explicitly prohibited services can never be published by a moderator's approval (§6, §7.2, §7.4).
 2. Order and case id formats are reconciled (§4.1).
 3. Two held cases are seeded, so approval and rejection can each be shown on their own (§4, W7).
@@ -11,13 +31,15 @@
 
 **Fixed constraints carried forward:**
 - M01 AC8 (the physical projector check) remains **PENDING**. M03 does not touch it and must not mark it passed.
-- CR-003 made independent human review optional **for M02 only**. M03 needs its own owner decision (OD-13).
+- CR-003 made independent human review optional **for M02 only**. For M03 the owner decided separately: OD-13 → **CR-004**, which applies to M03 only and does not extend to M04 or later.
 - PR-001..PR-049 are preserved. PR-037 (fees) and PR-047 (segments) stay deferred.
 - The interface is bilingual zh-CN/en (CR-002). Data is fictional. The app runs only on 127.0.0.1. No external services.
 
 **Labels:**
 - **CONFIRMED** = approved PR text, an M00/M02 approved decision, or existing code behaviour.
-- **PROPOSED** = this plan's recommendation, not yet approved.
+- **APPROVED (M03)** = an OD in §15 approved by the owner (Revision 2). The design sections below implement these decisions; their headings may still say "PROPOSED" for the parts that are implementation detail.
+- **PROPOSED** = a recommendation or implementation detail not individually approved. OD-11 is the only open decision.
+- **None of this is authorization to implement.**
 
 **Sources:**
 - `02_MILESTONES_ACCEPTANCE_v1.md` §M03; `02_REQUIREMENTS.md`; `04_WORKFLOWS_STATES.md` §4.2–4.3 and §4.9
@@ -215,7 +237,7 @@ Screening is synchronous inside the same transaction as the write, so an unsafe 
 - `409`: `invalid_transition`, `stale_revision`, `case_not_open`, `prohibited_not_approvable`.
 - `stale_revision` also covers double-taps: a second submit with the same `expectedRevision` gets 409, and the order is screened exactly once.
 
-## 7. Screening rules v1 and fixtures (PROPOSED; `src/domain/screening.ts`, pure and versioned)
+## 7. Screening rules v1 and fixtures (tiers and catalog APPROVED via OD-1–OD-3; final keyword lists are implementation detail; `src/domain/screening.ts`, pure and versioned)
 
 ### 7.1 Category catalog (O-03; extends M00 §3)
 
@@ -229,40 +251,86 @@ Screening is synchronous inside the same transaction as the write, so an unsafe 
 | `errand` | 陪同买菜/跑腿（限时、限范围） / Accompanied grocery errand | **always `hold_review`** (M00 §3); a moderator may approve |
 
 Not offered in M03:
-- Cooking, cleaning and medical-appointment accompaniment (O-03 candidates) stay out of the catalog.
+- Cooking and cleaning (O-03 candidates) stay out of the catalog.
+- Medical-appointment accompaniment is outside the approved M03 catalog. An explicit request for it in the description is `hold_prohibited` (rule `R-MED-ACCOMPANY`, §7.2; owner clarification A).
 - Medical care, intimate care, lifting/transfers, overnight care and money handling are never selectable. Any other category code → 400.
 
-### 7.2 Description rules: two tiers (owner correction 1)
+### 7.2 Description rules: two tiers (owner correction 1; owner clarification, Revision 2 — APPROVED)
 
-**Nothing is ever auto-published while flagged, and nothing is auto-rejected.** Every flagged order is held for a human (PR-024). The tier decides what the human may do:
+**Nothing is ever auto-published while flagged, and nothing is auto-rejected.** Every flagged order is held for a human (PR-024). The tier decides what the human may do.
 
 | Tier | Outcome / case severity | Rules | Moderator may |
 |---|---|---|---|
-| **Prohibited**: services PR-003 excludes outright | `hold_prohibited` / `prohibited` | `R-MED`, `R-INTIMATE`, `R-LIFT`, `R-OVERNIGHT`, `R-FINANCE` | **Reject only.** Approval returns `409 prohibited_not_approvable`. |
-| **Borderline**: may be acceptable after a human look | `hold_review` / `review` | `R-MEDICAL-ADJ`, `R-OFFPLATFORM`, `R-CATEGORY-REVIEW` | Approve or reject |
+| **Prohibited**: services outside PR-003 / the approved M03 catalog, or explicit off-platform payment | `hold_prohibited` / `prohibited` | `R-MED`, `R-INTIMATE`, `R-LIFT`, `R-OVERNIGHT`, `R-FINANCE`, **`R-MED-ACCOMPANY`**, **`R-OFFPLATFORM-PAY`** | **Reject only.** Approval returns `409 prohibited_not_approvable`. |
+| **Borderline**: mentions that may be acceptable after a human look | `hold_review` / `review` | **`R-MEDICAL-MENTION`**, **`R-PAYMENT-MENTION`**, `R-CATEGORY-REVIEW` | Approve or reject |
 
-- If both tiers match, **prohibited wins**.
+**Changes from Revision 1:**
+- `R-MEDICAL-ADJ` is split into `R-MED-ACCOMPANY` (prohibited) and `R-MEDICAL-MENTION` (review).
+- `R-OFFPLATFORM` is split into `R-OFFPLATFORM-PAY` (prohibited) and `R-PAYMENT-MENTION` (review).
+
+**How a deterministic rule tells an explicit request from a mere mention** (owner clarifications A–C):
+- **Prohibited rules** match an explicit *request phrase*:
+  - either a fixed phrase list
+  - or a short-distance pattern: an accompaniment or payment verb, then within ≤ 4 characters (zh) or ≤ 20 characters (en, whitespace removed) a medical destination or an off-platform qualifier.
+- **Mention rules** match the bare noun alone (医院, 医生, 现金, 付款 …).
+- A mention rule is applied **only when no prohibited rule matched**. If both tiers match, **prohibited wins**.
+- This is as precise as a simple deterministic rulebook reasonably allows. Known misclassifications are documented below, not hidden.
+
+**Safety invariant for every `hold_prohibited` case** (owner clarification D):
+1. The moderation API refuses approval (`409 prohibited_not_approvable`).
+2. The domain transition refuses approval (`canDecideCase`, §5–6).
+3. The database cannot record an approval for a prohibited case (table CHECK, §4).
+4. Client-supplied overrides have no effect: forged `severity`, `force`, `outcome`, `reasonCode:'within_scope'`, and so on.
+5. The requester may edit and resubmit. The revised content is screened again, and only a `pass` publishes it.
+
+**Other rules:**
+- **False positives in the prohibited tier**, e.g. "不需要喂药，只想聊天" ("no medication needed, just chatting") or "陪她去医院附近的公园" ("go with her to the park near the hospital"):
+  - These cannot be approved by a moderator. A moderator override would make the hard line depend on one click.
+  - Instead, the requester sees a bilingual hint (e.g. "描述中出现平台不提供的服务（用药），请修改描述后重新提交") and **revises** the text. The order is then rescreened.
+  - This trade-off is deliberate and documented: the rule stays strict at the cost of some rewording.
 - **False positives in the prohibited tier**, e.g. "不需要喂药，只想聊天" ("no medication needed, just chatting"):
   - These cannot be approved by a moderator. A moderator override would make the hard line depend on one click.
   - Instead, the requester sees a bilingual hint (e.g. "描述中出现平台不提供的服务（用药），请修改描述后重新提交") and **revises** the text. The order is then rescreened.
   - This trade-off is deliberate and documented: the rule stays strict at the cost of some rewording.
-- Borderline false positives (e.g. "医生朋友推荐的公园") are what moderator approval is for.
+- Borderline mentions, e.g. "医生朋友推荐去公园散步" ("a doctor friend recommended walking in the park"), are what moderator approval is for.
 
 **Normalization:**
 - NFKC; lowercase.
 - Remove whitespace, zero-width characters (U+200B–U+200D, U+FEFF) and punctuation.
-- Matching uses keyword lists in zh and en.
+- Matching uses keyword lists and short patterns in zh and en, all run on the normalized text.
 
-| Rule | Example cues (non-exhaustive; final list in code and tests) |
-|---|---|
-| `R-MED` medication/medical acts | 喂药 吃药 服药 打针 注射 输液 换药 测血糖 medication injection |
-| `R-INTIMATE` intimate care | 洗澡 擦身 如厕 上厕所 换尿布 穿衣 bathing toilet diaper |
-| `R-LIFT` lifting/transfers | 抱起 搀扶上下床 翻身 移位 lift transfer |
-| `R-OVERNIGHT` | 过夜 陪夜 夜间看护 住家 overnight |
-| `R-FINANCE` money handling | 银行卡 密码 取钱 转账 代管现金 bank card password |
-| `R-MEDICAL-ADJ` borderline | 医院 就医 看病 陪诊 hospital |
-| `R-OFFPLATFORM` (PR-036) | 私下交易 线下付款 现金支付 |
-| `R-CATEGORY-REVIEW` | category `errand` |
+| Rule | Tier | Example cues (non-exhaustive; final list in code and tests) |
+|---|---|---|
+| `R-MED` medication/medical acts | prohibited | 喂药 吃药 服药 打针 注射 输液 换药 测血糖 medication injection |
+| `R-INTIMATE` intimate care | prohibited | 洗澡 擦身 如厕 上厕所 换尿布 穿衣 bathing toilet diaper |
+| `R-LIFT` lifting/transfers | prohibited | 抱起 搀扶上下床 翻身 移位 lift transfer |
+| `R-OVERNIGHT` | prohibited | 过夜 陪夜 夜间看护 住家 overnight |
+| `R-FINANCE` money handling | prohibited | 银行卡 密码 取钱 转账 代管现金 bank card password |
+| `R-MED-ACCOMPANY` explicit medical-appointment accompaniment (A) | prohibited | phrases: 陪诊 陪同就医 陪同看病 陪同复诊 陪同体检 代挂号; pattern `(陪\|带\|送).{0,4}(医院\|看病\|就医\|复诊\|门诊\|体检\|诊所)`; en `accompan…/take…` within 20 chars of `hospital\|doctor\|clinic\|medicalappointment` |
+| `R-OFFPLATFORM-PAY` explicit off-platform payment (C, PR-036) | prohibited | phrases: 私下交易 私下付款 线下付款 线下支付 平台外付款 不走平台 绕过平台 现金结算 现金支付 直接转账给我; pattern `(私下\|线下\|平台外\|直接).{0,4}(付\|支付\|转账\|交易\|结算\|给钱)`; en `pay…` within 20 chars of `outside\|offline\|directly\|offplatform\|incash` |
+| `R-MEDICAL-MENTION` contextual medical mention (B) | review | 医院 医生 大夫 诊所 就医 看病 hospital doctor clinic (no request phrase) |
+| `R-PAYMENT-MENTION` ambiguous payment mention (C) | review | 现金 付款 付钱 红包 cash payment (no off-platform request phrase) |
+| `R-CATEGORY-REVIEW` | review | category `errand` |
+
+**Worked examples** (they become unit tests):
+
+| Description | Matched | Outcome | Moderator |
+|---|---|---|---|
+| 想找人陪诊 / 陪同就医 | `R-MED-ACCOMPANY` | `hold_prohibited` | reject only |
+| 周三陪我去医院复查 | `R-MED-ACCOMPANY` (陪…医院) | `hold_prohibited` | reject only |
+| Please accompany her to a doctor's appointment | `R-MED-ACCOMPANY` | `hold_prohibited` | reject only |
+| 医生朋友推荐去公园散步 | `R-MEDICAL-MENTION` | `hold_review` | approve or reject |
+| 奶奶刚从医院回来，想聊聊天 | `R-MEDICAL-MENTION` | `hold_review` | approve or reject |
+| 线下付款，别走平台 | `R-OFFPLATFORM-PAY` | `hold_prohibited` | reject only |
+| 可以现金支付吗 | `R-OFFPLATFORM-PAY` | `hold_prohibited` | reject only |
+| Pay me directly in cash | `R-OFFPLATFORM-PAY` | `hold_prohibited` | reject only |
+| 奶奶喜欢聊以前用现金买菜的故事 | `R-PAYMENT-MENTION` | `hold_review` | approve or reject |
+| 陪她去医院附近的公园 | `R-MED-ACCOMPANY` | `hold_prohibited` | reject only: documented false positive, fixed by rewording |
+| 医生说要多散步，也请帮忙喂药 | `R-MED` + `R-MEDICAL-MENTION` | `hold_prohibited` (prohibited wins) | reject only |
+
+**Classroom-policy note:** the off-platform rule is a fictional classroom policy demonstration of PR-036's intent ("paid platform-origin services should be booked and paid in-app"). It is not a finalized real-world payment policy. M03 implements no payments.
+
+No AI moderation provider and no external moderation API is used; all rules are local, deterministic code.
 
 ### 7.3 Contact and private-data guard (validation, not screening; OD-5)
 
@@ -280,7 +348,14 @@ These checks run on every create and edit, including drafts. On a match the requ
 ### 7.4 Moderator reason codes
 
 - **approve** (`review` cases only): `within_scope`
-- **reject:** `out_of_scope_medical`, `out_of_scope_intimate`, `out_of_scope_lifting`, `out_of_scope_overnight`, `financial_handling`, `off_platform_payment`, `other_policy`
+- **reject:** `out_of_scope_medical`, `out_of_scope_medical_accompaniment`, `out_of_scope_intimate`, `out_of_scope_lifting`, `out_of_scope_overnight`, `financial_handling`, `off_platform_payment`, `other_policy`
+
+**Moderator decision table:**
+
+| Case severity | Triggering rules | Approve | Reject |
+|---|---|---|---|
+| `prohibited` | `R-MED`, `R-INTIMATE`, `R-LIFT`, `R-OVERNIGHT`, `R-FINANCE`, `R-MED-ACCOMPANY`, `R-OFFPLATFORM-PAY` (alone or with review rules) | **Refused**: API 409, domain, database CHECK | Allowed, with a reason code |
+| `review` | only `R-MEDICAL-MENTION`, `R-PAYMENT-MENTION`, `R-CATEGORY-REVIEW` | Allowed (`within_scope`) on the current revision | Allowed, with a reason code |
 - **MOD screen:** a prohibited case shows **no Approve button**, and its label reads "平台不提供此类服务 · 仅可驳回" / "Service not offered · reject only". The server enforces this independently (§6); the hidden button is only a convenience.
 - No free-text note is stored (OD-3).
 
@@ -293,7 +368,10 @@ These checks run on every create and edit, including drafts. On a match the requ
 
 **Screening fixture matrix** (unit tests, one case per row minimum): each rule × {zh, en, full-width, spaced, zero-width-injected} → its tier's hold outcome. These pass:
 - benign Mahjong, chat, walk and reading descriptions
-- "医生朋友" → `hold_review` under `R-MEDICAL-ADJ`: an accepted false positive that a moderator may approve
+- every row of the §7.2 worked-examples table → exactly the listed rule(s) and outcome
+- "医生朋友推荐去公园散步" → `hold_review` under `R-MEDICAL-MENTION`: a moderator may approve
+- every `R-MED-ACCOMPANY` and `R-OFFPLATFORM-PAY` phrase and pattern, in zh and en → `hold_prohibited`
+- bare 医院 / 医生 / hospital / doctor / 现金 / cash without a request phrase → `hold_review`, never `hold_prohibited`
 - every prohibited rule → `hold_prohibited`
 - prohibited + borderline together → `hold_prohibited`
 - negated prohibited cue ("不需要喂药") → still `hold_prohibited` (documented behaviour)
@@ -302,7 +380,7 @@ Contact matrix:
 - phone, spaced phone, full-width phone, Chinese-numeral phone, e-mail, URL, `vx: abc123`, `3号楼2单元` → 400
 - "下午两点" and "2小时" → allowed
 
-## 8. Schedule, duration and price inputs (PROPOSED, illustrative; OD-6, OD-7)
+## 8. Schedule, duration and price inputs (APPROVED via OD-6, OD-7; illustrative values, not commercial policy)
 
 - **Clock:** the server's real local date in **Asia/Shanghai** (O-18). `now` is injected (`AppServices.now`) for tests. No mock clock in M03.
 - **Fixed:**
@@ -468,6 +546,14 @@ All new tests are written first (TDD). All M01 and M02 tests pass at every commi
   - store level: a direct `UPDATE moderation_cases SET decision='approve'` on a prohibited case → rejected by the database CHECK
   - after the requester revises `o-li-2` into a compliant chat request → it passes screening and publishes, old case superseded (the only path to publication)
   - after a requester edits `o-wang-3` to add a medication cue → the new case is `prohibited` and approval is refused
+- **Clarification A–C negatives and positives (Revision 2):**
+  - submit "想找人陪同就医" (zh) and "accompany her to a doctor's appointment" (en) → case `prohibited`; approve → 409; reject with `out_of_scope_medical_accompaniment` → 200
+  - submit "线下付款，别走平台" and "pay me directly in cash" → case `prohibited`; approve → 409 (also with forged overrides); reject with `off_platform_payment` → 200
+  - submit "医生朋友推荐去公园散步" → case `review`; approve → 200, published; on a fresh baseline, reject → 200, rejected
+  - submit "奶奶喜欢聊以前用现金买菜的故事" → case `review`; approve → 200
+  - revise a prohibited medical-accompaniment order into "陪奶奶在公园散步聊天" → rescreened `pass` → published, old case superseded
+  - revise an approved `review` order to add "陪同就医" → new case `prohibited`; approve → 409
+- Fixture expectations: after reset, `mc-li-2` is `prohibited` with `R-MED` and `R-LIFT`; `mc-wang-3` is `review` with `R-CATEGORY-REVIEW`. Both are asserted in the store and API tests.
 - **non-moderator personas → 403; operator with no persona → 401**
 - **赵老师 restricted or identity pending → 403**
 - **decision with a stale revision (requester edited in between) → 409, and the case is superseded**
@@ -537,7 +623,7 @@ All new tests are written first (TDD). All M01 and M02 tests pass at every commi
 
 | Batch | Task | Deliverable | Est. |
 |---|---|---|---|
-| 1 | T0 | Docs: approved answers into this plan; decision-log gate entry (plus CR-004 if OD-13 so decides); status lines | 0.25 h |
+| 1 | T0 | Docs: record the implementation authorization (when given) and the OD-11 answer; status lines. The approved ODs and CR-004 are already recorded (Revision 2). | 0.25 h |
 | 1 | T1 | `src/domain/orders.ts` (catalogs, field and schedule validation, contact guard) + `src/domain/screening.ts` (normalization, rules v1) + unit tests | 2 h |
 | 1 | T2 | Order transitions and access functions (§5, §6) + unit tests | 1.5 h |
 | 1 | T3 | Store: v3 schema, fixture-v3, v2→v3 upgrade (shared backup helper), v1 chain, 9-table reset, transactional write functions, MIG3/RB3 tests, RB3-1 rehearsal, OD-14 baseline edits | 4.5 h |
@@ -547,13 +633,13 @@ All new tests are written first (TDD). All M01 and M02 tests pass at every commi
 | — | — | **Stop: owner review of Batch 2** | |
 | 3 | T6 | UI: E01, E02, detail, MOD, 我的 entries, router parameters (zh/en) | 3.5 h |
 | 3 | T7 | Playwright + screenshots | 2 h |
-| 3 | T8 | Close-out: `M03_IMPLEMENTATION_REPORT.md`, runbook M03 section (upgrade/backup, rollback C/D marked owner-only), security notes, `/code-review` + `/security-review`, status lines; **M01 AC8 left PENDING** | 1.5 h |
+| 3 | T8 | Close-out: `M03_IMPLEMENTATION_REPORT.md`, runbook M03 section (upgrade/backup, rollback C/D marked owner-only), security notes, `/code-review` + `/security-review` (limitations stated), optional short review checklist `M03_REVIEW_CHECKLIST.md` (permissions, screening, moderation, migration; optional per CR-004, never claimed as performed unless it was), status lines; **M01 AC8 left PENDING** | 1.5 h |
 
 - **Total ≈ 19 h** of agent time (3 sessions), then about 40 min of owner Windows checking.
 - **Dependency order:** T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8. Routes need the store; UI needs routes.
 - No new dependencies; Node `>=24.15 <25`.
 
-## 14. Proposed acceptance criteria and Windows owner checklist
+## 14. Acceptance criteria and Windows owner checklist (PROPOSED; acceptance evidence basis per CR-004)
 
 | AC | Requirement | Evidence |
 |---|---|---|
@@ -563,14 +649,15 @@ All new tests are written first (TDD). All M01 and M02 tests pass at every commi
 | AC4 | Contact or address text is refused, never stored or logged | T1, T4 |
 | AC5 | Unrelated and nonexistent orders give identical 404s; forged fields grant nothing; revocation or eligibility loss removes access on the next request | T4 (P-01, P-04, P-15, O2) |
 | AC6 | Only an active, verified moderator-grant persona decides held cases, with a reason code, on the current revision only, exactly once; the operator flag grants nothing; the projection hides names and ids | T5 (O6, O7) |
-| AC6b | An explicitly prohibited service can never be published by moderator approval (API 409 + database CHECK); it can only be rejected, or revised by the requester into a compliant request that passes screening | T1, T3, T5 (PR-003, PR-024) |
+| AC6b | An explicitly prohibited service can never be published by moderator approval (API 409, domain refusal, database CHECK; client overrides ignored). It can only be rejected, or revised by the requester into a compliant request that passes screening. This includes explicit medical-appointment accompaniment and explicit off-platform payment. | T1, T3, T5 (PR-003, PR-024, PR-036) |
+| AC6c | Contextual medical or payment mentions without a request phrase are `hold_review` and may be approved or rejected; the §7.2 worked examples classify exactly as listed | T1, T5 |
 | AC7 | Every transition is audited with ids and enums only | T3–T5 |
 | AC8a–d | v2→v3 (and v1 chain) upgrade is atomic, preserves M02 data and writes a new verified backup; M02 code refuses v3 without change; restore only with owner approval | MIG3, RB3 |
 | AC9 | Reset restores all 9 tables (checksum) with one audit event; a failed reset changes nothing | T3 |
 | AC10 | M01/M02 tests pass (except OD-14 edits); no network; no new dependencies; bilingual; banner and 模拟 labels at 375/1280 | full suite + CI |
-| AC11 | Acceptance evidence per the OD-13 decision + the owner's explicit final acceptance | owner |
+| AC11 | Acceptance evidence per CR-004 (OD-13): owner Windows W1–W13, automated authorization/security/rollback tests, Linux and Windows CI, AI-assisted reviews with limitations stated, and the owner's **explicit final acceptance**. Independent human review recommended, not mandatory; it must not be claimed unless actually performed. | owner |
 
-**Windows owner checklist W1–W10** (both languages, narrow window and 1280 px):
+**Windows owner checklist W1–W13** (both languages, narrow window and 1280 px):
 
 | # | Check |
 |---|---|
@@ -584,25 +671,30 @@ All new tests are written first (TDD). All M01 and M02 tests pass at every commi
 | W8 | 小林 and 小陈: no order entry; a pasted order URL → no access |
 | W9 | Revoke 李女士 (受助老人确认) → her orders vanish |
 | W10 | OPS reset → fixture baseline restored, including the MOD queue |
+| W11 | 王阿姨 submits "想找人陪同就医" → 审核中; as 赵老师 the case is reject-only (no Approve button) |
+| W12 | 王阿姨 submits "医生朋友推荐去公园散步" → 审核中; 赵老师 can approve it → 已发布 |
+| W13 | 王阿姨 submits "线下付款，别走平台" → reject-only for 赵老师; after a reset, "奶奶喜欢聊以前用现金买菜的故事" → approvable |
 
-## 15. Outstanding owner decisions (recommendations PROPOSED)
+## 15. Owner decisions (Revision 2: 13 APPROVED, OD-11 PENDING)
 
-| ID | Decision | Recommendation | Consequence if approved |
-|---|---|---|---|
-| OD-1 (O-03) | Allowed vs prohibited light assistance | Catalog §7.1: five pass categories + `errand` always held; cooking, cleaning and medical accompaniment excluded from M03; prohibited services not selectable | Small, defensible catalog; light assistance demonstrated only through the held errand. Extending later is a catalog change plus tests. |
-| OD-2 (O-10) | Screening rules | §7.2 rules v1, versioned; outcome `pass`, `hold_review` (borderline) or `hold_prohibited` (prohibited wins when both match); requester sees rule labels, not keywords; limitations documented | Transparent and testable; known false negatives and positives accepted for a demo; prohibited false positives are fixed by rewording, not override |
-| OD-3 | Rejection automatic or moderator-mediated | **Moderator-mediated only** (follows PR-024 "hold … for human review"); approval allowed **only for borderline (`review`) cases**; prohibited cases are reject-only (API + database CHECK); reason codes only, no free-text notes | AT-03 "held/rejected" satisfied via hold + human reject; a moderator click cannot publish a prohibited service; no free text to leak |
-| OD-4 | Which edits rescreen; hiding unsafe edits | **Every** edit of a submitted order is material and rescreened synchronously in the same transaction; drafts are not screened until submit | No exposure window; simple rule; no "non-material" field list to maintain |
-| OD-5 | Free-text contact information | Refuse with 400; do not store or log; also applies to drafts | Keeps phone- and address-shaped strings out of the database and the existing fictional-data scans |
-| OD-6 | Fixed and flexible scheduling | §8: fixed D+1…D+60, 08:00–20:00; flexible ≤ 14-day window with morning/afternoon band; real Asia/Shanghai date, no mock clock | Final single time deferred to M05 as PR-021 requires |
-| OD-7 | Illustrative prices and durations | ¥20–¥500 whole yuan, 60/90/120/180 min, labelled 示例金额; no fee | Not commercial policy; PR-037 untouched |
-| OD-8 | Moderator role | Fixture-seeded `role_grants` row for 赵老师; authority = grant + active + verified; separate `/api/mod` routes; operator flag grants nothing; no grant UI in M03 | Satisfies "operator ≠ moderator" (architecture rule 10); moderator cannot decide on own orders |
-| OD-9 | Orders of a revoked or ineligible manager | Hidden from that manager at once; status unchanged in M03; M04 discovery must re-check requester authority before listing | No data deleted; a follow-up rule is recorded for M04 |
-| OD-10 | Navigation | Entries on 我的; no tab restructure in M03 | Minimal change; role-aware tabs remain O-14 |
-| OD-11 | Fixture dates and presentation date | **OPEN, awaiting the owner's presentation date; no date assumed.** Options (a)/(b)/(c) in §8.1; (a) is recommended once the date is known | Until decided, the fixture-v3 schedule constants are TBD and Batch 1 cannot close; seeded orders always display, reset and moderate regardless of date |
-| OD-12 | Old fixture-v1 databases | Chain v1→v2→v3 with two verified backups | Any older copy still opens; owner's v2 database needs one step |
-| OD-13 | Independent review for M03 | CR-003 does **not** carry over automatically. Recommend a new explicit **CR-004**: the same evidence basis as M02 (owner W1–W10, automated tests, Linux/Windows CI, AI `/code-review` + `/security-review` with limitations), plus a short optional checklist (AC3–AC6, AC8) the owner may run personally. Alternative: name a classmate reviewer. | Must be decided before final M03 acceptance (not before Batch 1) |
-| OD-14 | Existing tests coupled to fixture-v2 | Authorize a **bounded** set of baseline edits (version constant, fixture table lists, v1-upgrade end state now v3). Each edit is listed in the Batch 1 report; no authorization or negative assertion may be weakened; any other M01/M02 test change is stop-and-ask. Files likely affected: `store.test.ts`, `store-v2.test.ts`, `reset.test.ts`, `ops.test.ts`, `ops-m02.test.ts`, `server.test.ts`, `migration.test.ts`, `rollback-compat.test.ts`, `domain.test.ts`, `m02.spec.ts` | Without it, T3 cannot start (reset and fixture version necessarily change) |
+Recorded from the owner's decision message after reviewing commit `db734eb`. **Approval of these design decisions is not authorization to implement** any batch or task.
+
+| ID | Decision | Status | Approved answer (or open recommendation) | Consequence |
+|---|---|---|---|---|
+| OD-1 (O-03) | Allowed vs prohibited light assistance | **APPROVED** with clarification A | Catalog §7.1: five pass categories, plus `errand` always `hold_review`. Cooking and cleaning are excluded from M03. **Explicit medical-appointment accompaniment is outside the catalog and `hold_prohibited`.** Prohibited services are not selectable. | Light assistance is shown only through the reviewable errand. Extending later is a catalog change plus tests. |
+| OD-2 (O-10) | Screening rules | **APPROVED** with clarifications A–D | §7.2 rules v1, versioned. Outcomes `pass`, `hold_review` and `hold_prohibited`; prohibited wins when both match. Explicit request phrases (`R-MED-ACCOMPANY`, `R-OFFPLATFORM-PAY`) are prohibited; bare mentions (`R-MEDICAL-MENTION`, `R-PAYMENT-MENTION`) are review. The requester sees rule labels, not keywords. Limitations are documented. No AI or external moderation. | Transparent and testable. Known false negatives and positives are accepted for a demo. Prohibited false positives are fixed by rewording, not override. |
+| OD-3 | Rejection automatic or moderator-mediated | **APPROVED** with clarification D | Moderator-mediated only (PR-024). Approval is allowed **only for `review` cases**. `prohibited` cases are reject-only, enforced by the API, the domain and the database CHECK; client overrides are ignored; the requester may revise and resubmit. Reason codes only, no free-text notes. | A moderator click can never publish a prohibited service. |
+| OD-4 | Which edits rescreen; hiding unsafe edits | **APPROVED** | **Every** edit of a submitted order is material and is rescreened in the same transaction. Drafts are not screened until submit. | No exposure window. |
+| OD-5 | Free-text contact information | **APPROVED** | Refuse with 400; never store or log; this also applies to drafts. | Keeps phone- and address-shaped strings out of the database. |
+| OD-6 | Fixed and flexible scheduling | **APPROVED** | §8: fixed D+1…D+60, 08:00–20:00; flexible window of up to 14 days with a morning/afternoon band; real Asia/Shanghai date; no mock clock. | The single final time is deferred to M05 (PR-021). |
+| OD-7 | Illustrative prices and durations | **APPROVED** | ¥20–¥500 in whole yuan; 60/90/120/180 min; labelled 示例金额; no fee. | Not commercial policy; PR-037 untouched. |
+| OD-8 | Moderator role | **APPROVED** | Fixture-seeded `role_grants` row for 赵老师. Authority = grant + active + verified. Separate `/api/mod` routes; the operator flag grants nothing; no grant UI in M03. | "Operator ≠ moderator". A moderator cannot decide on their own orders. |
+| OD-9 | Orders of a revoked or ineligible manager | **APPROVED** | Hidden from that manager on the next request; status unchanged in M03. M04 discovery must re-check requester authority before listing. | No data deleted. A follow-up rule is recorded for M04 (M04 itself is not authorized). |
+| OD-10 | Navigation | **APPROVED** | Entry points on 我的; no tab restructure in M03. | Role-aware tabs remain O-14. |
+| OD-11 | Fixture dates and presentation date | **PENDING**: presentation date not yet provided | No date assumed. Options (a)/(b)/(c) in §8.1. (a) is a **recommendation only**, once the date is known. | Fixture-v3 schedule constants stay TBD. **Batch 1 cannot receive final completion approval until OD-11 is resolved.** |
+| OD-12 | Old fixture-v1 databases | **APPROVED** | Chain v1→v2→v3, with two verified backups. | Any older copy still opens; the owner's v2 database needs one step. |
+| OD-13 | Independent review for M03 | **APPROVED**, recorded as **CR-004** | M03 only: independent human review is recommended, not mandatory. Acceptance may rely on owner Windows tests (W1–W13), automated authorization/security/rollback tests, Linux and Windows CI, AI-assisted `/code-review` + `/security-review` with limitations stated, and explicit final owner acceptance. An optional short checklist (permissions, screening, moderation, migration) stays available. | No claim of independent review. No security requirement, permission rule, consent boundary, audit requirement or negative test is weakened. Not extended to M04+. |
+| OD-14 | Existing tests coupled to fixture-v2 | **APPROVED** (for use only once implementation is authorized) | A **bounded** set of baseline edits: version constant, fixture table lists, v1-upgrade end state now v3. Each edit is listed in the Batch 1 report. No authorization or negative assertion may be weakened. Any other M01/M02 test change is stop-and-ask. Likely files: `store.test.ts`, `store-v2.test.ts`, `reset.test.ts`, `ops.test.ts`, `ops-m02.test.ts`, `server.test.ts`, `migration.test.ts`, `rollback-compat.test.ts`, `domain.test.ts`, `m02.spec.ts`. | Lets T3 proceed once authorized. |
 
 **Not blocking:**
 - Final names for 小林 / 赵老师 (still placeholders).
@@ -629,4 +721,4 @@ All new tests are written first (TDD). All M01 and M02 tests pass at every commi
 - `npm run test:e2e -- --trace off`
 - `npm audit --omit=dev`
 - CI (linux and windows-unit on push; windows-e2e-smoke on the PR)
-- then the owner's W1–W10
+- then the owner's W1–W13

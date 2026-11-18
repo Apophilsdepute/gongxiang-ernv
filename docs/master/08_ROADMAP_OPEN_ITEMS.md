@@ -4,7 +4,8 @@
 
 **Status 2026-11-19:**
 - Phase 2 (Foundation) is implemented as milestone **M01** and merged into `main` (PR #3). Its physical projector acceptance check is pending.
-- Phase 3 milestone **M02**: formally accepted 2026-11-19, merged into `main` via PR #5 (`7de46b49`); owner Windows testing and CI passed. Independent review optional per CR-003, not performed. **M03 NOT AUTHORIZED**; M01 AC8 projector check still PENDING.
+- Phase 3 milestone **M02**: formally accepted 2026-11-19, merged into `main` via PR #5 (`7de46b49`); owner Windows testing and CI passed. Independent review optional per CR-003, not performed. M01 AC8 projector check still PENDING.
+- M03: 13 design decisions APPROVED (OD-1–OD-10, OD-12–OD-14), OD-11 (presentation date) PENDING; plan `docs/engineering/M03_PLAN.md` on branch `claude/exciting-knuth-8z3v7p` (not merged). **M03 implementation NOT AUTHORIZED.** M04 and later NOT AUTHORIZED. O-03 and O-10 are answered for M03 by OD-1–OD-3 (`M03_PLAN.md` §7, §15).
 - Mapping to milestones: `../engineering/02_MILESTONES_ACCEPTANCE_v1.md`.
 
 | Phase | Planning / future work | Gate to advance |
@@ -53,7 +54,7 @@ Phase numbering is a proposed engineering order, not a promise of completion dat
 | O-13 | Simple recurring-booking UI, companion availability controls and rebooking interactions | UX | Draw minimal flows and test with personas |
 | O-14 | Design language, prototype name/logo, typography scale, UI patterns | Branding | Agree on a coherent China-appropriate design system |
 | O-15 | Survey sample, recruiting channels, interview consent script and marketing report deadline | Research | Set practical class deliverable plan |
-| O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate. **For M02: owner decision CR-003 (2026-11-19)** — independent human review recommended but not mandatory; acceptance rests on owner tests, automated tests, CI, AI-assisted reviews and explicit owner acceptance. Later milestones: decide per milestone. |
+| O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate. **For M02: owner decision CR-003 (2026-11-19)** — independent human review recommended but not mandatory; acceptance rests on owner tests, automated tests, CI, AI-assisted reviews and explicit owner acceptance. **For M03: CR-004** — same basis, M03 only. Later milestones: decide per milestone. |
 | O-17 | Cloud-hosted testing vs local-only demo, backups, and device availability | Technical | **Resolved by M00 D2:** local-only on owner's Windows laptop; LAN phone access only with owner approval |
 | O-18 | Intended time/date zone formatting and localized location granularity | UX | Set China time/¥ defaults without exposing exact coordinates |
 
