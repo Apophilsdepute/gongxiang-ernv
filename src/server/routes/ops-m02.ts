@@ -138,7 +138,12 @@ export function opsM02Routes({ config, store, now }: AppServices) {
           origin: a.origin,
         };
       });
-    return c.json({ authorizations });
+    const recipients = store.listRecipients().map((r) => ({
+      id: r.id,
+      display_name: store.getPersona(r.persona_id)!.display_name,
+      has_account: r.self_account_id !== null,
+    }));
+    return c.json({ authorizations, recipients });
   });
 
   r.post('/recipient-confirmation', async (c) => {

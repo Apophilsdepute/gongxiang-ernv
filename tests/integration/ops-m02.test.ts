@@ -202,6 +202,10 @@ describe('simulated recipient confirmation (Q1)', () => {
         origin: 'fixture_seed',
       },
     ]);
+    expect(res.body.recipients).toEqual([
+      { id: 'r-li', display_name: '李奶奶', has_account: false },
+      { id: 'r-wang', display_name: '王阿姨', has_account: true },
+    ]);
     expect(await c.session()).toEqual({ operator: true, actingPersonaId: null });
   });
 

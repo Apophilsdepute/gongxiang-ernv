@@ -203,3 +203,51 @@ body { min-height: 100dvh; }
   font-size: 15px;
   cursor: pointer;
 }
+
+/* M02: simulated-status badges, recipient list, operator panels. */
+.sim-badge {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 10px;
+  border: 1px dashed var(--brand);
+  border-radius: 999px;
+  color: var(--brand-dark);
+  font-size: 14px;
+}
+.sim-panel { border-color: var(--brand); background: #f7fcfb; }
+.badge {
+  display: inline-block;
+  margin: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef1f2;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.badge.ok { background: var(--brand-soft); color: var(--brand-dark); }
+.badge.warn { background: #fdecea; color: var(--danger); }
+.card .row { align-items: center; min-height: 40px; }
+.sub-title { margin: 12px 0 4px; font-size: 17px; }
+.list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+.list-item small { display: block; color: var(--muted); font-size: 15px; }
+.chevron { color: var(--brand); white-space: nowrap; }
+.field select {
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font: inherit;
+}
+.field + .field { margin-top: 8px; }
