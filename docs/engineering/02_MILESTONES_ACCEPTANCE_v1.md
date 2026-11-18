@@ -5,7 +5,7 @@
 **Status:** PROPOSED ROADMAP. Coding is authorized only per named milestone by the owner.
 - **M00:** complete.
 - **M01:** implementation complete and merged (PR #3); projector acceptance pending.
-- **M02:** implementation complete on branch (not merged); acceptance pending owner Windows testing and D4 review. Report: `M02_IMPLEMENTATION_REPORT.md`.
+- **M02:** implementation complete on branch (draft PR, not merged); owner Windows testing PASSED; D4 review pending. Report: `M02_IMPLEMENTATION_REPORT.md`.
 - **M03 and later:** NOT AUTHORIZED.
 - No integration, account setup or deployment is authorized.
 

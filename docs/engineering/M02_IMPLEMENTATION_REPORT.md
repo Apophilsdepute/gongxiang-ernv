@@ -1,10 +1,9 @@
 # M02 implementation report — Mock eligibility, role/record permissions and family authorization
 
 **Status (2026-11-18):**
-- **Implementation:** M02 (T0–T8) is complete on branch `claude/relaxed-noether-pu6m0r`. It is not merged and not deployed.
-- **Acceptance:** M02 is **NOT ACCEPTED**. Two steps are still pending:
-  - the owner's Windows acceptance testing (§8)
-  - the D4 independent review (§9)
+- **Implementation:** M02 (T0–T8) is complete on branch `claude/relaxed-noether-pu6m0r`. It is not merged and not deployed; a draft PR is open for review.
+- **Owner Windows acceptance testing:** W1–W10 **PASSED** (owner-reported, §8).
+- **Acceptance:** M02 is **NOT ACCEPTED**. The D4 independent human review is still **PENDING** (§9, `M02_D4_REVIEW_CHECKLIST.md`).
 - **M01 AC8** (physical classroom projector check) is still **PENDING**.
 - **Next milestone:** M03 is **NOT AUTHORIZED**.
 
@@ -39,7 +38,7 @@
 | AC8d | Restore rehearsed on scratch copies only; destructive steps need owner approval | RB-4a, RB-4b, RB-6; runbook §M02-C/D wording | Pass (automated + docs) |
 | AC9 | Reset restores all 5 tables with one audit event; a failed reset changes nothing | `store-v2.test.ts`, `reset.test.ts`, `ops-m02.test.ts` | Pass (automated) |
 | AC10 | M01 tests unchanged except the 5 authorized edits; no outbound network; no new dependencies; bilingual; banner and `模拟` labels at 375/1280 | Full suite; `m02.spec.ts` "banner … on every new screen"; `package.json` unchanged | Pass (automated) |
-| AC11 | Owner Windows click-through + **D4 independent review of AC2–AC6 and AC8c–AC8d** | — | **PENDING** (§8, §9) |
+| AC11 | Owner Windows click-through + **D4 independent review of AC2–AC6 and AC8c–AC8d** | Owner: W1–W10 on the Windows laptop (§8). D4: `M02_D4_REVIEW_CHECKLIST.md` | **Partial.** Owner Windows testing PASSED (owner-reported). **D4 review PENDING.** |
 
 **AT-01** is partial by design: attribution only, order creation comes in M03. **AT-06** is partial: the eligibility rule exists, and "cannot apply" arrives with applying in M03–M05.
 
@@ -120,7 +119,23 @@ The `8e8907d` push run (44303112923) was cancelled by the manual run on the same
 - **`/security-review`:** no vulnerabilities at confidence ≥ 8. The 11 candidates that were checked and ruled out (authorization paths, persona spoofing, evidence leakage, SQL injection, backup paths, CSRF/rebinding, XSS, randomness) are listed in `M02_SECURITY_NOTES.md` §2.
 - **Security notes:** `M02_SECURITY_NOTES.md`.
 
-## 8. Owner Windows acceptance checklist (pending)
+## 8. Owner Windows acceptance (W1–W10 PASSED, owner-reported)
+
+**Result:** the owner reported W1–W10 **PASSED** on the actual Windows laptop on 2026-11-18. This was the owner's own test, not an automated or independent one. Confirmed by the owner:
+- automatic fixture-v1 → fixture-v2 migration and backup
+- correct verification and recipient information
+- immediate access denial after a family-manager authorization was revoked
+- a new manager authorization succeeding
+- a second active manager being refused
+- student eligibility changes shown correctly
+- social-only restrictions for 小林
+- Chinese and English layouts at phone, tablet and laptop widths
+- atomic reset to fixture-v2 with the original data restored
+- a restart that created no additional migration backup
+
+**Owner observation (non-blocking):** the floating "返回演示控制台 / Back to demo console" button can overlap content while scrolling. It is recorded as a known UI improvement (§10). There was no redesign during close-out.
+
+The checklist that was used:
 
 The full steps are in `M01_RUNBOOK_WINDOWS.md`, section "M02". Before anything else, take the safety copy:
 - If `data\demo.sqlite` exists, copy the whole `data` folder somewhere outside the project.
@@ -141,7 +156,9 @@ The full steps are in `M01_RUNBOOK_WINDOWS.md`, section "M02". Before anything e
 
 **Still pending from M01:** AC8, the physical classroom projector check.
 
-## 9. D4 independent review (pending)
+## 9. D4 independent review (PENDING)
+
+The full checklist, with exact files, scenarios and expected results, is in **`M02_D4_REVIEW_CHECKLIST.md`**. It stays PENDING until a named independent human reviewer completes it. The summary below is kept for reference.
 
 The D4 reviewer has not been named yet. Suggested steps for the human reviewer, independent of the coding agent:
 
@@ -167,6 +184,7 @@ The D4 reviewer has not been named yet. Suggested steps for the human reviewer, 
 6. **Moderator role** (赵老师) arrives with the M03 moderation queue.
 7. **Placeholder names:** 小林 and 审核员 赵老师 still need confirmation.
 8. **Not part of M02:** the backup video (PR-045).
+9. **Floating console button** (owner observation during Windows testing): the operator-only "返回演示控制台 / Back to demo console" pill can overlap content while scrolling. Known UI improvement, not blocking; unchanged since M01; not redesigned in M02 close-out.
 
 ## 11. Rollback
 
