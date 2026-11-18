@@ -2,6 +2,7 @@
 // server-side session, never from the request.
 import { Hono } from 'hono';
 import { canEditBio, isValidBio } from '../../domain/access.ts';
+import { canModerate } from '../../domain/order-rules.ts';
 import { CHECK_TYPES, capabilitiesOf } from '../../domain/verification.ts';
 import { actingAccount } from '../acting.ts';
 import type { AppEnv, AppServices } from '../app.ts';
@@ -25,6 +26,8 @@ export function meRoutes({ store }: AppServices) {
       status: account.status,
       verification: Object.fromEntries(CHECK_TYPES.map((t) => [t, account.checks[t] ?? 'none'])),
       capabilities: capabilitiesOf(account),
+      // Server-derived from the stored role grant + active, verified account (OD-8); never from input.
+      roles: canModerate(account, store.listRoleGrants()) ? ['moderator'] : [],
     });
   });
 

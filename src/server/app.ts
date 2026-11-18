@@ -9,6 +9,7 @@ import type { Config } from './config.ts';
 import { allowedHostsOnly, sameOriginJson } from './guards.ts';
 import { meRoutes } from './routes/me.ts';
 import { opsRoutes } from './routes/ops.ts';
+import { orderRoutes } from './routes/orders.ts';
 import { recipientRoutes } from './routes/recipients.ts';
 import { type Session, SessionStore } from './session.ts';
 
@@ -87,6 +88,7 @@ export function createApp({ config, store, now = Date.now }: AppDeps) {
 
   app.route('/api/me', meRoutes(services));
   app.route('/api/recipients', recipientRoutes(services));
+  app.route('/api/orders', orderRoutes(services));
 
   // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
   if (config.demoMode) app.route('/api/ops', opsRoutes(services));
