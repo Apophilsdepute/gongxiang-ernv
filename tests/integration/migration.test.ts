@@ -1,7 +1,7 @@
 // M02 T3: fixture-v1 → fixture-v2 upgrade with a verified pre-upgrade backup (plan §8; MIG-1..MIG-11).
 // Scratch databases only (temporary directories); never the owner's data/demo.sqlite.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -184,6 +184,57 @@ describe('backup failures stop the upgrade before the live database is touched (
     expect(() => upgrade({ now, backupSuffix })).toThrow(/upgrade aborted.*exists/i);
     open = undefined;
     expect(readFileSync(partial, 'utf8')).toBe('leftover');
+  });
+});
+
+describe('finalization never overwrites and cleanup only removes this attempt\'s file (MIG-5c..e)', () => {
+  const now = () => new Date('2026-11-18T10:00:00Z');
+  const backupSuffix = () => 'abcdef01';
+  const FINAL = 'demo-fixture-v1-20261118T100000Z-abcdef01.sqlite';
+
+  it('MIG-5c: a destination created after the existence check is not overwritten; upgrade aborts', () => {
+    const before = fingerprintOf(dbFile());
+    mkdirSync(backupsDir(), { recursive: true });
+    const other = join(backupsDir(), 'demo-fixture-v1-20261101T080000Z-00000000.sqlite');
+    writeFileSync(other, 'another backup');
+    const otherSha = sha256(other);
+
+    // Simulates another writer creating the destination just before finalization.
+    const beforeFinalize = (finalPath: string) => writeFileSync(finalPath, 'created concurrently');
+    expect(() => upgrade({ now, backupSuffix, beforeFinalize })).toThrow(/upgrade aborted.*exists/i);
+    open = undefined;
+
+    expect(readFileSync(join(backupsDir(), FINAL), 'utf8')).toBe('created concurrently');
+    expect(sha256(other)).toBe(otherSha);
+    expect(backups()).toEqual([FINAL, 'demo-fixture-v1-20261101T080000Z-00000000.sqlite'].sort());
+    expect(fingerprintOf(dbFile())).toBe(before);
+    expect(metaOf(dbFile(), 'fixture_version')).toBe('fixture-v1');
+  });
+
+  it('MIG-5d: a failed attempt removes only its own .partial and leaves other backups untouched', () => {
+    mkdirSync(backupsDir(), { recursive: true });
+    const other = join(backupsDir(), 'demo-fixture-v1-20261101T080000Z-00000000.sqlite');
+    writeFileSync(other, 'another backup');
+    const otherSha = sha256(other);
+    const writeBackup = (_db: DatabaseSync, target: string) => {
+      writeFileSync(target, 'half-written');
+      throw new Error('disk full (injected)');
+    };
+    expect(() => upgrade({ now, backupSuffix, writeBackup })).toThrow(/upgrade aborted/i);
+    open = undefined;
+    expect(backups()).toEqual(['demo-fixture-v1-20261101T080000Z-00000000.sqlite']);
+    expect(sha256(other)).toBe(otherSha);
+  });
+
+  it('MIG-5e: if the .partial was replaced by a different file, cleanup leaves that file alone', () => {
+    const writeBackup = (_db: DatabaseSync, target: string) => {
+      renameSync(target, `${target}.moved-aside`); // our file still exists elsewhere…
+      writeFileSync(target, 'not ours'); // …so a genuinely different file now sits at the path
+      throw new Error('injected');
+    };
+    expect(() => upgrade({ now, backupSuffix, writeBackup })).toThrow(/upgrade aborted/i);
+    open = undefined;
+    expect(readFileSync(join(backupsDir(), `${FINAL}.partial`), 'utf8')).toBe('not ours');
   });
 });
 

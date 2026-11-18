@@ -7,7 +7,7 @@
 // Any failure leaves the live database exactly as it was. Nothing is ever reset,
 // overwritten or deleted, except this attempt's own unfinished ".partial" file.
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, linkSync, mkdirSync, openSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { checksum } from '../domain/checksum.ts';
@@ -19,6 +19,7 @@ export type UpgradeHooks = {
   now?: () => Date;
   backupSuffix?: () => string;
   writeBackup?: (db: DatabaseSync, target: string) => void;
+  beforeFinalize?: (finalPath: string) => void;
   beforeLock?: (db: DatabaseSync) => void;
   afterCreateTables?: (db: DatabaseSync) => void;
   afterSeedNewTables?: (db: DatabaseSync) => void;
@@ -91,7 +92,33 @@ function writeVerifiedBackup(db: DatabaseSync, dataDir: string, fingerprint: str
   const name = `demo-${FIXTURE_V1_VERSION}-${stamp(hooks.now?.() ?? new Date())}-${suffix}.sqlite`;
   const final = join(dir, name);
   const partial = `${final}.partial`;
-  if (existsSync(final) || existsSync(partial)) abort(`backup target already exists: ${BACKUP_DIR_NAME}/${name}`);
+  const exists = () => abort(`backup target already exists: ${BACKUP_DIR_NAME}/${name}`);
+  if (existsSync(final)) exists();
+
+  // Create the .partial exclusively ('wx' fails if anything is there), so this attempt
+  // owns it. VACUUM INTO accepts an existing empty file. Remember the file's identity
+  // so cleanup can never remove a file that this attempt did not create.
+  let owned: { dev: bigint; ino: bigint };
+  try {
+    const fd = openSync(partial, 'wx');
+    try {
+      const st = fstatSync(fd, { bigint: true });
+      owned = { dev: st.dev, ino: st.ino };
+    } finally {
+      closeSync(fd);
+    }
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'EEXIST') exists();
+    abort(`backup file could not be created (${(e as Error).message})`);
+  }
+  const removeOwnPartial = () => {
+    try {
+      const st = statSync(partial, { bigint: true });
+      if (st.dev === owned.dev && st.ino === owned.ino) rmSync(partial);
+    } catch {
+      // Already gone or unreadable: nothing of ours to remove.
+    }
+  };
 
   try {
     try {
@@ -100,12 +127,19 @@ function writeVerifiedBackup(db: DatabaseSync, dataDir: string, fingerprint: str
       abort(`backup could not be written (${(e as Error).message})`);
     }
     verifyBackup(partial, fingerprint);
-  } catch (e) {
-    // Only this attempt's own unfinished file; it did not exist before this attempt.
-    rmSync(partial, { force: true });
-    throw e;
+    hooks.beforeFinalize?.(final);
+    // A hard link is created atomically and fails with EEXIST if the destination exists,
+    // so an existing backup can never be overwritten (unlike rename). If the file system
+    // cannot create the link, fail closed: no upgrade happens.
+    try {
+      linkSync(partial, final);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EEXIST') exists();
+      abort(`backup could not be finalized without risk of overwriting (${(e as Error).message})`);
+    }
+  } finally {
+    removeOwnPartial();
   }
-  renameSync(partial, final);
   return { backupFile: `${BACKUP_DIR_NAME}/${name}`, backupSha256: sha256File(final) };
 }
 
