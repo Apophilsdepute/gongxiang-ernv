@@ -75,13 +75,14 @@ function Verification({ me }: { me: Me }) {
   );
 }
 
-function Recipients() {
+function Recipients({ refreshSession }: Pick<ScreenProps, 'refreshSession'>) {
   const { t } = useI18n();
   const [items, setItems] = useState<RecipientItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     api.get<RecipientItem[]>('/api/me/recipients').then((res) => {
       if (res.status === 200 && res.data) setItems(res.data);
+      else if (res.status === 401) void refreshSession(); // persona gone (e.g. reset elsewhere)
       else setFailed(true);
     });
   }, []);
@@ -210,7 +211,7 @@ function Profile({ refreshSession }: ScreenProps) {
         )}
       </div>
       <Verification me={me} />
-      <Recipients />
+      <Recipients refreshSession={refreshSession} />
     </>
   );
 }

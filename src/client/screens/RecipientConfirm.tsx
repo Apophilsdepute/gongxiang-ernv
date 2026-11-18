@@ -30,13 +30,19 @@ export function RecipientConfirm({ session, refreshSession }: ScreenProps) {
   const [done, setDone] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false); // blocks a double submission before re-render
-  const [recipientId, setRecipientId] = useState('r-li');
+  const [recipientId, setRecipientId] = useState('');
   const [managerId, setManagerId] = useState('');
 
   async function open() {
     const res = await api.post<OpenResult>('/api/ops/recipient-confirmation/open');
-    if (res.status === 200 && res.data) setData(res.data);
-    else setError(opsErrorKey(res.status, undefined));
+    if (res.status === 200 && res.data) {
+      const opened = res.data;
+      setData(opened);
+      // Default to the first recipient the server listed (never a hard-coded id).
+      setRecipientId((current) =>
+        opened.recipients.some((r) => r.id === current) ? current : (opened.recipients[0]?.id ?? ''),
+      );
+    } else setError(opsErrorKey(res.status, undefined));
     await refreshSession(); // the acting persona is now cleared on the server
   }
 
@@ -80,9 +86,12 @@ export function RecipientConfirm({ session, refreshSession }: ScreenProps) {
         <p class="sim-badge">{t('confirm.note')}</p>
         <p>{t('confirm.actor')}</p>
         <p class="muted">{t('confirm.scope')}</p>
-        <p class="muted" data-testid="persona-cleared">
-          {t('confirm.personaCleared')}
-        </p>
+        {/* Only claimed once the server has confirmed the context was opened. */}
+        {data && (
+          <p class="muted" data-testid="persona-cleared">
+            {t('confirm.personaCleared')}
+          </p>
+        )}
       </div>
       {error && (
         <p class="error" role="alert">
@@ -132,7 +141,7 @@ export function RecipientConfirm({ session, refreshSession }: ScreenProps) {
         class="card"
         onSubmit={(e) => {
           e.preventDefault();
-          if (managerId) void submit('/api/ops/manager-requests', { recipientId, managerId }, 'request');
+          if (managerId && recipientId) void submit('/api/ops/manager-requests', { recipientId, managerId }, 'request');
         }}
       >
         <h2>{t('confirm.request.title')}</h2>
@@ -158,7 +167,7 @@ export function RecipientConfirm({ session, refreshSession }: ScreenProps) {
           </select>
         </label>
         <p />
-        <button type="submit" class="btn secondary" disabled={pending || !managerId}>
+        <button type="submit" class="btn secondary" disabled={pending || !managerId || !recipientId}>
           {t('confirm.request.submit')}
         </button>
         {done === 'request' && (

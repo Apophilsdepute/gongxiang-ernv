@@ -30,21 +30,18 @@ export function opsM02Routes({ config, store, now }: AppServices) {
   const accountOf = (id: unknown) => (typeof id === 'string' ? store.getAccountState(id) : undefined);
 
   r.get('/accounts', (c) => {
-    const rows = store.dumpFixtureTables();
-    const accounts = rows.personas
-      .filter((p) => p.kind === 'account')
-      .map((p) => {
-        const state = store.getAccountState(p.id)!;
-        const checks = Object.fromEntries(
-          rows.mock_verifications
-            .filter((v) => v.persona_id === p.id)
-            .map((v) => [v.check_type, { result: v.result, decided_at: v.decided_at, evidence_ref_mock: v.evidence_ref_mock }]),
-        );
-        return { id: p.id, display_name: p.display_name, status: state.status, checks, capabilities: capabilitiesOf(state) };
-      });
-    // Fixture order (same as D00), not database order.
-    const order = PERSONAS.map((p) => p.id);
-    accounts.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    // Fixture order (same as D00 and /api/ops/state); accounts only.
+    const accounts = PERSONAS.flatMap((f) => {
+      const state = store.getAccountState(f.id);
+      if (!state) return [];
+      const checks = Object.fromEntries(
+        store
+          .listVerifications(f.id)
+          .map((v) => [v.check_type, { result: v.result, decided_at: v.decided_at, evidence_ref_mock: v.evidence_ref_mock }]),
+      );
+      const display_name = store.getPersona(f.id)!.display_name;
+      return [{ id: f.id, display_name, status: state.status, checks, capabilities: capabilitiesOf(state) }];
+    });
     return c.json({ accounts, checkTypes: CHECK_TYPES });
   });
 

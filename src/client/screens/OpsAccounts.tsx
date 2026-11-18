@@ -1,7 +1,7 @@
 // OPS · 模拟核验与风险限制 (operator only): set simulated phone / identity / student /
 // orientation results and the simulated risk restriction. Every change is validated,
 // applied and audited by the server; this screen only shows what the server returns.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { checkResultKey, opsErrorKey } from '../messages.ts';
@@ -30,6 +30,7 @@ export function OpsAccounts({ session, refreshSession }: ScreenProps) {
   const [error, setError] = useState<MessageKey | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const inFlight = useRef(false); // blocks a second write before re-render disables the controls
 
   async function load() {
     const res = await api.get<{ accounts: Account[] }>('/api/ops/accounts');
@@ -42,11 +43,13 @@ export function OpsAccounts({ session, refreshSession }: ScreenProps) {
   }, []);
 
   async function write(path: string, body: unknown, id: string) {
-    if (pending) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setPending(true);
     setError(null);
     setSaved(null);
     const res = await api.post<{ error?: string }>(path, body);
+    inFlight.current = false;
     setPending(false);
     if (res.status === 200) setSaved(id);
     else {

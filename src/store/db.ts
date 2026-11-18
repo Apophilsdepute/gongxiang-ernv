@@ -16,6 +16,7 @@ import {
   type ManagerAuthorizationRow,
   type MockVerificationRow,
   type RecipientProfileRow,
+  V2_TABLES,
 } from '../domain/fixture.ts';
 import type { Persona } from '../domain/personas.ts';
 import type { AuthStatus } from '../domain/recipients.ts';
@@ -51,10 +52,16 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
       seedFresh(db);
     } else {
       const version = readMeta(db, 'fixture_version');
+      if (version !== FIXTURE_V1_VERSION && version !== FIXTURE_VERSION) {
+        throw new Error(`Refusing to open: unknown fixture version ${JSON.stringify(version ?? null)}`);
+      }
+      // As in M01: re-create any missing base objects (e.g. the audit append-only triggers).
+      // Idempotent (CREATE ... IF NOT EXISTS); it never touches existing data.
+      db.exec(BASE_SCHEMA);
       if (version === FIXTURE_V1_VERSION) {
         upgradeFixtureV1ToV2(db, dataDir, opts.upgradeHooks);
-      } else if (version !== FIXTURE_VERSION) {
-        throw new Error(`Refusing to open: unknown fixture version ${JSON.stringify(version ?? null)}`);
+      } else {
+        assertV2Structure(db);
       }
     }
   } catch (e) {
@@ -102,6 +109,14 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         status: status ?? 'restricted',
         checks: Object.fromEntries(checks.map((c) => [c.check_type, c.result])),
       };
+    },
+
+    /** Operator projection only (includes evidence references; never sent to personas). */
+    listVerifications(personaId: string): MockVerificationRow[] {
+      return db
+        .prepare('SELECT * FROM mock_verifications WHERE persona_id = ? ORDER BY check_type')
+        .all(personaId)
+        .map(plain) as MockVerificationRow[];
     },
 
     getRecipient(id: string): RecipientProfileRow | undefined {
@@ -201,6 +216,23 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
 
 function readMeta(db: DatabaseSync, key: string): string | undefined {
   return (db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined)?.value;
+}
+
+/**
+ * A database labelled fixture-v2 must have every M02 table and the one-active-manager
+ * index. If not, refuse to start (nothing is created or changed): an empty re-created
+ * table would silently lose the fixture data.
+ */
+function assertV2Structure(db: DatabaseSync): void {
+  const names = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index')").all() as { name: string }[]).map(
+      (r) => r.name,
+    ),
+  );
+  const missing = [...V2_TABLES, 'one_active_manager_per_recipient'].filter((n) => !names.has(n));
+  if (missing.length > 0) {
+    throw new Error(`Refusing to open: fixture-v2 database is missing ${missing.join(', ')}`);
+  }
 }
 
 /** A brand-new empty database: create the full schema and seed fixture-v2 atomically. */

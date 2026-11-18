@@ -48,6 +48,11 @@ export function Family({ recipientId, refreshSession }: ScreenProps & { recipien
   const r = live.data;
   return (
     <>
+      {live.failing && (
+        <p class="error" role="status">
+          {t('error.offline')}
+        </p>
+      )}
       <div class="card" data-testid="family-detail">
         <p class="sim-badge">{t('sim.badge')}</p>
         <div class="row">

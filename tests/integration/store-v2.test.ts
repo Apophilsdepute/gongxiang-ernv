@@ -1,5 +1,5 @@
 // M02 T3: fixture-v2 schema, accessors, kind-checked writes, foreign keys and reset (plan §4, §8.1).
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -43,6 +43,29 @@ describe('fixture-v2 seed', () => {
       expect(fk.on_delete, `${fk.t} → ${fk.table}`).toBe('NO ACTION');
       expect(fk.on_update, `${fk.t} → ${fk.table}`).toBe('NO ACTION');
     }
+  });
+});
+
+describe('opening an existing fixture-v2 database', () => {
+  it('restores missing M01 base objects such as the audit append-only triggers (as M01 did on every open)', () => {
+    store.db.exec('DROP TRIGGER audit_no_delete');
+    store.close();
+    store = openStore(dir);
+    store.appendAudit({ actor: 'test', operation: 'probe', detail: '{}' });
+    expect(() => store.db.exec('DELETE FROM audit_events')).toThrow(/append-only/);
+  });
+
+  it('refuses to open, unchanged, when an M02 table is missing', () => {
+    store.db.exec('DROP TABLE manager_authorizations');
+    store.close();
+    const file = join(dir, 'demo.sqlite');
+    const before = readFileSync(file);
+    expect(() => openStore(dir)).toThrow(/missing.*manager_authorizations/);
+    expect(readFileSync(file).equals(before)).toBe(true);
+    // Give afterEach a fresh, open store to close.
+    rmSync(dir, { recursive: true, force: true });
+    dir = mkdtempSync(join(tmpdir(), 'gx-store2-'));
+    store = openStore(dir);
   });
 });
 
