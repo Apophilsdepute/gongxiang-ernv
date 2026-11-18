@@ -1,19 +1,22 @@
-# 共享儿女 — M03 Implementation Plan (Revision 2)
+# 共享儿女 — M03 Implementation Plan (Revision 3)
 
 **Milestone:** M03 — Order authoring and deterministic screening
 
 **Status (Revision 2):**
 - **Design decisions:**
-  - 13 APPROVED by the owner: OD-1…OD-10 and OD-12…OD-14 (§15).
+  - All 14 APPROVED by the owner: OD-1…OD-14 (§15).
   - OD-1…OD-3 are approved with the owner's mandatory moderation clarification (§7.2).
-  - **OD-11 PENDING:** the classroom presentation date has not been provided.
+  - **OD-11 APPROVED (Revision 3):** presentation on Thursday 2026-12-17 (Beijing time); option (a) applies, with final fixture schedule constants in §8.1.
+  - **All 14 owner decisions are now APPROVED.** The M03 planning gate is fully resolved.
 - **M03 implementation: NOT AUTHORIZED.** Approving these design decisions does **not** authorize Batch 1, T0, T1, T2, T3 or any later task. Implementation needs a separate, explicit owner authorization.
-- **Batch 1 cannot receive final completion approval until OD-11 is resolved** (§8.1).
+- The OD-11 blocker on Batch 1 completion is cleared. Batch 1 (T0–T3) still needs explicit owner implementation authorization.
 - **Other milestones:**
   - M02 is formally accepted and merged into `main`.
   - M01 AC8 (the physical classroom projector test) is still **PENDING**.
   - M04 and later are **NOT AUTHORIZED**.
 - **Independent review:** per CR-004 (`09_DECISION_LOG.md`), independent human review is recommended but not mandatory for M03 acceptance. No such review has been performed.
+
+**Revision 3 records:** the OD-11 approval (presentation date 2026-12-17, option (a)) and the final fixture schedule constants (§4, §8.1).
 
 **Revision 2 records:**
 - The owner's approval of OD-1…OD-10 and OD-12…OD-14.
@@ -38,7 +41,7 @@
 **Labels:**
 - **CONFIRMED** = approved PR text, an M00/M02 approved decision, or existing code behaviour.
 - **APPROVED (M03)** = an OD in §15 approved by the owner (Revision 2). The design sections below implement these decisions; their headings may still say "PROPOSED" for the parts that are implementation detail.
-- **PROPOSED** = a recommendation or implementation detail not individually approved. OD-11 is the only open decision.
+- **PROPOSED** = a recommendation or implementation detail not individually approved. No owner decision remains open.
 - **None of this is authorization to implement.**
 
 **Sources:**
@@ -156,11 +159,11 @@ All foreign keys use `NO ACTION`. All new tables are fixture tables.
 
 | Id | Requester → recipient | State | Content | Purpose |
 |---|---|---|---|---|
-| `o-wang-1` | 王阿姨 → r-wang | published | 麻将/棋牌, 120 min, ¥80, fixed, public, 海淀区附近 | Journey A, AT-03 pass |
+| `o-wang-1` | 王阿姨 → r-wang | published | 麻将/棋牌, 120 min, ¥80, fixed 2026-12-19 10:00, public, 海淀区附近 | Journey A, AT-03 pass |
 | `o-wang-2` | 王阿姨 → r-wang | draft | 智能手机教学, incomplete | Draft path |
-| `o-li-1` | 李女士 → r-li | published | 聊天陪伴, 90 min, ¥60, flexible afternoon, home, 西城区附近 | Family path |
-| `o-li-2` | 李女士 → r-li | held, open case `mc-li-2`, severity **prohibited** | description cues medication and lifting (fictional, e.g. "希望帮忙喂药，并搀扶上下床") | Journey E. **Reject only:** approval is refused |
-| `o-wang-3` | 王阿姨 → r-wang | held, open case `mc-wang-3`, severity **review** | category `errand` (陪同买菜, 60 min, public, 海淀区附近), benign description | **Approvable** borderline case |
+| `o-li-1` | 李女士 → r-li | published | 聊天陪伴, 90 min, ¥60, flexible 2026-12-20 → 2026-12-22 afternoon, home, 西城区附近 | Family path |
+| `o-li-2` | 李女士 → r-li | held, open case `mc-li-2`, severity **prohibited** | 聊天陪伴, 120 min, ¥100, flexible 2026-12-22 afternoon, home, 西城区附近; description cues medication and lifting (fictional, e.g. "希望帮忙喂药，并搀扶上下床") | Journey E. **Reject only:** approval is refused |
+| `o-wang-3` | 王阿姨 → r-wang | held, open case `mc-wang-3`, severity **review** | category `errand` (陪同买菜, 60 min, ¥50, fixed 2026-12-21 15:00, public, 海淀区附近), benign description | **Approvable** borderline case |
 
 Other fixture rows:
 - `role_grants`: (p-moderator, moderator, fixture_seed).
@@ -171,7 +174,7 @@ Other fixture rows:
   - Every automated moderator test and every e2e test starts from the reset baseline, which is the existing e2e `baseline` fixture.
   - Owner check W7 works the same way: reset first, then approve `mc-wang-3`, try to approve `mc-li-2` (refused), and reject `mc-li-2`.
   - After a reset, both cases are open again.
-- Fixture schedule values stay **open until OD-11 is decided** (§8.1).
+- Fixture schedule values: final constants in §8.1 (OD-11 approved).
 
 ### 4.1 Id formats (owner correction 2)
 
@@ -396,26 +399,61 @@ Contact matrix:
 - **Price:** whole yuan ¥20–¥500, stored as `price_fen`. Always labelled **"示例金额 · 不涉及真实交易"**. These are classroom illustrations, **not commercial policy**. No fee.
 - **Area:** Beijing (`city_code='beijing'`) plus a district-level catalog: 海淀区附近, 朝阳区附近, 西城区附近, 东城区附近, 丰台区附近. Only the label is shown; there are no coordinates.
 
-### 8.1 Fixture dates and the presentation date: OD-11 OPEN (owner correction 4)
+### 8.1 Fixture dates and the presentation date: OD-11 APPROVED (Revision 3)
 
-**The classroom presentation date is not known. This plan does not assume one.** The seeded schedule values of `o-wang-1`, `o-li-1` and `o-wang-3` stay **TBD** until the owner provides the date. Until then, T3 can be built and tested with an injected `now` and placeholder constants, but the fixture-v3 schedule constants cannot be finalized and Batch 1 cannot close.
+**Owner decision:**
+- The classroom presentation is on **Thursday 2026-12-17, Beijing time (Asia/Shanghai)**.
+- Option (a) is approved: deterministic fictional appointment dates chosen relative to that date.
+- These are fictional schedule constants for the demo, not real appointments.
 
-**How dates behave:**
+**Final fixture schedule constants (fixture-v3):**
+
+| Order | Status | Schedule | Duration | Other submitted fields (plan values) |
+|---|---|---|---|---|
+| `o-wang-1` | published | fixed, **2026-12-19 (Sat) 10:00** (ends 12:00) | 120 min | `mahjong`, ¥80, public, 海淀区附近 |
+| `o-li-1` | published | flexible, **2026-12-20 (Sun) → 2026-12-22 (Tue)**, `afternoon` | 90 min | `chat`, ¥60, home, 西城区附近 |
+| `o-wang-3` | held (review) | fixed, **2026-12-21 (Mon) 15:00** (ends 16:00) | 60 min | `errand`, ¥50, public, 海淀区附近 |
+| `o-li-2` | held (prohibited) | flexible single-day window, **2026-12-22 (Tue) → 2026-12-22**, `afternoon` | 120 min | `chat`, ¥100, home, 西城区附近; description with medication and lifting cues |
+| `o-wang-2` | draft | none (drafts may be incomplete) | — | `smartphone` only |
+
+The owner gave the dates, times, bands and durations of `o-wang-1`, `o-li-1` and `o-wang-3`, and the date and band of `o-li-2`. The remaining field values (the duration, category, price, place and area of `o-li-2`, and the price of `o-wang-3`) are plan values. They satisfy every §8 rule and can be adjusted in T3 without reopening OD-11.
+
+**Constraint check (each against the approved §8 rules):**
+
+| Rule | `o-wang-1` | `o-li-1` | `o-wang-3` | `o-li-2` |
+|---|---|---|---|---|
+| Fixed start 08:00–19:30, 30-min grid | 10:00 ✓ | — | 15:00 ✓ | — |
+| Fixed start + duration ≤ 20:00 | 12:00 ✓ | — | 16:00 ✓ | — |
+| Flexible `from ≤ to`, span ≤ 14 days | — | 3 days ✓ | — | 1 day ✓ |
+| Duration ∈ {60, 90, 120, 180} | 120 ✓ | 90 ✓ | 60 ✓ | 120 ✓ |
+| Duration fits the band (afternoon 14:00–18:00 = 240 min) | — | 90 ≤ 240 ✓ | — | 120 ≤ 240 ✓ |
+| Price ¥20–¥500, whole yuan | ¥80 ✓ | ¥60 ✓ | ¥50 ✓ | ¥100 ✓ |
+| Category/place rule (`park_walk` ⇒ public) | n/a ✓ | n/a ✓ | n/a ✓ | n/a ✓ |
+| D+1 … D+60 when edited on day D (Beijing) | D ∈ 10-20 … 12-18 | D ∈ 10-23 … 12-19 | D ∈ 10-22 … 12-20 | D ∈ 10-23 … 12-21 |
+
+**Determinism:** all values above, and all fixture timestamps (`created_at`, `submitted_at`, `screened_at`), are fixed constants. Reset checksums stay deterministic, and nothing is computed from the reset time. Option (c) is not used.
+
+**How dates behave (unchanged):**
 - Schedule rules (§8) run only when a create, edit or submit request is processed, against that day's real Asia/Shanghai date.
 - Stored rows are **never** re-validated on open, reset, listing or display. A seeded order whose date has passed still opens, displays, resets and can be moderated.
-- Seeded dates matter in one place only: **editing a seeded submitted order** (W6, AT-17). Every edit re-validates the whole order. If the seeded date lies outside D+1…D+60 of the day of the edit, the edit is refused with `schedule_out_of_range` unless the presenter also changes the date.
-- New orders created during rehearsal or the presentation are always validated against that day, so they are unaffected.
-- Fixture timestamps (`created_at` etc.) stay fixed constants, as in M02, so reset checksums remain deterministic.
+- Seeded dates matter only when **editing a seeded submitted order** (W6, AT-17). Every edit re-validates the whole order, so outside the edit window the edit is refused with `schedule_out_of_range` unless the date is also changed.
+- New orders created on any day are validated against that day and are unaffected.
 
-**Options for the owner (none approved):**
+**Validity window:** edits of seeded orders succeed for every Beijing date **2026-10-23 … 2026-12-18**, the intersection of the windows above. This covers:
+- every rehearsal from now on
+- **the presentation day 2026-12-17** (D+1 = 12-18 ≤ the earliest seeded date 12-19; D+60 = 2027-02-15 ≥ the latest 12-22)
+- the day after (12-18)
 
-| Option | Mechanism | Valid during rehearsal and class? |
-|---|---|---|
-| (a) Constant dates chosen from the owner's date P | Seeded schedules a few days after P | Yes, for every rehearsal from P−59 to P (D+60 limit). Needs P. **Recommended once P is known.** |
-| (b) Re-validate the date range only for schedule fields that change | An edit that keeps the stored schedule is accepted | Always; but a past date can then stay on a published order |
-| (c) Compute seeded dates relative to the reset time | Dates move with each reset | Always; but breaks the deterministic fixture checksum. **Not recommended.** |
+From 2026-12-19, editing `o-wang-1` without changing its date is refused. This is expected, after the class.
 
-The owner decides when providing the date. Whichever option is chosen, W6 is run once during a rehearsal before class.
+**Tests depending on the date:**
+- **Unit (T1/T3):** each seeded order validates as submittable for D = 2026-10-23, today's planning date, 2026-12-17 and 2026-12-18. `o-wang-1` is refused for D = 2026-12-19. All of these use an injected `now`.
+- **API (T4/T5):** the injected `now` is fixed at **2026-12-01T10:00+08:00**, inside the window.
+- **Browser (T7):** the throwaway e2e test server gets the same fixed test clock, through a test-only option that is never set in production. This keeps CI green after the class date.
+
+**Rehearsal note:** run W6 once during a rehearsal before 2026-12-17 on the presentation laptop, with its clock set to Beijing time or a time zone whose date matches.
+
+**Status:** OD-11 is resolved. No planning gate remains open for Batch 1. Batch 1 still needs separate implementation authorization.
 
 ## 9. API contract (PROPOSED)
 
@@ -623,7 +661,7 @@ All new tests are written first (TDD). All M01 and M02 tests pass at every commi
 
 | Batch | Task | Deliverable | Est. |
 |---|---|---|---|
-| 1 | T0 | Docs: record the implementation authorization (when given) and the OD-11 answer; status lines. The approved ODs and CR-004 are already recorded (Revision 2). | 0.25 h |
+| 1 | T0 | Docs: record the implementation authorization (when given); status lines. All 14 ODs, CR-004 and the OD-11 date are already recorded (Revisions 2–3). | 0.25 h |
 | 1 | T1 | `src/domain/orders.ts` (catalogs, field and schedule validation, contact guard) + `src/domain/screening.ts` (normalization, rules v1) + unit tests | 2 h |
 | 1 | T2 | Order transitions and access functions (§5, §6) + unit tests | 1.5 h |
 | 1 | T3 | Store: v3 schema, fixture-v3, v2→v3 upgrade (shared backup helper), v1 chain, 9-table reset, transactional write functions, MIG3/RB3 tests, RB3-1 rehearsal, OD-14 baseline edits | 4.5 h |
@@ -666,7 +704,7 @@ All new tests are written first (TDD). All M01 and M02 tests pass at every commi
 | W3 | 王阿姨 submits with "帮忙喂药" → 审核中, with the rule label shown |
 | W4 | A phone number in the description → privacy message; nothing saved |
 | W5 | 李女士 creates for 李奶奶; 王阿姨 is not offered as a recipient |
-| W6 | Edit a published order to "洗澡" → immediately 审核中 |
+| W6 | Edit a published order to "洗澡" → immediately 审核中 (seeded orders are editable on Beijing dates 2026-10-23…2026-12-18, §8.1) |
 | W7 | After an OPS reset, 赵老师's MOD queue shows two cases:<br>• approve `o-wang-3` (errand, borderline) → 王阿姨 sees 已发布<br>• `o-li-2` (喂药/搀扶) shows no Approve button and is labelled reject-only<br>• reject `o-li-2` with a reason → 李女士 sees 未通过 and the reason<br>The two steps are independent; reset to repeat either. |
 | W8 | 小林 and 小陈: no order entry; a pasted order URL → no access |
 | W9 | Revoke 李女士 (受助老人确认) → her orders vanish |
@@ -675,7 +713,7 @@ All new tests are written first (TDD). All M01 and M02 tests pass at every commi
 | W12 | 王阿姨 submits "医生朋友推荐去公园散步" → 审核中; 赵老师 can approve it → 已发布 |
 | W13 | 王阿姨 submits "线下付款，别走平台" → reject-only for 赵老师; after a reset, "奶奶喜欢聊以前用现金买菜的故事" → approvable |
 
-## 15. Owner decisions (Revision 2: 13 APPROVED, OD-11 PENDING)
+## 15. Owner decisions (Revision 3: all 14 APPROVED)
 
 Recorded from the owner's decision message after reviewing commit `db734eb`. **Approval of these design decisions is not authorization to implement** any batch or task.
 
@@ -691,7 +729,7 @@ Recorded from the owner's decision message after reviewing commit `db734eb`. **A
 | OD-8 | Moderator role | **APPROVED** | Fixture-seeded `role_grants` row for 赵老师. Authority = grant + active + verified. Separate `/api/mod` routes; the operator flag grants nothing; no grant UI in M03. | "Operator ≠ moderator". A moderator cannot decide on their own orders. |
 | OD-9 | Orders of a revoked or ineligible manager | **APPROVED** | Hidden from that manager on the next request; status unchanged in M03. M04 discovery must re-check requester authority before listing. | No data deleted. A follow-up rule is recorded for M04 (M04 itself is not authorized). |
 | OD-10 | Navigation | **APPROVED** | Entry points on 我的; no tab restructure in M03. | Role-aware tabs remain O-14. |
-| OD-11 | Fixture dates and presentation date | **PENDING**: presentation date not yet provided | No date assumed. Options (a)/(b)/(c) in §8.1. (a) is a **recommendation only**, once the date is known. | Fixture-v3 schedule constants stay TBD. **Batch 1 cannot receive final completion approval until OD-11 is resolved.** |
+| OD-11 | Fixture dates and presentation date | **APPROVED** (Revision 3) | Presentation **Thursday 2026-12-17, Beijing time**. Option (a): deterministic fictional constants relative to that date (§8.1): `o-wang-1` 12-19 10:00/120 min; `o-li-1` 12-20→12-22 afternoon/90 min; `o-wang-3` 12-21 15:00/60 min; `o-li-2` 12-22 afternoon/120 min. | Seeded orders are editable on every Beijing date 2026-10-23…2026-12-18, including the presentation day. Checksums stay deterministic. Tests use an injected or fixed test clock. |
 | OD-12 | Old fixture-v1 databases | **APPROVED** | Chain v1→v2→v3, with two verified backups. | Any older copy still opens; the owner's v2 database needs one step. |
 | OD-13 | Independent review for M03 | **APPROVED**, recorded as **CR-004** | M03 only: independent human review is recommended, not mandatory. Acceptance may rely on owner Windows tests (W1–W13), automated authorization/security/rollback tests, Linux and Windows CI, AI-assisted `/code-review` + `/security-review` with limitations stated, and explicit final owner acceptance. An optional short checklist (permissions, screening, moderation, migration) stays available. | No claim of independent review. No security requirement, permission rule, consent boundary, audit requirement or negative test is weakened. Not extended to M04+. |
 | OD-14 | Existing tests coupled to fixture-v2 | **APPROVED** (for use only once implementation is authorized) | A **bounded** set of baseline edits: version constant, fixture table lists, v1-upgrade end state now v3. Each edit is listed in the Batch 1 report. No authorization or negative assertion may be weakened. Any other M01/M02 test change is stop-and-ask. Likely files: `store.test.ts`, `store-v2.test.ts`, `reset.test.ts`, `ops.test.ts`, `ops-m02.test.ts`, `server.test.ts`, `migration.test.ts`, `rollback-compat.test.ts`, `domain.test.ts`, `m02.spec.ts`. | Lets T3 proceed once authorized. |
@@ -708,7 +746,7 @@ Recorded from the owner's decision message after reviewing commit `db734eb`. **A
 | Over-eager contact guard rejects normal text (e.g. long numbers) | Contact matrix includes benign negatives; message explains how to rephrase |
 | Upgrade touches the owner's real demo database | Verified backup first; atomic transaction; nothing deleted; rehearsal on copies; restore only with owner approval |
 | Scope creep into M04/M05 (discovery, applications) | §3 exclusions; no list endpoint beyond own orders and cases |
-| Wall-clock date rules make fixtures stale | OD-11 options (§8.1); stored rows are never re-validated; tests inject `now` |
+| Wall-clock date rules make fixtures stale | OD-11 approved: seeded dates valid for edits through 2026-12-18 (§8.1); stored rows never re-validated; unit/API tests inject `now`; e2e server uses a fixed test-only clock |
 | A moderator approves an unsafe request | Two tiers; prohibited cases are reject-only in the domain, the API and the database CHECK; negative tests (§11) |
 | Operator and moderator are the same human in one browser session | Authority comes from the persona's grant; operator flag alone grants nothing; audit actor shows the persona; documented honestly |
 | Refactoring the M02 upgrade helper regresses migration safety | Extract without behaviour change; all MIG/RB tests unchanged and green before any v3 code |

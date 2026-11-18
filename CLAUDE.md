@@ -5,7 +5,7 @@
 - **M01 implementation COMPLETE:** merged into `main` via PR #3 (merge `ba2a96b`). Owner's Windows functional testing and automated Linux/Windows testing PASSED.
 - **M01 AC8 is not fully passed:** the physical classroom projector check is PENDING (`docs/engineering/M01_IMPLEMENTATION_REPORT.md`).
 - **M02 FORMALLY ACCEPTED (2026-11-19):** PR #5 merged into `main` (merge `7de46b49`). Owner Windows acceptance W1–W10 PASSED (owner-reported); automated Linux/Windows CI PASSED. Independent human review made **optional** by CR-003 and **not performed**.
-- **M03:** 13 design decisions APPROVED (OD-1–OD-10, OD-12–OD-14), OD-11 (presentation date) PENDING; plan `docs/engineering/M03_PLAN.md` on branch `claude/exciting-knuth-8z3v7p` (not merged). **M03 implementation NOT AUTHORIZED.** M04 and later NOT AUTHORIZED. No M03 implementation or deployment without separate explicit owner authorization. Do not write or change code beyond explicitly authorized tasks.
+- **M03:** all 14 design decisions APPROVED (OD-1–OD-14; OD-11: classroom presentation Thursday 2026-12-17, Beijing time); planning gate fully resolved; plan `docs/engineering/M03_PLAN.md` on branch `claude/exciting-knuth-8z3v7p` (not merged). **M03 implementation NOT AUTHORIZED.** M04 and later NOT AUTHORIZED. No M03 implementation or deployment without separate explicit owner authorization. Do not write or change code beyond explicitly authorized tasks.
 - D4 (independent human review): optional for M02 per CR-003; the optional checklist `docs/engineering/M02_D4_REVIEW_CHECKLIST.md` was NOT PERFORMED. Never claim it was. For M03, CR-004 (M03 only) makes independent human review recommended but not mandatory; none has been performed. Do not extend CR-003/CR-004 to M04+.
 
 ## Read order
