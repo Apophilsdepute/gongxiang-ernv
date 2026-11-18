@@ -197,7 +197,12 @@ The accepted Batch 1 protections stay in force underneath: the domain rule, the 
 
 ## 9. CI (GitHub Actions)
 
-See the table below; it is filled in from finished runs only.
+| Commit | Run | linux | windows-unit | windows-e2e-smoke |
+|---|---|---|---|---|
+| `5403ff9` (T5, final code) | manual [44391324984](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44391324984) | ✅ (typecheck, test, build, audit, all browser tests) | ✅ | ✅ (`@smoke`, mobile) |
+| `ebae425` (same code + this report) | manual [44391670973](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44391670973) | ✅ | ✅ | ✅ |
+
+Push runs 44391187144 (`5403ff9`) and 44391649304 (`ebae425`) were cancelled by the manual runs (same concurrency group), as in Batch 1.
 
 ## 10. Changes to existing tests
 
