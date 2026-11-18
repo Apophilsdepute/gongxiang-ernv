@@ -387,6 +387,7 @@ The rule applied: only fixture-version constants, the "current baseline" fixture
 | `f9cf8e8` (same code + this report) | push 44380014351 | cancelled by the manual run below (same concurrency group) | — | — |
 | `f9cf8e8` | manual [44380059387](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44380059387) | ✅ (incl. all 50 browser tests) | ✅ | ✅ (`@smoke`, mobile) |
 | `a2a13a2` (after the §0 contact-guard correction `0c7a200`) | manual [44382993656](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44382993656) (push run 44382795043 cancelled by it, same concurrency group) | ✅ (typecheck, test, build, audit, all 50 browser tests) | ✅ | ✅ (`@smoke`, mobile) |
+| `667b188` (after the §0.1 real-calendar-date correction `d9e0ddc`) | manual [44385087303](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44385087303) | ✅ (typecheck, test, build, audit, all 50 browser tests) | ✅ | ✅ (`@smoke`, mobile) |
 
 - Earlier pushes of this branch (`db734eb`, `c17a59e`, `91bd774`, docs only) all succeeded.
 
