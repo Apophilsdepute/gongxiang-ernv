@@ -2,7 +2,7 @@
 
 **Planning revision:** v1.0 — 17 November 2026  
 **Purpose:** Review the proposed Screen Map & Wireframes v1 and Data Model & Permissions v1 against the 49 approved product decisions and the actual *marketing-class demonstration* target.  
-**Status:** PROPOSED IMPLEMENTATION INTERPRETATION; **NO APPLICATION CODING OR DEPLOYMENT AUTHORIZED**.
+**Status:** PROPOSED IMPLEMENTATION INTERPRETATION; this document itself authorizes **no application coding or deployment**. (Later: milestone M01 was implemented under separate owner authorization and merged on 2026-11-18; M02 is not authorized.)
 
 > **Authority:** The approved PR-001–PR-049 register controls product intent. This paper records an architecture recommendation and issues to approve, not additional confirmed requirements. Where a proposed technical shortcut conflicts with the PR register, the PR register wins. The commercial fee model (PR-037) and demand-side marketing priority (PR-047) are still deliberately undecided.
 

@@ -1,6 +1,6 @@
 # START HERE — 共享儿女 Claude Code handoff
 
-> **Status:** M00 COMPLETE — signed off by the project owner on 2026-11-17. M01 not authorized. See `docs/M00_DECISION_SHEET.md`.
+> **Status (2026-11-18):** M00 COMPLETE. **M01 implementation COMPLETE**, merged into `main` via PR #3. The physical projector check (M01 AC8) is still **PENDING**. **M02 NOT AUTHORIZED.** See `docs/engineering/M01_IMPLEMENTATION_REPORT.md`; to run the demo, see `docs/engineering/M01_RUNBOOK_WINDOWS.md`.
 
 This folder contains **the Markdown source equivalents of all five Word specifications**, including the original master PRD, screen wireframes, data/permissions, architecture review and development milestones. Images referenced by Markdown are in `docs/design/assets/`.
 

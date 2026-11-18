@@ -5,7 +5,7 @@ A mobile-first browser demo of the 共享儿女 companionship platform for a mar
 
 - Start here: `START_HERE.md` and `CLAUDE.md`
 - Product decisions: `docs/master/` (PR-001..PR-049)
-- Current milestone: M01 (demo foundation). Report: `docs/engineering/M01_IMPLEMENTATION_REPORT.md`
+- Status: M01 (demo foundation) implementation complete and merged. The physical projector check is still pending. M02 is not authorized. Report: `docs/engineering/M01_IMPLEMENTATION_REPORT.md`
 
 ## Run it (Windows, macOS or Linux)
 

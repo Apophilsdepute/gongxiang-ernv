@@ -1,12 +1,16 @@
 # 共享儿女 — Claude Code project instructions
 
-**State:** M00 COMPLETE — final documentation sign-off given by the project owner on 2026-11-17 (`docs/M00_DECISION_SHEET.md`). M01 NOT authorized. Do not implement application code or scaffold the web app until the user explicitly authorizes a named milestone.
+**State (2026-11-18):**
+- M00 COMPLETE (`docs/M00_DECISION_SHEET.md`).
+- **M01 implementation COMPLETE:** merged into `main` via PR #3 (merge `ba2a96b`). Owner's Windows functional testing and automated Linux/Windows testing PASSED.
+- **M01 AC8 is not fully passed:** the physical classroom projector check is PENDING (`docs/engineering/M01_IMPLEMENTATION_REPORT.md`).
+- **Next milestone: M02, NOT AUTHORIZED.** Do not write or change application code, dependencies, tests or configuration until the user explicitly authorizes a named milestone.
 
 ## Read order
 1. `docs/CURRENT_DECISIONS_2026-11-17.md` (newest approved platform/scope clarification)
 2. `docs/master/00_README.md`, `docs/master/01_CHARTER_SCOPE.md`, `docs/master/02_REQUIREMENTS.md`
 3. `docs/master/09_DECISION_LOG.md`, `docs/master/05_ACCEPTANCE_TESTS.md`, `docs/master/06_GUARDRAILS.md`
-4. `docs/design/` and `docs/engineering/` as relevant
+4. `docs/design/` and `docs/engineering/` as relevant (M01 status: `docs/engineering/M01_IMPLEMENTATION_REPORT.md`, `M01_SECURITY_NOTES.md`)
 
 ## Authority and safety
 - Explicit approved PRs and later user-confirmed clarifications outrank design/architecture proposals. Preserve PR-001..PR-049.

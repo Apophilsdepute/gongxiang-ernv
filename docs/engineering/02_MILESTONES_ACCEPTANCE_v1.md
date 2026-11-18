@@ -2,7 +2,11 @@
 
 **Planning revision:** v1.0 — 17 November 2026  
 **Purpose:** Break the functional classroom demonstration into small, reviewable, reversible implementation slices, with acceptance evidence.  
-**Status:** PROPOSED ROADMAP. **NO APPLICATION CODING, INTEGRATION, ACCOUNT SETUP, OR DEPLOYMENT AUTHORIZED.**
+**Status:** PROPOSED ROADMAP. Coding is authorized only per named milestone by the owner.
+- **M00:** complete.
+- **M01:** implementation complete and merged (PR #3); projector acceptance pending.
+- **M02 and later:** NOT AUTHORIZED.
+- No integration, account setup or deployment is authorized.
 
 > **Scope rule:** All people, services, addresses, appointments, messages, transactions and incidents in the app are fictional. Authentication, verification, money, outbound notifications and emergency operations remain mocked. Real research surveys/interviews are *separate* from in-app participation. The 49 confirmed PRs remain authoritative; the details below are suggested engineering milestones, not 12 additional product requirements.
 
@@ -49,6 +53,13 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 **Goal:** an isolated shell that knows it is a fictional demo, remembers state, allows operator-only persona switching, and can reset atomically.
 
+**Status: IMPLEMENTATION COMPLETE**, merged into `main` via PR #3 (merge `ba2a96b`, 2026-11-18).
+- Owner's Windows functional testing: PASSED.
+- Automated Linux and Windows tests: PASSED.
+- **AC8 physical projector check: PENDING.**
+- Also delivered: bilingual interface (CR-002) and a Host-header security patch.
+- Report: `M01_IMPLEMENTATION_REPORT.md`.
+
 **Screen IDs:** D00, OPS and a shared demo banner.  
 **PRs:** 038–044, 027, 040–041.  
 **Proposed slice:** minimal mobile-web navigation shell (CR-001); synthetic accounts; persisted fixture dataset; version label; separate operator ability to switch persona; explicit reset confirmation and coherent restoration.
@@ -63,6 +74,8 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 **Rollback point:** clean fixture snapshot and tagged source revision.
 
 ### Milestone M02 — Mock eligibility, role/record permissions and family authorization
+
+**Status: NEXT — NOT AUTHORIZED.** To be planned separately before any implementation.
 
 **Goal:** establish trusted access boundaries *before* private marketplace data exists.
 
