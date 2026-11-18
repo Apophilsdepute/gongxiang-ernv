@@ -5,7 +5,8 @@
 **Status:** PROPOSED ROADMAP. Coding is authorized only per named milestone by the owner.
 - **M00:** complete.
 - **M01:** implementation complete and merged (PR #3); projector acceptance pending.
-- **M02 and later:** NOT AUTHORIZED.
+- **M02:** implementation complete on branch (draft PR, not merged); owner Windows testing PASSED; independent review optional (CR-003, not performed); final owner acceptance pending. Report: `M02_IMPLEMENTATION_REPORT.md`.
+- **M03 and later:** NOT AUTHORIZED.
 - No integration, account setup or deployment is authorized.
 
 > **Scope rule:** All people, services, addresses, appointments, messages, transactions and incidents in the app are fictional. Authentication, verification, money, outbound notifications and emergency operations remain mocked. Real research surveys/interviews are *separate* from in-app participation. The 49 confirmed PRs remain authoritative; the details below are suggested engineering milestones, not 12 additional product requirements.
@@ -75,7 +76,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M02 — Mock eligibility, role/record permissions and family authorization
 
-**Status: NEXT — NOT AUTHORIZED.** To be planned separately before any implementation.
+**Status: IMPLEMENTATION COMPLETE (T0–T8) on branch `claude/relaxed-noether-pu6m0r`, draft PR, not merged; NOT ACCEPTED**. Owner Windows testing W1–W10 PASSED (owner-reported); independent human review optional for M02 (CR-003, 2026-11-19) and not performed; awaiting the owner's explicit final acceptance. Plan: `M02_PLAN.md`; report: `M02_IMPLEMENTATION_REPORT.md`.
 
 **Goal:** establish trusted access boundaries *before* private marketplace data exists.
 

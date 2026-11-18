@@ -1,52 +1,44 @@
 // SQLite adapter (built-in node:sqlite). Holds fictional demo data only.
+// Opening rules (M02 plan §8.1):
+//   brand-new empty file   → seed fixture-v2 in one transaction (no backup needed)
+//   fixture-v2             → open as is
+//   fixture-v1             → verified backup + atomic upgrade (store/upgrade.ts)
+//   anything else          → refuse, unchanged
 import { mkdirSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { FIXTURE_VERSION, type FixtureData, fixtureV1 } from '../domain/fixture.ts';
+import {
+  type AccountStatusRow,
+  FIXTURE_V1_VERSION,
+  FIXTURE_VERSION,
+  type FixtureData,
+  fixtureV2,
+  type ManagerAuthorizationRow,
+  type MockVerificationRow,
+  type RecipientProfileRow,
+  V2_TABLES,
+} from '../domain/fixture.ts';
 import type { Persona } from '../domain/personas.ts';
+import type { AuthStatus } from '../domain/recipients.ts';
+import type { AccountState, AccountStatus, CheckResult, CheckType } from '../domain/verification.ts';
+import { type AuditInput, appendAudit, BASE_SCHEMA, foreignKeyViolations, insertFixture, V2_SCHEMA } from './schema.ts';
+import { type UpgradeHooks, upgradeFixtureV1ToV2 } from './upgrade.ts';
+
+export { appendAudit, type AuditInput, insertFixture } from './schema.ts';
 
 /** Tables deliberately NOT restored by reset. Anything else must be in FIXTURE_TABLES. */
 export const EXCLUDED_TABLES = ['meta', 'audit_events', 'sqlite_sequence'] as const;
 
 export const DB_FILE_NAME = 'demo.sqlite';
 
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS meta (
-  key   TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS personas (
-  id           TEXT PRIMARY KEY,
-  display_name TEXT NOT NULL,
-  age          INTEGER NOT NULL,
-  area_label   TEXT NOT NULL,
-  role_label   TEXT NOT NULL,
-  kind         TEXT NOT NULL CHECK (kind IN ('account', 'recipient_profile')),
-  switchable   INTEGER NOT NULL CHECK (switchable IN (0, 1)),
-  bio          TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS audit_events (
-  seq       INTEGER PRIMARY KEY AUTOINCREMENT,
-  at        TEXT NOT NULL,
-  actor     TEXT NOT NULL,
-  operation TEXT NOT NULL,
-  detail    TEXT NOT NULL
-);
-CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_events
-  BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END;
-CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_events
-  BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END;
-`;
-
 type PersonaRow = Omit<Persona, 'switchable'> & { switchable: number };
 
-export type AuditInput = { actor: string; operation: string; detail: string };
 export type AuditEvent = AuditInput & { seq: number; at: string };
-
 export type Store = ReturnType<typeof openStore>;
+export type OpenOptions = { upgradeHooks?: UpgradeHooks };
 
-/** Opens (and if empty, seeds) `<dataDir>/demo.sqlite`. The store never opens any other path. */
-export function openStore(dataDir: string) {
+/** Opens `<dataDir>/demo.sqlite`. The store never opens any other database path. */
+export function openStore(dataDir: string, opts: OpenOptions = {}) {
   if (!isAbsolute(dataDir)) throw new Error('Data directory must be an absolute path');
   mkdirSync(dataDir, { recursive: true });
   const db = new DatabaseSync(join(dataDir, DB_FILE_NAME), {
@@ -55,31 +47,34 @@ export function openStore(dataDir: string) {
   });
 
   try {
-    assertEmptyOrDemo(db);
+    const fresh = assertEmptyOrDemo(db);
+    if (fresh) {
+      seedFresh(db);
+    } else {
+      const version = readMeta(db, 'fixture_version');
+      if (version !== FIXTURE_V1_VERSION && version !== FIXTURE_VERSION) {
+        throw new Error(`Refusing to open: unknown fixture version ${JSON.stringify(version ?? null)}`);
+      }
+      // As in M01: re-create any missing base objects (e.g. the audit append-only triggers).
+      // Idempotent (CREATE ... IF NOT EXISTS); it never touches existing data.
+      db.exec(BASE_SCHEMA);
+      if (version === FIXTURE_V1_VERSION) {
+        upgradeFixtureV1ToV2(db, dataDir, opts.upgradeHooks);
+      } else {
+        assertV2Structure(db);
+      }
+    }
   } catch (e) {
     db.close();
     throw e;
   }
-  db.exec(SCHEMA);
 
-  const meta = (key: string): string | undefined =>
-    (db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined)
-      ?.value;
-
-  if (meta('environment') === undefined) {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
-      setMeta.run('environment', 'isolated-demo');
-      setMeta.run('fixture_version', FIXTURE_VERSION);
-      setMeta.run('reset_epoch', '0');
-      insertFixture(db, fixtureV1());
-      db.exec('COMMIT');
-    } catch (e) {
-      db.exec('ROLLBACK');
-      throw e;
-    }
-  }
+  const meta = (key: string): string | undefined => readMeta(db, key);
+  const isAccount = (id: string) =>
+    (db.prepare('SELECT kind FROM personas WHERE id = ?').get(id) as { kind: string } | undefined)?.kind === 'account';
+  const requireAccount = (id: string) => {
+    if (!isAccount(id)) throw new Error(`invalid_persona: ${id} is not a login-capable account`);
+  };
 
   return {
     db,
@@ -87,9 +82,7 @@ export function openStore(dataDir: string) {
     close: () => db.close(),
 
     getPersona(id: string): Persona | undefined {
-      const row = db.prepare('SELECT * FROM personas WHERE id = ?').get(id) as
-        | PersonaRow
-        | undefined;
+      const row = db.prepare('SELECT * FROM personas WHERE id = ?').get(id) as PersonaRow | undefined;
       return row && toPersona(row);
     },
 
@@ -97,21 +90,122 @@ export function openStore(dataDir: string) {
       db.prepare('UPDATE personas SET bio = ? WHERE id = ?').run(bio, id);
     },
 
+    /** Trusted state of a login-capable account; undefined for recipient-only or unknown ids. */
+    getAccountState(id: string): (AccountState & { id: string }) | undefined {
+      const p = db.prepare("SELECT age FROM personas WHERE id = ? AND kind = 'account'").get(id) as
+        | { age: number }
+        | undefined;
+      if (!p) return undefined;
+      const status = (db.prepare('SELECT status FROM account_status WHERE persona_id = ?').get(id) as
+        | { status: AccountStatus }
+        | undefined)?.status;
+      const checks = db
+        .prepare('SELECT check_type, result FROM mock_verifications WHERE persona_id = ? ORDER BY check_type')
+        .all(id) as { check_type: CheckType; result: CheckResult }[];
+      return {
+        id,
+        age: p.age,
+        // A missing status row is treated as restricted: deny marketplace by default.
+        status: status ?? 'restricted',
+        checks: Object.fromEntries(checks.map((c) => [c.check_type, c.result])),
+      };
+    },
+
+    /** Operator projection only (includes evidence references; never sent to personas). */
+    listVerifications(personaId: string): MockVerificationRow[] {
+      return db
+        .prepare('SELECT * FROM mock_verifications WHERE persona_id = ? ORDER BY check_type')
+        .all(personaId)
+        .map(plain) as MockVerificationRow[];
+    },
+
+    getRecipient(id: string): RecipientProfileRow | undefined {
+      return plain(db.prepare('SELECT * FROM recipient_profiles WHERE id = ?').get(id)) as RecipientProfileRow | undefined;
+    },
+
+    listRecipients(): RecipientProfileRow[] {
+      return db.prepare('SELECT * FROM recipient_profiles ORDER BY id').all().map(plain) as RecipientProfileRow[];
+    },
+
+    listManagerAuths(): ManagerAuthorizationRow[] {
+      return db.prepare('SELECT * FROM manager_authorizations ORDER BY id').all().map(plain) as ManagerAuthorizationRow[];
+    },
+
+    /** Records a SIMULATED verification result (operator tooling only; approved decision Q2). */
+    setCheck(r: { personaId: string; checkType: CheckType; result: CheckResult; decidedAt: string; evidenceRef: string }): void {
+      requireAccount(r.personaId);
+      db.prepare(
+        `INSERT INTO mock_verifications (persona_id, check_type, result, decided_at, evidence_ref_mock)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (persona_id, check_type) DO UPDATE SET
+           result = excluded.result, decided_at = excluded.decided_at, evidence_ref_mock = excluded.evidence_ref_mock`,
+      ).run(r.personaId, r.checkType, r.result, r.decidedAt, r.evidenceRef);
+    },
+
+    /** Sets the SIMULATED risk restriction (approved decision Q4). */
+    setAccountStatus(r: { personaId: string; status: AccountStatus; reasonCode: string | null; since: string }): void {
+      requireAccount(r.personaId);
+      db.prepare(
+        `INSERT INTO account_status (persona_id, status, reason_code, since) VALUES (?, ?, ?, ?)
+         ON CONFLICT (persona_id) DO UPDATE SET
+           status = excluded.status, reason_code = excluded.reason_code, since = excluded.since`,
+      ).run(r.personaId, r.status, r.reasonCode, r.since);
+    },
+
+    /** Inserts a manager authorization row; the manager must be a login-capable account. */
+    insertManagerAuth(row: ManagerAuthorizationRow): void {
+      requireAccount(row.manager_account_id);
+      insertFixture(db, { manager_authorizations: [row] });
+    },
+
+    /** Raw status change; transition rules live in src/domain/recipients.ts. The DB index blocks a 2nd active. */
+    setManagerAuthStatus(id: string, status: AuthStatus, at: string): void {
+      db.prepare(
+        `UPDATE manager_authorizations SET status = ?,
+           effective_at = CASE WHEN ? = 'active' THEN ? ELSE effective_at END,
+           revoked_at   = CASE WHEN ? = 'revoked' THEN ? ELSE revoked_at END
+         WHERE id = ?`,
+      ).run(status, status, at, status, at, id);
+    },
+
     dumpFixtureTables(): FixtureData {
-      const rows = db.prepare('SELECT * FROM personas ORDER BY id').all() as PersonaRow[];
-      return { personas: rows.map(toPersona) };
+      const all = (sql: string) => db.prepare(sql).all().map(plain);
+      return {
+        personas: (all('SELECT * FROM personas ORDER BY id') as PersonaRow[]).map(toPersona),
+        account_status: all('SELECT * FROM account_status ORDER BY persona_id') as AccountStatusRow[],
+        mock_verifications: all(
+          'SELECT * FROM mock_verifications ORDER BY persona_id, check_type',
+        ) as MockVerificationRow[],
+        recipient_profiles: all('SELECT * FROM recipient_profiles ORDER BY id') as RecipientProfileRow[],
+        manager_authorizations: all('SELECT * FROM manager_authorizations ORDER BY id') as ManagerAuthorizationRow[],
+      };
     },
 
     tableNames(): string[] {
-      return (
-        db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as {
-          name: string;
-        }[]
-      ).map((r) => r.name);
+      return (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map(
+        (r) => r.name,
+      );
     },
 
     appendAudit(e: AuditInput): void {
       appendAudit(db, e);
+    },
+
+    /**
+     * Runs fn in one BEGIN IMMEDIATE transaction: a state change and its audit record
+     * commit together or not at all. fn must be synchronous (no await inside), so
+     * concurrent requests are serialized.
+     */
+    transaction<T>(fn: () => T): T {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const result = fn();
+        db.exec('COMMIT');
+        return result;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
     },
 
     auditEvents(): AuditEvent[] {
@@ -120,42 +214,67 @@ export function openStore(dataDir: string) {
   };
 }
 
-/** Accept only a brand-new empty file or a database already marked isolated-demo. Never modify anything else. */
-function assertEmptyOrDemo(db: DatabaseSync): void {
-  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as {
-    name: string;
-  }[];
-  if (tables.length === 0) return;
+function readMeta(db: DatabaseSync, key: string): string | undefined {
+  return (db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined)?.value;
+}
+
+/**
+ * A database labelled fixture-v2 must have every M02 table and the one-active-manager
+ * index. If not, refuse to start (nothing is created or changed): an empty re-created
+ * table would silently lose the fixture data.
+ */
+function assertV2Structure(db: DatabaseSync): void {
+  const names = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index')").all() as { name: string }[]).map(
+      (r) => r.name,
+    ),
+  );
+  const missing = [...V2_TABLES, 'one_active_manager_per_recipient'].filter((n) => !names.has(n));
+  if (missing.length > 0) {
+    throw new Error(`Refusing to open: fixture-v2 database is missing ${missing.join(', ')}`);
+  }
+}
+
+/** A brand-new empty database: create the full schema and seed fixture-v2 atomically. */
+function seedFresh(db: DatabaseSync): void {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.exec(BASE_SCHEMA);
+    db.exec(V2_SCHEMA);
+    const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
+    setMeta.run('environment', 'isolated-demo');
+    setMeta.run('fixture_version', FIXTURE_VERSION);
+    setMeta.run('reset_epoch', '0');
+    insertFixture(db, fixtureV2());
+    if (foreignKeyViolations(db).length > 0) throw new Error('Seed aborted: foreign key check failed');
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+/**
+ * Accept only a brand-new empty file or a database already marked isolated-demo.
+ * Never modify anything else. Returns true for a brand-new empty file.
+ */
+function assertEmptyOrDemo(db: DatabaseSync): boolean {
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[];
+  if (tables.length === 0) return true;
   const hasMeta = tables.some((t) => t.name === 'meta');
-  const env = hasMeta
-    ? (db.prepare("SELECT value FROM meta WHERE key = 'environment'").get() as
-        | { value: string }
-        | undefined)
-    : undefined;
-  if (env?.value !== 'isolated-demo') {
+  const env = hasMeta ? readMeta(db, 'environment') : undefined;
+  if (env !== 'isolated-demo') {
     throw new Error('Refusing to open: database is not an isolated-demo database');
   }
+  return false;
 }
 
-export function appendAudit(db: DatabaseSync, e: AuditInput): void {
-  db.prepare('INSERT INTO audit_events (at, actor, operation, detail) VALUES (?, ?, ?, ?)').run(
-    new Date().toISOString(),
-    e.actor,
-    e.operation,
-    e.detail,
-  );
-}
-
-export function insertFixture(db: DatabaseSync, data: FixtureData): void {
-  const ins = db.prepare(
-    `INSERT INTO personas (id, display_name, age, area_label, role_label, kind, switchable, bio)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
-  for (const p of data.personas) {
-    ins.run(p.id, p.display_name, p.age, p.area_label, p.role_label, p.kind, p.switchable ? 1 : 0, p.bio);
-  }
+/** node:sqlite rows have a null prototype; copy into plain objects for comparisons and JSON. */
+function plain<T>(row: T): T {
+  return row === undefined ? row : ({ ...(row as object) } as T);
 }
 
 function toPersona(row: PersonaRow): Persona {
   return { ...row, switchable: row.switchable === 1 };
 }
+

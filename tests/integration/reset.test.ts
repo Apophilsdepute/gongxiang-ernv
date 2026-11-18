@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { FIXTURE_VERSION, fixtureV1 } from '../../src/domain/fixture.ts';
+import { fixtureV2 } from '../../src/domain/fixture.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { resetToFixture } from '../../src/store/reset.ts';
 
 let dataDir: string;
 let store: Store;
-const fixtureSum = checksum(fixtureV1());
+const fixtureSum = checksum(fixtureV2());
 const current = () => checksum(store.dumpFixtureTables());
 
 beforeEach(() => {
@@ -25,20 +25,20 @@ afterEach(() => {
 });
 
 describe('resetToFixture', () => {
-  it('restores every fixture table to fixture v1 and writes one audit event', () => {
+  it('restores every fixture table to fixture-v2 and writes one audit event', () => {
     const before = current();
     expect(before).not.toBe(fixtureSum);
 
     const result = resetToFixture(store, { actor: 'operator' });
 
     expect(current()).toBe(fixtureSum);
-    expect(result).toEqual({ fixtureVersion: FIXTURE_VERSION, resetEpoch: 1 });
+    expect(result).toEqual({ fixtureVersion: 'fixture-v2', resetEpoch: 1 });
     expect(store.meta('reset_epoch')).toBe('1');
     const events = store.auditEvents();
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ actor: 'operator', operation: 'demo_reset' });
     expect(JSON.parse(events[0]!.detail)).toEqual({
-      fixture_version: FIXTURE_VERSION,
+      fixture_version: 'fixture-v2',
       checksum_before: before,
       checksum_after: fixtureSum,
       reset_epoch: 1,

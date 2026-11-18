@@ -6,9 +6,12 @@ import { TabBar } from './components/TabBar.tsx';
 import { I18nContext, type Locale, localeSearch, type MessageKey, parseLocale, translate } from './i18n.ts';
 import { navigate, type Route, startRoute, useRoute } from './router.ts';
 import { D00 } from './screens/D00.tsx';
+import { Family } from './screens/Family.tsx';
 import { MeScreen } from './screens/Me.tsx';
 import { OPS } from './screens/OPS.tsx';
+import { OpsAccounts } from './screens/OpsAccounts.tsx';
 import { Placeholder } from './screens/Placeholder.tsx';
+import { RecipientConfirm } from './screens/RecipientConfirm.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
 
 const TITLES: Record<Route, MessageKey> = {
@@ -18,9 +21,21 @@ const TITLES: Record<Route, MessageKey> = {
   me: 'tab.me',
   demo: 'title.demo',
   ops: 'title.ops',
+  family: 'title.family',
+  'ops-accounts': 'title.opsAccounts',
+  'ops-confirm': 'title.opsConfirm',
 };
 
-function Screen({ route, ...props }: ScreenProps & { route: Route }) {
+/** Back-button target for screens that are not tabs. */
+const BACK: Partial<Record<Route, Route>> = {
+  demo: 'me',
+  ops: 'me',
+  family: 'me',
+  'ops-accounts': 'ops',
+  'ops-confirm': 'ops',
+};
+
+function Screen({ route, param, ...props }: ScreenProps & { route: Route; param: string }) {
   switch (route) {
     case 'community':
       return (
@@ -38,6 +53,12 @@ function Screen({ route, ...props }: ScreenProps & { route: Route }) {
       return <D00 {...props} />;
     case 'ops':
       return <OPS {...props} />;
+    case 'family':
+      return <Family {...props} recipientId={param} />;
+    case 'ops-accounts':
+      return <OpsAccounts {...props} />;
+    case 'ops-confirm':
+      return <RecipientConfirm {...props} />;
   }
 }
 
@@ -57,7 +78,7 @@ function useLocale() {
 }
 
 export function App() {
-  const route = useRoute();
+  const { route, param } = useRoute();
   const { locale, setLocale } = useLocale();
   const i18n = useMemo(
     () => ({ locale, setLocale, t: (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars) }),
@@ -97,12 +118,12 @@ export function App() {
     if (route !== 'ops') setResetNotice(false);
   }, [route]);
 
-  const isConsole = route === 'demo' || route === 'ops';
+  const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm';
   return (
     <I18nContext.Provider value={i18n}>
       <div class="app">
         <DemoBanner />
-        <NavBar title={t(TITLES[route])} back={isConsole ? 'me' : undefined} />
+        <NavBar title={t(TITLES[route])} back={BACK[route]} />
         <main class="content">
           {resetNotice && route === 'ops' && (
             <div class="notice" role="status">
@@ -110,7 +131,13 @@ export function App() {
             </div>
           )}
           {session ? (
-            <Screen key={`${generation}-${route}`} route={route} session={session} refreshSession={refreshSession} />
+            <Screen
+              key={`${generation}-${route}-${param}`}
+              route={route}
+              param={param}
+              session={session}
+              refreshSession={refreshSession}
+            />
           ) : (
             <p class="muted">{t('common.loading')}</p>
           )}

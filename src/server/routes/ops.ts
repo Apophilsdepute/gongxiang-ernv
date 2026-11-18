@@ -6,10 +6,12 @@ import { PERSONAS } from '../../domain/personas.ts';
 import { resetToFixture } from '../../store/reset.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { LoginLimiter, MIN_PASSCODE_LENGTH, passcodeMatches } from '../guards.ts';
+import { opsM02Routes } from './ops-m02.ts';
 
 const RESET_TOKEN_TTL_MS = 60_000;
 
-export function opsRoutes({ config, store, sessions, setSessionCookie, now }: AppServices) {
+export function opsRoutes(services: AppServices) {
+  const { config, store, sessions, setSessionCookie, now } = services;
   const ops = new Hono<AppEnv>();
   const limiter = new LoginLimiter(now);
   /** Pending single-use reset tokens, each bound to the operator session that requested it. */
@@ -111,6 +113,10 @@ export function opsRoutes({ config, store, sessions, setSessionCookie, now }: Ap
     resetTokens.clear();
     return c.json({ ...result, start: 'ops' });
   });
+
+  // M02: simulated verification, restriction, manager requests and recipient confirmation.
+  // Registered after the operator check above, so it applies to all of them.
+  ops.route('/', opsM02Routes(services));
 
   return ops;
 }

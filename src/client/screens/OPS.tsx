@@ -88,6 +88,12 @@ function Console({ refreshSession }: ScreenProps) {
       <a class="btn" href="#/demo">
         {t('ops.switch')}
       </a>
+      <a class="btn secondary" href="#/ops-accounts">
+        {t('ops.accountsLink')}
+      </a>
+      <a class="btn secondary" href="#/ops-confirm">
+        {t('ops.confirmLink')}
+      </a>
       <div class="card">
         <p>{t('ops.persist')}</p>
       </div>

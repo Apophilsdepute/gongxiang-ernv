@@ -23,7 +23,15 @@ export function startServer(
 if (import.meta.main) {
   const projectRoot = fileURLToPath(new URL('../..', import.meta.url));
   const config = loadConfig(process.env, projectRoot);
-  const store = openStore(config.dataDir);
+  let store: Store;
+  try {
+    store = openStore(config.dataDir);
+  } catch (e) {
+    // Nothing was reset, overwritten or deleted (M02 plan §8). Show why and stop.
+    console.error('无法打开演示数据库，未做任何更改。/ Could not open the demo database; nothing was changed.');
+    console.error((e as Error).message);
+    process.exit(1);
+  }
   const { server, address } = await startServer(config, store);
 
   console.log(`演示环境 · 虚构数据 — http://${address.address}:${address.port}`);

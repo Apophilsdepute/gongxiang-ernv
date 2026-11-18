@@ -1,12 +1,113 @@
-// 我的: the acting persona's profile and editable 个人简介.
+// 我的: the acting persona's profile and editable 个人简介, plus (M02) the simulated
+// verification status, server-derived capabilities and the 服务对象 list.
 // Name, role label, area and bio are fictional content: shown as stored, never translated.
+// Every status and capability shown here comes from the server; nothing is computed locally.
 import { useEffect, useState } from 'preact/hooks';
 import { isValidBio, MAX_BIO_CHARS } from '../../domain/access.ts';
 import { api } from '../api.ts';
+import { authLabelKey, checkResultKey, relationKey } from '../messages.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import type { ScreenProps } from '../session.ts';
 
-type Me = { id: string; display_name: string; age: number; area_label: string; role_label: string; bio: string };
+type Capabilities = { social: boolean; requester: boolean; companion: boolean };
+type Me = {
+  id: string;
+  display_name: string;
+  age: number;
+  area_label: string;
+  role_label: string;
+  bio: string;
+  status: 'active' | 'restricted';
+  verification: Record<'phone' | 'identity' | 'student' | 'orientation', string>;
+  capabilities: Capabilities;
+};
+type RecipientItem = {
+  id: string;
+  display_name: string;
+  has_account: boolean;
+  relation: string;
+  can_act: boolean;
+  authorization_label: string;
+};
+
+const CHECKS = [
+  ['phone', 'check.phone'],
+  ['identity', 'check.identity'],
+  ['student', 'check.student'],
+  ['orientation', 'check.orientation'],
+] as const satisfies readonly (readonly [keyof Me['verification'], MessageKey])[];
+
+const CAPS = [
+  ['social', 'cap.social'],
+  ['requester', 'cap.requester'],
+  ['companion', 'cap.companion'],
+] as const satisfies readonly (readonly [keyof Capabilities, MessageKey])[];
+
+function Verification({ me }: { me: Me }) {
+  const { t } = useI18n();
+  return (
+    <div class="card" data-testid="verification">
+      <h2>{t('me.verify.title')}</h2>
+      <p class="sim-badge">{t('sim.badge')}</p>
+      <div class="row">
+        <span>{t('me.verify.status')}</span>
+        <strong class={me.status === 'active' ? 'badge ok' : 'badge warn'}>
+          {t(me.status === 'active' ? 'status.active' : 'status.restricted')}
+        </strong>
+      </div>
+      {CHECKS.map(([check, label]) => (
+        <div class="row" key={check} data-check={check}>
+          <span>{t(label)}</span>
+          <span class={me.verification[check] === 'passed' ? 'badge ok' : 'badge'}>
+            {t(checkResultKey(me.verification[check]))}
+          </span>
+        </div>
+      ))}
+      <h3 class="sub-title">{t('cap.title')}</h3>
+      {CAPS.map(([cap, label]) => (
+        <div class="row" key={cap} data-cap={cap}>
+          <span>{t(label)}</span>
+          <strong class={me.capabilities[cap] ? 'badge ok' : 'badge'}>{t(me.capabilities[cap] ? 'cap.yes' : 'cap.no')}</strong>
+        </div>
+      ))}
+      <p class="muted">{t('cap.serverNote')}</p>
+    </div>
+  );
+}
+
+function Recipients({ refreshSession }: Pick<ScreenProps, 'refreshSession'>) {
+  const { t } = useI18n();
+  const [items, setItems] = useState<RecipientItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    api.get<RecipientItem[]>('/api/me/recipients').then((res) => {
+      if (res.status === 200 && res.data) setItems(res.data);
+      else if (res.status === 401) void refreshSession(); // persona gone (e.g. reset elsewhere)
+      else setFailed(true);
+    });
+  }, []);
+  return (
+    <div class="card" data-testid="recipients">
+      <h2>{t('rcp.title')}</h2>
+      {items === null && !failed && <p class="muted">{t('common.loading')}</p>}
+      {failed && <p class="error">{t('common.loadError')}</p>}
+      {items?.length === 0 && <p class="muted">{t('rcp.empty')}</p>}
+      {items?.map((r) => (
+        <a class="list-item" key={r.id} href={`#/family/${r.id}`} data-recipient={r.id}>
+          <span>
+            <strong>{r.display_name}</strong>
+            <small>
+              {t(relationKey(r.relation))} · {t(r.has_account ? 'rcp.hasAccount' : 'rcp.noAccount')}
+            </small>
+            <small>{t(authLabelKey(r.authorization_label))}</small>
+            <small>{t(r.can_act ? 'rcp.canAct' : 'rcp.cannotAct')}</small>
+          </span>
+          <span class="chevron">{t('rcp.view')} ›</span>
+        </a>
+      ))}
+    </div>
+  );
+}
 
 function NoPersona({ operator }: { operator: boolean }) {
   const { t } = useI18n();
@@ -109,6 +210,8 @@ function Profile({ refreshSession }: ScreenProps) {
           </>
         )}
       </div>
+      <Verification me={me} />
+      <Recipients refreshSession={refreshSession} />
     </>
   );
 }
