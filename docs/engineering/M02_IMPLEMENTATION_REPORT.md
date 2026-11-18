@@ -74,7 +74,7 @@ CI results: §6.
 | `40335e4` | T6 fix: badges on one line in English |
 | `229bf64` | T7 browser tests + screenshots |
 | `bd7abee` | T8 `/code-review` fixes |
-| T8 docs commit | This report, runbook, security notes, status lines |
+| `8e8907d` | T8 docs: this report, runbook, security notes, status lines |
 
 ## 5. Screenshots
 
@@ -101,7 +101,11 @@ All screenshots come from the browser tests and show fictional data only. The fo
 | `18fde80` (T3 hardening) | push 44297696260 | ✅ | ✅ | skipped |
 | `4240c09` (T4) | push 44298261622 | ✅ | ✅ | skipped |
 | `002ff66` (T5) | manual 44298764472 | ✅ | ✅ | ✅ |
-| Final T8 commit | see the completion message | | | |
+| `229bf64` (T7) | push 44301929183 | ✅ | ✅ | skipped |
+| `bd7abee` (T8 review fixes) | push 44302754725 | ✅ | ✅ | skipped |
+| `8e8907d` (T8 docs; final code) | manual 44303124011 | ✅ (incl. 50 browser tests) | ✅ | ✅ (10 `@smoke` incl. 4 M02) |
+
+The `8e8907d` push run (44303112923) was cancelled by the manual run on the same commit (same concurrency group).
 
 ## 7. Reviews and security
 
