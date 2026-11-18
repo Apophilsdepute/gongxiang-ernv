@@ -1,7 +1,7 @@
 // M02 T5: operator-only simulated verification, risk restriction, manager requests and
 // the simulated recipient confirmation (Q1, Q2, Q4; P-05, P-06; AT-06, AT-18).
 import { afterEach, describe, expect, it } from 'vitest';
-import { fixtureV2 } from '../../src/domain/fixture.ts';
+import { fixtureV2, fixtureV3 } from '../../src/domain/fixture.ts';
 import { makeTestApp, TEST_PASSCODE } from '../support/app.ts';
 import { canonical } from '../support/canonical.ts';
 import { client } from '../support/client.ts';
@@ -340,6 +340,6 @@ describe('reset restores everything changed through the operator APIs', () => {
     await request(op, 'r-li', 'p-moderator');
     const token = (await (await op.post('/api/ops/reset-intent')).json()).token;
     expect((await op.post('/api/ops/reset', { token, confirmText: 'RESET' })).status).toBe(200);
-    expect(canonical(t.store.dumpFixtureTables())).toEqual(canonical(fixtureV2()));
+    expect(canonical(t.store.dumpFixtureTables())).toEqual(canonical(fixtureV3())); // OD-14: current baseline
   });
 });

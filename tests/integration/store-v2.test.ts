@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { FIXTURE_TIME, fixtureV2, V2_TABLES } from '../../src/domain/fixture.ts';
+import { FIXTURE_TIME, fixtureV2, fixtureV3, V2_TABLES } from '../../src/domain/fixture.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { resetToFixture } from '../../src/store/reset.ts';
 import { foreignKeyViolations } from '../../src/store/schema.ts';
@@ -25,9 +25,9 @@ afterEach(() => {
 });
 
 describe('fixture-v2 seed', () => {
-  it('seeds all five fixture tables exactly and labels the database fixture-v2', () => {
-    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV2()));
-    expect(store.meta('fixture_version')).toBe('fixture-v2');
+  it('seeds all fixture tables exactly and labels the database with the current fixture (fixture-v3, OD-14)', () => {
+    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV3()));
+    expect(store.meta('fixture_version')).toBe('fixture-v3');
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents()).toEqual([]);
   });
@@ -185,8 +185,8 @@ describe('reset over fixture-v2 (AC9, P-17)', () => {
       expect(checksum({ [t]: store.dumpFixtureTables()[t] }), t).not.toBe(checksum({ [t]: fixtureV2()[t] }));
     }
     const result = resetToFixture(store, { actor: 'operator' });
-    expect(result).toEqual({ fixtureVersion: 'fixture-v2', resetEpoch: 1 });
-    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV2()));
+    expect(result).toEqual({ fixtureVersion: 'fixture-v3', resetEpoch: 1 }); // OD-14: current baseline
+    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV3()));
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents().map((e) => e.operation)).toEqual(['demo_reset']);
   });

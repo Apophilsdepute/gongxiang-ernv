@@ -34,7 +34,7 @@ describe('app skeleton', () => {
     expect(await res.json()).toEqual({
       ok: true,
       environment: 'isolated-demo',
-      fixtureVersion: 'fixture-v2',
+      fixtureVersion: 'fixture-v3', // OD-14
     });
   });
 

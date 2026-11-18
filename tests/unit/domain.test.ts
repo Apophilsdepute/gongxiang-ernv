@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { canEditBio, canOperate, canSwitchTo } from '../../src/domain/access.ts';
 import { checksum } from '../../src/domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV1, fixtureV2 } from '../../src/domain/fixture.ts';
+import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV1, fixtureV3 } from '../../src/domain/fixture.ts';
 import { PERSONAS } from '../../src/domain/personas.ts';
 
 describe('fixture v1 personas (D5)', () => {
@@ -27,9 +27,9 @@ describe('fixture v1 personas (D5)', () => {
   });
 
   it('labels the fixture version and lists personas as a managed table', () => {
-    expect(FIXTURE_VERSION).toBe('fixture-v2');
+    expect(FIXTURE_VERSION).toBe('fixture-v3'); // OD-14
     expect(FIXTURE_TABLES).toContain('personas');
-    expect(Object.keys(fixtureV2()).sort()).toEqual([...FIXTURE_TABLES].sort());
+    expect(Object.keys(fixtureV3()).sort()).toEqual([...FIXTURE_TABLES].sort());
   });
 
   it('returns a fresh copy so callers cannot mutate the baseline', () => {

@@ -1,28 +1,45 @@
 // SQLite adapter (built-in node:sqlite). Holds fictional demo data only.
-// Opening rules (M02 plan §8.1):
-//   brand-new empty file   → seed fixture-v2 in one transaction (no backup needed)
-//   fixture-v2             → open as is
-//   fixture-v1             → verified backup + atomic upgrade (store/upgrade.ts)
+// Opening rules (M02 plan §8.1; M03_PLAN.md §10.1):
+//   brand-new empty file   → seed fixture-v3 in one transaction (no backup needed)
+//   fixture-v3             → open as is (structure checked)
+//   fixture-v2             → verified backup + atomic upgrade to fixture-v3 (store/upgrade.ts)
+//   fixture-v1             → v1→v2 (own verified backup), then v2→v3 (second verified backup)
 //   anything else          → refuse, unchanged
+// An existing database is never silently replaced with a fresh fixture.
 import { mkdirSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
   type AccountStatusRow,
   FIXTURE_V1_VERSION,
+  FIXTURE_V2_VERSION,
   FIXTURE_VERSION,
   type FixtureData,
-  fixtureV2,
+  fixtureV3,
   type ManagerAuthorizationRow,
   type MockVerificationRow,
+  type ModerationCaseRow,
+  type OrderRow,
+  type OrderScreeningRow,
   type RecipientProfileRow,
+  type RoleGrantRow,
   V2_TABLES,
+  V3_TABLES,
 } from '../domain/fixture.ts';
 import type { Persona } from '../domain/personas.ts';
 import type { AuthStatus } from '../domain/recipients.ts';
 import type { AccountState, AccountStatus, CheckResult, CheckType } from '../domain/verification.ts';
-import { type AuditInput, appendAudit, BASE_SCHEMA, foreignKeyViolations, insertFixture, V2_SCHEMA } from './schema.ts';
-import { type UpgradeHooks, upgradeFixtureV1ToV2 } from './upgrade.ts';
+import {
+  type AuditInput,
+  appendAudit,
+  BASE_SCHEMA,
+  foreignKeyViolations,
+  insertFixture,
+  V2_SCHEMA,
+  V3_OBJECTS,
+  V3_SCHEMA,
+} from './schema.ts';
+import { type UpgradeHooks, upgradeFixtureV1ToV2, upgradeFixtureV2ToV3 } from './upgrade.ts';
 
 export { appendAudit, type AuditInput, insertFixture } from './schema.ts';
 
@@ -35,7 +52,8 @@ type PersonaRow = Omit<Persona, 'switchable'> & { switchable: number };
 
 export type AuditEvent = AuditInput & { seq: number; at: string };
 export type Store = ReturnType<typeof openStore>;
-export type OpenOptions = { upgradeHooks?: UpgradeHooks };
+/** Test-only fault-injection hooks: `upgradeHooks` for v1→v2 (M02), `upgradeV3Hooks` for v2→v3. */
+export type OpenOptions = { upgradeHooks?: UpgradeHooks; upgradeV3Hooks?: UpgradeHooks };
 
 /** Opens `<dataDir>/demo.sqlite`. The store never opens any other database path. */
 export function openStore(dataDir: string, opts: OpenOptions = {}) {
@@ -52,7 +70,7 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
       seedFresh(db);
     } else {
       const version = readMeta(db, 'fixture_version');
-      if (version !== FIXTURE_V1_VERSION && version !== FIXTURE_VERSION) {
+      if (version !== FIXTURE_V1_VERSION && version !== FIXTURE_V2_VERSION && version !== FIXTURE_VERSION) {
         throw new Error(`Refusing to open: unknown fixture version ${JSON.stringify(version ?? null)}`);
       }
       // As in M01: re-create any missing base objects (e.g. the audit append-only triggers).
@@ -60,9 +78,13 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
       db.exec(BASE_SCHEMA);
       if (version === FIXTURE_V1_VERSION) {
         upgradeFixtureV1ToV2(db, dataDir, opts.upgradeHooks);
-      } else {
-        assertV2Structure(db);
       }
+      if (version === FIXTURE_V1_VERSION || version === FIXTURE_V2_VERSION) {
+        assertV2Structure(db);
+        upgradeFixtureV2ToV3(db, dataDir, opts.upgradeV3Hooks);
+      }
+      assertV2Structure(db);
+      assertV3Structure(db);
     }
   } catch (e) {
     db.close();
@@ -168,6 +190,52 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
       ).run(status, status, at, status, at, id);
     },
 
+    // ---- M03 (T3): role grants, orders, screenings and moderation cases -------------------
+
+    listRoleGrants(): RoleGrantRow[] {
+      return db.prepare('SELECT * FROM role_grants ORDER BY persona_id, role').all().map(plain) as RoleGrantRow[];
+    },
+
+    getOrder(id: string): OrderRow | undefined {
+      return plain(db.prepare('SELECT * FROM orders WHERE id = ?').get(id)) as OrderRow | undefined;
+    },
+
+    /** Orders requested by this account (callers still filter with canReadOrder). */
+    listOrdersByRequester(accountId: string): OrderRow[] {
+      return db
+        .prepare('SELECT * FROM orders WHERE requester_account_id = ? ORDER BY created_at, id')
+        .all(accountId)
+        .map(plain) as OrderRow[];
+    },
+
+    getScreening(id: string): OrderScreeningRow | undefined {
+      return plain(db.prepare('SELECT * FROM order_screenings WHERE id = ?').get(id)) as OrderScreeningRow | undefined;
+    },
+
+    listScreenings(orderId: string): OrderScreeningRow[] {
+      return db
+        .prepare('SELECT * FROM order_screenings WHERE order_id = ? ORDER BY order_revision')
+        .all(orderId)
+        .map(plain) as OrderScreeningRow[];
+    },
+
+    getCase(id: string): ModerationCaseRow | undefined {
+      return plain(db.prepare('SELECT * FROM moderation_cases WHERE id = ?').get(id)) as ModerationCaseRow | undefined;
+    },
+
+    openCaseForOrder(orderId: string): ModerationCaseRow | undefined {
+      return plain(
+        db.prepare("SELECT * FROM moderation_cases WHERE order_id = ? AND status = 'open'").get(orderId),
+      ) as ModerationCaseRow | undefined;
+    },
+
+    listCases(status?: ModerationCaseRow['status']): ModerationCaseRow[] {
+      const rows = status
+        ? db.prepare('SELECT * FROM moderation_cases WHERE status = ? ORDER BY id').all(status)
+        : db.prepare('SELECT * FROM moderation_cases ORDER BY id').all();
+      return rows.map(plain) as ModerationCaseRow[];
+    },
+
     dumpFixtureTables(): FixtureData {
       const all = (sql: string) => db.prepare(sql).all().map(plain);
       return {
@@ -178,6 +246,10 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         ) as MockVerificationRow[],
         recipient_profiles: all('SELECT * FROM recipient_profiles ORDER BY id') as RecipientProfileRow[],
         manager_authorizations: all('SELECT * FROM manager_authorizations ORDER BY id') as ManagerAuthorizationRow[],
+        role_grants: all('SELECT * FROM role_grants ORDER BY persona_id, role') as RoleGrantRow[],
+        orders: all('SELECT * FROM orders ORDER BY id') as OrderRow[],
+        order_screenings: all('SELECT * FROM order_screenings ORDER BY id') as OrderScreeningRow[],
+        moderation_cases: all('SELECT * FROM moderation_cases ORDER BY id') as ModerationCaseRow[],
       };
     },
 
@@ -235,17 +307,34 @@ function assertV2Structure(db: DatabaseSync): void {
   }
 }
 
-/** A brand-new empty database: create the full schema and seed fixture-v2 atomically. */
+/**
+ * A database labelled fixture-v3 must have every M03 table, index and trigger. If not,
+ * refuse to start without creating or changing anything (as for fixture-v2).
+ */
+function assertV3Structure(db: DatabaseSync): void {
+  const names = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')").all() as { name: string }[]).map(
+      (r) => r.name,
+    ),
+  );
+  const missing = [...V3_TABLES, ...V3_OBJECTS].filter((n) => !names.has(n));
+  if (missing.length > 0) {
+    throw new Error(`Refusing to open: fixture-v3 database is missing ${missing.join(', ')}`);
+  }
+}
+
+/** A brand-new empty database: create the full schema and seed fixture-v3 atomically. */
 function seedFresh(db: DatabaseSync): void {
   db.exec('BEGIN IMMEDIATE');
   try {
     db.exec(BASE_SCHEMA);
     db.exec(V2_SCHEMA);
+    db.exec(V3_SCHEMA);
     const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
     setMeta.run('environment', 'isolated-demo');
     setMeta.run('fixture_version', FIXTURE_VERSION);
     setMeta.run('reset_epoch', '0');
-    insertFixture(db, fixtureV2());
+    insertFixture(db, fixtureV3());
     if (foreignKeyViolations(db).length > 0) throw new Error('Seed aborted: foreign key check failed');
     db.exec('COMMIT');
   } catch (e) {

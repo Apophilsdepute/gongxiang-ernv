@@ -2,10 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
 import {
-  FIXTURE_TABLES,
   FIXTURE_TIME,
   FIXTURE_V1_VERSION,
-  FIXTURE_VERSION,
+  FIXTURE_V2_VERSION,
   fixtureV1,
   fixtureV2,
   V2_TABLES,
@@ -38,9 +37,9 @@ describe('fixture-v1 (frozen)', () => {
 });
 
 describe('fixture-v2', () => {
-  it('is the current version and covers exactly the fixture tables', () => {
-    expect(FIXTURE_VERSION).toBe('fixture-v2');
-    expect(Object.keys(fixtureV2())).toEqual([...FIXTURE_TABLES]);
+  it('is fixture-v2 and covers exactly personas plus the M02 tables (OD-14: no longer the current version)', () => {
+    expect(FIXTURE_V2_VERSION).toBe('fixture-v2');
+    expect(Object.keys(fixtureV2())).toEqual(['personas', ...V2_TABLES]);
     expect(V2_TABLES).toEqual(['account_status', 'mock_verifications', 'recipient_profiles', 'manager_authorizations']);
   });
 
