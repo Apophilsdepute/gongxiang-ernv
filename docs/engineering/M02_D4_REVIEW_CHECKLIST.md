@@ -1,6 +1,9 @@
 # M02 — D4 independent human review checklist (AC2–AC6, AC8c–AC8d)
 
-**Status: PENDING.** No independent reviewer has reviewed M02 yet, and the reviewer has not been named (M00 decision D4). M02 is not accepted until this checklist is completed and the project owner accepts the result.
+**Status: NOT PERFORMED — OPTIONAL / WAIVED FOR M02.**
+- By owner decision CR-003 (2026-11-19), an independent human review is recommended but not mandatory for M02 acceptance of this fictional, local-only classroom prototype.
+- No independent reviewer has carried out this checklist, and nothing below has been marked as passed.
+- It is kept as an optional reference, for example for later milestones or any step beyond a classroom demo.
 
 **Who:** a human teammate who did not write the code. The coding agent's own tests and reviews are not a substitute.
 **What you need:** the M02 branch running locally, per `M01_RUNBOOK_WINDOWS.md` → "M02".
@@ -132,4 +135,4 @@
 
 **Reviewer:** ____________ · **Date:** ____________ · **Commit reviewed:** ____________
 
-Send any Fail or Unclear result to the owner before M02 acceptance.
+If this optional review is ever carried out, send any Fail or Unclear result to the owner.

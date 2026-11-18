@@ -1,5 +1,7 @@
 # M02 Batch 1 report — T0–T3 (domain rules, fixture-v2, migration, rollback)
 
+> **Later change (CR-003, 2026-11-19):** the independent human (D4) review mentioned below was made optional for M02 and was not performed. This report is a historical snapshot; current status: `M02_IMPLEMENTATION_REPORT.md`.
+
 **Date:** 2026-11-18 · **Branch:** `claude/relaxed-noether-pu6m0r` (not merged, not deployed)
 **Authorization:** owner approved Q1–Q4, N1–N3 and Batch 1 (T0–T3). **T4–T8 NOT AUTHORIZED.**
 **Unchanged gates:**

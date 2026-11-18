@@ -19,7 +19,7 @@ Labels: **CONFIRMED** = PR-001..049 or a user-confirmed clarification. **APPROVE
 | D1 | Stack | **APPROVED.** Lightweight TypeScript: framework-independent domain module, Hono server, Preact client, SQLite store. Verify version compatibility before implementation; avoid unnecessary dependencies. |
 | D2 | Hosting | **APPROVED.** Runs locally on the owner's Windows laptop (localhost). Phone access over the local network is optional, off by default, and requires explicit owner approval. See §6. |
 | D3 | Operator access | **APPROVED.** `DEMO_MODE=1` plus a locally configured operator passcode (never committed). Operator authorization is enforced server-side through secure sessions; editing a cookie or submitting a forged user/role ID must never grant operator privileges. |
-| D4 | Independent reviewer | **APPROVED.** A human teammate (designated later) checks critical acceptance tests before final demonstration approval. Does not block initial M01 development. |
+| D4 | Independent reviewer | **APPROVED.** A human teammate (designated later) checks critical acceptance tests before final demonstration approval. Does not block initial M01 development. **Revised by CR-003 (2026-11-19):** for this fictional, local-only classroom prototype, independent human review is recommended but not mandatory for M02 acceptance (see `docs/master/09_DECISION_LOG.md`). |
 | D5 | Fixture v1 | **APPROVED.** Seven fictional personas from `docs/master/03_PERSONAS_JOURNEYS.md` §3.1 and the activity whitelist in §3 below. The activity list is provisional and may be refined before the marketplace milestone. |
 
 **Additional confirmed constraints:**
@@ -75,5 +75,5 @@ Phone over LAN: off by default; enabling it requires explicit owner approval.
 - Final consent mechanism approval (§4).
 - Illustrative mock clock, cancellation and dispute values (O-05/06).
 - Adoption of the static SVG schematic map (G6).
-- Reviewer name (D4).
+- Reviewer name (D4) — optional since CR-003 (2026-11-19).
 - Future WeChat runtime/SDK details (O-11, future channel only).

@@ -11,7 +11,7 @@
 - Stop after T3 and report the results for owner review.
 **Fixed constraints carried forward:**
 - **M01 AC8** (physical classroom projector check) remains **PENDING**. M02 does not touch it and must not mark it passed.
-- The **D4 independent human review** is required before M02 acceptance.
+- Independent human review (M00 D4): **recommended but not mandatory** for M02 acceptance, per owner decision CR-003 (2026-11-19). The optional checklist `M02_D4_REVIEW_CHECKLIST.md` was not performed.
 - PR-001..PR-049 are preserved; PR-037 and PR-047 remain deferred.
 - Bilingual zh-CN/en interface (CR-002). Fictional data only. No external services.
 **Sources:**
@@ -304,7 +304,7 @@ SQLite forbids `VACUUM INTO` inside a transaction; this was verified with a scra
 | **T5** | Operator routes (§7) + audit | `ops.test.ts`, `consent-sim.test.ts`:<br>• **non-operator 403**<br>• **no `DEMO_MODE` → 404**<br>• **acting persona → 409 `confirmation_context_required` (P-06)**<br>• **second activation 409 (P-05)**<br>• **two parallel activations → exactly one 200 + one 409**<br>• **revoke → manager's next request 404 (AT-18)**<br>• activation after manager lost eligibility → 409<br>• recipient-only target → 400<br>• invalid enums → 400<br>• cross-origin POST → 403<br>• audit detail redacted<br>• 小陈 orientation pending → not companion; reset → companion |
 | **T6** | UI (zh + en):<br>• 我的: 认证状态（模拟） card with status and capability badges; 服务对象 list<br>• `Family.tsx` (F02)<br>• OPS 模拟核验 / 模拟风险限制 panel (`OpsAccounts.tsx`)<br>• 受助老人确认（模拟） view (`RecipientConfirm.tsx`)<br>• minimal router parameter for F02 | Client unit tests:<br>• route parsing<br>• i18n parity (existing)<br>• screens render only server-provided fields; no client-side permission logic<br>• F02 404 → "无权访问或授权已被撤销"<br>• confirm/revoke buttons double-click-guarded |
 | **T7** | Playwright, 2 languages × 375/1280; screenshots to `docs/engineering/m02-screenshots/` | Flows:<br>• 李女士 F02 shows the seeded label<br>• revoke via the confirmation view → 李女士 loses access<br>• 李女士 identity pending → loses access<br>• 小陈 orientation pending → not eligible → reset → eligible<br>• 小林 social only<br>• banner + 模拟 label on every new screen<br>• one `@smoke` flow for windows-e2e-smoke |
-| **T8** | Close-out:<br>• `M02_IMPLEMENTATION_REPORT.md` (incl. RB-6 record)<br>• runbook M02 section: upgrade/backup behaviour and §9 procedures, with destructive steps marked owner-approval-only<br>• security notes; status lines<br>• `/code-review` + `/security-review`; findings fixed or documented<br>• D4 review requested<br>• **M01 AC8 left PENDING** | Full suite + CI green |
+| **T8** | Close-out:<br>• `M02_IMPLEMENTATION_REPORT.md` (incl. RB-6 record)<br>• runbook M02 section: upgrade/backup behaviour and §9 procedures, with destructive steps marked owner-approval-only<br>• security notes; status lines<br>• `/code-review` + `/security-review`; findings fixed or documented<br>• optional independent-review checklist prepared (`M02_D4_REVIEW_CHECKLIST.md`; optional per CR-003)<br>• **M01 AC8 left PENDING** | Full suite + CI green |
 
 **Estimate (agent time):**
 - T0 0.25 h · T1 0.75 h · T2 1 h · T3 4 h · T4 1.5 h · T5 2 h · T6 3 h · T7 2 h · T8 1 h
@@ -356,7 +356,7 @@ SQLite forbids `VACUUM INTO` inside a transaction; this was verified with a scra
 | **AC8d** | Backup restoration (procedure C) is rehearsed on scratch copies only; every overwrite or deletion of real demo data requires explicit owner approval | RB-4a, RB-4b, RB-6, runbook wording |
 | AC9 | M02 reset restores all 5 fixture tables to fixture-v2 (checksum) with one audit event; a failed reset changes nothing | T3 (PR-044; P-17) |
 | AC10 | All M01 tests pass unchanged; no outbound network; no new dependencies; bilingual; banner and 模拟 labels at 375 and 1280 | full suite + CI (AT-22, AT-24) |
-| AC11 | Owner Windows click-through, plus **D4 independent review of AC2–AC6 and AC8c–AC8d**, before M02 acceptance | manual |
+| AC11 | Revised by CR-003 (2026-11-19). Acceptance evidence: owner Windows acceptance W1–W10; automated unit, integration, authorization and rollback tests; passing Linux and Windows CI; AI-assisted `/code-review` and `/security-review` with limitations documented; and the owner's **explicit final acceptance**. An independent human review of AC2–AC6 and AC8c–AC8d is recommended but not mandatory (`M02_D4_REVIEW_CHECKLIST.md`, optional). | manual (owner) |
 
 - **AT-01** is recorded as partial (attribution only; order creation in M03).
 - **M01 AC8** (physical projector) is unaffected and remains **PENDING**.
@@ -386,7 +386,7 @@ Approved by the owner on 2026-11-18 together with the Batch 1 (T0–T3) authoriz
 
 **Not blocking:**
 - Final names for 小林 / 赵老师.
-- Naming the D4 reviewer (required before acceptance, not before start).
+- Naming an independent reviewer: optional since CR-003 (2026-11-19).
 - Moderator role and full E01 home (M03).
 
 **Execution method (owner choice at authorization):** Subagent-driven is recommended because T3–T5 are permission- and data-critical and build on each other.

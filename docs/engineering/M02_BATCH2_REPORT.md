@@ -1,5 +1,7 @@
 # M02 Batch 2 report — T3 hardening, T4 persona APIs, T5 operator APIs
 
+> **Later change (CR-003, 2026-11-19):** the independent human (D4) review mentioned below was made optional for M02 and was not performed. This report is a historical snapshot; current status: `M02_IMPLEMENTATION_REPORT.md`.
+
 **Date:** 2026-11-18 · **Branch:** `claude/relaxed-noether-pu6m0r` (not merged, not deployed)
 **Authorization:** Batch 2 (T4, T5) plus T3 hardening prerequisites. **T6–T8 NOT AUTHORIZED.**
 

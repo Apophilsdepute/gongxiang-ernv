@@ -3,7 +3,8 @@
 **Status (2026-11-18):**
 - **Implementation:** M02 (T0–T8) is complete on branch `claude/relaxed-noether-pu6m0r`. It is not merged and not deployed; a draft PR is open for review.
 - **Owner Windows acceptance testing:** W1–W10 **PASSED** (owner-reported, §8).
-- **Acceptance:** M02 is **NOT ACCEPTED**. The D4 independent human review is still **PENDING** (§9, `M02_D4_REVIEW_CHECKLIST.md`).
+- **Independent human review:** made **optional** for M02 by owner decision CR-003 (2026-11-19). It was **not performed** (§9).
+- **Acceptance:** M02 is **NOT ACCEPTED** until the owner gives explicit final acceptance.
 - **M01 AC8** (physical classroom projector check) is still **PENDING**.
 - **Next milestone:** M03 is **NOT AUTHORIZED**.
 
@@ -38,7 +39,7 @@
 | AC8d | Restore rehearsed on scratch copies only; destructive steps need owner approval | RB-4a, RB-4b, RB-6; runbook §M02-C/D wording | Pass (automated + docs) |
 | AC9 | Reset restores all 5 tables with one audit event; a failed reset changes nothing | `store-v2.test.ts`, `reset.test.ts`, `ops-m02.test.ts` | Pass (automated) |
 | AC10 | M01 tests unchanged except the 5 authorized edits; no outbound network; no new dependencies; bilingual; banner and `模拟` labels at 375/1280 | Full suite; `m02.spec.ts` "banner … on every new screen"; `package.json` unchanged | Pass (automated) |
-| AC11 | Owner Windows click-through + **D4 independent review of AC2–AC6 and AC8c–AC8d** | Owner: W1–W10 on the Windows laptop (§8). D4: `M02_D4_REVIEW_CHECKLIST.md` | **Partial.** Owner Windows testing PASSED (owner-reported). **D4 review PENDING.** |
+| AC11 | Revised by CR-003: owner Windows acceptance + automated tests + Linux/Windows CI + AI-assisted reviews + **explicit final owner acceptance**; independent human review optional | Owner: W1–W10 (§8). Tests: §3. CI: §6. Reviews: §7. Independent review: not performed (§9) | **Evidence complete except the owner's final acceptance decision (PENDING).** |
 
 **AT-01** is partial by design: attribution only, order creation comes in M03. **AT-06** is partial: the eligibility rule exists, and "cannot apply" arrives with applying in M03–M05.
 
@@ -156,11 +157,25 @@ The full steps are in `M01_RUNBOOK_WINDOWS.md`, section "M02". Before anything e
 
 **Still pending from M01:** AC8, the physical classroom projector check.
 
-## 9. D4 independent review (PENDING)
+## 9. Independent human review (optional for M02 — NOT PERFORMED)
 
-The full checklist, with exact files, scenarios and expected results, is in **`M02_D4_REVIEW_CHECKLIST.md`**. It stays PENDING until a named independent human reviewer completes it. The summary below is kept for reference.
+**Policy (CR-003, owner decision 2026-11-19):** for this fictional, local-only classroom prototype, an independent human security/permissions review is recommended but **not mandatory** for M02 acceptance. Instead, M02 acceptance relies on:
+- the owner's Windows acceptance tests W1–W10 (owner-reported, §8)
+- automated unit, integration, authorization and rollback tests (§3)
+- passing Linux and Windows CI (§6)
+- AI-assisted `/code-review` and `/security-review` (§7)
+- the owner's explicit final acceptance
 
-The D4 reviewer has not been named yet. Suggested steps for the human reviewer, independent of the coding agent:
+**What this does not claim:**
+- No independent human review took place.
+- The AI-assisted reviews were run by the same agent that wrote the code; they are not independent. Their limits are in `M02_SECURITY_NOTES.md` §3.
+- The owner's Windows tests check the visible behaviour; they are not a code review.
+
+This revision changes no application behaviour. The simulated recipient confirmation, authorization controls and verification checks are exactly as tested.
+
+The checklist **`M02_D4_REVIEW_CHECKLIST.md`** is kept as an optional reference, marked **NOT PERFORMED — OPTIONAL / WAIVED FOR M02**. It can still be used later, for example before any future step beyond a classroom demo. The summary below is kept for reference.
+
+Steps a reviewer would follow, independent of the coding agent:
 
 1. **Read the rules and the routes:**
    - `src/domain/recipients.ts` and `src/domain/verification.ts`
@@ -172,7 +187,7 @@ The D4 reviewer has not been named yet. Suggested steps for the human reviewer, 
    - activating while a persona is acting
    - a second active manager
 3. **Read** the migration and rollback design (plan §8–§9) and the RB-6 record. Confirm that no step deletes or overwrites data without the owner.
-4. **Record** pass/fail for AC2–AC6 and AC8c–AC8d. The owner then states "M02 accepted".
+4. **Record** pass/fail for AC2–AC6 and AC8c–AC8d.
 
 ## 10. Known limitations
 
@@ -185,6 +200,7 @@ The D4 reviewer has not been named yet. Suggested steps for the human reviewer, 
 7. **Placeholder names:** 小林 and 审核员 赵老师 still need confirmation.
 8. **Not part of M02:** the backup video (PR-045).
 9. **Floating console button** (owner observation during Windows testing): the operator-only "返回演示控制台 / Back to demo console" pill can overlap content while scrolling. Known UI improvement, not blocking; unchanged since M01; not redesigned in M02 close-out.
+10. **No independent human review** of M02 (optional per CR-003; not performed). Code and security reviews were AI-assisted by the implementing agent.
 
 ## 11. Rollback
 
