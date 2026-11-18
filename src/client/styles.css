@@ -224,6 +224,7 @@ body { min-height: 100dvh; }
   color: var(--muted);
   font-size: 15px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .badge.ok { background: var(--brand-soft); color: var(--brand-dark); }
 .badge.warn { background: #fdecea; color: var(--danger); }
