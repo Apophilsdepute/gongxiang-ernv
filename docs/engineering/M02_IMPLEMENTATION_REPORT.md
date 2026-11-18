@@ -1,10 +1,10 @@
 # M02 implementation report — Mock eligibility, role/record permissions and family authorization
 
-**Status (2026-11-18):**
-- **Implementation:** M02 (T0–T8) is complete on branch `claude/relaxed-noether-pu6m0r`. It is not merged and not deployed; a draft PR is open for review.
+**Status (2026-11-19):**
+- **Implementation:** M02 (T0–T8) complete; PR #5 merged into `main` on 2026-11-19 (merge `7de46b49`). No public deployment authorized.
 - **Owner Windows acceptance testing:** W1–W10 **PASSED** (owner-reported, §8).
 - **Independent human review:** made **optional** for M02 by owner decision CR-003 (2026-11-19). It was **not performed** (§9).
-- **Acceptance:** M02 is **NOT ACCEPTED** until the owner gives explicit final acceptance.
+- **Acceptance:** **FORMALLY ACCEPTED by the project owner on 2026-11-19**, under AC11 as revised by CR-003. M03 remains NOT AUTHORIZED.
 - **M01 AC8** (physical classroom projector check) is still **PENDING**.
 - **Next milestone:** M03 is **NOT AUTHORIZED**.
 
@@ -39,7 +39,7 @@
 | AC8d | Restore rehearsed on scratch copies only; destructive steps need owner approval | RB-4a, RB-4b, RB-6; runbook §M02-C/D wording | Pass (automated + docs) |
 | AC9 | Reset restores all 5 tables with one audit event; a failed reset changes nothing | `store-v2.test.ts`, `reset.test.ts`, `ops-m02.test.ts` | Pass (automated) |
 | AC10 | M01 tests unchanged except the 5 authorized edits; no outbound network; no new dependencies; bilingual; banner and `模拟` labels at 375/1280 | Full suite; `m02.spec.ts` "banner … on every new screen"; `package.json` unchanged | Pass (automated) |
-| AC11 | Revised by CR-003: owner Windows acceptance + automated tests + Linux/Windows CI + AI-assisted reviews + **explicit final owner acceptance**; independent human review optional | Owner: W1–W10 (§8). Tests: §3. CI: §6. Reviews: §7. Independent review: not performed (§9) | **Evidence complete except the owner's final acceptance decision (PENDING).** |
+| AC11 | Revised by CR-003: owner Windows acceptance + automated tests + Linux/Windows CI + AI-assisted reviews + **explicit final owner acceptance**; independent human review optional | Owner: W1–W10 (§8). Tests: §3. CI: §6. Reviews: §7. Independent review: not performed (§9) | **PASS — owner gave explicit final acceptance on 2026-11-19; PR #5 merged into `main`.** |
 
 **AT-01** is partial by design: attribution only, order creation comes in M03. **AT-06** is partial: the eligibility rule exists, and "cannot apply" arrives with applying in M03–M05.
 
