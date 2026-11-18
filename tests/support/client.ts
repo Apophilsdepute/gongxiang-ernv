@@ -1,5 +1,6 @@
 // Minimal cookie-keeping client for app.request() tests. Sends same-origin JSON by default.
-export const ORIGIN = 'http://localhost';
+// Includes the port: the server only accepts requests addressed to localhost:<its port>.
+export const ORIGIN = 'http://localhost:8787';
 
 type Requester = { request: (path: string, init?: RequestInit) => Response | Promise<Response> };
 
@@ -24,7 +25,7 @@ export function client(app: Requester) {
       }
       const cookies = [sid ? `gx_sid=${sid}` : '', opts.cookie ?? ''].filter(Boolean).join('; ');
       if (cookies) headers.cookie = cookies;
-      const res = await app.request(path, {
+      const res = await app.request(ORIGIN + path, {
         method,
         headers,
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),

@@ -6,7 +6,7 @@ import { getCookie, setCookie } from 'hono/cookie';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Store } from '../store/db.ts';
 import type { Config } from './config.ts';
-import { sameOriginJson } from './guards.ts';
+import { allowedHostsOnly, sameOriginJson } from './guards.ts';
 import { meRoutes } from './routes/me.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { type Session, SessionStore } from './session.ts';
@@ -32,6 +32,9 @@ export function createApp({ config, store, now = Date.now }: AppDeps) {
   const sessions = new SessionStore();
   const services: AppServices = { config, store, sessions, setSessionCookie, now };
   const app = new Hono<AppEnv>();
+
+  // First check on every request, before anything else runs (DNS-rebinding protection).
+  app.use('*', allowedHostsOnly(config.port));
 
   app.use(
     secureHeaders({

@@ -19,7 +19,7 @@ async function loggedIn() {
 describe('sessions', () => {
   it('gives every visitor an opaque HttpOnly SameSite=Strict session cookie', async () => {
     t = makeTestApp();
-    const res = await t.app.request('/api/session');
+    const res = await t.app.request('http://localhost:8787/api/session');
     const cookie = res.headers.get('set-cookie') ?? '';
     expect(cookie).toMatch(/^gx_sid=[A-Za-z0-9_-]{43};/);
     expect(cookie).toMatch(/HttpOnly/);
@@ -167,7 +167,7 @@ describe('cross-site request protection', () => {
 
   it('rejects a POST without an Origin header', async () => {
     t = makeTestApp();
-    const res = await t.app.request('/api/ops/login', {
+    const res = await t.app.request('http://localhost:8787/api/ops/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ passcode: TEST_PASSCODE }),

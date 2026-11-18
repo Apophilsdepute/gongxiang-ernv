@@ -53,3 +53,29 @@ export class LoginLimiter {
     this.#failures = 0;
   }
 }
+
+/** Port of the Vite dev server, whose proxy forwards the browser's Host unchanged. */
+export const DEV_PROXY_PORT = 5173;
+const LOCAL_HOSTNAMES = new Set(['127.0.0.1', 'localhost']);
+
+/** True only for "127.0.0.1:<port>" or "localhost:<port>" with an allowed port. */
+export function isAllowedHost(host: string | undefined, ports: readonly number[]): boolean {
+  const m = host ? /^([a-z0-9.]+):(\d{1,5})$/i.exec(host) : null;
+  return m !== null && LOCAL_HOSTNAMES.has(m[1]!.toLowerCase()) && ports.includes(Number(m[2]));
+}
+
+/**
+ * DNS-rebinding protection: a page on another domain that resolves to 127.0.0.1
+ * still sends its own name in Host. Every request (API and static files) must be
+ * addressed to this machine by name, on the server's own port or the dev proxy port.
+ */
+export function allowedHostsOnly(configPort: number): MiddlewareHandler {
+  return async (c, next) => {
+    const host = c.req.header('host') ?? new URL(c.req.url).host;
+    const env = c.env as { incoming?: { socket?: { localPort?: number } } } | undefined;
+    const actualPort = env?.incoming?.socket?.localPort;
+    const ports = actualPort ? [configPort, DEV_PROXY_PORT, actualPort] : [configPort, DEV_PROXY_PORT];
+    if (!isAllowedHost(host, ports)) return c.json({ error: 'host_not_allowed' }, 421);
+    return next();
+  };
+}
