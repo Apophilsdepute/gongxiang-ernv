@@ -176,6 +176,23 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
       appendAudit(db, e);
     },
 
+    /**
+     * Runs fn in one BEGIN IMMEDIATE transaction: a state change and its audit record
+     * commit together or not at all. fn must be synchronous (no await inside), so
+     * concurrent requests are serialized.
+     */
+    transaction<T>(fn: () => T): T {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const result = fn();
+        db.exec('COMMIT');
+        return result;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
+
     auditEvents(): AuditEvent[] {
       return db.prepare('SELECT * FROM audit_events ORDER BY seq').all() as AuditEvent[];
     },
