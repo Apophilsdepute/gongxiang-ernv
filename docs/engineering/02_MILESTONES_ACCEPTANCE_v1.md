@@ -5,7 +5,7 @@
 **Status:** PROPOSED ROADMAP. Coding is authorized only per named milestone by the owner.
 - **M00:** complete.
 - **M01:** implementation complete and merged (PR #3); projector acceptance pending.
-- **M02:** implementation complete on branch (draft PR, not merged); owner Windows testing PASSED; independent review optional (CR-003, not performed); final owner acceptance pending. Report: `M02_IMPLEMENTATION_REPORT.md`.
+- **M02:** FORMALLY ACCEPTED by owner on 2026-11-19; PR #5 merged into `main` (`7de46b49`). Windows testing PASSED; independent review optional under CR-003 and not performed. M03 NOT AUTHORIZED. Report: `M02_IMPLEMENTATION_REPORT.md`.
 - **M03 and later:** NOT AUTHORIZED.
 - No integration, account setup or deployment is authorized.
 
@@ -76,7 +76,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M02 — Mock eligibility, role/record permissions and family authorization
 
-**Status: IMPLEMENTATION COMPLETE (T0–T8) on branch `claude/relaxed-noether-pu6m0r`, draft PR, not merged; NOT ACCEPTED**. Owner Windows testing W1–W10 PASSED (owner-reported); independent human review optional for M02 (CR-003, 2026-11-19) and not performed; awaiting the owner's explicit final acceptance. Plan: `M02_PLAN.md`; report: `M02_IMPLEMENTATION_REPORT.md`.
+**Status: FORMALLY ACCEPTED (2026-11-19).** T0–T8 complete; PR #5 merged into `main` (`7de46b49`). Owner Windows testing W1–W10 PASSED (owner-reported); independent human review optional per CR-003 and not performed. M01 AC8 physical projector check remains PENDING separately; M03 NOT AUTHORIZED. Plan: `M02_PLAN.md`; report: `M02_IMPLEMENTATION_REPORT.md`.
 
 **Goal:** establish trusted access boundaries *before* private marketplace data exists.
 
