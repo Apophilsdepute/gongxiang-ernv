@@ -1,0 +1,227 @@
+# 共享儿女 — M03 Batch 2 Report (T4–T5)
+
+**Status:**
+- Batch 2 (T4–T5) was authorized by the owner on 2026-11-19 (Beijing time). It is implemented on branch `claude/exciting-knuth-8z3v7p` (not merged) and is **awaiting owner review**.
+- Batch 1 (T0–T3) is **FORMALLY ACCEPTED** (2026-11-19, checkpoint `df11fc6`).
+- Batch 3 (T6–T8) is **NOT AUTHORIZED**.
+- **The M03 milestone as a whole is NOT YET ACCEPTED.**
+- M01 AC8 (the physical projector check) is still **PENDING**.
+- M04 and later are **NOT AUTHORIZED**.
+
+**Specification:**
+- `M03_PLAN.md` §5–§7, §9 and §11.
+- The approved Batch 2 implementation plan, with the owner's three clarifications:
+  1. The requester's moderation view follows the order's current lifecycle.
+  2. The moderator's `self`/`manager` relation comes from the order's own attribution.
+  3. `allowed_decisions` is consistent with case status, revision, severity and conflict of interest, and is informational only.
+
+**Independent review:** under CR-004, independent human review is optional for M03. **None has been performed.** The checks in this report were run by the implementing agent.
+
+**The owner's Windows database was not touched.** All tests used temporary scratch databases created by `makeTestApp`. The repository has no `data/` folder. Nothing was started against, upgraded, reset, restored over or copied into any real demo database.
+
+## 1. Commits and changed files
+
+Baseline: `6b71fe6` (the Batch 1 acceptance record; code `df11fc6`).
+
+| Task | Commit | Files |
+|---|---|---|
+| T4 | `a8852ff` | new `src/server/routes/orders.ts`; `src/server/app.ts` (+2 lines: mount); `src/server/routes/me.ts` (+3 lines: `roles`); new `tests/integration/orders-api.test.ts` |
+| T5 | `5403ff9` | new `src/server/routes/mod.ts`; `src/server/app.ts` (+2 lines: mount); new `tests/integration/mod-api.test.ts` |
+| Report and status | this commit | this report; status lines in `CLAUDE.md`, `START_HERE.md`, `08_ROADMAP_OPEN_ITEMS.md`, `02_MILESTONES_ACCEPTANCE_v1.md`, `M03_PLAN.md`, `09_DECISION_LOG.md` |
+
+**Unchanged:**
+- No Batch 1 domain or store code was modified: `orders.ts`, `screening.ts`, `order-rules.ts`, `store/*`, `fixture.ts`.
+- The security middleware in `app.ts` is unchanged.
+- No dependency, schema, migration or fixture changes.
+
+## 2. HTTP endpoint coverage and status codes
+
+| Route | Success | Denials |
+|---|---|---|
+| `GET /api/me` (adds `roles`) | 200; `roles: ['moderator']` only when `canModerate` | 401 `no_persona` |
+| `GET /api/orders` | 200: own orders where `canReadOrder` | 401 |
+| `GET /api/orders/:id` | 200 projection | 401; 404 `not_found` (unrelated and nonexistent byte-identical) |
+| `POST /api/orders` | **201** draft projection | 401; 403 `requester_not_eligible`; 404 `not_found` (recipient); 400 `invalid_field`/`contact_info_not_allowed` |
+| `PATCH /api/orders/:id` | 200 (rescreened in the same transaction when submitted) | 401, 403, 404, 400, 409 `stale_revision`/`invalid_transition` |
+| `POST /api/orders/:id/submit` | 200 projection | 401, 403, 404, 400 `incomplete_order`/`schedule_out_of_range`, 409 |
+| `POST /api/orders/:id/close` | 200 projection | 401, 403, 404, 409 |
+| `GET /api/mod/cases` | 200 `{open, recent_decisions}` (last 10 of the acting moderator) | 401; 403 `not_moderator` |
+| `GET /api/mod/cases/:id` | 200 moderator projection | 401, 403, 404 |
+| `POST /api/mod/cases/:id/decision` | 200 moderator projection | 401; 403 `not_moderator`/`conflict_of_interest`; 404; 400 `invalid_decision`/`invalid_reason`/`invalid_field`; 409 `case_not_open`/`stale_revision`/`prohibited_not_approvable` |
+
+**Error mapping** is in one table (`sendError` in `routes/orders.ts`), and the body is always `{error[, field]}`:
+
+| Status | Codes |
+|---|---|
+| 401 | `no_persona` |
+| 403 | `requester_not_eligible`, `not_moderator`, `conflict_of_interest` |
+| 404 | `not_found` |
+| 400 | `invalid_field`, `incomplete_order`, `schedule_out_of_range`, `contact_info_not_allowed`, `invalid_decision`, `invalid_reason` |
+| 409 | `stale_revision`, `invalid_transition`, `case_not_open`, `prohibited_not_approvable` |
+
+- Unknown codes, and every exception, give `500 {"error":"server_error"}`. No stack trace or SQLite text is ever returned.
+- Malformed, absent or non-object JSON gives `400 {error:'invalid_field', field:'body'}`.
+
+**Deviations from the letter of plan §9 (documented, no policy change):**
+- `conflict_of_interest` maps to 403. It is not listed in §9; it is the authority refusal for deciding one's own order.
+- `submit` returns the full projection instead of the shorthand `{status, rule_labels}`. The projection contains `status` and `screening.rule_ids`, so the contract's information is preserved.
+
+## 3. Authorization results
+
+**Requester (T4).** The actor comes only from the session (`actingAccount`).
+
+| Scenario | Result | Test |
+|---|---|---|
+| 王阿姨 creates and submits Mahjong for herself | 201 → published, `relation:'self'` | `orders-api` |
+| 李女士 for 李奶奶 | 201 → published, `relation:'manager'` | `orders-api` |
+| 李女士 → `r-wang`; 小陈, 小林, 赵老师 → `r-li`; nonexistent recipient | 404 `not_found`; nothing written | `orders-api` |
+| Unrelated vs nonexistent order on GET, PATCH, submit, close (小陈 / 李女士 / 赵老师) | 404 with **byte-identical body and headers** (except `date`); nothing written | `orders-api` |
+| Restricted 王阿姨 | reads own orders (`can_modify:false`); create, edit, submit and close → 403 `requester_not_eligible`; nothing written | `orders-api` |
+| 李女士 revoked through the simulated recipient confirmation (`/api/ops`) | next GET, list, PATCH and create → 404 or empty; nothing written (OD-9) | `orders-api` |
+| 李女士 identity pending, then restored | 404, then 200 (I1) | `orders-api` |
+| Operator with no persona; forced recipient-only session (`p-li-recipient`) | 401 `no_persona` on all 6 order routes | `orders-api` |
+| Forged `requester_account_id`, `requesterId`, `status`, `revision`, `outcome`, `screening`, `role`, `roles`, `city_code`, plus query, headers and cookies | ignored: draft for the session actor, `city_code:'beijing'`, `roles: []` | `orders-api` |
+
+**Moderator (T5).** Authority means a stored grant plus an active account with phone and identity passed. The operator flag is never consulted. Everything is recomputed on every request.
+
+| Scenario | Result |
+|---|---|
+| 王阿姨, 李女士, 小陈, 小周, 小林 on all three routes (including unknown case ids) | 403 `not_moderator` before any lookup, so case existence is not revealed; nothing written |
+| Operator with no persona (with forged `x-role` / `role` cookie) | 401 `no_persona` |
+| Session with no operator and no persona | `/api/mod` 401; `/api/ops/state` stays 403. The two areas stay separate. |
+| Restricted 赵老师; identity-pending 赵老师; restored | 403, 403, then 200; no moderation write |
+| 赵老师 deciding a case on an order she requested (demo authorization for r-li) | `allowed_decisions: []`; POST → 403 `conflict_of_interest`; nothing written |
+
+## 4. Privacy projections and non-disclosure evidence
+
+**Requester projection** (exact key set asserted):
+- `id`, `status`, `revision`
+- `recipient {id, display_name, relation}`
+- `category`, `description`, `duration_min`, `price_fen`, `schedule_kind`, `fixed_start`, `window_from`, `window_to`, `window_band`, `place_type`, `city_code`, `area_code`
+- `created_at`, `updated_at`, `submitted_at`
+- `can_modify`, `screening`, `moderation`
+
+A recursive key scan finds no requester, `decided_by`, evidence, authorization, session, operator, address, phone, coordinate, `persona_id` or `screening_id` key. The response text contains no `mock-ev`, `ma-li-1` or persona ids. 李女士's responses contain nothing of 王阿姨.
+
+**Requester moderation view (owner clarification 1).** It follows the order's current lifecycle:
+
+| Order state | `moderation` value | How it is found |
+|---|---|---|
+| held | `{state:'pending_review', severity}` | from the **open** case only |
+| rejected | `{state:'rejected', reason_code}` | from the rejecting decision, **not by revision equality**: a decision increments the order revision |
+| published right after an approval | `approved` | — |
+| draft, closed, or published after a later edit | `null` | — |
+
+`screening` is the latest screening, shown only for screened states. Tests cover a superseded prohibited case under a still-held review edit, a rejection after the revision increment, approval then edit, and draft/closed.
+
+**Moderator projection (O7; owner clarifications 2–3)** (exact key sets asserted):
+- Always: `case_id`, `case_status`, `severity`, `allowed_decisions`, `reason_codes {approve, reject}`, `order_revision`, `rule_ids`, `rules_version`, `relation`.
+- Open cases add the order content: category, description, duration, price, schedule, place type, city and area.
+- Decided or superseded cases add only `category`, `decision`, `reason_code` and `decided_at`. No description.
+- **Never:** order id, requester or recipient ids or names, `decided_by`, screening id, evidence, address or phone. The scan finds no `王阿姨`, `李女士`, `李奶奶`, `赵老师`, `"p-…"`, `"r-…"`, `o-wang`, `o-li`, `ma-li` or `mock-ev` in any moderator response.
+- `relation` comes from the order's own attribution (does the recipient's own account equal the requester?), not from the moderator or a current authorization.
+- `allowed_decisions` is `[]` unless the case is open, the order is held, the case revision equals the order revision and the moderator is not the requester. Then it is `['approve','reject']` for review and `['reject']` for prohibited. It is informational; the store and domain checks remain authoritative.
+
+**Response contract for the T6 UI.** The API returns stable codes, never translated text. T6 receives everything it needs to display the approved bilingual labels:
+- screening `rule_ids` (`R-MED`, `R-INTIMATE`, `R-LIFT`, `R-OVERNIGHT`, `R-FINANCE`, `R-MED-ACCOMPANY`, `R-OFFPLATFORM-PAY`, `R-MEDICAL-MENTION`, `R-PAYMENT-MENTION`, `R-CATEGORY-REVIEW`)
+- `severity` (`review` / `prohibited`) and `moderation.state` (`pending_review`, `rejected`, `approved`)
+- `reason_code` (`within_scope` and the eight reject codes in `REJECT_REASONS`)
+- category, area, band and place codes
+- every error code
+
+This follows the existing convention: the server sends codes and the client maps them to zh/en in `src/client/i18n.ts`.
+
+## 5. Prohibited-approval and forged-input negative tests
+
+**Approving `mc-li-2`:** every attempt returns `409 prohibited_not_approvable`, the database and audit log are unchanged (checksum over all fixture tables plus `audit_events`), and the order stays `held`. Attempts covered:
+- a plain approval
+- `severity:'review'`
+- `force` / `override`
+- `outcome:'pass'` with empty `rule_ids`
+- nested `case` / `kase` objects
+- plus query `?severity=review&force=true`, header `x-severity` and cookie `severity=review`
+
+**End to end through the T4 API:**
+- "想找人陪同就医" and "线下付款，别走平台" give prohibited cases: `allowed_decisions:['reject']`, approval → 409 with no change, rejection → 200.
+- "医生朋友推荐去公园散步" (park walk) and "奶奶喜欢聊以前用现金买菜的故事" give review cases, and approval → 200 published.
+- Revising `o-li-2` into "陪奶奶在公园散步聊天" publishes it, and deciding `mc-li-2` → 409 `case_not_open`.
+- Editing `o-wang-3` to add "陪同就医" supersedes the review case. The new case is prohibited, and approval → 409.
+
+The accepted Batch 1 protections stay in force underneath: the domain rule, the store operation and the database CHECK and triggers.
+
+## 6. Revisions and concurrency
+
+- **Double submit:** two parallel requests with the same `expectedRevision` give exactly one 200 and one 409 `stale_revision`, and one screening row.
+- **Concurrent decisions:** approve and reject in parallel on `mc-wang-3` give exactly one 200 and one 409 `case_not_open`, and exactly one `moderation_decided` audit event.
+- **Stale decisions:**
+  - after a requester edit, the old case gives 409 `case_not_open`
+  - the new case with the old revision gives 409 `stale_revision`
+  - a decided case decided again gives 409
+  - none of these change anything
+- **Bad revision values:** a stale `expectedRevision` gives 409; a missing one gives 400 `invalid_field/expectedRevision`.
+- **Audit:** every decision event has actor `p-moderator` and detail keys exactly `{case_id, order_id, revision, decision, reason_code}`, with no description text. Requester writes keep the Batch 1 id/enum-only audit.
+
+## 7. Preservation of M01/M02 behavior
+
+- **No pre-existing test file was modified** in Batch 2.
+- `/api/me` gains an additive `roles` key; no existing test asserts its exact shape.
+- All 628 tests that existed before Batch 2 still pass, and all 50 browser tests (M01 and M02 flows, 2 languages × 375/1280) pass.
+- The middleware chain (host allowlist, CSP, `no-store`, epoch, 16 KB body limit, `sameOriginJson`, session cookie) is unchanged and applies to the new routes. Tests confirm cross-origin → 403 `cross_origin_rejected` and non-JSON → 415.
+
+## 8. Commands executed and exact results (Node 24.22.3)
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | exit 0 |
+| `npm test` | **33 files, 677 passed, 0 failed** (628 before; +24 `orders-api`, +25 `mod-api`) |
+| `npm run build` | success |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| Playwright full suite | **50 passed** (temporary, uncommitted config pointing at the container's preinstalled Chromium, as in Batch 1; deleted afterwards) |
+| `package.json` / `package-lock.json` | unchanged since `6b71fe6` |
+
+**Mutation checks** (each safeguard removed on purpose, tests failed, then restored):
+
+| Safeguard removed | Failing tests |
+|---|---|
+| List read filter | 1 |
+| Detail read check | 3 |
+| Raw `requester_account_id` leaked into the projection | 1 |
+| Superseded case preferred over the open case | 1. The first variant survived, so a test was added for a held order with a superseded earlier case. |
+| Rejection matched by revision equality | 1 |
+| Moderator route authority check | 3 |
+| `allowed_decisions` ignoring severity | 4 |
+| `allowed_decisions` ignoring conflict of interest | 1 |
+| Order id leaked | 1 |
+| Content shown for non-open cases | 3 |
+| Relation not from attribution | 1 |
+
+## 9. CI (GitHub Actions)
+
+See the table below; it is filled in from finished runs only.
+
+## 10. Changes to existing tests
+
+None. Batch 2 adds two new test files only.
+
+## 11. Known limitations and findings
+
+1. **Oversized bodies return 500, not 413 (pre-existing, M01).** Hono's 16 KB `bodyLimit` raises a 413 exception, which the app's generic `onError` turns into `500 {"error":"server_error"}`. This was probed directly on the unchanged M01 and M02 routes (operator login, bio edit, operator verification), which all return the same 500, so this is established behaviour rather than something Batch 2 introduced. The request is still refused before any write (asserted). Changing this means editing M01's error handler and is outside T4–T5. **Owner decision requested** on whether to map it to 413 in a later batch.
+2. **Labels are codes.** The bilingual screening, severity and reason labels are rendered by the T6 UI, which is not authorized yet (§4).
+3. **Moderator case detail for any case id.** A moderator can open a decided or superseded case by id, including cases they did not decide. It shows codes and category only, never content or identities. This is case-scoped review data and is within O7.
+4. **`recent_decisions`** lists only the acting moderator's own decisions (last 10 by `decided_at`). There is no paging; with one moderator in the fixture, none is needed.
+5. Batch 1 limitations still apply: keyword screening, the contact-guard heuristics, the seeded-order edit window up to 2026-12-18, and NTFS for backups.
+
+## 12. Statement on the owner's database
+
+The owner's Windows database was not opened, started against, upgraded, reset, restored over, copied or deleted. No operational instruction was given to run the unmerged M03 application against the working M02 database. A Windows fixture-v2 → fixture-v3 upgrade still needs a separate owner authorization.
+
+## 13. Rollback checkpoints
+
+| Checkpoint | Meaning |
+|---|---|
+| `6b71fe6` | Batch 1 accepted (no HTTP order API) |
+| `a8852ff` | + T4 requester API |
+| `5403ff9` | + T5 moderator API |
+
+- **Code rollback:** `git revert <commit>` per task, or abandon the branch (`main` stays at `d11d803`). Never force-push.
+- **Reminder: reverting code does NOT downgrade fixture-v3 data.** Batch 2 adds no schema; fixture-v3 comes from Batch 1. M02 code refuses a fixture-v3 database (Batch 1 RB3-1). Returning to M02 needs procedure C, restoring the verified `demo-fixture-v2-*` backup, which needs the owner's explicit approval every time.
