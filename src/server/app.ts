@@ -1,0 +1,99 @@
+// Hono application. Every authorization decision is made here, server-side.
+import { serveStatic } from '@hono/node-server/serve-static';
+import { type Context, Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { getCookie, setCookie } from 'hono/cookie';
+import { secureHeaders } from 'hono/secure-headers';
+import type { Store } from '../store/db.ts';
+import type { Config } from './config.ts';
+import { allowedHostsOnly, sameOriginJson } from './guards.ts';
+import { meRoutes } from './routes/me.ts';
+import { opsRoutes } from './routes/ops.ts';
+import { type Session, SessionStore } from './session.ts';
+
+export type AppDeps = { config: Config; store: Store; now?: () => number };
+export type AppEnv = { Variables: { sid: string; session: Session } };
+
+const COOKIE = 'gx_sid';
+
+function setSessionCookie(c: Context, sid: string): void {
+  setCookie(c, COOKIE, sid, { httpOnly: true, sameSite: 'Strict', path: '/' });
+}
+
+export type AppServices = {
+  config: Config;
+  store: Store;
+  sessions: SessionStore;
+  setSessionCookie: typeof setSessionCookie;
+  now: () => number;
+};
+
+export function createApp({ config, store, now = Date.now }: AppDeps) {
+  const sessions = new SessionStore();
+  const services: AppServices = { config, store, sessions, setSessionCookie, now };
+  const app = new Hono<AppEnv>();
+
+  // First check on every request, before anything else runs (DNS-rebinding protection).
+  app.use('*', allowedHostsOnly(config.port));
+
+  app.use(
+    secureHeaders({
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:'],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+      referrerPolicy: 'no-referrer',
+    }),
+  );
+  app.use('/api/*', async (c, next) => {
+    await next();
+    c.header('Cache-Control', 'no-store');
+    // Lets clients detect a reset and drop stale state (T8).
+    c.header('X-Demo-Epoch', store.meta('reset_epoch') ?? '0');
+  });
+  app.use('/api/*', bodyLimit({ maxSize: 16 * 1024 }));
+  app.use('/api/*', sameOriginJson);
+
+  // Session: an unknown or missing cookie always yields a fresh, non-operator session.
+  app.use('/api/*', async (c, next) => {
+    let sid = getCookie(c, COOKIE);
+    let session = sessions.get(sid);
+    if (!sid || !session) {
+      sid = sessions.create();
+      session = sessions.get(sid)!;
+      setSessionCookie(c, sid);
+    }
+    c.set('sid', sid);
+    c.set('session', session);
+    await next();
+  });
+
+  app.get('/api/health', (c) =>
+    c.json({
+      ok: true,
+      environment: store.meta('environment'),
+      fixtureVersion: store.meta('fixture_version'),
+    }),
+  );
+
+  app.get('/api/session', (c) => {
+    const s = c.get('session');
+    return c.json({ operator: s.operator, actingPersonaId: s.actingPersonaId });
+  });
+
+  app.route('/api/me', meRoutes(services));
+
+  // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
+  if (config.demoMode) app.route('/api/ops', opsRoutes(services));
+
+  // Classroom mode: serve the built client (only files inside dist/client).
+  app.use('*', serveStatic({ root: config.clientDir }));
+
+  app.notFound((c) => c.json({ error: 'not_found' }, 404));
+  app.onError((_err, c) => c.json({ error: 'server_error' }, 500));
+
+  return { app, sessions };
+}

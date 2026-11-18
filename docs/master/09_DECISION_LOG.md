@@ -76,6 +76,7 @@ All entries below reflect user-confirmed direction as of the baseline. PR-037 an
 | Date | Change ID | Affected PR | Before → after | Rationale | Approved by | Test impact |
 |---|---|---|---|---|---|---|
 | 2026-11-17 | CR-001 | PR-027, PR-045 (classroom treatment only; Decision text unchanged) | Classroom demo as WeChat Mini Program → mobile-first browser web app with WeChat-inspired UI. WeChat Mini Program stays the intended first commercial channel; whether it increases consumer trust is a research hypothesis. | User clarification `docs/CURRENT_DECISIONS_2026-11-17.md`; M00 review | Project owner (M00 review) | AT-25, AT-30 reworded for mobile browser + projector |
+| 2026-11-17 | CR-002 | None (classroom-demo enhancement; no PR text changed) | Chinese-only interface → bilingual interface: Simplified Chinese default, English optional, switch on every screen, language kept in the URL. Fictional content not translated. | Owner request during M01 (T9.5); see `docs/engineering/M01_T9.5_BILINGUAL_UI.md` | Project owner (M01 batch authorization) | New i18n unit tests; T10 browser tests run in both languages |
 
 ## 9.4 Current decision-gate summary
 

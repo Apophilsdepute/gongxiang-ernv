@@ -1,1 +1,40 @@
-# gongxiang-ernv
+# gongxiang-ernv — 共享儿女 classroom demo
+
+A mobile-first browser demo of the 共享儿女 companionship platform for a marketing course.
+**All people and data are fictional. Local use only. No real payments, verification, notifications or visits.**
+
+- Start here: `START_HERE.md` and `CLAUDE.md`
+- Product decisions: `docs/master/` (PR-001..PR-049)
+- Current milestone: M01 (demo foundation). Report: `docs/engineering/M01_IMPLEMENTATION_REPORT.md`
+
+## Run it (Windows, macOS or Linux)
+
+Full Windows steps: `docs/engineering/M01_RUNBOOK_WINDOWS.md`.
+
+```bash
+npm ci
+```
+
+Copy `.env.example` to `.env.local`, then set `OPERATOR_PASSCODE` (12+ characters).
+
+```bash
+npm run build
+```
+
+```bash
+npm start
+```
+
+Open http://127.0.0.1:8787 (English: click **English**, or open http://127.0.0.1:8787/?lang=en).
+
+## Test it
+
+```bash
+npm test
+```
+
+```bash
+npm run test:e2e
+```
+
+Stack: TypeScript, Hono, Preact, Vite, built-in `node:sqlite` (Node 24), Vitest, Playwright.
