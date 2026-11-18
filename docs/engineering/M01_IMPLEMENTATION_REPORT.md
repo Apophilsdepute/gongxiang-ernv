@@ -51,7 +51,7 @@ Also covered: P-15, P-16, P-17, P-18; AT-22, AT-24; AT-30 (shell, both widths).
 
 | Suite | Count | Result (local, Node 24.22.3) |
 |---|---|---|
-| Unit + integration (Vitest) | 119 tests, 14 files | 119 passed |
+| Unit + integration (Vitest) | 125 tests, 15 files (incl. 6 Host-header tests) | 125 passed |
 | Browser (Playwright, Chromium) | 22 tests: 5 per language × 2 widths + restart test × 2 widths | 22 passed |
 | Typecheck (`tsc`), build (`vite build`), `npm audit --omit=dev` | — | Clean; 0 vulnerabilities |
 
@@ -104,7 +104,9 @@ Desktop / projector 1280px: `m01-screenshots/desktop-*-04-me-profile.png` and `d
 
 Final commit `6172668`: push run 44124560706 passed (Linux incl. 22 browser tests; Windows unit + build). Manual run 44125031948 passed all three jobs, including **windows-e2e-smoke** (browser tests on Windows). Every task commit was checked before the next task; the only red run (`aaea812`) was fixed in `cadb701`.
 
-`npm audit --omit=dev` (production dependencies): 0 vulnerabilities. Full `npm audit` on 2026-11-18 reports a high-severity ReDoS advisory in `picomatch` (GHSA-fc5q-39xc-vjpf). It is reached only through **dev build tools** (Vite, `@preact/preset-vite`) and is not part of the running app. npm offers no non-breaking fix; recheck when Vite updates.
+`npm audit --omit=dev` (production dependencies): 0 vulnerabilities. Full `npm audit` on 2026-11-18 reports a high-severity ReDoS advisory in `picomatch` (GHSA-fc5q-39xc-vjpf), reached only through **dev build tools**. Versions, dependency chains and risk assessment: `M01_SECURITY_NOTES.md` §2.
+
+CI results for the final commit (including the security patch) are listed in the PR #3 description.
 
 ## 7. Security and privacy summary
 
@@ -114,6 +116,7 @@ Final commit `6172668`: push run 44124560706 passed (Linux incl. 22 browser test
 - **Cross-site requests:** every state-changing call needs same-origin JSON.
 - **Database:** only `<project>/data/demo.sqlite` is opened. A database without the `isolated-demo` marker is refused, unchanged.
 - **Data:** fictional only. Tests reject phone, ID-number and email patterns in the fixture.
+- **Host allowlist (DNS-rebinding protection):** every request must be addressed to `127.0.0.1` or `localhost` on the server's port (or the dev proxy port 5173); anything else gets 421 before sessions or login run. See `M01_SECURITY_NOTES.md` §1.
 - **Exposure:** no external network use and no public deployment.
 
 ## 8. Known limitations
