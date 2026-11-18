@@ -31,7 +31,7 @@
 | 6 | Building-unit-room numbering `1–3 digits - 1–2 digits - 3–4 digits` | `住在3-2-301` | `2026-12-19` |
 
 - The id shape (a letter, then 5–19 letters, digits, `_` or `-`) is a **classroom detection heuristic**, not an exhaustive or authoritative validation of real WeChat ids.
-- **Pre-existing false positive found by the new tests and fixed:** the phone check strips `-` and `.` before counting digits, so `2026-12-19` and `2026.12.19` read as 8 digits and were refused. Full year-month-day dates (`-`, `.` or `/`) are now ignored by the phone check only. A date followed by a real phone number is still refused (test `'2026-12-19 13800138000'`).
+- **Pre-existing false positive found by the new tests and fixed:** the phone check strips `-` and `.` before counting digits, so `2026-12-19` and `2026.12.19` read as 8 digits and were refused. Full year-month-day dates (`-`, `.` or `/`) are now ignored by the phone check only. A date followed by a real phone number is still refused (test `'2026-12-19 13800138000'`). *(Narrowed in §0.1: only real calendar dates are exempt.)*
 
 **Tests first:**
 - 13 new or extended cases failed before the change: the 10 expected blocks, `2026-12-19`, and the 2 store-level refusals.
@@ -53,6 +53,35 @@
 - spelled-out numbers in words other than 〇–九
 - addresses without a number + context word (e.g. a building name alone)
 - a 6+-letter English word directly after `微信` or `wx` is refused; the requester rewords
+- phone numbers written with `/` between digit groups (`/` is not a phone separator)
+
+### 0.1 Final-review correction: only real calendar dates are exempt (commit `d9e0ddc`)
+
+**Issue (owner final review):** the date exclusion from `0c7a200` exempted any `YYYY-MM-DD` *shape*. Invalid 8-digit strings such as `9999-99-99` or `1380-01-38` therefore bypassed the 7+-digit phone check.
+
+**Fix:**
+- Date-shaped text with `-`, `.` or `/` separators is exempt from phone counting only when the existing `isDate()` accepts it.
+- Month and day are zero-padded first, so `2026-2-3` is checked as `2026-02-03`.
+- Invalid dates stay in the text and are counted like any other digits.
+- Nothing else changed.
+
+**Tests (tests first):**
+
+| Case | Expected | Before fix | After fix |
+|---|---|---|---|
+| `9999-99-99`, `1380-01-38`, `2026-02-30`, `2026.13.01`, `2026.00.10` | refused | allowed (5 failed) | refused |
+| `2026.12.19 13800138000` (valid date + phone) | refused | refused | refused |
+| `2026-12-19`, `2026.12.19 下午`, `2026/12/19`, `2028-02-29` (leap day), `2026-2-3` | allowed | allowed | allowed |
+
+- Mutation check: removing the `isDate()` condition makes the 5 invalid-date cases fail again.
+- **Note on slashes:** `/` has never been a phone separator (only spaces, `-`, `.` and brackets are stripped). So an invalid slash date such as `2026/00/10` splits into 4+2+2 digits and never reaches the 7-digit threshold, before or after this fix. The slash case in the table is therefore a valid date (`2026/12/19`), and the invalid cases use `-` and `.`. A phone number written with slashes (`138/0013/8000`) is not caught; this is a documented, pre-existing limitation.
+
+**Results:**
+- `npm run typecheck`: exit 0
+- `npm test`: **31 files, 628 passed**
+- `npm run build`: OK
+- Browser tests: **50 passed** (temporary container-only browser override, deleted afterwards)
+- CI: §11
 
 ## 1. Commits, files and task summary
 
@@ -65,7 +94,8 @@ Baseline: `91bd774` (plan Revision 3), on top of `main` `d11d803`.
 | T2 | `25e4d96` | new: `src/domain/order-rules.ts`, `tests/unit/order-rules.test.ts` |
 | T3 | `44d27aa` | changed: `src/domain/fixture.ts`, `src/store/{db,schema,upgrade,reset}.ts`, `src/client/i18n.ts` (4 reset strings).<br>New: `src/store/orders.ts`, `tests/integration/{store-v3,order-ops,migration-v3}.test.ts`.<br>OD-14 edits in 10 existing test files (§7) |
 | T1 fix (owner review) | `0c7a200` | `src/domain/orders.ts`, `tests/unit/orders.test.ts`, `tests/integration/order-ops.test.ts` (§0) |
-| Report | `f9cf8e8`, `5185e82`, and the §0 update | `docs/engineering/M03_BATCH1_REPORT.md` |
+| T1 fix (final review) | `d9e0ddc` | `src/domain/orders.ts`, `tests/unit/orders.test.ts` (§0.1) |
+| Report | `f9cf8e8`, `5185e82`, `a2a13a2`, `b9b66f8`, and the §0.1 update | `docs/engineering/M03_BATCH1_REPORT.md` |
 
 **T0: authorization checkpoint (documentation).**
 - Status lines and the decision log record: Batch 1 authorized 2026-11-19 and in progress; T4–T8 not authorized; M03 not accepted; AC8 pending; M04 and later not authorized.
@@ -132,7 +162,7 @@ All runs use Node 24.22.3 (matches `.nvmrc`), after `npm ci` from the unchanged 
 |---|---|---|
 | Baseline before any change | `npm test` | 25 files, **258 passed** |
 | Typecheck | `npm run typecheck` | exit 0 |
-| Unit + integration | `npm test` | **31 files, 599 passed, 0 failed**; after the §0 correction: **620 passed** |
+| Unit + integration | `npm test` | **31 files, 599 passed, 0 failed**; after the §0 correction: **620 passed**; after §0.1: **628 passed** |
 | Build | `npm run build` | success |
 | Audit | `npm audit --omit=dev` | 0 vulnerabilities |
 | Browser (all 50 M01/M02 tests, 2 languages × 375/1280) | `npx playwright test --trace off`, see note | **50 passed** |
@@ -143,7 +173,7 @@ New tests by file (341 in total):
 | File | Tests |
 |---|---|
 | `screening.test.ts` | 123 |
-| `orders.test.ts` | 96 (115 after §0) |
+| `orders.test.ts` | 96 (115 after §0; 123 after §0.1) |
 | `order-rules.test.ts` | 47 |
 | `store-v3.test.ts` | 21 |
 | `order-ops.test.ts` | 39 |
