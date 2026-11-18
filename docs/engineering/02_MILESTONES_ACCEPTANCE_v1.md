@@ -5,7 +5,8 @@
 **Status:** PROPOSED ROADMAP. Coding is authorized only per named milestone by the owner.
 - **M00:** complete.
 - **M01:** implementation complete and merged (PR #3); projector acceptance pending.
-- **M02 and later:** NOT AUTHORIZED.
+- **M02:** Batch 1 (T0–T3) authorized 2026-11-18; T4–T8 not authorized. Plan: `M02_PLAN.md`.
+- **M03 and later:** NOT AUTHORIZED.
 - No integration, account setup or deployment is authorized.
 
 > **Scope rule:** All people, services, addresses, appointments, messages, transactions and incidents in the app are fictional. Authentication, verification, money, outbound notifications and emergency operations remain mocked. Real research surveys/interviews are *separate* from in-app participation. The 49 confirmed PRs remain authoritative; the details below are suggested engineering milestones, not 12 additional product requirements.
@@ -75,7 +76,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M02 — Mock eligibility, role/record permissions and family authorization
 
-**Status: NEXT — NOT AUTHORIZED.** To be planned separately before any implementation.
+**Status: IN PROGRESS — Batch 1 (T0–T3) authorized 2026-11-18; T4–T8 not authorized.** Plan: `M02_PLAN.md`.
 
 **Goal:** establish trusted access boundaries *before* private marketplace data exists.
 

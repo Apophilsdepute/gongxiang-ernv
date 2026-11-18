@@ -4,7 +4,7 @@
 
 **Status 2026-11-18:**
 - Phase 2 (Foundation) is implemented as milestone **M01** and merged into `main` (PR #3). Its physical projector acceptance check is pending.
-- Phase 3 begins with milestone **M02**, which is **NOT AUTHORIZED**.
+- Phase 3 begins with milestone **M02**: Batch 1 (T0–T3) authorized 2026-11-18; T4–T8 not authorized.
 - Mapping to milestones: `../engineering/02_MILESTONES_ACCEPTANCE_v1.md`.
 
 | Phase | Planning / future work | Gate to advance |

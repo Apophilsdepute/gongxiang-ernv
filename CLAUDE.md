@@ -4,7 +4,8 @@
 - M00 COMPLETE (`docs/M00_DECISION_SHEET.md`).
 - **M01 implementation COMPLETE:** merged into `main` via PR #3 (merge `ba2a96b`). Owner's Windows functional testing and automated Linux/Windows testing PASSED.
 - **M01 AC8 is not fully passed:** the physical classroom projector check is PENDING (`docs/engineering/M01_IMPLEMENTATION_REPORT.md`).
-- **Next milestone: M02, NOT AUTHORIZED.** Do not write or change application code, dependencies, tests or configuration until the user explicitly authorizes a named milestone.
+- **M02 Batch 1 (T0–T3) AUTHORIZED** on 2026-11-18 (plan: `docs/engineering/M02_PLAN.md`; decisions Q1–Q4, N1–N3 approved). **M02 T4–T8 NOT AUTHORIZED.** Do not merge or deploy; stop after T3 for owner review. Do not write or change code beyond the authorized tasks.
+- D4 independent human review is required before M02 acceptance.
 
 ## Read order
 1. `docs/CURRENT_DECISIONS_2026-11-17.md` (newest approved platform/scope clarification)

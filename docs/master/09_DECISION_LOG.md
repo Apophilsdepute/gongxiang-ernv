@@ -82,7 +82,7 @@ All entries below reflect user-confirmed direction as of the baseline. PR-037 an
 
 - **M00: COMPLETE** — D1–D5 approved (see `docs/M00_DECISION_SHEET.md`); final documentation sign-off given by the project owner on 2026-11-17.
 - **M01: implementation COMPLETE.** Merged into `main` via PR #3 (merge `ba2a96b`, 2026-11-18). Owner's Windows functional testing and automated Linux/Windows testing PASSED. **AC8 not fully passed:** physical projector acceptance PENDING. See `docs/engineering/M01_IMPLEMENTATION_REPORT.md`.
-- **M02: NOT AUTHORIZED.** It will be planned separately; implementation needs a new explicit approval.
+- **M02: Batch 1 (T0–T3) AUTHORIZED** by the project owner on 2026-11-18, with decisions Q1–Q4 and N1–N3 approved as recorded in `docs/engineering/M02_PLAN.md` §13. **T4–T8 NOT AUTHORIZED.** No PR text changed. Q1 (simulated recipient confirmation of a family manager) applies to M02 manager authorization only and does not preapprove M06 visit consent. D4 independent review required before M02 acceptance.
 - **No real-world pilot or public launch** has been authorized.
 - **PR-037:** platform fee payer/rate unresolved.
 - **PR-047:** demand-side segment priority unresolved pending evidence.
