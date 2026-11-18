@@ -1,7 +1,7 @@
 # 共享儿女 | Master Project Specification
 
 **Baseline:** v1.0 — 17 November 2026  
-**Status:** planning baseline; no application code authorized  
+**Status:** planning baseline v1.0 (decisions unchanged). Milestone M01 (demo foundation) was implemented under separate owner authorization and merged on 2026-11-18; its projector check is pending. M02 and later are not authorized. See `../engineering/M01_IMPLEMENTATION_REPORT.md`.  
 **Audience:** marketing-course project team, reviewer/professor, eventual AI coding agent  
 **Primary artifact:** a functional, private, mobile-first **browser web application** classroom demonstration with a WeChat-Mini-Program-inspired interface (CR-001). A WeChat Mini Program is the intended first commercial distribution channel; it is not built for the classroom demo.  
 **Authority:** decisions PR-001 through PR-049 confirmed in the planning discussion; PR-037 and PR-047 confirm deliberate deferrals, not substantive answers.

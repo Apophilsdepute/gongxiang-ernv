@@ -1,6 +1,11 @@
 # M01 implementation report — Demo foundation and environment
 
-**Status:** implemented on branch `claude/sharp-einstein-yp3z0d` and submitted for review as one pull request into `main` (not merged). **Not fully accepted:** AC8 is partly verified by the owner; the physical classroom projector check is **pending presentation-hardware verification**. The acceptance criteria are unchanged.
+**Status (2026-11-18): M01 implementation COMPLETE.** Merged into `main` through PR #3 (merge commit `ba2a96b`), including the Host-header security patch.
+- Owner's Windows functional testing: **PASSED**.
+- Automated Linux and Windows testing: **PASSED**.
+- **AC8 is not fully passed:** the physical classroom projector check and formal demonstration-hardware verification are **PENDING**.
+- The acceptance criteria are unchanged and none are waived.
+- **Next milestone:** M02, **NOT AUTHORIZED**.
 **Plan:** M01 implementation plan Rev 2 (approved 2026-11-17), plus T9.5 bilingual interface (CR-002).
 **Product decisions:** PR-001..PR-049 unchanged. PR-037 and PR-047 still deferred.
 
@@ -27,11 +32,24 @@
 | AC5 | Tests fail on outbound calls; no credentials in repo | `tests/unit/no-network.test.ts`, `repo-hygiene.test.ts`, e2e network fixture (probe-verified) | Pass |
 | AC6 | Banner on every screen at 375px and 1280px | e2e "banner, language and title on every screen", both languages | Pass |
 | AC7 | Reset needs confirmation; double-click → exactly one reset | `ops.test.ts` (parallel 200 + 409), e2e double-click (epoch +1) | Pass |
-| AC8 | Owner click-through on phone-sized browser and projector laptop | Owner's Windows laptop test, 2026-11-18 (see §2a) | **Partial.** 375px phone layout passed; 1024px laptop passed. Owner's own 1280px check pending (covered by automated tests, which do not replace it). **Physical projector: pending presentation-hardware verification.** |
+| AC8 | Owner click-through on phone-sized browser and projector laptop | Owner's Windows laptop tests, 2026-11-18, before and after merge (see §2a); automated 375px/1280px browser tests | **Partial.** Phone width and laptop width passed (owner). **Physical classroom projector and formal demonstration-hardware verification: PENDING.** |
 
 Also covered: P-15, P-16, P-17, P-18; AT-22, AT-24; AT-30 (shell, both widths).
 
-### 2a. Owner's hands-on test (Windows laptop, 2026-11-18)
+### 2a. Owner's hands-on tests (Windows laptop, 2026-11-18)
+
+**Second test, after merge.** The owner synced `main` (merge `ba2a96b`), rebuilt and ran the security-patched version. All of these passed:
+- operator login
+- persona selection and switching
+- bio editing and saving
+- persistence across reloads and full server restarts
+- Chinese / English switching
+- reset to the original fictional data
+- mobile-width and laptop-width layouts
+
+Still **pending:** physical classroom projector testing and formal demonstration-hardware verification.
+
+**First test, before merge (PR #3 review):**
 
 | Check | Result |
 |---|---|
@@ -79,7 +97,11 @@ CI results are listed in section 6.
 | `7c540ae` | T9 D00, OPS, 我的 |
 | `05b382b` | T9.5 bilingual interface |
 | `ce4c2fe` | T10 Playwright tests |
-| (this commit) | T11 runbook, report, screenshots |
+| `6172668` | T11 runbook, report, screenshots |
+| `c25c2ca` | Docs: owner's first Windows test results |
+| `24e4eec` | Security: Host-header allowlist (DNS-rebinding protection) |
+| `04d8279` | Docs: security notes (Host patch, picomatch advisory) |
+| `ba2a96b` | Merge of PR #3 into `main` |
 
 ## 5. Screenshots
 
@@ -106,7 +128,7 @@ Final commit `6172668`: push run 44124560706 passed (Linux incl. 22 browser test
 
 `npm audit --omit=dev` (production dependencies): 0 vulnerabilities. Full `npm audit` on 2026-11-18 reports a high-severity ReDoS advisory in `picomatch` (GHSA-fc5q-39xc-vjpf), reached only through **dev build tools**. Versions, dependency chains and risk assessment: `M01_SECURITY_NOTES.md` §2.
 
-CI results for the final commit (including the security patch) are listed in the PR #3 description.
+Final PR commit `04d8279` (identical content to merge `ba2a96b`): [PR run 44270408336](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44270408336) passed linux (incl. 22 browser tests), windows-unit and **windows-e2e-smoke**; push run 44270400331 passed linux and windows-unit. Final local results: 125/125 unit + integration, 22/22 browser.
 
 ## 7. Security and privacy summary
 
@@ -122,18 +144,19 @@ CI results for the final commit (including the security patch) are listed in the
 ## 8. Known limitations
 
 1. **Sessions:** in memory, so a server restart logs everyone out.
-2. **Login lock:** one shared lock for everyone. A person on the same machine could lock the operator out for 15 minutes (restart clears it).
+2. **Login lock:** one shared lock for everyone. A person on the same machine could lock the operator out for 15 minutes; a rebinding web page no longer can (Host allowlist). A restart clears it.
 3. **First-visit login:** creates one orphan guest session (harmless).
 4. **Audit:** persona switches are not written to the audit log; only resets are.
 5. **English mode:** persona names, role labels and bios stay in Chinese (fixture content, by design).
 6. **Placeholder names:** 小林 and 审核员 赵老师 still need confirmation.
 7. **Missing tag:** the `m00-complete` tag could not be pushed from the cloud session. Rollback uses commit `9e99127` instead.
 8. **Backup recording:** the presentation backup video (PR-045) is not part of M01.
+9. **Dev-only advisory:** `picomatch` ReDoS ([GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf); `picomatch@4.0.7` and `@2.3.2`, reached only through Vite, Vitest and `@preact/preset-vite`). It is not in the production dependency tree or the built app; risk is low; no dependency changes made. Details and risk assessment: `M01_SECURITY_NOTES.md` §2. Recheck when upstream releases a fix.
 
 ## 9. Rollback
 
 - **One task:** `git revert <commit>` (commits above).
-- **All of M01 after merge:** `git revert -m 1 <merge commit>`. Before merge, `main` is untouched at `9e99127`.
+- **All of M01:** `git revert -m 1 ba2a96b` (the PR #3 merge). The pre-M01 baseline is `9e99127`.
 - **Data:** OPS reset, or stop the server and delete `data/`.
 - **Never** force-push `main`.
 
@@ -145,7 +168,7 @@ CI results for the final commit (including the security patch) are listed in the
 
 ## 11. Acceptance checklist for the owner
 
-1. Follow `M01_RUNBOOK_WINDOWS.md` on the Windows laptop.
-2. Do the 2-minute walkthrough in Chinese, then in English.
-3. Check the phone width (375px) and the projector.
-4. If satisfied, say "M01 accepted". Merging into `main` and the `m01-accepted` tag follow only after that.
+1. ✅ Follow `M01_RUNBOOK_WINDOWS.md` on the Windows laptop (done 2026-11-18).
+2. ✅ Do the 2-minute walkthrough in Chinese, then in English (done).
+3. ✅ Phone width and laptop width (done). ⏳ **Physical classroom projector: PENDING.**
+4. ⏳ After the projector check passes, the owner states "M01 accepted"; only then the `m01-accepted` tag is created. PR #3 was merged by the owner on 2026-11-18 before that check.
