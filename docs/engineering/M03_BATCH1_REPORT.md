@@ -12,6 +12,48 @@
 
 **Independent review:** per CR-004, independent human review is recommended but not mandatory for M03. **No independent review has been performed.** The checks in this report were run by the implementing agent.
 
+## 0. Owner review correction (after the first Batch 1 report)
+
+**Review outcome:**
+- The owner approved the `住家` / `密码` screening refinements and the narrowed `\d+号` rule as implementation refinements, not new policy.
+- One correction was required under OD-5: the contact guard missed purely alphabetic WeChat ids without a colon or digit (`微信号abcdef`, `微信号 abcdef`, `wx abcdef`).
+- The owner also asked for a check of address-context gaps. This was done within T1 scope only.
+
+**Commit `0c7a200`** (`src/domain/orders.ts`, `tests/unit/orders.test.ts`, `tests/integration/order-ops.test.ts`) adds six narrow patterns:
+
+| # | Pattern | Catches | Stays allowed |
+|---|---|---|---|
+| 1 | WeChat/QQ cue + explicit `号` or `id` (whole word) + id | `微信号abcdef`, `微信号 abcdef`, `wechat id ayiwang` | `wechat identity check` |
+| 2 | Chinese WeChat cue (微信/威信/薇信/v信) + ASCII id | `加我微信 wangayi`, `微信abcdef` | `微信字体`, `加微信聊天…`, `微信video` (5 letters) |
+| 3 | Stand-alone `vx` / `wx` + id | `wx abcdef`, `WX abcdefg` | `wechat friends and family` (bare `wechat` + plain word is not matched) |
+| 4 | Residential context (小区/社区/大院/大厦/公寓/花园/家园/村) + number + 号 | `望京小区12号`, `幸福家园3号` | `12月19号下午`, `地铁10号线附近`, `公园3号门见` |
+| 5 | Number + 号房 / 房间 | `302号房` | `我们住在3楼` |
+| 6 | Building-unit-room numbering `1–3 digits - 1–2 digits - 3–4 digits` | `住在3-2-301` | `2026-12-19` |
+
+- The id shape (a letter, then 5–19 letters, digits, `_` or `-`) is a **classroom detection heuristic**, not an exhaustive or authoritative validation of real WeChat ids.
+- **Pre-existing false positive found by the new tests and fixed:** the phone check strips `-` and `.` before counting digits, so `2026-12-19` and `2026.12.19` read as 8 digits and were refused. Full year-month-day dates (`-`, `.` or `/`) are now ignored by the phone check only. A date followed by a real phone number is still refused (test `'2026-12-19 13800138000'`).
+
+**Tests first:**
+- 13 new or extended cases failed before the change: the 10 expected blocks, `2026-12-19`, and the 2 store-level refusals.
+- All pass after it.
+
+**Mutation check:** removing each of the six patterns, or the date exclusion, made at least one test fail (3, 1, 2, 2, 1, 1 and 2 failures); all were restored.
+
+**Results after the correction:**
+- `npm run typecheck`: exit 0
+- `npm test`: **31 files, 620 passed**
+- `npm run build`: OK
+- Browser tests: **50 passed** (same temporary container-only browser override as before, deleted afterwards)
+- CI: §11
+
+**Remaining contact-guard limitations (documented; not production-grade PII detection):**
+- ids written with spaces or symbols between characters (`a b c d e f`)
+- ids with no cue word at all (a bare `abcdef`)
+- other messaging apps not named in the cue list
+- spelled-out numbers in words other than 〇–九
+- addresses without a number + context word (e.g. a building name alone)
+- a 6+-letter English word directly after `微信` or `wx` is refused; the requester rewords
+
 ## 1. Commits, files and task summary
 
 Baseline: `91bd774` (plan Revision 3), on top of `main` `d11d803`.
@@ -22,7 +64,8 @@ Baseline: `91bd774` (plan Revision 3), on top of `main` `d11d803`.
 | T1 | `ed73f18` | new: `src/domain/orders.ts`, `src/domain/screening.ts`, `tests/unit/orders.test.ts`, `tests/unit/screening.test.ts` |
 | T2 | `25e4d96` | new: `src/domain/order-rules.ts`, `tests/unit/order-rules.test.ts` |
 | T3 | `44d27aa` | changed: `src/domain/fixture.ts`, `src/store/{db,schema,upgrade,reset}.ts`, `src/client/i18n.ts` (4 reset strings).<br>New: `src/store/orders.ts`, `tests/integration/{store-v3,order-ops,migration-v3}.test.ts`.<br>OD-14 edits in 10 existing test files (§7) |
-| Report | this commit | `docs/engineering/M03_BATCH1_REPORT.md` |
+| T1 fix (owner review) | `0c7a200` | `src/domain/orders.ts`, `tests/unit/orders.test.ts`, `tests/integration/order-ops.test.ts` (§0) |
+| Report | `f9cf8e8`, `5185e82`, and the §0 update | `docs/engineering/M03_BATCH1_REPORT.md` |
 
 **T0: authorization checkpoint (documentation).**
 - Status lines and the decision log record: Batch 1 authorized 2026-11-19 and in progress; T4–T8 not authorized; M03 not accepted; AC8 pending; M04 and later not authorized.
@@ -70,7 +113,7 @@ Baseline: `91bd774` (plan Revision 3), on top of `main` `d11d803`.
 | OD-3 / **AC6b**: a prohibited case is never approvable | domain (`order-rules.test.ts`, 6 forged inputs); store operations (`order-ops.test.ts`); database CHECK and triggers (`store-v3.test.ts`) | Implemented and tested at three layers |
 | AC6c: mentions are approvable | `order-ops.test.ts` (doctor mention approved), `screening.test.ts` | Implemented and tested |
 | OD-4 / AC3: atomic rescreen of edits | `order-ops.test.ts`: published→held in the same transaction; fault injection rolls back screening, case and audit | Implemented and tested |
-| OD-5 / AC4: contact text refused, not stored or logged | `orders.test.ts` (19 blocked, 11 allowed); `order-ops.test.ts` (database and audit unchanged; text absent) | Implemented and tested |
+| OD-5 / AC4: contact text refused, not stored or logged | `orders.test.ts` (30 blocked, 19 allowed after the §0 correction); `order-ops.test.ts` (database and audit unchanged; text absent) | Implemented and tested |
 | OD-6 / OD-11: schedules and the fixture date window | `orders.test.ts`: D+1…D+60, grid and end time, Beijing vs UTC date, seeded orders valid on 2026-10-23 … 12-18, refused from 12-19 | Implemented and tested |
 | OD-7: prices and durations | `orders.test.ts`, `store-v3.test.ts` (database CHECKs) | Implemented and tested |
 | OD-8: moderator role | `order-rules.test.ts`, `order-ops.test.ts` (restricted or identity-pending moderator refused; audit actor `p-moderator`) | Rules and persistence done; **routes are T5, not authorized** |
@@ -89,7 +132,7 @@ All runs use Node 24.22.3 (matches `.nvmrc`), after `npm ci` from the unchanged 
 |---|---|---|
 | Baseline before any change | `npm test` | 25 files, **258 passed** |
 | Typecheck | `npm run typecheck` | exit 0 |
-| Unit + integration | `npm test` | **31 files, 599 passed, 0 failed** |
+| Unit + integration | `npm test` | **31 files, 599 passed, 0 failed**; after the §0 correction: **620 passed** |
 | Build | `npm run build` | success |
 | Audit | `npm audit --omit=dev` | 0 vulnerabilities |
 | Browser (all 50 M01/M02 tests, 2 languages × 375/1280) | `npx playwright test --trace off`, see note | **50 passed** |
@@ -100,7 +143,7 @@ New tests by file (341 in total):
 | File | Tests |
 |---|---|
 | `screening.test.ts` | 123 |
-| `orders.test.ts` | 96 |
+| `orders.test.ts` | 96 (115 after §0) |
 | `order-rules.test.ts` | 47 |
 | `store-v3.test.ts` | 21 |
 | `order-ops.test.ts` | 39 |
@@ -281,7 +324,7 @@ The rule applied: only fixture-version constants, the "current baseline" fixture
    - `密码` is matched only with bank or payment words, so smartphone-help lessons about a lock-screen password pass.
    - English accompaniment verbs are limited to accompan…, escort, takeher/him/my, bringher/him.
    - All are listed in `screening.ts`. **Owner awareness requested.**
-3. **Contact guard refinement:** plan §7.3 lists `\d+号` as an address cue. Alone, it would refuse ordinary dates such as "12月19号", so it is applied only after road words (路/街/道/巷/胡同/里 + number + 号). "门牌", 号楼, 栋, 单元 and 室 are applied as listed. **Owner awareness requested.**
+3. **Contact guard refinement** (approved by the owner as a refinement; extended in §0): plan §7.3 lists `\d+号` as an address cue. Alone, it would refuse ordinary dates such as "12月19号", so it is applied only after road words (路/街/道/巷/胡同/里 + number + 号). "门牌", 号楼, 栋, 单元 and 室 are applied as listed. **Owner awareness requested.**
 4. **Edit window of seeded orders:** valid 2026-10-23 … 2026-12-18, Beijing time (OD-11). From 2026-12-19, editing `o-wang-1` without changing its date is refused.
 5. **Ordering of screening and completeness:** a submitted order is fully validated (including its schedule) before rescreening on edit. An edit that also fixes the date must therefore supply a valid date.
 6. **No HTTP routes or UI yet:** requester and moderator APIs (T4, T5), screens (T6) and browser flows (T7) are not authorized. The operations in `src/store/orders.ts` are reachable only from tests.
