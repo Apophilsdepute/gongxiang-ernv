@@ -2,9 +2,9 @@
 
 ## 8.1 Workstreams and stage gates (coding only per explicitly authorized milestone)
 
-**Status 2026-11-18:**
+**Status 2026-11-19:**
 - Phase 2 (Foundation) is implemented as milestone **M01** and merged into `main` (PR #3). Its physical projector acceptance check is pending.
-- Phase 3 begins with milestone **M02**: implemented on branch (T0–T8), not merged, owner Windows testing passed; independent review optional (CR-003, not performed); acceptance pending the owner's explicit final decision. M03 not authorized.
+- Phase 3 milestone **M02**: formally accepted 2026-11-19, merged into `main` via PR #5 (`7de46b49`); owner Windows testing and CI passed. Independent review optional per CR-003, not performed. **M03 NOT AUTHORIZED**; M01 AC8 projector check still PENDING.
 - Mapping to milestones: `../engineering/02_MILESTONES_ACCEPTANCE_v1.md`.
 
 | Phase | Planning / future work | Gate to advance |
