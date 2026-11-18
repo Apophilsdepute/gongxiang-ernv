@@ -1,6 +1,6 @@
 # M01 implementation report — Demo foundation and environment
 
-**Status:** implemented on branch `claude/sharp-einstein-yp3z0d`. **Not accepted yet:** acceptance needs the project owner's own test on the Windows laptop (AC8). No PR has been opened and nothing has been merged into `main`.
+**Status:** implemented on branch `claude/sharp-einstein-yp3z0d` and submitted for review as one pull request into `main` (not merged). **Not fully accepted:** AC8 is partly verified by the owner; the physical classroom projector check is **pending presentation-hardware verification**. The acceptance criteria are unchanged.
 **Plan:** M01 implementation plan Rev 2 (approved 2026-11-17), plus T9.5 bilingual interface (CR-002).
 **Product decisions:** PR-001..PR-049 unchanged. PR-037 and PR-047 still deferred.
 
@@ -27,9 +27,25 @@
 | AC5 | Tests fail on outbound calls; no credentials in repo | `tests/unit/no-network.test.ts`, `repo-hygiene.test.ts`, e2e network fixture (probe-verified) | Pass |
 | AC6 | Banner on every screen at 375px and 1280px | e2e "banner, language and title on every screen", both languages | Pass |
 | AC7 | Reset needs confirmation; double-click → exactly one reset | `ops.test.ts` (parallel 200 + 409), e2e double-click (epoch +1) | Pass |
-| AC8 | Owner click-through on phone-sized browser and projector laptop | — | **Waiting for owner** |
+| AC8 | Owner click-through on phone-sized browser and projector laptop | Owner's Windows laptop test, 2026-11-18 (see §2a) | **Partial.** 375px phone layout passed; 1024px laptop passed. Owner's own 1280px check pending (covered by automated tests, which do not replace it). **Physical projector: pending presentation-hardware verification.** |
 
 Also covered: P-15, P-16, P-17, P-18; AT-22, AT-24; AT-30 (shell, both widths).
+
+### 2a. Owner's hands-on test (Windows laptop, 2026-11-18)
+
+| Check | Result |
+|---|---|
+| Operator login | Passed |
+| Switching fictional personas | Passed |
+| Editing and saving a bio | Passed |
+| Bio kept after page reload | Passed |
+| Bio kept after a full server restart | Passed |
+| Chinese / English switching | Passed |
+| Reset restores the original fictional data | Passed |
+| 375px phone layout | Passed |
+| 1024px laptop layout | Passed |
+| 1280px layout (owner's own check) | Pending; covered by automated browser tests |
+| Physical classroom projector | **Pending presentation-hardware verification** |
 
 ## 3. Tests
 
@@ -86,7 +102,9 @@ Desktop / projector 1280px: `m01-screenshots/desktop-*-04-me-profile.png` and `d
 - **windows-unit** (every push): typecheck, unit + integration, build.
 - **windows-e2e-smoke** (PRs into main, or manual): Playwright `@smoke` tests at 375px.
 
-Results: see the M01 completion message for run links. Every task commit was checked before the next task; the only red run (`aaea812`) was fixed in `cadb701`.
+Final commit `6172668`: push run 44124560706 passed (Linux incl. 22 browser tests; Windows unit + build). Manual run 44125031948 passed all three jobs, including **windows-e2e-smoke** (browser tests on Windows). Every task commit was checked before the next task; the only red run (`aaea812`) was fixed in `cadb701`.
+
+`npm audit --omit=dev` (production dependencies): 0 vulnerabilities. Full `npm audit` on 2026-11-18 reports a high-severity ReDoS advisory in `picomatch` (GHSA-fc5q-39xc-vjpf). It is reached only through **dev build tools** (Vite, `@preact/preset-vite`) and is not part of the running app. npm offers no non-breaking fix; recheck when Vite updates.
 
 ## 7. Security and privacy summary
 
