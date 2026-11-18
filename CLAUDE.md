@@ -1,10 +1,10 @@
 # 共享儿女 — Claude Code project instructions
 
-**State (2026-11-18):**
+**State (2026-11-19):**
 - M00 COMPLETE (`docs/M00_DECISION_SHEET.md`).
 - **M01 implementation COMPLETE:** merged into `main` via PR #3 (merge `ba2a96b`). Owner's Windows functional testing and automated Linux/Windows testing PASSED.
 - **M01 AC8 is not fully passed:** the physical classroom projector check is PENDING (`docs/engineering/M01_IMPLEMENTATION_REPORT.md`).
-- M02 implementation (T0–T8) COMPLETE on branch `claude/relaxed-noether-pu6m0r` (draft PR #5, not merged, not deployed). Owner Windows acceptance W1–W10 PASSED (owner-reported). Independent human review made **optional** for M02 by CR-003 (2026-11-19) and **not performed**. **M02 NOT ACCEPTED** until the owner's explicit final acceptance. **M03 NOT AUTHORIZED.** Do not merge, deploy, start M03 or declare M02 accepted without the owner's explicit decision. Do not write or change code beyond explicitly authorized tasks.
+- **M02 FORMALLY ACCEPTED (2026-11-19):** PR #5 merged into `main` (merge `7de46b49`). Owner Windows acceptance W1–W10 PASSED (owner-reported); automated Linux/Windows CI PASSED. Independent human review made **optional** by CR-003 and **not performed**. **M03 NOT AUTHORIZED.** No M03 implementation or deployment without separate explicit owner authorization. Do not write or change code beyond explicitly authorized tasks.
 - D4 (independent human review): optional for M02 per CR-003; the optional checklist `docs/engineering/M02_D4_REVIEW_CHECKLIST.md` was NOT PERFORMED. Never claim it was.
 
 ## Read order
