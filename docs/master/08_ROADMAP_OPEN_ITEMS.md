@@ -4,7 +4,7 @@
 
 **Status 2026-11-18:**
 - Phase 2 (Foundation) is implemented as milestone **M01** and merged into `main` (PR #3). Its physical projector acceptance check is pending.
-- Phase 3 begins with milestone **M02**: implemented on branch (T0–T8), not merged, acceptance pending owner testing and D4 review. M03 not authorized.
+- Phase 3 begins with milestone **M02**: implemented on branch (T0–T8), not merged, owner Windows testing passed; acceptance pending the D4 review. M03 not authorized.
 - Mapping to milestones: `../engineering/02_MILESTONES_ACCEPTANCE_v1.md`.
 
 | Phase | Planning / future work | Gate to advance |

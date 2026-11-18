@@ -76,7 +76,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M02 — Mock eligibility, role/record permissions and family authorization
 
-**Status: IMPLEMENTATION COMPLETE (T0–T8) on branch `claude/relaxed-noether-pu6m0r`, not merged; NOT ACCEPTED** (owner Windows testing and D4 review pending). Plan: `M02_PLAN.md`; report: `M02_IMPLEMENTATION_REPORT.md`.
+**Status: IMPLEMENTATION COMPLETE (T0–T8) on branch `claude/relaxed-noether-pu6m0r`, draft PR, not merged; NOT ACCEPTED**. Owner Windows testing W1–W10 PASSED (owner-reported); D4 review PENDING (`M02_D4_REVIEW_CHECKLIST.md`). Plan: `M02_PLAN.md`; report: `M02_IMPLEMENTATION_REPORT.md`.
 
 **Goal:** establish trusted access boundaries *before* private marketplace data exists.
 
