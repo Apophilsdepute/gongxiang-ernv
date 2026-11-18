@@ -5,7 +5,7 @@
 **Status:** PROPOSED ROADMAP. Coding is authorized only per named milestone by the owner.
 - **M00:** complete.
 - **M01:** implementation complete and merged (PR #3); projector acceptance pending.
-- **M02:** Batch 1 (T0–T3) authorized 2026-11-18; T4–T8 not authorized. Plan: `M02_PLAN.md`.
+- **M02:** implementation complete on branch (not merged); acceptance pending owner Windows testing and D4 review. Report: `M02_IMPLEMENTATION_REPORT.md`.
 - **M03 and later:** NOT AUTHORIZED.
 - No integration, account setup or deployment is authorized.
 
@@ -76,7 +76,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M02 — Mock eligibility, role/record permissions and family authorization
 
-**Status: IN PROGRESS — Batch 1 (T0–T3) authorized 2026-11-18; T4–T8 not authorized.** Plan: `M02_PLAN.md`.
+**Status: IMPLEMENTATION COMPLETE (T0–T8) on branch `claude/relaxed-noether-pu6m0r`, not merged; NOT ACCEPTED** (owner Windows testing and D4 review pending). Plan: `M02_PLAN.md`; report: `M02_IMPLEMENTATION_REPORT.md`.
 
 **Goal:** establish trusted access boundaries *before* private marketplace data exists.
 

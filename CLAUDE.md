@@ -4,7 +4,7 @@
 - M00 COMPLETE (`docs/M00_DECISION_SHEET.md`).
 - **M01 implementation COMPLETE:** merged into `main` via PR #3 (merge `ba2a96b`). Owner's Windows functional testing and automated Linux/Windows testing PASSED.
 - **M01 AC8 is not fully passed:** the physical classroom projector check is PENDING (`docs/engineering/M01_IMPLEMENTATION_REPORT.md`).
-- **M02 Batch 1 (T0–T3) AUTHORIZED** on 2026-11-18 (plan: `docs/engineering/M02_PLAN.md`; decisions Q1–Q4, N1–N3 approved). **M02 T4–T8 NOT AUTHORIZED.** Do not merge or deploy; stop after T3 for owner review. Do not write or change code beyond the authorized tasks.
+- M02 implementation (T0–T8) COMPLETE on branch `claude/relaxed-noether-pu6m0r` (not merged, not deployed); **M02 NOT ACCEPTED** — owner Windows acceptance testing and D4 independent review pending (`docs/engineering/M02_IMPLEMENTATION_REPORT.md`). **M03 NOT AUTHORIZED.** Do not merge, deploy, start M03 or declare M02 accepted without the owner's explicit decision. Do not write or change code beyond explicitly authorized tasks.
 - D4 independent human review is required before M02 acceptance.
 
 ## Read order

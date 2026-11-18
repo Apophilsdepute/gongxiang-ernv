@@ -1,4 +1,4 @@
-# M01 runbook — running the classroom demo on Windows
+# Windows runbook — running the classroom demo (M01 + M02)
 
 Everything runs on your own laptop only (`127.0.0.1`). It is never reachable from the internet or the Wi-Fi network. All people and data are fictional.
 
@@ -67,7 +67,7 @@ Then open **http://127.0.0.1:8787** in Chrome or Edge.
 2. Pick 王阿姨, then click 进入模拟场景.
 3. On 我的, click 编辑简介, change the text and save. Reload the page: the text is still there.
 4. Click 返回演示控制台 → 重置为初始测试数据. Type `重置` (or `RESET` in English) → 确认重置.
-5. The data is back to fixture-v1 and no persona is selected.
+5. The data is back to the initial test data (fixture-v1 on M01; fixture-v2 on the M02 branch) and no persona is selected.
 
 ## Development mode (for changing code)
 
@@ -99,8 +99,8 @@ The browser tests start their own throwaway server and database on port 8788. Th
 
 ## Fresh data
 
-- **Normal way:** the reset button in 演示控制台.
-- **If the app will not start because of the database:** stop the server, delete the `data` folder, start again. A new fixture-v1 database is created.
+- **Normal way:** the reset button in 演示控制台 (restores fixture-v2 with M02; fixture-v1 with M01).
+- **If the app will not start because of the database:** stop the server and read the message it printed; nothing was changed. Do **not** delete the `data` folder as a routine fix: see "M02 → Rollback" below (procedure D needs your explicit decision and a copy first).
 
 ## Common problems
 
@@ -116,3 +116,71 @@ The browser tests start their own throwaway server and database on port 8788. Th
 ## Backup plan for the presentation (PR-045)
 
 Screenshots of every main screen in both languages are in `docs/engineering/m01-screenshots/`. A screen recording should be made on the presentation laptop after the final rehearsal (not done in M01).
+
+---
+
+## M02 (mock verification, family authorization) — owner testing
+
+M02 is on branch `claude/relaxed-noether-pu6m0r` (not merged). Everything below stays on your laptop and uses fictional data only. Nothing contacts a real identity, consent, payment or messaging service.
+
+### 1. Before switching to M02 (2 minutes)
+
+1. Stop the server (Ctrl+C).
+2. **Your own safety copy:** copy the whole `data` folder to a place outside the project (for example your Desktop). This is extra; M02 itself never deletes or overwrites your data.
+
+### 2. Get and start the M02 branch
+
+```bash
+git fetch origin
+```
+
+```bash
+git checkout claude/relaxed-noether-pu6m0r
+```
+
+```bash
+npm ci
+```
+
+```bash
+npm run build
+```
+
+```bash
+npm start
+```
+
+**First start on an existing M01 database (fixture-v1):** the server upgrades it automatically.
+
+- It first writes a new verified backup: `data\backups\demo-fixture-v1-<UTC time>-<8 letters/digits>.sqlite`. It never reuses or overwrites an older backup.
+- It then adds the M02 tables in one step. Your edited bios are kept. Nothing is reset or deleted.
+- If anything goes wrong, the server prints a message (Chinese and English), stops, and your database is exactly as before.
+- Later starts do nothing extra (no new backup).
+- The upgrade needs the project on a normal Windows (NTFS) drive. On a USB stick formatted FAT32/exFAT it refuses safely.
+
+### 3. M02 walkthrough (about 5 minutes)
+
+1. 演示入口 → log in → choose **李女士** → 进入模拟场景.
+2. 我的: see **认证状态（模拟）** (phone and identity passed, simulated) and **服务对象** → 李奶奶 with "管理授权：演示初始数据（模拟）".
+3. Tap 李奶奶 → **家属代办 (F02)**: recipient 李奶奶 (无账号), sole manager 李女士, 北京, and "家属授权 ≠ 单次来访同意".
+4. Open a **second window in InPrivate mode** (a separate session), log in as operator, then 返回演示控制台 → **受助老人确认（模拟）**. The page says it is a simulation and that no persona is active. Tap **模拟撤销授权** on 李奶奶 / 李女士.
+5. Back in the first window: within about 3 seconds F02 shows **无权访问或授权已被撤销**.
+6. In 受助老人确认（模拟）: choose 申请人 王阿姨 → 提交申请（待确认） → 模拟确认授权. 王阿姨 is now the manager ("已在演示中模拟确认"). (While 李女士 was still active this would be refused: "已有一位有效管理人".)
+7. 演示控制台 → **模拟核验与风险限制**: set 小陈 → 安全培训 → 待核验. Enter as 小陈: 担任陪伴者 shows 不可用.
+8. Enter as **小林**: all checks 未提交, only 社区互动 可用, no 服务对象.
+9. 演示控制台 → 重置为初始测试数据: everything returns to **fixture-v2**.
+10. Repeat a few steps in English (top-right **English**) at phone width and laptop width.
+
+The complete checklist with expected results is in `M02_IMPLEMENTATION_REPORT.md` §8.
+
+### 4. Rollback (code and data are separate)
+
+| Procedure | When | What to do | Destructive? |
+|---|---|---|---|
+| **A. Back to M01 code** | M02 code is not wanted | `git checkout main` (M02 is not merged, so `main` is still M01) | No |
+| **B. Keep the fixture-v2 database** | Normal M02 use | OPS reset returns to fixture-v2. **Warning:** if you run M01 code (A) on this database, M01 starts and bio edits work, but **M01's reset is unsupported**: it fails ("重置失败，数据未改变") and changes nothing. | No |
+| **C. Restore the pre-upgrade backup** | You are back on M01 code and need a working M01 reset | 1. Stop the server. 2. Copy `data\demo.sqlite` to a safe place (keep it). 3. Check the backup name in `data\backups\` matches the one M02 recorded (ask Claude to verify the SHA-256 recorded in the database if unsure). 4. **Only if you decide to**, copy that backup over `data\demo.sqlite`. 5. Start M01 and run one OPS reset. | **Yes** — overwrites the live file. Your decision each time; keep the copy from step 2. |
+| **D. Start completely fresh** | Last resort only | Only with your explicit decision, after copying the `data` folder elsewhere: stop the server, move `data` out of the project, start again. | **Yes** — your decision each time. |
+
+Never run procedures C or D just because a guide or a tool suggested it; they are always the owner's explicit choice.
+
