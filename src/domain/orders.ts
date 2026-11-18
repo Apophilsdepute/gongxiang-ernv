@@ -256,14 +256,20 @@ const CONTACT_PATTERNS: readonly RegExp[] = [
   /门牌/,
 ];
 
-/** Full calendar dates (2026-12-19, 2026.12.19, 2026/12/19) are not phone numbers. */
-const FULL_DATE = /(?<!\d)\d{4}[-./]\d{1,2}[-./]\d{1,2}(?!\d)/g;
+/** Date-shaped text (2026-12-19, 2026.12.19, 2026/12/19); only real calendar dates are exempt. */
+const FULL_DATE = /(?<!\d)(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?!\d)/g;
+
+/** Removes REAL calendar dates before phone counting; invalid ones (9999-99-99) are kept. */
+const withoutRealDates = (t: string) =>
+  t.replace(FULL_DATE, (m, y: string, mo: string, d: string) =>
+    isDate(`${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`) ? ' ' : m,
+  );
 
 /** True if the text looks like it contains a phone number, e-mail, URL, WeChat/QQ id or exact address. */
 export function containsContactInfo(text: string): boolean {
   const t = text.normalize('NFKC').toLowerCase();
   // Phone-like: 7+ digits once separators are removed and Chinese numerals mapped.
-  const digits = [...t.replace(FULL_DATE, ' ')]
+  const digits = [...withoutRealDates(t)]
     .map((ch) => CN_DIGITS[ch] ?? ch)
     .join('')
     .replace(/[\s\-.()（）+]/g, '');
