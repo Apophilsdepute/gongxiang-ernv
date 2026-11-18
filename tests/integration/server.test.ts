@@ -34,7 +34,7 @@ describe('app skeleton', () => {
     expect(await res.json()).toEqual({
       ok: true,
       environment: 'isolated-demo',
-      fixtureVersion: 'fixture-v1',
+      fixtureVersion: 'fixture-v2',
     });
   });
 

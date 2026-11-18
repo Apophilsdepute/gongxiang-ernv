@@ -1,9 +1,11 @@
-// Atomic restore of fixture v1 (PR-044; reset contract in Data Permissions v1 §8.1).
+// Atomic restore of the current fixture (PR-044; reset contract in Data Permissions v1 §8.1).
 // All-or-nothing: any error inside the transaction leaves the database unchanged.
+// Rows are deleted children-first and re-inserted parents-first (M02 plan §4.3).
 // Clearing sessions and reset tokens is the server's job after this returns (T6).
 import { checksum } from '../domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV1 } from '../domain/fixture.ts';
-import { appendAudit, insertFixture, type Store } from './db.ts';
+import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV2 } from '../domain/fixture.ts';
+import type { Store } from './db.ts';
+import { appendAudit, deleteFixtureRows, foreignKeyViolations, insertFixture } from './schema.ts';
 
 export type ResetOptions = {
   actor: string;
@@ -15,7 +17,7 @@ export type ResetResult = { fixtureVersion: string; resetEpoch: number };
 
 export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
   const { db } = store;
-  const fixture = fixtureV1();
+  const fixture = fixtureV2();
   const expected = checksum(fixture);
 
   db.exec('BEGIN IMMEDIATE');
@@ -25,10 +27,11 @@ export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
     }
     const before = checksum(store.dumpFixtureTables());
 
-    for (const table of FIXTURE_TABLES) db.exec(`DELETE FROM ${table}`);
+    deleteFixtureRows(db, FIXTURE_TABLES);
     insertFixture(db, fixture);
     opts.afterRestore?.();
 
+    if (foreignKeyViolations(db).length > 0) throw new Error('Reset aborted: foreign key check failed');
     const after = checksum(store.dumpFixtureTables());
     if (after !== expected) throw new Error('Reset aborted: checksum mismatch after restore');
 

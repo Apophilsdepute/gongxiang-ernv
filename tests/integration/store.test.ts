@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV1 } from '../../src/domain/fixture.ts';
+import { FIXTURE_TABLES, fixtureV1, fixtureV2 } from '../../src/domain/fixture.ts';
 import { DB_FILE_NAME, EXCLUDED_TABLES, openStore, type Store } from '../../src/store/db.ts';
 
 let dataDir: string;
@@ -21,10 +21,10 @@ afterEach(() => {
 });
 
 describe('store', () => {
-  it('seeds an empty database with fixture v1 and the isolated-demo marker', () => {
-    expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV1()));
+  it('seeds an empty database with fixture-v2 and the isolated-demo marker', () => {
+    expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV2()));
     expect(store.meta('environment')).toBe('isolated-demo');
-    expect(store.meta('fixture_version')).toBe(FIXTURE_VERSION);
+    expect(store.meta('fixture_version')).toBe('fixture-v2');
     expect(store.meta('reset_epoch')).toBe('0');
   });
 
