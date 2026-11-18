@@ -160,7 +160,7 @@ describe('authorization (P-01, P-04, P-15, O1–O4)', () => {
 });
 
 describe('privacy guard (OD-5): contact text is refused, never stored or audited', () => {
-  const contacts = ['电话13800138000', '微信号：wang_ayi88', 'mail a@b.com', '中关村大街27号', 'www.example.com'];
+  const contacts = ['电话13800138000', '微信号：wang_ayi88', '微信号abcdef', 'wx abcdef', 'mail a@b.com', '中关村大街27号', 'www.example.com'];
   for (const text of contacts) {
     it(`refuses ${JSON.stringify(text)} on create and on edit`, () => {
       const before = snapshot();

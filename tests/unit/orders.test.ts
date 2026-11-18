@@ -253,6 +253,7 @@ describe('containsContactInfo (§7.3 contact matrix)', () => {
     '138-0013-8000',
     '１３８００１３８０００',
     '一三八零零一三八零零零',
+    '2026-12-19 13800138000',
     '座机 6212 3456',
     'abc@example.com',
     'mail me at a.b@qq.com',
@@ -267,6 +268,17 @@ describe('containsContactInfo (§7.3 contact matrix)', () => {
     '住在5栋302室',
     '中关村大街27号',
     '门牌我再告诉你',
+    // Owner review correction (Batch 1): purely alphabetic WeChat ids and address-context gaps.
+    '微信号abcdef',
+    '微信号 abcdef',
+    'wx abcdef',
+    'WX abcdefg',
+    '加我微信 wangayi',
+    'wechat id ayiwang',
+    '望京小区12号',
+    '幸福家园3号',
+    '住在3-2-301',
+    '302号房',
   ];
   for (const t of blocked) {
     it(`blocks ${JSON.stringify(t)}`, () => expect(containsContactInfo(t)).toBe(true));
@@ -283,6 +295,15 @@ describe('containsContactInfo (§7.3 contact matrix)', () => {
     '一二三四五',
     '我们住在3楼',
     '',
+    // Owner review correction: these must stay allowed.
+    '2026-12-19',
+    '2026.12.19 下午',
+    '2026/12/19',
+    '地铁10号线附近',
+    '公园3号门见',
+    '微信video',
+    'wechat identity check',
+    '第一单元课程',
   ];
   for (const t of allowed) {
     it(`allows ${JSON.stringify(t)}`, () => expect(containsContactInfo(t)).toBe(false));

@@ -236,17 +236,34 @@ const CONTACT_PATTERNS: readonly RegExp[] = [
   // WeChat / QQ id: a cue followed by ":" and a token, or by a token that contains a digit
   /(微信|威信|薇信|v信|weixin|wechat|vx|wx|qq)(号|id)?\s*:\s*[a-z0-9_-]{4,}/,
   /(微信|威信|薇信|v信|weixin|wechat|vx|wx|qq)\s*(号|id)?\s*(?=[a-z0-9_-]*\d)[a-z][a-z0-9_-]{4,}/,
-  // exact-address cues
+  // Purely alphabetic WeChat ids (owner review correction). The id shape — a letter, then
+  // 5–19 letters/digits/_/- — is a classroom detection heuristic, not an authoritative or
+  // exhaustive validation of real WeChat ids.
+  //   an explicit id label + id: 微信号abcdef, wechat id ayiwang ("wechat identity" stays allowed)
+  /(微信|威信|薇信|v信|weixin|wechat|vx|wx|qq)\s*(号|id\b)\s*[a-z][a-z0-9_-]{5,19}/,
+  //   a Chinese WeChat cue directly followed by an ASCII id: 加我微信 wangayi (微信字体 stays allowed)
+  /(微信|威信|薇信|v信)\s*[a-z][a-z0-9_-]{5,19}/,
+  //   stand-alone vx/wx slang + id: wx abcdef (bare "wechat friends" stays allowed)
+  /(?<![a-z])(vx|wx)\s*[a-z][a-z0-9_-]{5,19}/,
+  // exact-address cues (a number only counts with an address context word, so dates such
+  // as 12月19号, metro lines such as 10号线 and gates such as 3号门 stay allowed)
   /\d+\s*(号楼|栋|幢|单元|室|号院|弄)/,
   /(路|街|道|巷|胡同|里)\s*\d+\s*号/,
+  /(小区|社区|大院|大厦|公寓|花园|家园|村)\s*\d+\s*号/,
+  /\d+\s*(号房|房间)/,
+  //   building-unit-room numbering such as 3-2-301 (ISO dates such as 2026-12-19 cannot match)
+  /(?<!\d)\d{1,3}-\d{1,2}-\d{3,4}(?!\d)/,
   /门牌/,
 ];
+
+/** Full calendar dates (2026-12-19, 2026.12.19, 2026/12/19) are not phone numbers. */
+const FULL_DATE = /(?<!\d)\d{4}[-./]\d{1,2}[-./]\d{1,2}(?!\d)/g;
 
 /** True if the text looks like it contains a phone number, e-mail, URL, WeChat/QQ id or exact address. */
 export function containsContactInfo(text: string): boolean {
   const t = text.normalize('NFKC').toLowerCase();
   // Phone-like: 7+ digits once separators are removed and Chinese numerals mapped.
-  const digits = [...t]
+  const digits = [...t.replace(FULL_DATE, ' ')]
     .map((ch) => CN_DIGITS[ch] ?? ch)
     .join('')
     .replace(/[\s\-.()（）+]/g, '');
