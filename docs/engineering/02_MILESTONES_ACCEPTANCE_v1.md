@@ -6,7 +6,7 @@
 - **M00:** complete.
 - **M01:** implementation complete and merged (PR #3); projector acceptance pending.
 - **M02:** FORMALLY ACCEPTED by owner on 2026-11-19; PR #5 merged into `main` (`7de46b49`). Windows testing PASSED; independent review optional under CR-003 and not performed. Report: `M02_IMPLEMENTATION_REPORT.md`.
-- **M03:** all 14 design decisions APPROVED (OD-1–OD-14; OD-11: classroom presentation Thursday 2026-12-17, Beijing time); planning gate fully resolved; plan `docs/engineering/M03_PLAN.md` on branch `claude/exciting-knuth-8z3v7p` (not merged). **M03 implementation NOT AUTHORIZED.** M04 and later NOT AUTHORIZED.
+- **M03:** all 14 design decisions APPROVED (OD-11: presentation Thursday 2026-12-17, Beijing time). **Batch 1 (T0–T3) AUTHORIZED by the owner on 2026-11-19 (Beijing time) — IN PROGRESS** on branch `claude/exciting-knuth-8z3v7p` (not merged). Batches 2–3 (T4–T8) NOT AUTHORIZED. M03 NOT YET ACCEPTED. M04 and later NOT AUTHORIZED.
 - No integration, account setup or deployment is authorized.
 
 > **Scope rule:** All people, services, addresses, appointments, messages, transactions and incidents in the app are fictional. Authentication, verification, money, outbound notifications and emergency operations remain mocked. Real research surveys/interviews are *separate* from in-app participation. The 49 confirmed PRs remain authoritative; the details below are suggested engineering milestones, not 12 additional product requirements.
@@ -95,7 +95,7 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M03 — Order authoring and deterministic screening
 
-**Status: PLANNED, implementation NOT AUTHORIZED.** Detailed plan: `M03_PLAN.md` (Revision 3; all 14 decisions approved, including OD-11 with presentation date 2026-12-17; acceptance evidence basis per CR-004).
+**Status: Batch 1 (T0–T3) AUTHORIZED 2026-11-19 and IN PROGRESS; T4–T8 NOT AUTHORIZED; not accepted.** Detailed plan: `M03_PLAN.md` (Revision 3; all 14 decisions approved, including OD-11 with presentation date 2026-12-17; acceptance evidence basis per CR-004).
 
 **Goal:** authorized requesters can publish an allowed order and see a rejected/held disallowed one.
 

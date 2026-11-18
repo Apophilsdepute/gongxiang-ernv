@@ -2,14 +2,22 @@
 
 **Milestone:** M03 — Order authoring and deterministic screening
 
-**Status (Revision 2):**
+**Implementation status (T0 checkpoint):**
+- **Batch 1 (T0–T3) AUTHORIZED** by the owner on 2026-11-19 (Beijing time) and **IN PROGRESS** on branch `claude/exciting-knuth-8z3v7p`.
+- **Batches 2 and 3 (T4–T8) NOT AUTHORIZED.**
+- **M03 milestone NOT YET ACCEPTED.**
+- **M01 AC8** (the physical classroom projector check) is still **PENDING**.
+- **M04 and later NOT AUTHORIZED.**
+- The owner's Windows database must not be touched. All migration, reset and rollback work runs on scratch databases only.
+
+**Decision status (Revisions 2–3):**
 - **Design decisions:**
   - All 14 APPROVED by the owner: OD-1…OD-14 (§15).
   - OD-1…OD-3 are approved with the owner's mandatory moderation clarification (§7.2).
   - **OD-11 APPROVED (Revision 3):** presentation on Thursday 2026-12-17 (Beijing time); option (a) applies, with final fixture schedule constants in §8.1.
   - **All 14 owner decisions are now APPROVED.** The M03 planning gate is fully resolved.
-- **M03 implementation: NOT AUTHORIZED.** Approving these design decisions does **not** authorize Batch 1, T0, T1, T2, T3 or any later task. Implementation needs a separate, explicit owner authorization.
-- The OD-11 blocker on Batch 1 completion is cleared. Batch 1 (T0–T3) still needs explicit owner implementation authorization.
+- Approving the design decisions did not itself authorize implementation. Batch 1 was authorized separately (above). Later batches each need their own explicit authorization.
+- The OD-11 blocker on Batch 1 completion is cleared.
 - **Other milestones:**
   - M02 is formally accepted and merged into `main`.
   - M01 AC8 (the physical classroom projector test) is still **PENDING**.
@@ -30,7 +38,7 @@
 1. Explicitly prohibited services can never be published by a moderator's approval (§6, §7.2, §7.4).
 2. Order and case id formats are reconciled (§4.1).
 3. Two held cases are seeded, so approval and rejection can each be shown on their own (§4, W7).
-4. OD-11 stays open until the owner gives the presentation date (§8.1).
+4. OD-11 was held open until the owner gave the presentation date. *(Superseded: OD-11 is APPROVED in Revision 3, §8.1.)*
 
 **Fixed constraints carried forward:**
 - M01 AC8 (the physical projector check) remains **PENDING**. M03 does not touch it and must not mark it passed.
