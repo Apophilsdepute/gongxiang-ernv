@@ -187,18 +187,24 @@ Never run procedures C or D just because a guide or a tool suggested it; they ar
 
 ---
 
-## M03 (companionship requests, screening, simulated moderation) — PENDING SEPARATE OWNER AUTHORIZATION
+## M03 (companionship requests, screening, simulated moderation) — upgrade of the original installation PENDING SEPARATE OWNER AUTHORIZATION
 
-> **⚠ Do not do any of this now.**
-> - M03 is on branch `claude/exciting-knuth-8z3v7p`. It is **not merged** and **not formally accepted**: Batch 3 is awaiting owner review.
+> **Recorded result (2026-11-19, Beijing time; owner-operated and owner-reported):**
+> - **W1–W13 PASSED** in an owner-authorized **isolated M03 sandbox**, plus a fixture-v2 → fixture-v3 migration-preservation rehearsal in a **disposable scratch installation** (W1 data preservation PASSED).
+> - Bilingual 375/1280 px visual coverage PASSED.
+> - The **original Windows M02 installation was not upgraded**; it and its M02 safety backup are preserved.
+> - Evidence: `M03_IMPLEMENTATION_REPORT.md` §11a.
+>
+> **⚠ Still do not upgrade your original M02 installation.**
+> - M03 is on branch `claude/exciting-knuth-8z3v7p`. It is **not merged**. Batches 1–3 are formally accepted, but **M03 as a whole awaits your explicit final acceptance**.
 > - **Do not pull, check out or start the M03 branch against your working M02 `data` folder.** Simply starting M03 code on a fixture-v2 database **upgrades it automatically** to fixture-v3. After that, M02 code refuses to start on that database until you restore a backup (procedure C).
-> - This section only *documents* the future procedure, so it can be reviewed in advance.
-> - The Windows migration and the owner checklist **W1–W13** are **PENDING SEPARATE OWNER AUTHORIZATION**. They have **NOT been performed**.
+> - This section *documents* the procedure for upgrading the original installation. That upgrade is **PENDING SEPARATE OWNER AUTHORIZATION**.
+> - W1–W13 have already been run in the isolated sandbox (above); they do not need to be repeated on the original installation unless you decide so.
 > - Claude has not touched, and will not touch, your Windows database.
 
 ### 1. Preconditions (all must be true before step 2)
 
-1. The owner has separately and explicitly authorized the Windows M03 upgrade and W1–W13. Normally this means M03 has been merged into `main` first.
+1. The owner has separately and explicitly authorized upgrading the original Windows installation. Normally this means M03 has been merged into `main` first.
 2. Your current M02 demo works. Run M02 as today (`main`). Open `http://127.0.0.1:8787/api/health` and check it shows `"fixtureVersion":"fixture-v2"`. Then stop the server (Ctrl+C).
 3. **Your own safety copy:** copy the whole `data` folder to a place outside the project, for example `Desktop\gongxiang-data-M02-<date>`. Do not edit that copy afterwards.
 4. The project is on a normal NTFS drive (not FAT32/exFAT). Otherwise the upgrade refuses safely and nothing changes.
@@ -215,7 +221,7 @@ Never run procedures C or D just because a guide or a tool suggested it; they ar
 
 ### 3. Post-upgrade tests
 
-Run the owner checklist **W1–W13** in `M03_PLAN.md` §14, in both languages, at phone width and at 1280 px. Report the results to Claude for the record. Until you do, W1–W13 stay **NOT PERFORMED**.
+The owner checklist **W1–W13** (`M03_PLAN.md` §14) already **PASSED** on 2026-11-19 in the isolated sandbox (owner-reported; `M03_IMPLEMENTATION_REPORT.md` §11a). After a future authorized upgrade of the original installation, rerun whichever checks you choose and report the results for the record.
 
 The seeded requests can be edited on Beijing dates 2026-10-23…2026-12-18 (`M03_PLAN.md` §8.1). OPS → 重置为初始测试数据 restores **fixture-v3**, including the two seeded moderation cases, so you can repeat a moderation step.
 

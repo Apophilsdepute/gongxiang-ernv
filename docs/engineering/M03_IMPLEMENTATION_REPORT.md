@@ -7,9 +7,10 @@
 | Batch 1 (T0–T3) | **FORMALLY ACCEPTED** by the owner, checkpoint `df11fc6` (`M03_BATCH1_REPORT.md`) |
 | Batch 2 (T4–T5) | **FORMALLY ACCEPTED** by the owner, checkpoint `25e8268` (`M03_BATCH2_REPORT.md`) |
 | Batch 3 (T6–T8) | **FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time), checkpoint `519886f`, tested application code `4b0142d` (ACC-M03-B3). Limitations L1–L11 (§10) accepted for this fictional, local-only prototype; they are **not** resolved and not suitable for public operations. |
-| M03 milestone as a whole | **NOT YET ACCEPTED** |
-| M03 Windows owner checklist W1–W13 | **NOT PERFORMED** |
-| Windows v2→v3 migration | **PENDING SEPARATE OWNER AUTHORIZATION**. The owner's Windows database was **not touched**. |
+| M03 milestone as a whole | **AWAITING EXPLICIT FINAL OWNER ACCEPTANCE** (not yet accepted); branch **NOT MERGED** |
+| M03 Windows owner checklist W1–W13 | **PASSED** 2026-11-19 (Beijing time), owner-operated, in an owner-authorized **isolated M03 sandbox** and a **disposable scratch installation** (§11a; owner-reported) |
+| Bilingual / viewport visual coverage | **PASSED**, owner-confirmed: zh-CN and en at 375 px and 1280 px (§11a) |
+| Original Windows M02 installation | **Preserved, NOT migrated** to fixture-v3; its M02 safety backup is preserved. Upgrading it remains **PENDING SEPARATE OWNER AUTHORIZATION**. Claude never accessed any Windows database. |
 | M01 AC8 (physical projector) | **PENDING** |
 | M02 | FORMALLY ACCEPTED and merged into `main` (PR #5, `7de46b49`) |
 | M04 and later | **NOT AUTHORIZED** |
@@ -279,18 +280,75 @@ The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and la
 | L7 | Live refresh polls every ~3 s. This now includes E02 (§4.1). | Up to ~3 s of already-received data after access is lost. The server refuses at once. | As in M02. |
 | L10 | New-request form after a draft was already created (for example, submit failed after create): the picker is gone, so the screen shows only the user's own typed fields and hides the recipient name. It does not switch to the denied state until the next write, which the server refuses (404 → denied). | Shows only what the user typed. No recipient or order data from the server is shown, and nothing can be saved. | Documented. Within the correction's scope (no protected data shown). |
 | L11 | The visibility re-check (tab becomes visible) comes from the shared `useLive` and is not separately browser-tested. The ~3 s interval is browser-tested. | — | Documented. |
-| L8 | A real-device mobile keyboard was not tested. | Layout checked at 375 px in Chromium only. | Owner W1–W13 pending. |
+| L8 | A real-device mobile keyboard was not tested. | Layout checked at 375 px in Chromium (automated) and by the owner at 375 px and 1280 px on Windows (§11a); no real phone keyboard. | Unchanged. |
 | L9 | The AI reviews are not independent human review. The ≥ 8 security threshold is not a guarantee. | — | CR-004: optional; not performed. |
 
 ## 11. Outstanding owner acceptance checks
 
 1. ~~Owner review of Batch 3~~ — done: Batch 3 FORMALLY ACCEPTED 2026-11-19 (ACC-M03-B3).
-2. **Windows migration** of the owner's database: **PENDING SEPARATE OWNER AUTHORIZATION** (runbook → "M03").
-3. **W1–W13** (`M03_PLAN.md` §14): **NOT PERFORMED**.
+2. **Upgrade of the original Windows M02 installation** to fixture-v3: **PENDING SEPARATE OWNER AUTHORIZATION** (runbook → "M03"). The migration was exercised only in an isolated sandbox and a scratch rehearsal (§11a).
+3. ~~**W1–W13**~~ — **PASSED** 2026-11-19, owner-operated and owner-reported (§11a).
 4. **M01 AC8** physical projector check: **PENDING**.
 5. Optional: `M03_REVIEW_CHECKLIST.md`, **NOT PERFORMED**.
-6. The owner's explicit decision on formal acceptance of M03 as a whole (AC11): **NOT YET ACCEPTED**.
+6. The owner's explicit decision on formal acceptance of M03 as a whole (AC11): **AWAITING EXPLICIT FINAL OWNER ACCEPTANCE**.
 7. Optional policy decision on L1.
+
+## 11a. Windows owner acceptance evidence (W1–W13, 2026-11-19, Beijing time)
+
+**Nature of this evidence:**
+- **Owner-operated and owner-reported.** The owner ran these checks on Windows and reported the results, including the W1 comparison output quoted below.
+- **Claude did not observe any Windows screenshots, logs or databases.** Claude ran nothing on Windows and did not access or modify any Windows SQLite database.
+- **No independent verification** has been performed, and none is claimed.
+- The automated evidence is separate and unchanged: §7–§8, CI run 44521349408 on code `4b0142d`. **No new CI run** was made for this record.
+
+**Environment (as reported by the owner):**
+- The owner explicitly authorized migration and testing **exclusively in an isolated M03 sandbox**.
+- A separate fixture-v2 → fixture-v3 **migration-preservation rehearsal** ran in a **disposable scratch installation**. Health returned `fixture-v3`, and a new fixture-v2 backup was generated.
+- **The original Windows M02 installation was not upgraded.** It and its M02 safety backup are preserved.
+
+**W1: data preservation (owner-reported read-only comparison output):**
+
+```
+PASS personas: 7 rows preserved
+PASS account_status: 6 rows preserved
+PASS mock_verifications: 14 rows preserved
+PASS recipient_profiles: 2 rows preserved
+PASS manager_authorizations: 1 rows preserved
+PASS existing audit events: 22 preserved
+PASS original metadata preserved
+PASS migration backup SHA-256
+PASS SQLite integrity and foreign keys
+W1 DATA PRESERVATION PASSED
+```
+
+- Original verified fixture-v2 source database SHA-256 (owner-reported): `056ED727F9B22E4CCABDC2FFEBF2796E83C27408E66DB2353F0B4083916D851D`.
+- The comparison covered all five preexisting M02 data tables, the original metadata and audit records, and verified the generated migration backup.
+
+**W2–W13 (owner-reported, all PASSED):**
+
+| Check | Result reported by the owner |
+|---|---|
+| W2 | 王阿姨 published a safe Mahjong request |
+| W3 | A medication-related request was held for review |
+| W4 | A phone number in the description was refused without saving |
+| W5 | 李女士 created a request for 李奶奶; the unrelated 王阿姨 was absent from the recipient choices |
+| W6 | Editing a published order to intimate-care content triggered immediate rescreening and a hold |
+| W7 | 赵老师 approved the reviewable errand and rejected the prohibited medication case with a reason; the prohibited case had no Approve action; the requester-side outcomes were confirmed |
+| W8 | 小林 and 小陈 had no order entry or access, including via direct URLs |
+| W9 | Revoking 李女士's management authorization removed access to 李奶奶's orders |
+| W10 | Reset restored the fixture-v3 baseline, the manager authorization and the two pending moderation cases; the temporary test request disappeared |
+| W11 | Explicit medical accompaniment was held and reject-only |
+| W12 | A harmless doctor-context mention was reviewable and approvable |
+| W13 | Explicit off-platform payment was reject-only; after a reset, a historical cash mention was approvable |
+
+**Visual coverage:** PASSED, owner-confirmed, for Simplified Chinese and English at 375 px and 1280 px.
+
+**What this does not change:**
+- Limitations L1–L11 are unchanged.
+- M01 AC8 is still PENDING.
+- Independent human review: NOT PERFORMED (optional under CR-004).
+- **M03 as a whole is AWAITING EXPLICIT FINAL OWNER ACCEPTANCE.** This record is evidence, not an acceptance.
+- The branch is not merged.
 
 ## 12. Implemented vs formally accepted
 
@@ -300,7 +358,7 @@ The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and la
   - Browser: 114.
   - CI on the corrected checkpoint: manual run 44521349408, linux, windows-unit and windows-e2e-smoke all success (§8).
 - **Formally accepted by the owner:** Batch 1 (`df11fc6`), Batch 2 (`25e8268`) and **Batch 3 (`519886f`, tested code `4b0142d`; 2026-11-19, ACC-M03-B3)**, with limitations L1–L11 accepted as documented.
-- **Not accepted:** the M03 milestone as a whole (pending W1–W13, the authorized Windows migration and the owner's AC11 decision). Only the owner can accept it.
+- **Not accepted:** the M03 milestone as a whole. W1–W13 have now PASSED (§11a, owner-reported); M03 awaits the owner's explicit final AC11 decision. Only the owner can accept it.
 - T8 changed only these documents:
   - this report
   - `M03_SECURITY_NOTES.md`
