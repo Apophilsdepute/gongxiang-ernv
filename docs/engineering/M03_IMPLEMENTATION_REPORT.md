@@ -6,7 +6,7 @@
 |---|---|
 | Batch 1 (T0–T3) | **FORMALLY ACCEPTED** by the owner, checkpoint `df11fc6` (`M03_BATCH1_REPORT.md`) |
 | Batch 2 (T4–T5) | **FORMALLY ACCEPTED** by the owner, checkpoint `25e8268` (`M03_BATCH2_REPORT.md`) |
-| Batch 3 (T6–T8) | **AUTHORIZED** 2026-11-19, **IMPLEMENTED**, **AWAITING OWNER REVIEW**. Not formally accepted. |
+| Batch 3 (T6–T8) | **FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time), checkpoint `519886f`, tested application code `4b0142d` (ACC-M03-B3). Limitations L1–L11 (§10) accepted for this fictional, local-only prototype; they are **not** resolved and not suitable for public operations. |
 | M03 milestone as a whole | **NOT YET ACCEPTED** |
 | M03 Windows owner checklist W1–W13 | **NOT PERFORMED** |
 | Windows v2→v3 migration | **PENDING SEPARATE OWNER AUTHORIZATION**. The owner's Windows database was **not touched**. |
@@ -284,12 +284,12 @@ The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and la
 
 ## 11. Outstanding owner acceptance checks
 
-1. Owner review of Batch 3: this report, the commits and the CI evidence.
+1. ~~Owner review of Batch 3~~ — done: Batch 3 FORMALLY ACCEPTED 2026-11-19 (ACC-M03-B3).
 2. **Windows migration** of the owner's database: **PENDING SEPARATE OWNER AUTHORIZATION** (runbook → "M03").
 3. **W1–W13** (`M03_PLAN.md` §14): **NOT PERFORMED**.
 4. **M01 AC8** physical projector check: **PENDING**.
 5. Optional: `M03_REVIEW_CHECKLIST.md`, **NOT PERFORMED**.
-6. The owner's explicit decision on formal acceptance of Batch 3 and of M03 as a whole (AC11).
+6. The owner's explicit decision on formal acceptance of M03 as a whole (AC11): **NOT YET ACCEPTED**.
 7. Optional policy decision on L1.
 
 ## 12. Implemented vs formally accepted
@@ -299,8 +299,8 @@ The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and la
   - Unit/integration: 716.
   - Browser: 114.
   - CI on the corrected checkpoint: manual run 44521349408, linux, windows-unit and windows-e2e-smoke all success (§8).
-- **Formally accepted by the owner:** Batch 1 (`df11fc6`) and Batch 2 (`25e8268`) **only**.
-- **Not accepted:** Batch 3 (awaiting owner review) and the M03 milestone. Only the owner can accept them. This report does not record or imply acceptance.
+- **Formally accepted by the owner:** Batch 1 (`df11fc6`), Batch 2 (`25e8268`) and **Batch 3 (`519886f`, tested code `4b0142d`; 2026-11-19, ACC-M03-B3)**, with limitations L1–L11 accepted as documented.
+- **Not accepted:** the M03 milestone as a whole (pending W1–W13, the authorized Windows migration and the owner's AC11 decision). Only the owner can accept it.
 - T8 changed only these documents:
   - this report
   - `M03_SECURITY_NOTES.md`

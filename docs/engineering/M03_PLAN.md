@@ -6,7 +6,8 @@
 - **Batch 1 (T0–T3) FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time). Accepted checkpoint: `df11fc6` on branch `claude/exciting-knuth-8z3v7p`, not merged. Evidence: `M03_BATCH1_REPORT.md`.
 - **Batch 2 (T4–T5) FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time). Accepted checkpoint: `25e8268` (T4 `a8852ff`, T5 `5403ff9`, 413 correction `ba40470`). Evidence: `M03_BATCH2_REPORT.md`.
 - M03 Windows owner tests W1–W13 have **NOT** been performed.
-- **Batch 3 (T6–T8) AUTHORIZED** by the owner on 2026-11-19 (Beijing time), **IMPLEMENTED** (T6 `189f2aa`, T7 `cc782e6`, review fix `0a06629`, T8 documentation, owner-review correction `cc5d808`/`4b0142d` for stale requester forms) and **AWAITING OWNER REVIEW**; not formally accepted. Evidence: `M03_IMPLEMENTATION_REPORT.md`. Acceptance of one batch never authorizes the next.
+- **Batch 3 (T6–T8) FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time). Accepted checkpoint: `519886f`; tested application code `4b0142d` (T6 `189f2aa`, T7 `cc782e6`, review fix `0a06629`, T8 `1a372d4`, owner-review correction `cc5d808`/`4b0142d`). Evidence: `M03_IMPLEMENTATION_REPORT.md`; CI run 44521349408. Accepted limitations L1–L11 as documented (not resolved).
+- Windows fixture-v2 → fixture-v3 migration: **PENDING SEPARATE OWNER AUTHORIZATION**. Independent human review: **NOT PERFORMED** (optional under CR-004). Acceptance of one batch never authorizes the next.
 - **M03 milestone NOT YET ACCEPTED.**
 - **M01 AC8** (the physical classroom projector check) is still **PENDING**.
 - **M04 and later NOT AUTHORIZED.**

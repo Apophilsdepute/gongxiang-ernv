@@ -4,7 +4,7 @@ These notes describe M03's security model, review results and known limits. The 
 
 **Status:**
 - Batch 1 and Batch 2 FORMALLY ACCEPTED.
-- Batch 3 (T6–T8) IMPLEMENTED, AWAITING OWNER REVIEW.
+- Batch 3 (T6–T8) FORMALLY ACCEPTED by the owner on 2026-11-19 (checkpoint `519886f`, tested code `4b0142d`), with the residual limits below accepted as documented (not resolved).
 - M03 as a whole NOT YET ACCEPTED.
 
 The reviews below were **AI-assisted** (Claude Code). **No independent human review has been performed**; CR-004 makes it optional for M03.
