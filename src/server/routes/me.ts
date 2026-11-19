@@ -2,10 +2,14 @@
 // server-side session, never from the request.
 import { Hono } from 'hono';
 import { canEditBio, isValidBio } from '../../domain/access.ts';
+import { ownProfileView } from '../../domain/companions.ts';
+import { canBrowseOrders } from '../../domain/discovery.ts';
 import { canModerate } from '../../domain/order-rules.ts';
 import { CHECK_TYPES, capabilitiesOf } from '../../domain/verification.ts';
 import { actingAccount } from '../acting.ts';
 import type { AppEnv, AppServices } from '../app.ts';
+import { loadProfile, viewerCanBrowseCompanions } from './companions.ts';
+import { sendError } from './orders.ts';
 import { readableRecipients } from './recipients.ts';
 
 export function meRoutes({ store }: AppServices) {
@@ -28,6 +32,9 @@ export function meRoutes({ store }: AppServices) {
       capabilities: capabilitiesOf(account),
       // Server-derived from the stored role grant + active, verified account (OD-8); never from input.
       roles: canModerate(account, store.listRoleGrants()) ? ['moderator'] : [],
+      // M04 (T4): which discovery views the client may offer. Derived from the database on
+      // every request; the discovery and profile routes re-check independently (D1, D4).
+      discovery: { orders: canBrowseOrders(account), companions: viewerCanBrowseCompanions(store, account) },
     });
   });
 
@@ -44,6 +51,17 @@ export function meRoutes({ store }: AppServices) {
         authorization_label: v.authorization_label,
       })),
     );
+  });
+
+  // M04 (T4): the owner's READ-ONLY companion profile (OD-M4-8). Looked up only by the acting
+  // persona; no id is accepted. No write route exists.
+  me.get('/companion-profile', (c) => {
+    const account = actingAccount(c.get('session'), store);
+    if (!account) return sendError(c, { error: 'no_persona' });
+    if (new URL(c.req.url).search !== '') return sendError(c, { error: 'invalid_filter', field: 'query' });
+    const p = loadProfile(store, store.getCompanionProfileByPersona(account.id));
+    if (!p) return sendError(c, { error: 'not_found' });
+    return c.json(ownProfileView(p, account));
   });
 
   me.patch('/bio', async (c) => {
