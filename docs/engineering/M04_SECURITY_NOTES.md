@@ -5,7 +5,9 @@ These notes describe M04's security model, review results and known limits. The 
 - `M02_SECURITY_NOTES.md`
 - `M03_SECURITY_NOTES.md`
 
-**Status:**
+**Current acceptance:** M04 Batch 3 and whole milestone FORMALLY ACCEPTED by the owner on 2026-11-20 (ACC-M04-B3, ACC-M04), tested code `6e2b922`, owner-reported isolated Windows W1–W10 PASS, CI `44597265641` 3/3 green. No independent human review (optional under M04-only CR-005); no security certification or production-readiness claim. All documented residual limitations acknowledged. PR, merge, deployment, M05+ and original Windows M02 installation/database/backups not authorized.
+
+**Historical pre-acceptance status (superseded):**
 - **Batch 1** (ACC-M04-B1) and **Batch 2** (ACC-M04-B2) are formally accepted.
 - **Batch 3 (T5–T7)** is implemented under AUTH-M04-B3 and **awaits owner review**.
 - **M04 as a whole is NOT accepted.**
