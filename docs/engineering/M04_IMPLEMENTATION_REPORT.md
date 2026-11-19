@@ -1,11 +1,11 @@
-# M04 implementation report — restricted discovery and companion profiles (AWAITING OWNER REVIEW)
+# M04 implementation report — restricted discovery and companion profiles (FORMALLY ACCEPTED)
 
 **Status (2026-11-20, Beijing time):**
 - **Batch 1 (T0–T2):** FORMALLY ACCEPTED (ACC-M04-B1).
 - **Batch 2 (T3–T4):** FORMALLY ACCEPTED (ACC-M04-B2).
-- **Batch 3 (T5–T7):** implemented under **AUTH-M04-B3**, **awaiting owner review**.
-- **M04 as a whole is NOT accepted.**
-- Owner-operated Windows checks W1–W10 have **NOT been performed**; the checklist is in §9 for later execution in an isolated sandbox.
+- **Batch 3 (T5–T7):** FORMALLY ACCEPTED (ACC-M04-B3; B3-O1 included) by the owner on 2026-11-20 (Beijing time).
+- **M04 as a whole FORMALLY ACCEPTED (ACC-M04)** by the owner on 2026-11-20 (Beijing time), classroom-demo scope only.
+- Owner-operated isolated Windows checks **W1–W10 PASSED (owner-reported)**; the checklist and evidence summary are in §10 and §12.
 - Not authorized: PR, merge, deployment and M05.
 - The original Windows M02 installation, its database and its external backups were **not accessed**.
 - Independent human review: **not performed** (optional for M04 only, CR-005).
@@ -190,7 +190,7 @@ Code and data are separate.
 - Batch 3 made **no data or schema change**, so no data rollback is needed for Batch 3 itself.
 - Leaving fixture-v4 (Batch 1) means restoring the verified `demo-fixture-v3-…sqlite` backup on a scratch or sandbox copy only, following `M04_BATCH1_REPORT.md` §5 (procedure C). M03 code refuses fixture-v4 databases unchanged.
 
-## 10. Windows acceptance checklist W1–W10 (owner-operated; NOT PERFORMED)
+## 10. Windows acceptance checklist W1–W10 (owner-operated; ALL PASSED, owner-reported)
 
 **Before you start:**
 - **Isolated sandbox only.** Do **not** use or open your original M02 installation, its `data\` folder or its external backups.
@@ -225,11 +225,17 @@ Code and data are separate.
 
 ## 11. Statement
 
-**M04 Batch 3 (T5–T7) is complete and awaits the owner's explicit review and acceptance. M04 as a whole is NOT accepted.**
+**M04 Batch 3 and M04 as a complete milestone were FORMALLY ACCEPTED by the project owner on 2026-11-20 (Beijing time): ACC-M04-B3 and ACC-M04.** The accepted **tested application code** remains `6e2b922ac0efbbe02f26da4ce06ff36d589e45b3`; earlier pre-acceptance documentation checkpoint `b736bda`. Acceptance-documentation commits are not a new application test or a new CI run.
 
-Still required for M04 acceptance:
-- Owner review of the B3-O1 correction (`6e2b922`).
-- Owner-operated W1–W10 in an isolated sandbox.
-- Explicit final owner sign-off.
+**Still NOT authorized:** PR, merge into `main`, deployment, M05+, public/real services, or any access to/change of the owner's original Windows M02 installation, database or external backups. M01 AC8 physical projector check remains pending. All documented limitations remain acknowledged; independent human review was optional for M04 only (CR-005) and was not performed.
 
-PR, merge, deployment, M05 and any operation on the original Windows installation remain **NOT AUTHORIZED**.
+## 12. Final owner acceptance and Windows evidence (2026-11-20, Beijing time)
+
+- **Owner decision:** explicitly and separately **FORMALLY ACCEPTED M04 Batch 3 (T5–T7) and complete M04 milestone**, including the owner-approved OD-M4-15 correction (DEC-M04-B3-O1), at tested code `6e2b922`. Records: `ACC-M04-B3` and `ACC-M04` in `docs/master/09_DECISION_LOG.md`.
+- **Windows environment:** isolated `C:\gx-m04-sandbox`, separate from the original Windows M02 working installation and external backups. Owner reported successful use of the local GitHub proxy to clone and `npm.cmd` under PowerShell's script execution restrictions. These are owner reports, not remotely instrumented test logs.
+- **Owner-reported W1–W10 results:** **ALL TEN PASSED**, sequentially confirmed: W1 fresh M03 fixture-v3 → M04 fixture-v4 with preserved newly created request and verified sandbox backup; W2 list/map five orders and matching district counts; W3 standalone category/place/area/date and inverted-date filters, clearing between scenarios; W4 privacy masking with identifying fictional text; W5 vetted alias-only companion profiles and requester discoverability indicator; W6 basic/moderator denial and direct-link refusal; W7 eligibility withdrawal and restored access; W8 manager authorization revocation removes both affected orders; W9 reset restores fixture-v4 and five discoverable orders; W10 English/Chinese and 375px/1280px layouts.
+- **Sandbox handling:** owner performed test-only resets after preserving W1 and W4 observations; the original Windows M02 installation/database/backup was not part of any authorized procedure. No claim of direct filesystem verification by the documentation writer.
+- **Automated baseline:** CI run [44597265641](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44597265641) at `6e2b922` passed `linux`, `windows-unit`, `windows-e2e-smoke`; **847 unit/integration**, **158 browser** passing, typecheck/build/audit clean. This acceptance record does not re-run CI.
+- **Reviewed remaining limits:** B1-L1…B1-L4, B2-L1…B2-L3, B3-L1…B3-L6 and inherited M01–M03 limitations remain documented/acknowledged. B1-L5/B2-L4 were resolved by the M04 UI; B3-O1 was resolved by the approved requester indicator. Physical projector (M01 AC8) and real-device keyboard test remain pending; fixture-based sample orders are date-limited. These are classroom-demo acceptance decisions, **not** security certification, production readiness or authority to serve real users.
+- **Review disclosure:** AI-assisted code/security reviews completed, no high-confidence security findings under the review threshold; **independent human review NOT PERFORMED** under M04-only CR-005 exception.
+- **Authorization boundary:** owner authorized **acceptance documentation only**. **Do NOT** open a PR, merge, deploy, start M05, migrate/reset/access the original Windows M02 installation or its backups without a fresh, explicit instruction.
