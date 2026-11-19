@@ -1,8 +1,9 @@
-# M04 Batch 1 report (T0–T2) — AWAITING OWNER REVIEW
+# M04 Batch 1 report (T0–T2) — FORMALLY ACCEPTED
 
-**Status (2026-11-19, Beijing time):**
-- Implemented under **AUTH-M04-B1**, against approved design checkpoint `9948a8a` (`M04_PLAN.md` Revision 2).
-- **Not accepted.** Batch 2 (T3–T4), Batch 3 (T5–T7), PR, merge, deployment and M05 are **NOT AUTHORIZED**.
+**Status (updated 2026-11-20, Beijing time):**
+- Implemented under **AUTH-M04-B1** on 2026-11-19, against approved design checkpoint `9948a8a` (`M04_PLAN.md` Revision 2).
+- **FORMALLY ACCEPTED by the project owner on 2026-11-20** (ACC-M04-B1), at tested code `f0b42e4e589c64d00f861bb9178f0f305bbe9d8f` and pre-acceptance report `df96abfdd15859a9c938c2050e5360852301d9ce`. Deviations D1–D4 expressly approved; limitations B1-L1–B1-L5 acknowledged and accepted, remaining unresolved.
+- **M04 as a whole NOT YET ACCEPTED.** Batch 2 (T3–T4), Batch 3 (T5–T7), PR, merge, deployment, M05 and any original Windows M02 database or backup operation remain **NOT AUTHORIZED**.
 - The original Windows M02 installation and its backups were **not** accessed. Every migration test used newly created, disposable temporary databases.
 - Independent human review: **not performed** (optional for M04 under CR-005).
 
@@ -13,7 +14,8 @@
 | T0 | `41b7f32` | Records AUTH-M04-B1 in the decision log and updates the status lines in `CLAUDE.md`, `START_HERE.md`, `M04_PLAN.md`, the roadmap and the open items. |
 | T1 | `fd26d99` | `src/domain/discovery.ts`, `src/domain/companions.ts`; 41 unit tests. |
 | T2 | `f0b42e4` | fixture-v4, V4 schema, v3→v4 upgrade, opaque refs on order creation, reset; 38 new integration tests; bounded baseline edits. |
-| Report | this commit | This document. |
+| Report | `df96abf` | Pre-acceptance implementation report (documentation only). |
+| Acceptance record | later documentation-only commit | Owner sign-off `ACC-M04-B1`; accepted code unchanged. |
 
 ## 2. What was built
 
@@ -183,3 +185,11 @@ Link: https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44566976848.
 5. Check data preservation: `upgradeFixtureV3ToV4` in `src/store/upgrade.ts` and MIG4-1/MIG4-2 in `tests/integration/migration-v4.test.ts`.
 6. Check that no assertion was weakened: `git diff fd26d99 f0b42e4 -- tests ':!tests/integration/store-v4.test.ts' ':!tests/integration/migration-v4.test.ts'`. Every changed line should be a version, table-count, chain-end-state or current-baseline edit (§3).
 7. **Do not** run anything against the original Windows M02 installation. An optional Windows check needs separate authorization and an isolated sandbox.
+
+## 10. Formal Batch 1 owner acceptance — ACC-M04-B1
+
+On **2026-11-20 (Beijing time)** the owner **FORMALLY ACCEPTED M04 Batch 1 (T0–T2)** at tested application checkpoint `f0b42e4e589c64d00f861bb9178f0f305bbe9d8f` and pre-acceptance report checkpoint `df96abfdd15859a9c938c2050e5360852301d9ce`. Reviewed CI `44566976848` completed successfully on `f0b42e4` (`linux`, `windows-unit`, `windows-e2e-smoke`; 795 unit/integration and 114 browser tests). This acceptance-documentation change claims **no new CI run**.
+
+The owner **expressly APPROVED deviations D1–D4 (§8)**: opaque companion profile IDs, omission of unused revision, stricter own-side `relationTo` rule, and C03 returning only structured card fields. The owner **acknowledged and ACCEPTED unresolved limitations B1-L1–B1-L5 (§6)** without claiming they are fixed; accepted M03 limitations L1–L11 remain unchanged. No M04 HTTP/UI work, UI privacy acceptance, or owner-operated Windows W1–W10 has been performed. AI code/security reviews have not yet run (planned T7); independent human review has not been performed (optional only for M04 under CR-005). Not production readiness or whole-M04 milestone acceptance.
+
+**Still NOT AUTHORIZED:** Batch 2 T3–T4, Batch 3 T5–T7, PR, merge into `main`, deployment, M05+, and any access to, upgrade of, reset of, or modification of the original Windows M02 installation, database or external backups. The original M02 installation is preserved. M01 AC8 projector check is pending. This administrative documentation change does not redefine the tested application checkpoint.
