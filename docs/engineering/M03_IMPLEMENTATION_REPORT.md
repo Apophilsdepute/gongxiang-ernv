@@ -192,10 +192,14 @@ Workflow: `.github/workflows/ci.yml`.
 
 | Commit | Run | linux | windows-unit | windows-e2e-smoke |
 |---|---|---|---|---|
-| `cc782e6` (T7) | push [44514222240](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44514222240) | ✅ success (94 browser tests) | ✅ success | skipped (push) |
-| `0a06629` (review fix, **tested code checkpoint**) | push [44516290002](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44516290002) | ✅ success (typecheck, 711 tests, build, audit, 98 browser tests) | ✅ success | skipped (push) |
+| `cc782e6` (T7) | push [44514222240](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44514222240) | ✅ success (all steps incl. full e2e) | ✅ success | skipped (push) |
+| `0a06629` (review fix, **tested code checkpoint**) | push [44516290002](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44516290002) | ✅ success (typecheck, test, build, audit, full e2e) | ✅ success | skipped (push) |
+| `1a372d4` (T8 docs; application code identical to `0a06629`) | manual [44517477052](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44517477052) | ✅ success (typecheck, test, build, audit, full e2e) | ✅ success | ✅ success (`@smoke`, mobile project) |
 
-The manual run covering windows-e2e-smoke on the T8 documentation commit (same application code as `0a06629`) is recorded in a follow-up documentation commit, and only after it has finished.
+- The push run [44517444806](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44517444806) on `1a372d4` was **cancelled** by the manual run (same concurrency group). This is expected and is not a failure.
+- `git diff 0a06629 1a372d4 -- src tests package.json package-lock.json` is empty, so the CI results above cover the tested code checkpoint `0a06629`.
+- CI status is per job/step as reported by GitHub Actions. The per-test counts (711 / 98 / 14 smoke) are from the local runs in §7 on the same code; the CI logs were not separately tallied.
+- This CI record was added in a follow-up documentation commit, after all three jobs had finished.
 
 ## 9. Migration, backup and rollback evidence (Batch 1, accepted)
 
