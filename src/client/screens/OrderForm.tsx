@@ -6,10 +6,16 @@
 //         rescreened by the server (it may be held); the UI says so and never predicts it.
 // The server validates every field again; the client only collects input and shows the
 // server's answer. Unsaved input survives a language switch (no remount, no storage).
+// Access is re-checked while the form is open (useLive, ~3 s and on returning to the tab;
+// owner review correction): a 401/403/404 drops the order data for the denied state,
+// can_modify: false shows the read-only state, and a recipient who is no longer eligible
+// disappears from the picker. A refresh never touches the user's working draft (`form`),
+// and never moves the revision the draft is based on (stale edits still get 409).
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AREA_CODES, MAX_DESCRIPTION_CHARS, ORDER_CATEGORIES, PLACE_TYPES, WINDOW_BANDS } from '../../domain/orders.ts';
 import { api } from '../api.ts';
 import { useI18n } from '../i18n.ts';
+import { useLive } from '../live.ts';
 import { apiErrorMessage, codeLabel, relationKey } from '../messages.ts';
 import { DURATION_CHOICES, EMPTY_FORM, type FormState, formFromOrder, payloadFromForm, START_TIMES } from '../order-form.ts';
 import { hrefFor } from '../router.ts';
@@ -18,7 +24,6 @@ import { OrderDenied, type OrderView } from './orderViews.tsx';
 
 type RecipientItem = { id: string; display_name: string; relation: string; can_act: boolean };
 type Saved = { id: string; revision: number; status: string };
-type LoadState = 'loading' | 'ready' | 'denied' | 'noPersona' | 'readonly' | 'error';
 
 function Choice({ selected, label, onClick, disabled, test }: { selected: boolean; label: string; onClick: () => void; disabled?: boolean; test?: string }) {
   return (
@@ -31,9 +36,11 @@ function Choice({ selected, label, onClick, disabled, test }: { selected: boolea
 export function OrderForm({ orderId, refreshSession }: ScreenProps & { orderId: string | null }) {
   const { t } = useI18n();
   const isNew = orderId === null;
-  const [load, setLoad] = useState<LoadState>('loading');
-  const [recipients, setRecipients] = useState<RecipientItem[]>([]);
-  const [editRecipient, setEditRecipient] = useState<OrderView['recipient'] | null>(null);
+  // An empty or malformed id is never sent as typed; it is simply "no access".
+  const live = useLive<OrderView | RecipientItem[]>(isNew ? '/api/me/recipients' : `/api/orders/${orderId || '-'}`);
+  // Set by a refused write (404 → denied, 401 → no persona); sticky for this screen.
+  const [forced, setForced] = useState<'denied' | 'noPersona' | null>(null);
+  const initialized = useRef(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const saved = useRef<Saved | null>(null);
   const busy = useRef(false);
@@ -42,29 +49,26 @@ export function OrderForm({ orderId, refreshSession }: ScreenProps & { orderId: 
   const [draftKept, setDraftKept] = useState(false);
 
   useEffect(() => {
+    if (live.status === 401) void refreshSession();
+  }, [live.status]);
+
+  const recipients = isNew && live.status === 200 && Array.isArray(live.data) ? live.data.filter((r) => r.can_act) : [];
+  const order = !isNew && live.status === 200 && live.data && !Array.isArray(live.data) ? live.data : null;
+
+  useEffect(() => {
+    if (live.status !== 200 || !live.data) return;
     if (isNew) {
-      api.get<RecipientItem[]>('/api/me/recipients').then((res) => {
-        if (res.status === 401) return setLoad('noPersona');
-        if (res.status !== 200 || !res.data) return setLoad('error');
-        const eligible = res.data.filter((r) => r.can_act);
-        setRecipients(eligible);
-        if (eligible.length === 1) setForm((f) => ({ ...f, recipientId: eligible[0]!.id }));
-        setLoad('ready');
-      });
-      return;
+      const ids = recipients.map((r) => r.id);
+      // Drop a selection the server no longer allows; pre-select only on the first answer.
+      setForm((f) => (f.recipientId !== '' && !ids.includes(f.recipientId) ? { ...f, recipientId: '' } : !initialized.current && ids.length === 1 ? { ...f, recipientId: ids[0]! } : f));
+      initialized.current = true;
+    } else if (order && !initialized.current) {
+      // Only the first answer fills the form; later refreshes update access, never the draft.
+      initialized.current = true;
+      setForm(formFromOrder(order));
+      saved.current = { id: order.id, revision: order.revision, status: order.status };
     }
-    if (!orderId) return setLoad('denied');
-    api.get<OrderView>(`/api/orders/${orderId}`).then((res) => {
-      if (res.status === 401) return setLoad('noPersona');
-      if (res.status === 404) return setLoad('denied');
-      if (res.status !== 200 || !res.data) return setLoad('error');
-      const o = res.data;
-      setEditRecipient(o.recipient);
-      setForm(formFromOrder(o));
-      saved.current = { id: o.id, revision: o.revision, status: o.status };
-      setLoad(o.can_modify && ['draft', 'published', 'held'].includes(o.status) ? 'ready' : 'readonly');
-    });
-  }, []);
+  }, [live.data]);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -72,9 +76,9 @@ export function OrderForm({ orderId, refreshSession }: ScreenProps & { orderId: 
   function fail(status: number, data: unknown) {
     if (status === 401) {
       void refreshSession();
-      setLoad('noPersona');
+      setForced('noPersona');
     } else if (status === 404) {
-      setLoad('denied');
+      setForced('denied');
     } else {
       setError(apiErrorMessage(t, status, data));
     }
@@ -112,10 +116,14 @@ export function OrderForm({ orderId, refreshSession }: ScreenProps & { orderId: 
     }
   }
 
-  if (load === 'loading') return <p class="muted">{t('common.loading')}</p>;
-  if (load === 'denied') return <OrderDenied />;
-  if (load === 'error') return <p class="error">{t('common.loadError')}</p>;
-  if (load === 'noPersona') {
+  const denied = forced === 'denied' || live.status === 403 || live.status === 404;
+  const noPersona = forced === 'noPersona' || live.status === 401;
+  if (denied) return <OrderDenied />;
+  if (!noPersona && live.status === null) return <p class="muted">{t('common.loading')}</p>;
+  if (!noPersona && (live.status !== 200 || !live.data)) return <p class="error">{t(live.status === 0 ? 'error.offline' : 'common.loadError')}</p>;
+  // Edit form: wait until the first answer has filled the draft (no empty-form flash).
+  if (!noPersona && !isNew && !initialized.current) return <p class="muted">{t('common.loading')}</p>;
+  if (noPersona) {
     return (
       <div class="card empty">
         <p>{t('orders.noPersona')}</p>
@@ -125,7 +133,7 @@ export function OrderForm({ orderId, refreshSession }: ScreenProps & { orderId: 
       </div>
     );
   }
-  if (load === 'readonly') {
+  if (order && !(order.can_modify && ['draft', 'published', 'held'].includes(order.status))) {
     return (
       <div class="card empty" data-testid="order-readonly">
         <p>{t('form.cannotEdit')}</p>
@@ -144,6 +152,11 @@ export function OrderForm({ orderId, refreshSession }: ScreenProps & { orderId: 
   return (
     <form class="order-form" onSubmit={(e) => e.preventDefault()} data-testid="order-form">
       <p class="sim-badge">{t('sim.order')}</p>
+      {live.failing && (
+        <p class="error" role="status" data-testid="form-offline">
+          {t('error.offline')}
+        </p>
+      )}
 
       <fieldset class="card">
         <legend>{t('form.recipient')}</legend>
@@ -167,7 +180,7 @@ export function OrderForm({ orderId, refreshSession }: ScreenProps & { orderId: 
           )
         ) : (
           <p>
-            <strong>{editRecipient?.display_name ?? recipients.find((r) => r.id === form.recipientId)?.display_name}</strong>
+            <strong>{order?.recipient.display_name ?? recipients.find((r) => r.id === form.recipientId)?.display_name}</strong>
           </p>
         )}
       </fieldset>
