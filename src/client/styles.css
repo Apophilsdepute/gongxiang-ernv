@@ -287,3 +287,23 @@ body { min-height: 100dvh; }
 .rule-list { margin: 0 0 8px; padding-left: 20px; }
 .rule-list li { margin: 2px 0; }
 .card .row strong { overflow-wrap: anywhere; }
+
+/* M04 (T5): discovery, schematic map and profiles. Targets stay >= 48px. */
+.segmented { display: flex; gap: 10px; }
+.segmented .choice { flex: 1; }
+.filters summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.filters[open] summary { margin-bottom: 8px; }
+.filters .btn { margin-top: 12px; }
+.field input[type='date'] { min-height: var(--tap); padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+.district-map { margin: 0; }
+.district-map svg { width: 100%; height: auto; display: block; }
+.district rect { fill: #f3f7f8; stroke: var(--line); stroke-width: 2; }
+.district { cursor: pointer; outline: none; }
+.district:focus-visible rect, .district.selected rect { fill: var(--brand-soft); stroke: var(--brand); stroke-width: 3; }
+.district-label { font-size: 15px; fill: var(--muted); text-anchor: middle; }
+.bubble { fill: var(--brand); }
+.bubble.empty { fill: #b8c4ca; }
+.bubble-count { font-size: 17px; font-weight: 700; fill: #fff; text-anchor: middle; }
+.future-action { display: flex; flex-direction: column; gap: 6px; }
+.future-action .muted { text-align: center; margin: 0; }
+.badge.long { white-space: normal; overflow-wrap: anywhere; }

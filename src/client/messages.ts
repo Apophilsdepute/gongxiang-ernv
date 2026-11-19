@@ -97,6 +97,10 @@ const CODE_KINDS = {
   reason: 'reason.unknown',
   'mod.caseStatus': 'code.unknown',
   'mod.relation': 'code.unknown',
+  // M04 (T5)
+  avail: 'code.unknown',
+  listingStatus: 'code.unknown',
+  mapArea: 'code.unknown',
 } as const satisfies Record<string, MessageKey>;
 export type CodeKind = keyof typeof CODE_KINDS;
 
