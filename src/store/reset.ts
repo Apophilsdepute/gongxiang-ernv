@@ -3,7 +3,7 @@
 // Rows are deleted children-first and re-inserted parents-first (M02 plan §4.3).
 // Clearing sessions and reset tokens is the server's job after this returns (T6).
 import { checksum } from '../domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV3 } from '../domain/fixture.ts';
+import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV4 } from '../domain/fixture.ts';
 import type { Store } from './db.ts';
 import { appendAudit, deleteFixtureRows, foreignKeyViolations, insertFixture } from './schema.ts';
 
@@ -17,7 +17,7 @@ export type ResetResult = { fixtureVersion: string; resetEpoch: number };
 
 export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
   const { db } = store;
-  const fixture = fixtureV3();
+  const fixture = fixtureV4();
   const expected = checksum(fixture);
 
   db.exec('BEGIN IMMEDIATE');

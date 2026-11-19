@@ -1,6 +1,7 @@
 // SQLite schema and fixture row writers for the isolated demo database.
 // BASE_SCHEMA is the M01 schema (unchanged). V2_SCHEMA adds the M02 tables (unchanged).
-// V3_SCHEMA adds the M03 order tables (M03_PLAN.md §4).
+// V3_SCHEMA adds the M03 order tables (M03_PLAN.md §4). V4_SCHEMA adds the M04 opaque listing
+// refs and read-only companion profiles (M04_PLAN.md §7).
 // Every M02/M03 foreign key uses SQLite's default NO ACTION (no CASCADE / SET NULL):
 // a reset that does not know these tables fails as a whole instead of half-succeeding
 // (M02 plan §4.3, §9.1).
@@ -20,6 +21,16 @@ import {
   WINDOW_BANDS,
 } from '../domain/orders.ts';
 import { CASE_SEVERITIES, SCREENING_OUTCOMES } from '../domain/screening.ts';
+import {
+  AVAILABILITY_SLOTS,
+  LISTING_STATUSES,
+  MAX_ALIAS_CHARS,
+  MAX_HEADLINE_CHARS,
+  PROFILE_ACTIVITIES,
+  RATE_MAX_FEN,
+  RATE_MIN_FEN,
+  RATE_UNITS,
+} from '../domain/companions.ts';
 
 /** SQL list literal from trusted compile-time constants, e.g. ('a', 'b'). */
 const sqlIn = (values: readonly (string | number)[]) =>
@@ -186,8 +197,61 @@ export const V3_OBJECTS = [
   'screenings_no_update',
 ] as const;
 
+const HEX16 = '[0-9a-f]'.repeat(16);
+
+/** A JSON array value set check for a trigger: every element must be in `values`. */
+const jsonArrayBad = (col: string, values: readonly string[]) =>
+  `(NOT json_valid(NEW.${col}) OR json_type(NEW.${col}) <> 'array' OR json_array_length(NEW.${col}) = 0
+     OR EXISTS (SELECT 1 FROM json_each(NEW.${col}) WHERE type <> 'text' OR value NOT IN ${sqlIn(values)})
+     OR (SELECT count(DISTINCT value) FROM json_each(NEW.${col})) <> json_array_length(NEW.${col}))`;
+
+/**
+ * M04 tables (M04_PLAN.md §7). Defence in depth on top of the domain rules:
+ * - order_refs: one opaque `l-` + 16 hex ref per order, unique and immutable.
+ * - companion_profiles: catalog CHECKs; JSON array values, account-only owner and a public
+ *   alias that neither contains nor is contained in the persona's display name are enforced by an insert trigger;
+ *   profiles are READ-ONLY in M04 (OD-M4-8): any UPDATE is refused. Reset deletes and
+ *   re-inserts. Eligibility is never stored.
+ */
+export const V4_SCHEMA = `
+CREATE TABLE IF NOT EXISTS order_refs (
+  order_id TEXT PRIMARY KEY REFERENCES orders(id),
+  ref      TEXT NOT NULL UNIQUE CHECK (ref GLOB 'l-${HEX16}')
+);
+CREATE TABLE IF NOT EXISTS companion_profiles (
+  id             TEXT PRIMARY KEY CHECK (id GLOB 'cp-${HEX16}'),
+  persona_id     TEXT NOT NULL UNIQUE REFERENCES personas(id),
+  public_alias   TEXT NOT NULL CHECK (length(trim(public_alias)) >= 1 AND length(public_alias) <= ${MAX_ALIAS_CHARS}),
+  headline       TEXT NOT NULL CHECK (length(headline) <= ${MAX_HEADLINE_CHARS}),
+  activities     TEXT NOT NULL,
+  rate_fen       INTEGER NOT NULL CHECK (rate_fen BETWEEN ${RATE_MIN_FEN} AND ${RATE_MAX_FEN} AND rate_fen % 100 = 0),
+  rate_unit      TEXT NOT NULL CHECK (rate_unit IN ${sqlIn(RATE_UNITS)}),
+  availability   TEXT NOT NULL,
+  service_areas  TEXT NOT NULL,
+  listing_status TEXT NOT NULL CHECK (listing_status IN ${sqlIn(LISTING_STATUSES)}),
+  updated_at     TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS order_refs_immutable BEFORE UPDATE ON order_refs
+  BEGIN SELECT RAISE(ABORT, 'order_refs is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS companion_profile_valid BEFORE INSERT ON companion_profiles
+  WHEN ${jsonArrayBad('activities', PROFILE_ACTIVITIES)}
+    OR ${jsonArrayBad('availability', AVAILABILITY_SLOTS)}
+    OR ${jsonArrayBad('service_areas', AREA_CODES)}
+    OR (SELECT kind FROM personas WHERE id = NEW.persona_id) IS NOT 'account'
+    OR EXISTS (SELECT 1 FROM personas WHERE id = NEW.persona_id
+               AND (instr(NEW.public_alias, display_name) > 0 OR instr(display_name, NEW.public_alias) > 0))
+  BEGIN SELECT RAISE(ABORT, 'invalid companion profile'); END;
+CREATE TRIGGER IF NOT EXISTS companion_profiles_read_only BEFORE UPDATE ON companion_profiles
+  BEGIN SELECT RAISE(ABORT, 'companion_profiles is read-only in M04'); END;
+`;
+
+/** Names of every M04 index and trigger (structure check on open). */
+export const V4_OBJECTS = ['order_refs_immutable', 'companion_profile_valid', 'companion_profiles_read_only'] as const;
+
 /** Rows of these tables are deleted children-first; insertion is the reverse. */
 const DELETE_ORDER = [
+  'companion_profiles',
+  'order_refs',
   'moderation_cases',
   'order_screenings',
   'orders',
@@ -276,6 +340,28 @@ export function insertFixture(db: DatabaseSync, data: Partial<FixtureData>): voi
       r.reason_code,
       r.decided_by,
       r.decided_at,
+    ]),
+  );
+  run(
+    'INSERT INTO order_refs (order_id, ref) VALUES (?, ?)',
+    (data.order_refs ?? []).map((r) => [r.order_id, r.ref]),
+  );
+  run(
+    `INSERT INTO companion_profiles
+       (id, persona_id, public_alias, headline, activities, rate_fen, rate_unit, availability, service_areas, listing_status, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    (data.companion_profiles ?? []).map((r) => [
+      r.id,
+      r.persona_id,
+      r.public_alias,
+      r.headline,
+      r.activities,
+      r.rate_fen,
+      r.rate_unit,
+      r.availability,
+      r.service_areas,
+      r.listing_status,
+      r.updated_at,
     ]),
   );
 }

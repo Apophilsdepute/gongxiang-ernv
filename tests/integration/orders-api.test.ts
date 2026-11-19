@@ -156,7 +156,7 @@ describe('authorization (P-01, P-04, P-15; O1–O5)', () => {
     const before = snapshot();
     const one = await json(await c.get('/api/orders/o-wang-1'));
     expect(one).toMatchObject({ status: 200, body: { id: 'o-wang-1', can_modify: false } });
-    expect((await json(await c.get('/api/orders'))).body.map((o: { id: string }) => o.id).sort()).toEqual(['o-wang-1', 'o-wang-2', 'o-wang-3']);
+    expect((await json(await c.get('/api/orders'))).body.map((o: { id: string }) => o.id).sort()).toEqual(['o-wang-1', 'o-wang-2', 'o-wang-3', 'o-wang-4', 'o-wang-5']); // M04 baseline (OD-M4-2/OD-M4-13): two added published orders
     const denied = { status: 403, body: { error: 'requester_not_eligible' } };
     expect(await json(await c.post('/api/orders', { recipientId: 'r-wang', ...mahjong }))).toEqual(denied);
     expect(await json(await patch(c, '/api/orders/o-wang-1', { expectedRevision: 1, description: 'x' }))).toEqual(denied);

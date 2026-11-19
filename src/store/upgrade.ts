@@ -1,5 +1,6 @@
 // fixture-v1 → fixture-v2 upgrade (M02 plan §8.2–§8.3) and fixture-v2 → fixture-v3 upgrade
-// (M03_PLAN.md §10.2). Both use the same verified-backup step; only the target differs.
+// (M03_PLAN.md §10.2) and fixture-v3 → fixture-v4 upgrade (M04_PLAN.md §7). All use the same
+// verified-backup step; only the target differs.
 // 1. A NEW, uniquely named backup is written with VACUUM INTO (which SQLite forbids
 //    inside a transaction), verified against the live database, then finalized.
 // 2. One BEGIN IMMEDIATE transaction re-checks that nothing changed since the snapshot,
@@ -13,15 +14,29 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { checksum } from '../domain/checksum.ts';
 import {
+  FIXTURE_ORDER_REFS,
   FIXTURE_V1_VERSION,
   FIXTURE_V2_VERSION,
+  FIXTURE_V3_VERSION,
   FIXTURE_VERSION,
   fixtureV2,
   fixtureV3,
+  type OrderRefRow,
   V2_TABLES,
   V3_TABLES,
+  V4_TABLES,
+  v4AddedOrderRows,
+  v4CompanionProfiles,
 } from '../domain/fixture.ts';
-import { appendAudit, deleteFixtureRows, foreignKeyViolations, insertFixture, V2_SCHEMA, V3_SCHEMA } from './schema.ts';
+import {
+  appendAudit,
+  deleteFixtureRows,
+  foreignKeyViolations,
+  insertFixture,
+  V2_SCHEMA,
+  V3_SCHEMA,
+  V4_SCHEMA,
+} from './schema.ts';
 
 /** Test-only fault/tamper injection points. Never set in production. */
 export type UpgradeHooks = {
@@ -175,8 +190,9 @@ export function upgradeFixtureV1ToV2(db: DatabaseSync, dataDir: string, hooks: U
 
     const fixture = fixtureV2();
     // A database still labelled fixture-v1 can carry leftover later-version tables whose
-    // rows reference the M02 tables; clear them first (the v2→v3 step re-seeds them).
-    deleteFixtureRows(db, existingTables(db, V3_TABLES));
+    // rows reference the M02 tables; clear them first (the v2→v3 and v3→v4 steps re-seed them).
+    // M04: leftover M04 rows reference orders/personas, so they are cleared too (children first).
+    deleteFixtureRows(db, existingTables(db, [...V4_TABLES, ...V3_TABLES]));
     deleteFixtureRows(db, V2_TABLES);
     insertFixture(db, Object.fromEntries(V2_TABLES.map((t) => [t, fixture[t]])));
     hooks.afterSeedNewTables?.(db);
@@ -242,20 +258,106 @@ export function upgradeFixtureV2ToV3(db: DatabaseSync, dataDir: string, hooks: U
     hooks.afterCreateTables?.(db);
 
     const fixture = fixtureV3();
-    deleteFixtureRows(db, V3_TABLES);
+    // M04: leftover M04 rows (in a database relabelled fixture-v2) reference orders; clear first.
+    deleteFixtureRows(db, [...existingTables(db, V4_TABLES), ...V3_TABLES]);
     insertFixture(db, Object.fromEntries(V3_TABLES.map((t) => [t, fixture[t]])));
     hooks.afterSeedNewTables?.(db);
 
     if (foreignKeyViolations(db).length > 0) abort('foreign key check failed', from);
     for (const t of V3_TABLES) {
       const rows = db.prepare(`SELECT * FROM ${t}`).all();
-      if (checksum({ [t]: rows }) !== checksum({ [t]: fixture[t] })) abort(`seeded ${t} does not match ${FIXTURE_VERSION}`, from);
+      if (checksum({ [t]: rows }) !== checksum({ [t]: fixture[t] })) abort(`seeded ${t} does not match ${FIXTURE_V3_VERSION}`, from);
+    }
+
+    // Pinned to fixture-v3 (M04): this step's target never moves with the current baseline.
+    db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V3_VERSION);
+    const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
+    setMeta.run(V3_BACKUP_META.file, backup.backupFile);
+    setMeta.run(V3_BACKUP_META.sha256, backup.backupSha256);
+    appendAudit(db, {
+      actor: 'system',
+      operation: 'fixture_upgrade',
+      detail: JSON.stringify({ from, to: FIXTURE_V3_VERSION, backup_file: backup.backupFile, backup_sha256: backup.backupSha256 }),
+    });
+    db.exec('COMMIT');
+    return backup;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+/** meta keys recording the fixture-v3 backup taken before the v4 upgrade (earlier keys are kept). */
+export const V4_BACKUP_META = { file: 'upgrade_v4_backup_file', sha256: 'upgrade_v4_backup_sha256' } as const;
+
+/** `l-` + 16 random hex characters; never a fixture constant. */
+export function newListingRef(): string {
+  return `l-${randomBytes(8).toString('hex')}`;
+}
+
+/**
+ * Upgrades an open fixture-v3 database to fixture-v4 in place (M04_PLAN.md §7, OD-M4-2).
+ * PRESERVES every existing row, including runtime-created and edited M03 orders, screenings,
+ * cases and audit events. It only:
+ *  - creates the two M04 tables (order_refs, companion_profiles);
+ *  - inserts exactly the three vetted published orders and their pass screenings (OD-M4-13);
+ *    an id that already exists aborts the upgrade (nothing is overwritten);
+ *  - gives every order one opaque ref: the fixed constant for seeded ids, a random one otherwise;
+ *  - seeds the two read-only companion profiles.
+ * Throws, with nothing changed, on any failure; the verified fixture-v3 backup is kept.
+ */
+export function upgradeFixtureV3ToV4(db: DatabaseSync, dataDir: string, hooks: UpgradeHooks = {}): UpgradeResult {
+  const from = FIXTURE_V3_VERSION;
+  const fingerprint = databaseFingerprint(db);
+  const backup = writeVerifiedBackup(db, dataDir, fingerprint, hooks, from);
+  hooks.beforeLock?.(db);
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const version = (db.prepare("SELECT value FROM meta WHERE key = 'fixture_version'").get() as { value: string } | undefined)?.value;
+    if (version !== from) abort('fixture version changed after the backup', from);
+    if (databaseFingerprint(db) !== fingerprint) abort('database changed after the backup', from);
+
+    // Snapshot of every pre-existing table (rows only) to prove preservation below.
+    const v4 = new Set<string>(V4_TABLES);
+    const existing = allTables(db).filter((t) => !v4.has(t) && t !== 'meta' && t !== 'sqlite_sequence');
+    const before = Object.fromEntries(existing.map((t) => [t, db.prepare(`SELECT * FROM "${t}"`).all()]));
+
+    db.exec(V4_SCHEMA);
+    hooks.afterCreateTables?.(db);
+
+    // A database still labelled fixture-v3 may carry leftover (empty or stale) M04 tables.
+    deleteFixtureRows(db, V4_TABLES);
+    const added = v4AddedOrderRows();
+    for (const o of added.orders) {
+      if (db.prepare('SELECT 1 FROM orders WHERE id = ?').get(o.id)) abort(`order ${o.id} already exists`, from);
+    }
+    insertFixture(db, added);
+    const orderIds = (db.prepare('SELECT id FROM orders ORDER BY id').all() as { id: string }[]).map((r) => r.id);
+    const refs: OrderRefRow[] = orderIds.map((id) => ({ order_id: id, ref: FIXTURE_ORDER_REFS[id] ?? newListingRef() }));
+    insertFixture(db, { order_refs: refs, companion_profiles: v4CompanionProfiles() });
+    hooks.afterSeedNewTables?.(db);
+
+    if (foreignKeyViolations(db).length > 0) abort('foreign key check failed', from);
+    // Preservation: every pre-existing row is unchanged; only the listed rows were added.
+    const addedOrderIds = new Set(added.orders.map((o) => o.id));
+    const addedScreeningIds = new Set(added.order_screenings.map((r) => r.id));
+    for (const t of existing) {
+      let rows = db.prepare(`SELECT * FROM "${t}"`).all() as Record<string, unknown>[];
+      if (t === 'orders') rows = rows.filter((r) => !addedOrderIds.has(r.id as string));
+      if (t === 'order_screenings') rows = rows.filter((r) => !addedScreeningIds.has(r.id as string));
+      if (checksum({ [t]: rows }) !== checksum({ [t]: before[t]! })) abort(`existing ${t} rows changed`, from);
+    }
+    const count = (sql: string) => (db.prepare(sql).get() as { n: number }).n;
+    if (count('SELECT count(*) AS n FROM orders') !== count('SELECT count(*) AS n FROM order_refs')) abort('order refs incomplete', from);
+    if (checksum({ c: db.prepare('SELECT * FROM companion_profiles').all() }) !== checksum({ c: v4CompanionProfiles() })) {
+      abort(`seeded companion_profiles do not match ${FIXTURE_VERSION}`, from);
     }
 
     db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_VERSION);
     const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
-    setMeta.run(V3_BACKUP_META.file, backup.backupFile);
-    setMeta.run(V3_BACKUP_META.sha256, backup.backupSha256);
+    setMeta.run(V4_BACKUP_META.file, backup.backupFile);
+    setMeta.run(V4_BACKUP_META.sha256, backup.backupSha256);
     appendAudit(db, {
       actor: 'system',
       operation: 'fixture_upgrade',
@@ -267,4 +369,8 @@ export function upgradeFixtureV2ToV3(db: DatabaseSync, dataDir: string, hooks: U
     db.exec('ROLLBACK');
     throw e;
   }
+}
+
+function allTables(db: DatabaseSync): string[] {
+  return (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
 }
