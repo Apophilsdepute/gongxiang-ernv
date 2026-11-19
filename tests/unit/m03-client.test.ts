@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { dictionaries, type Locale, translate } from '../../src/client/i18n.ts';
 import { apiErrorMessage, codeLabel } from '../../src/client/messages.ts';
+import { liveGate } from '../../src/client/live.ts';
 import { EMPTY_FORM, formFromOrder, payloadFromForm, priceFen, START_TIMES } from '../../src/client/order-form.ts';
 import { hrefFor, parseLocation, parseParam, parseRoute } from '../../src/client/router.ts';
 import { canShowApprove } from '../../src/client/screens/Mod.tsx';
@@ -179,5 +180,29 @@ describe('moderation desk: the Approve button', () => {
   it('is shown for a review case only when the server allows it', () => {
     expect(canShowApprove({ severity: 'review', allowed_decisions: ['approve', 'reject'] })).toBe(true);
     expect(canShowApprove({ severity: 'review', allowed_decisions: [] })).toBe(false);
+  });
+});
+
+describe('live refresh ordering (owner review correction: stale requester forms)', () => {
+  it('ignores an answer older than the last one applied', () => {
+    const g = liveGate();
+    const [a, b] = [g.issue(), g.issue()];
+    expect(g.accept(b, 200)).toBe(true);
+    expect(g.accept(a, 200)).toBe(false);
+  });
+  for (const status of [401, 403, 404]) {
+    it(`applies nothing after a final ${status}, not even a late or newer 200`, () => {
+      const g = liveGate();
+      const [a, b, c] = [g.issue(), g.issue(), g.issue()];
+      expect(g.accept(b, status)).toBe(true);
+      expect(g.accept(a, 200)).toBe(false);
+      expect(g.accept(c, 200)).toBe(false);
+    });
+  }
+  it('a transient failure is not final: the next answer is applied', () => {
+    const g = liveGate();
+    expect(g.accept(g.issue(), 0)).toBe(true);
+    expect(g.accept(g.issue(), 503)).toBe(true);
+    expect(g.accept(g.issue(), 200)).toBe(true);
   });
 });

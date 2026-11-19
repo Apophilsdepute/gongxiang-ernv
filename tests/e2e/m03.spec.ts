@@ -250,6 +250,93 @@ for (const lang of LANGS) {
       }
     });
 
+    // Owner review finding (Batch 3): E02 loaded its data once and kept showing it after
+    // access was lost. The form now re-checks like the other screens (~3 s, useLive).
+    test('revoking 李女士 removes her already-open edit form and its data; her write is refused', async ({ browser, baseURL }) => {
+      const li = await otherDevice(browser, baseURL!, 'p-li-daughter');
+      try {
+        await li.page.goto(url(lang, 'orders/o-li-1/edit'));
+        await expect(li.page.getByLabel(T(lang, 'form.description'))).toHaveValue(/老北京/);
+        const op = await operatorApi(baseURL!);
+        expect((await op.post('/api/ops/recipient-confirmation/open', { data: {} })).status()).toBe(200);
+        expect((await op.post('/api/ops/recipient-confirmation', { data: { authorizationId: 'ma-li-1', decision: 'revoke' } })).status()).toBe(200);
+        await op.dispose();
+        await expect(li.page.getByTestId('order-denied')).toBeVisible({ timeout: 10_000 });
+        await expect(li.page.getByTestId('order-form')).toHaveCount(0);
+        expect(await li.page.content()).not.toContain('老北京');
+        expect(await li.page.content()).not.toContain('李奶奶');
+        // The stale session's write is refused like a nonexistent order (no hint, nothing saved).
+        const res = await li.page.request.patch('/api/orders/o-li-1', { headers: { origin: baseURL! }, data: { expectedRevision: 1, description: 'x' } });
+        expect(res.status()).toBe(404);
+      } finally {
+        await li.ctx.close();
+      }
+    });
+
+    test('revoking 李女士 removes 李奶奶 from her already-open new-request form; typed text stays', async ({ browser, baseURL }) => {
+      const li = await otherDevice(browser, baseURL!, 'p-li-daughter');
+      try {
+        await li.page.goto(url(lang, 'orders/new'));
+        await expect(li.page.locator('[data-choice="recipient-r-li"]')).toHaveAttribute('aria-pressed', 'true');
+        await li.page.getByLabel(T(lang, 'form.description')).fill('还没保存的文字');
+        const before = await ordersCount(li.page);
+        const op = await operatorApi(baseURL!);
+        expect((await op.post('/api/ops/recipient-confirmation/open', { data: {} })).status()).toBe(200);
+        expect((await op.post('/api/ops/recipient-confirmation', { data: { authorizationId: 'ma-li-1', decision: 'revoke' } })).status()).toBe(200);
+        await op.dispose();
+        await expect(li.page.getByTestId('no-recipient')).toBeVisible({ timeout: 10_000 });
+        await expect(li.page.locator('[data-choice^="recipient-"]')).toHaveCount(0);
+        await expect(li.page.getByText('李奶奶')).toHaveCount(0);
+        await expect(li.page.getByLabel(T(lang, 'form.description'))).toHaveValue('还没保存的文字');
+        await expect(li.page.getByTestId('order-submit')).toBeDisabled();
+        await expect(li.page.getByTestId('order-save-draft')).toBeDisabled();
+        expect(before).toBeGreaterThan(0);
+        expect(await ordersCount(li.page)).toBe(0); // her orders are hidden too; none was created
+      } finally {
+        await li.ctx.close();
+      }
+    });
+
+    test('requester eligibility follows the server on an open edit form; the draft survives', async ({ page, baseURL }) => {
+      await actAs(page, baseURL!, 'p-wang');
+      await page.goto(url(lang, 'orders/o-wang-1/edit'));
+      const desc = page.getByLabel(T(lang, 'form.description'));
+      await desc.fill('还没保存：改成周日');
+      const op = await operatorApi(baseURL!);
+      try {
+        expect((await op.post('/api/ops/account-status', { data: { personaId: 'p-wang', status: 'restricted' } })).status()).toBe(200);
+        // The server still lets a restricted self-requester read, with can_modify: false.
+        await expect(page.getByTestId('order-readonly')).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByTestId('order-form')).toHaveCount(0);
+        const refused = await page.request.patch('/api/orders/o-wang-1', { headers: { origin: baseURL! }, data: { expectedRevision: 1, description: 'x' } });
+        expect(refused.status()).toBe(403);
+        expect((await op.post('/api/ops/account-status', { data: { personaId: 'p-wang', status: 'active' } })).status()).toBe(200);
+        await expect(page.getByTestId('order-form')).toBeVisible({ timeout: 10_000 });
+        await expect(desc).toHaveValue('还没保存：改成周日'); // kept in memory, never replaced by a refresh
+        const stored = await (await page.request.get('/api/orders/o-wang-1')).json();
+        expect(stored).toMatchObject({ revision: 1, status: 'published', description: '想找年轻人周六上午一起打麻将，聊聊天。' });
+      } finally {
+        await op.dispose();
+      }
+    });
+
+    test('a successful refresh keeps unsaved text; a network failure shows a notice and keeps the draft', async ({ page, baseURL }) => {
+      await actAs(page, baseURL!, 'p-wang');
+      await page.goto(url(lang, 'orders/o-wang-1/edit'));
+      const desc = page.getByLabel(T(lang, 'form.description'));
+      await expect(desc).toHaveValue(/打麻将/);
+      await desc.fill('没保存的新描述');
+      const isPoll = (r: { url(): string; request(): { method(): string } }) => r.url().endsWith('/api/orders/o-wang-1') && r.request().method() === 'GET';
+      expect((await page.waitForResponse(isPoll, { timeout: 10_000 })).status()).toBe(200);
+      await expect(desc).toHaveValue('没保存的新描述');
+      await page.route('**/api/orders/o-wang-1', (r) => (r.request().method() === 'GET' ? r.abort() : r.continue()));
+      await expect(page.getByTestId('form-offline')).toBeVisible({ timeout: 10_000 });
+      await expect(desc).toHaveValue('没保存的新描述');
+      await page.unroute('**/api/orders/o-wang-1');
+      await expect(page.getByTestId('form-offline')).toHaveCount(0, { timeout: 10_000 });
+      await expect(desc).toHaveValue('没保存的新描述');
+    });
+
     test('operator reset returns requests and moderation cases to the fixture-v3 baseline', async ({ page, baseURL }) => {
       await actAs(page, baseURL!, 'p-moderator');
       const headers = { origin: baseURL! };
