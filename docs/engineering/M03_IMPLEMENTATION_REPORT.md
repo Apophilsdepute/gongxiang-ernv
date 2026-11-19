@@ -246,7 +246,13 @@ Workflow: `.github/workflows/ci.yml`.
 
 | Commit | Run | linux | windows-unit | windows-e2e-smoke |
 |---|---|---|---|---|
-| `4b0142d` and later docs (corrected checkpoint) | *pending — recorded after completion* | | | |
+| `58590aa` (docs only on top of the corrected code checkpoint **`4b0142d`**) | manual [44521349408](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44521349408) | ✅ success (typecheck, test, build, audit, full e2e) | ✅ success | ✅ success (`@smoke`, mobile project) |
+
+- Push run [44521326107](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44521326107) on `58590aa` was **cancelled** by the manual run (same concurrency group). This is expected and is not a failure.
+- `cc5d808` and `4b0142d` were pushed together with `58590aa`, so there is no separate push run for them.
+- `git diff 4b0142d 58590aa -- src tests package.json package-lock.json` is empty, so run 44521349408 covers the tested code checkpoint `4b0142d`.
+- Test counts: locally on `4b0142d`, **716 unit/integration and 114 browser tests passed** (§7). The owner's independent review of the CI logs of run 44521349408 reported the same counts (716 and 114).
+- This CI record was added in a follow-up documentation commit after all three jobs had finished.
 
 ## 9. Migration, backup and rollback evidence (Batch 1, accepted)
 
@@ -292,7 +298,7 @@ The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and la
   - T0–T8 plus the owner review correction, with the tested code checkpoint **`4b0142d`**.
   - Unit/integration: 716.
   - Browser: 114.
-  - CI on the corrected checkpoint: see §8 (recorded only once finished).
+  - CI on the corrected checkpoint: manual run 44521349408, linux, windows-unit and windows-e2e-smoke all success (§8).
 - **Formally accepted by the owner:** Batch 1 (`df11fc6`) and Batch 2 (`25e8268`) **only**.
 - **Not accepted:** Batch 3 (awaiting owner review) and the M03 milestone. Only the owner can accept them. This report does not record or imply acceptance.
 - T8 changed only these documents:
