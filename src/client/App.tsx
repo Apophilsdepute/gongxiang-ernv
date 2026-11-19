@@ -8,8 +8,12 @@ import { navigate, type Route, startRoute, useRoute } from './router.ts';
 import { D00 } from './screens/D00.tsx';
 import { Family } from './screens/Family.tsx';
 import { MeScreen } from './screens/Me.tsx';
+import { ModCase, ModDesk } from './screens/Mod.tsx';
 import { OPS } from './screens/OPS.tsx';
 import { OpsAccounts } from './screens/OpsAccounts.tsx';
+import { OrderDetail } from './screens/OrderDetail.tsx';
+import { OrderForm } from './screens/OrderForm.tsx';
+import { Orders } from './screens/Orders.tsx';
 import { Placeholder } from './screens/Placeholder.tsx';
 import { RecipientConfirm } from './screens/RecipientConfirm.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
@@ -24,6 +28,12 @@ const TITLES: Record<Route, MessageKey> = {
   family: 'title.family',
   'ops-accounts': 'title.opsAccounts',
   'ops-confirm': 'title.opsConfirm',
+  orders: 'title.orders',
+  'order-new': 'title.orderNew',
+  'order-edit': 'title.orderEdit',
+  order: 'title.order',
+  mod: 'title.mod',
+  'mod-case': 'title.modCase',
 };
 
 /** Back-button target for screens that are not tabs. */
@@ -33,6 +43,12 @@ const BACK: Partial<Record<Route, Route>> = {
   family: 'me',
   'ops-accounts': 'ops',
   'ops-confirm': 'ops',
+  orders: 'me',
+  'order-new': 'orders',
+  'order-edit': 'orders',
+  order: 'orders',
+  mod: 'me',
+  'mod-case': 'mod',
 };
 
 function Screen({ route, param, ...props }: ScreenProps & { route: Route; param: string }) {
@@ -59,6 +75,18 @@ function Screen({ route, param, ...props }: ScreenProps & { route: Route; param:
       return <OpsAccounts {...props} />;
     case 'ops-confirm':
       return <RecipientConfirm {...props} />;
+    case 'orders':
+      return <Orders {...props} />;
+    case 'order-new':
+      return <OrderForm {...props} orderId={null} />;
+    case 'order-edit':
+      return <OrderForm {...props} orderId={param} />;
+    case 'order':
+      return <OrderDetail {...props} orderId={param} />;
+    case 'mod':
+      return <ModDesk {...props} />;
+    case 'mod-case':
+      return <ModCase {...props} caseId={param} />;
   }
 }
 

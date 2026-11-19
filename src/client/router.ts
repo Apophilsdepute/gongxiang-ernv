@@ -11,7 +11,14 @@ export type Route =
   | 'ops'
   | 'family'
   | 'ops-accounts'
-  | 'ops-confirm';
+  | 'ops-confirm'
+  // M03 (T6)
+  | 'orders'
+  | 'order-new'
+  | 'order-edit'
+  | 'order'
+  | 'mod'
+  | 'mod-case';
 
 export const TABS = [
   { route: 'community', key: 'tab.community' },
@@ -20,32 +27,56 @@ export const TABS = [
   { route: 'me', key: 'tab.me' },
 ] as const satisfies readonly { route: Route; key: MessageKey }[];
 
-const ROUTES: ReadonlySet<string> = new Set<Route>([
+/** Routes addressed by a single path segment ("#/me"). */
+const SIMPLE_ROUTES: ReadonlySet<string> = new Set<Route>([
   'community',
   'discover',
   'messages',
   'me',
   'demo',
   'ops',
-  'family',
   'ops-accounts',
   'ops-confirm',
+  'orders',
+  'mod',
 ]);
 
-/** Routes that take one parameter ("#/family/<recipient id>"); all others take none. */
-const PARAM_ROUTES: ReadonlySet<string> = new Set<Route>(['family']);
+/** Routes with exactly one record id after them ("#/family/<id>", "#/order/<id>", "#/mod/<id>"). */
+const PARAM_ROUTES: Readonly<Record<string, Route>> = { family: 'family', order: 'order', mod: 'mod-case' };
+
+/** Record ids are simple: letters, digits and '-' (the server's id convention). */
+const ID_RE = /^[a-z0-9-]{1,64}$/i;
+
+/**
+ * Hash → route + parameter. A malformed id keeps the route but yields an empty parameter,
+ * which the screen shows as "no access" (it is never sent to the server as typed).
+ * Unknown shapes fall back to the community tab.
+ *   #/orders            → orders
+ *   #/orders/new        → order-new
+ *   #/orders/<id>/edit  → order-edit (<id>)
+ *   #/order/<id>        → order (<id>)
+ *   #/mod               → mod
+ *   #/mod/<id>          → mod-case (<id>)
+ */
+export function parseLocation(hash: string): { route: Route; param: string } {
+  const parts = hash.replace(/^#\/?/, '').split('/');
+  const [first = '', second, third] = parts;
+  const id = (s: string | undefined) => (s !== undefined && ID_RE.test(s) ? s : '');
+
+  if (parts.length === 1 && SIMPLE_ROUTES.has(first)) return { route: first as Route, param: '' };
+  if (parts.length === 2 && first === 'orders' && second === 'new') return { route: 'order-new', param: '' };
+  if (parts.length === 2 && Object.hasOwn(PARAM_ROUTES, first)) return { route: PARAM_ROUTES[first]!, param: id(second) };
+  if (parts.length === 3 && first === 'orders' && third === 'edit') return { route: 'order-edit', param: id(second) };
+  return { route: 'community', param: '' };
+}
 
 export function parseRoute(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, '').split('/');
-  const r = parts[0] ?? '';
-  const shapeOk = parts.length === 1 || (parts.length === 2 && PARAM_ROUTES.has(r));
-  return shapeOk && ROUTES.has(r) ? (r as Route) : 'community';
+  return parseLocation(hash).route;
 }
 
 /** The record id after the route ("#/family/r-li" → "r-li"), or '' if absent or malformed. */
 export function parseParam(hash: string): string {
-  const parts = hash.replace(/^#\/?/, '').split('/');
-  return parts.length === 2 && /^[a-z0-9-]{1,64}$/i.test(parts[1]!) ? parts[1]! : '';
+  return parseLocation(hash).param;
 }
 
 /** Where a session lands after a reset or when its state becomes stale. */
@@ -57,6 +88,12 @@ export function navigate(route: Route): void {
   location.hash = `#/${route}`;
 }
 
+/** Hash for a route that takes an id (only simple ids are ever produced). */
+export function hrefFor(route: 'order' | 'order-edit' | 'mod-case', id: string): string {
+  if (!ID_RE.test(id)) return '#/me';
+  return route === 'order' ? `#/order/${id}` : route === 'order-edit' ? `#/orders/${id}/edit` : `#/mod/${id}`;
+}
+
 /** Current route plus its parameter; re-renders when either changes. */
 export function useRoute(): { route: Route; param: string } {
   const [hash, setHash] = useState(() => location.hash);
@@ -65,5 +102,5 @@ export function useRoute(): { route: Route; param: string } {
     addEventListener('hashchange', onChange);
     return () => removeEventListener('hashchange', onChange);
   }, []);
-  return { route: parseRoute(hash), param: parseParam(hash) };
+  return parseLocation(hash);
 }

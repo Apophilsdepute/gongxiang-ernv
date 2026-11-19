@@ -20,6 +20,8 @@ type Me = {
   status: 'active' | 'restricted';
   verification: Record<'phone' | 'identity' | 'student' | 'orientation', string>;
   capabilities: Capabilities;
+  /** Server-derived (M03): e.g. ['moderator'] for an active, verified grant holder. */
+  roles?: string[];
 };
 type RecipientItem = {
   id: string;
@@ -105,6 +107,46 @@ function Recipients({ refreshSession }: Pick<ScreenProps, 'refreshSession'>) {
           <span class="chevron">{t('rcp.view')} ›</span>
         </a>
       ))}
+    </div>
+  );
+}
+
+/**
+ * M03 entry points. Shown only when the SERVER says so: an order entry when /api/me/recipients
+ * has an entry with can_act, a moderation entry when /api/me roles has 'moderator'.
+ * This is presentation only; every order and moderation API re-checks authority.
+ */
+function M03Entries({ roles }: { roles: string[] }) {
+  const { t } = useI18n();
+  const [canAct, setCanAct] = useState(false);
+  useEffect(() => {
+    api.get<RecipientItem[]>('/api/me/recipients').then((res) => {
+      if (res.status === 200 && res.data) setCanAct(res.data.some((r) => r.can_act));
+    });
+  }, []);
+  const moderator = roles.includes('moderator');
+  if (!canAct && !moderator) return null;
+  return (
+    <div class="card" data-testid="m03-entries">
+      <h2>{t('me.entry.title')}</h2>
+      {canAct && (
+        <a class="list-item" href="#/orders" data-testid="entry-orders">
+          <span>
+            <strong>{t('me.entry.orders')}</strong>
+            <small>{t('me.entry.ordersHint')}</small>
+          </span>
+          <span class="chevron">›</span>
+        </a>
+      )}
+      {moderator && (
+        <a class="list-item" href="#/mod" data-testid="entry-mod">
+          <span>
+            <strong>{t('me.entry.mod')}</strong>
+            <small>{t('me.entry.modHint')}</small>
+          </span>
+          <span class="chevron">›</span>
+        </a>
+      )}
     </div>
   );
 }
@@ -210,6 +252,7 @@ function Profile({ refreshSession }: ScreenProps) {
           </>
         )}
       </div>
+      <M03Entries roles={me.roles ?? []} />
       <Verification me={me} />
       <Recipients refreshSession={refreshSession} />
     </>

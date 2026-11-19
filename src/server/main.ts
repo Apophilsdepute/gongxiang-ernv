@@ -7,11 +7,17 @@ import { openStore, type Store } from '../store/db.ts';
 import { createApp } from './app.ts';
 import { type Config, loadConfig } from './config.ts';
 
+/**
+ * Starts the app. `deps.now` exists only so the throwaway browser-test server can use a fixed
+ * test clock (tests/e2e/server.ts); the real entry point below never passes it, so the demo
+ * always uses the real clock (and therefore the real Asia/Shanghai date).
+ */
 export function startServer(
   config: Config,
   store: Store,
+  deps: { now?: () => number } = {},
 ): Promise<{ server: Server; address: AddressInfo }> {
-  const { app } = createApp({ config, store });
+  const { app } = createApp({ config, store, ...deps });
   return new Promise((resolve) => {
     const server = serve(
       { fetch: app.fetch, hostname: config.host, port: config.port },

@@ -7,10 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fixtureV1, fixtureV2 } from '../../src/domain/fixture.ts';
+import { fixtureV1, fixtureV3 } from '../../src/domain/fixture.ts';
 import { openStore } from '../../src/store/db.ts';
 import { resetToFixture } from '../../src/store/reset.ts';
-import { databaseFingerprint } from '../../src/store/upgrade.ts';
+import { BASE_SCHEMA } from '../../src/store/schema.ts';
+import { databaseFingerprint, upgradeFixtureV1ToV2 } from '../../src/store/upgrade.ts';
 import { canonical } from '../support/canonical.ts';
 import { createM01Database, m01Open, m01Reset } from '../support/m01-frozen.ts';
 
@@ -31,14 +32,24 @@ const personasOf = (file: string) => raw(file, (db) => db.prepare('SELECT id, bi
 const metaOf = (file: string, key: string) =>
   raw(file, (db) => (db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined)?.value);
 
-/** Creates a fixture-v2 database by upgrading a genuine M01 database (bio edited before upgrade). */
+/**
+ * Creates a fixture-v2 database by upgrading a genuine M01 database (bio edited before upgrade).
+ * OD-14: openStore now continues to fixture-v3 (OD-12), so this helper runs only the M02
+ * v1→v2 step directly (the same code openStore runs first), keeping these RB tests on a
+ * genuine fixture-v2 database exactly as in M02.
+ */
 function makeUpgradedV2(): { backupFile: string; backupSha: string } {
   createM01Database(dir, { personaId: 'p-wang', bio: '升级前编辑过的简介' });
-  const s = openStore(dir);
-  const backupFile = join(dir, s.meta('upgrade_backup_file')!);
-  const backupSha = s.meta('upgrade_backup_sha256')!;
-  s.close();
-  return { backupFile, backupSha };
+  const db = new DatabaseSync(dbFile(), { enableForeignKeyConstraints: true });
+  try {
+    db.exec(BASE_SCHEMA);
+    upgradeFixtureV1ToV2(db, dir);
+    const meta = (k: string) => (db.prepare('SELECT value FROM meta WHERE key = ?').get(k) as { value: string }).value;
+    expect(meta('fixture_version')).toBe('fixture-v2');
+    return { backupFile: join(dir, meta('upgrade_backup_file')), backupSha: meta('upgrade_backup_sha256') };
+  } finally {
+    db.close();
+  }
 }
 
 /**
@@ -94,7 +105,7 @@ describe('M01 code on a fixture-v2 database', () => {
     expect(metaOf(dbFile(), 'fixture_version')).toBe('fixture-v2');
   });
 
-  it('RB-3: M02 reopens the database after the failed M01 reset and works normally', () => {
+  it('RB-3: current code (M03) reopens the database after the failed M01 reset and works normally', () => {
     makeUpgradedV2();
     const db = m01Open(dir);
     expect(() => m01Reset(db)).toThrow();
@@ -102,10 +113,10 @@ describe('M01 code on a fixture-v2 database', () => {
 
     const s = openStore(dir);
     try {
-      expect(s.meta('fixture_version')).toBe('fixture-v2');
+      expect(s.meta('fixture_version')).toBe('fixture-v3'); // OD-14: reopening now upgrades v2→v3
       expect(s.getAccountState('p-chen')?.checks.orientation).toBe('passed');
       resetToFixture(s, { actor: 'operator' });
-      expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV2()));
+      expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV3()));
     } finally {
       s.close();
     }

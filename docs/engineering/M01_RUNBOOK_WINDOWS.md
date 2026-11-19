@@ -1,4 +1,4 @@
-# Windows runbook — running the classroom demo (M01 + M02)
+# Windows runbook — running the classroom demo (M01 + M02; M03 section pending authorization)
 
 Everything runs on your own laptop only (`127.0.0.1`). It is never reachable from the internet or the Wi-Fi network. All people and data are fictional.
 
@@ -184,3 +184,55 @@ The complete checklist with expected results is in `M02_IMPLEMENTATION_REPORT.md
 
 Never run procedures C or D just because a guide or a tool suggested it; they are always the owner's explicit choice.
 
+
+---
+
+## M03 (companionship requests, screening, simulated moderation) — upgrade of the original installation PENDING SEPARATE OWNER AUTHORIZATION
+
+> **Recorded result (2026-11-19, Beijing time; owner-operated and owner-reported):**
+> - **W1–W13 PASSED** in an owner-authorized **isolated M03 sandbox**, plus a fixture-v2 → fixture-v3 migration-preservation rehearsal in a **disposable scratch installation** (W1 data preservation PASSED).
+> - Bilingual 375/1280 px visual coverage PASSED.
+> - The **original Windows M02 installation was not upgraded**; it and its M02 safety backup are preserved.
+> - Evidence: `M03_IMPLEMENTATION_REPORT.md` §11a.
+>
+> **⚠ Still do not upgrade your original M02 installation.**
+> - M03 is on branch `claude/exciting-knuth-8z3v7p`. It is **not merged**. **M03 is formally accepted as a whole** (2026-11-19, ACC-M03), but acceptance does **not** authorize merging or upgrading your original installation.
+> - **Do not pull, check out or start the M03 branch against your working M02 `data` folder.** Simply starting M03 code on a fixture-v2 database **upgrades it automatically** to fixture-v3. After that, M02 code refuses to start on that database until you restore a backup (procedure C).
+> - This section *documents* the procedure for upgrading the original installation. That upgrade is **PENDING SEPARATE OWNER AUTHORIZATION**.
+> - W1–W13 have already been run in the isolated sandbox (above); they do not need to be repeated on the original installation unless you decide so.
+> - Claude has not touched, and will not touch, your Windows database.
+
+### 1. Preconditions (all must be true before step 2)
+
+1. The owner has separately and explicitly authorized upgrading the original Windows installation. Normally this means M03 has been merged into `main` first.
+2. Your current M02 demo works. Run M02 as today (`main`). Open `http://127.0.0.1:8787/api/health` and check it shows `"fixtureVersion":"fixture-v2"`. Then stop the server (Ctrl+C).
+3. **Your own safety copy:** copy the whole `data` folder to a place outside the project, for example `Desktop\gongxiang-data-M02-<date>`. Do not edit that copy afterwards.
+4. The project is on a normal NTFS drive (not FAT32/exFAT). Otherwise the upgrade refuses safely and nothing changes.
+
+### 2. Upgrade (future, once authorized)
+
+1. Get the authorized code (for example `git checkout main` and `git pull` after the merge), then run `npm ci` and `npm run build`.
+2. Run `npm start`. On the first start, the server:
+   - writes a **new verified backup** `data\backups\demo-fixture-v2-<UTC time>-<8 letters/digits>.sqlite`. It never reuses or overwrites a file and records the backup's SHA-256 in the database.
+   - adds the M03 tables in one atomic step and seeds the fixture-v3 requests and moderation cases. **Every M02 row is kept as is**: bios, verification edits, restrictions and manager changes.
+   - if anything fails, prints a bilingual message and stops. The database stays **fixture-v2**, unchanged, and the backup is kept.
+3. Later starts do nothing extra (no new backup).
+4. Check `/api/health` shows `"fixtureVersion":"fixture-v3"`, and that the new `demo-fixture-v2-…` file exists in `data\backups\`.
+
+### 3. Post-upgrade tests
+
+The owner checklist **W1–W13** (`M03_PLAN.md` §14) already **PASSED** on 2026-11-19 in the isolated sandbox (owner-reported; `M03_IMPLEMENTATION_REPORT.md` §11a). After a future authorized upgrade of the original installation, rerun whichever checks you choose and report the results for the record.
+
+The seeded requests can be edited on Beijing dates 2026-10-23…2026-12-18 (`M03_PLAN.md` §8.1). OPS → 重置为初始测试数据 restores **fixture-v3**, including the two seeded moderation cases, so you can repeat a moderation step.
+
+### 4. Rollback (code and data are separate)
+
+| Procedure | When | What to do | Destructive? |
+|---|---|---|---|
+| **A. Back to M02 code** | M03 code not wanted | Before merge: simply do not use the branch. After merge: `git revert -m 1 <merge>` (never force-push). | No |
+| **B. Keep the fixture-v3 database** | Normal M03 use | OPS reset returns to fixture-v3. | No |
+| — | M02 code on a fixture-v3 database | **M02 refuses to start and leaves the file unchanged** (rehearsed on scratch copies, `M03_BATCH1_REPORT.md` §6 RB3-1). The demo stays down until you use C. | No |
+| **C. Restore the pre-upgrade backup** | Back on M02 code and need its data | 1. Stop the server. 2. Copy `data\demo.sqlite` to a safe place, without overwriting anything (keep it). 3. Check that the `demo-fixture-v2-…` backup's SHA-256 matches the value M03 recorded (`meta.upgrade_v3_backup_sha256`; ask Claude to help verify). 4. **Only if you decide to**, copy that backup over `data\demo.sqlite`. 5. Start M02 and check `/api/health` shows fixture-v2. | **Yes**: overwrites the live file. **Owner-approval-only**, every time. Keep the copy from step 2. |
+| **D. Start completely fresh** | Last resort only | Only with your explicit decision, after copying the `data` folder elsewhere: stop the server, move `data` out of the project, start again. | **Yes**: **owner-approval-only**, every time. |
+
+Never run procedures C or D just because a guide or a tool suggested it. They are always the owner's explicit choice.

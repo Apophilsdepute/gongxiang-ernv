@@ -20,7 +20,13 @@ const config = {
   clientDir: join(repo, 'dist', 'client'),
 };
 const store = openStore(config.dataDir);
-const { server, address } = await startServer(config, store);
+// TEST-ONLY clock (M03_PLAN.md §8.1): starts at 2026-12-01 10:00 Beijing time and keeps
+// running, so date rules are deterministic while login lockouts and reset tokens still age.
+// The real app (src/server/main.ts entry point) always uses the real clock.
+const E2E_CLOCK_START = Date.parse('2026-12-01T02:00:00Z');
+const startedAt = Date.now();
+const now = () => E2E_CLOCK_START + (Date.now() - startedAt);
+const { server, address } = await startServer(config, store, { now });
 console.log(`e2e server on http://${address.address}:${address.port} (data: ${config.dataDir})`);
 
 const stop = () => server.close(() => (store.close(), process.exit(0)));
