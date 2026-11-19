@@ -249,7 +249,8 @@ for (const lang of LANGS) {
       await page.goto(url(lang, `listing/${REF['o-li-1']}`));
       await expect(page.getByTestId('listing-denied')).toBeVisible();
       await expectNoPrivateText(page);
-      // Own-side: 王阿姨's own request is not shown to her as a listing, by API either.
+      // A requester is refused by the companion gate before any lookup (own-side exclusion is
+      // covered by the integration tests).
       expect((await page.request.get(`/api/discover/orders/${REF['o-wang-1']}`)).status()).toBe(403);
     });
 

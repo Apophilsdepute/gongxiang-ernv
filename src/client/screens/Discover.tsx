@@ -69,7 +69,7 @@ export function Discover({ refreshSession }: ScreenProps) {
           ))}
         </div>
       )}
-      {current === 'orders' ? <OrderDiscovery /> : <CompanionDirectory />}
+      {current === 'orders' ? <OrderDiscovery refreshSession={refreshSession} /> : <CompanionDirectory refreshSession={refreshSession} />}
     </>
   );
 }
@@ -127,18 +127,16 @@ function listProblem(t: (k: MessageKey) => string, status: number | null): strin
 }
 
 /** C01 list and C02 schematic over ONE response (list = map by construction, AC1). */
-function OrderDiscovery() {
+function OrderDiscovery({ refreshSession }: Pick<ScreenProps, 'refreshSession'>) {
   const { t } = useI18n();
   const [filter, setFilter] = useState<OrderFilter>(EMPTY_ORDER_FILTER);
   const [view, setView] = useState<'list' | 'map'>('list');
   const [district, setDistrict] = useState('');
-  const live = useLive<DiscoveryResult>(`/api/discover/orders${orderQuery(filter)}`);
+  const [denied, setDenied] = useState<401 | 403 | null>(null);
+  const path = `/api/discover/orders${orderQuery(filter)}`;
   const set = (k: keyof OrderFilter) => (v: string) => setFilter((f) => ({ ...f, [k]: v }));
 
-  if (live.status === 401 || live.status === 403) return <Locked noPersona={live.status === 401} />;
-  const problem = listProblem(t, live.status);
-  const result = live.status === 200 ? live.data : null;
-  const selectedCards = result && district ? cardsOfBucket(result, district) : [];
+  if (denied !== null) return <Locked noPersona={denied === 401} />;
 
   return (
     <>
@@ -177,7 +175,47 @@ function OrderDiscovery() {
           {t('disc.filter.invalid')}
         </p>
       )}
-      {problem && (
+      {/* Keyed on the request path: a new filter starts from an empty state, so results of a
+          previous filter are never shown under the new one (code-review finding 1). */}
+      <OrderResults key={path} path={path} view={view} district={district} setDistrict={setDistrict}
+        onDenied={(status) => {
+          if (status === 401) void refreshSession();
+          setDenied(status);
+        }} />
+
+      <a class="btn secondary" href="#/companion-profile" data-testid="own-profile-link">
+        {t('comp.own.link')}
+      </a>
+    </>
+  );
+}
+
+/** Results for ONE request path (list or map over the same response). */
+function OrderResults({
+  path,
+  view,
+  district,
+  setDistrict,
+  onDenied,
+}: {
+  path: string;
+  view: 'list' | 'map';
+  district: string;
+  setDistrict: (a: string) => void;
+  onDenied: (status: 401 | 403) => void;
+}) {
+  const { t } = useI18n();
+  const live = useLive<DiscoveryResult>(path);
+  useEffect(() => {
+    if (live.status === 401 || live.status === 403) onDenied(live.status);
+  }, [live.status]);
+  const problem = listProblem(t, live.status);
+  const result = live.status === 200 ? live.data : null;
+  const selectedCards = result && district ? cardsOfBucket(result, district) : [];
+
+  return (
+    <>
+      {problem && live.status !== 401 && live.status !== 403 && (
         <p class="error" role="alert" data-testid="discover-error">
           {problem}
         </p>
@@ -214,24 +252,19 @@ function OrderDiscovery() {
           )}
         </section>
       )}
-
-      <a class="btn secondary" href="#/companion-profile" data-testid="own-profile-link">
-        {t('comp.own.link')}
-      </a>
     </>
   );
 }
 
 /** C05 directory for verified requesters. */
-function CompanionDirectory() {
+function CompanionDirectory({ refreshSession }: Pick<ScreenProps, 'refreshSession'>) {
   const { t } = useI18n();
   const [filter, setFilter] = useState<CompanionFilter>(EMPTY_COMPANION_FILTER);
-  const live = useLive<ProfileList>(`/api/companions${companionQuery(filter)}`);
+  const [denied, setDenied] = useState<401 | 403 | null>(null);
+  const path = `/api/companions${companionQuery(filter)}`;
   const set = (k: keyof CompanionFilter) => (v: string) => setFilter((f) => ({ ...f, [k]: v }));
 
-  if (live.status === 401 || live.status === 403) return <Locked noPersona={live.status === 401} />;
-  const problem = listProblem(t, live.status);
-  const list = live.status === 200 ? live.data : null;
+  if (denied !== null) return <Locked noPersona={denied === 401} />;
   return (
     <>
       <p class="sim-badge">{t('comp.sim')}</p>
@@ -242,7 +275,27 @@ function CompanionDirectory() {
         <Select label={t('disc.filter.area')} value={filter.area} onChange={set('area')} testId="filter-companion-area"
           options={AREA_CODES.map((a) => ({ value: a, label: codeLabel(t, 'area', a) }))} />
       </details>
-      {problem && (
+      <ProfileResults key={path} path={path}
+        onDenied={(status) => {
+          if (status === 401) void refreshSession();
+          setDenied(status);
+        }} />
+    </>
+  );
+}
+
+/** Profiles for ONE request path (keyed by the caller, like OrderResults). */
+function ProfileResults({ path, onDenied }: { path: string; onDenied: (status: 401 | 403) => void }) {
+  const { t } = useI18n();
+  const live = useLive<ProfileList>(path);
+  useEffect(() => {
+    if (live.status === 401 || live.status === 403) onDenied(live.status);
+  }, [live.status]);
+  const problem = listProblem(t, live.status);
+  const list = live.status === 200 ? live.data : null;
+  return (
+    <>
+      {problem && live.status !== 401 && live.status !== 403 && (
         <p class="error" role="alert" data-testid="discover-error">
           {problem}
         </p>
