@@ -8,7 +8,7 @@
 - **DESIGN APPROVED, IMPLEMENTATION NOT AUTHORIZED.** Project owner explicitly approved all OD-M4-1…OD-M4-16 decisions in §14 (OD-M4-ALL), including selected alternatives and privacy/date/UX refinements.
 - **CR-005 APPROVED FOR M04 ONLY:** independent human review is recommended, not required for M04 milestone acceptance. All automated negative/security/regression tests, passing Linux/Windows CI, AI-assisted code/security review with limitations, owner-operated Windows acceptance, and explicit final owner sign-off remain required.
 - This Revision 2 supersedes Revision 1 proposal `d237ea1850f17c020b0996057d43b476dbbc9ee6`; it documents decisions only.
-- **No M04 batch is authorized:** no coding, schema/fixture changes, migrations, databases, merge, PR or deployment.
+- **AUTH-M04-B1 (2026-11-19):** Batch 1 (T0–T2, §12) explicitly AUTHORIZED by the owner; in progress, not accepted. **Batch 2, Batch 3, merge, PR, deployment and any original Windows database operation remain NOT AUTHORIZED.**
 - Original Windows M02 installation and its external backup stay untouched; M01 AC8 classroom projector check is pending.
 
 **Baseline:**
@@ -407,7 +407,7 @@ The project owner explicitly APPROVED OD-M4-1…OD-M4-16 for the **M04 design** 
 
 **CR-005 evidence rules:** Independent human review is *recommended but not mandatory* for final M04 acceptance (fictional local-only classroom demo only), without relaxing permission/privacy/consent requirements, automated security and negative tests, Linux and Windows CI including browser smoke, AI-assisted code/security review (limitations clearly stated), owner-operated Windows W1–W10, or **explicit owner final M04 milestone sign-off**. This is not a claim that any review or test has run. This process change does **not** apply to M05 or later.
 
-**Gate:** The design is approved; **Batch 1 T0–T2 remains NOT AUTHORIZED**, as are all later batches, migrations and any original Windows database operation.
+**Gate:** The design is approved. **Batch 1 T0–T2 is AUTHORIZED (AUTH-M04-B1)**; all later batches and any original Windows database operation remain NOT AUTHORIZED.
 
 ## 15. Major risks
 
