@@ -7,7 +7,7 @@
 | Batch 1 (T0–T3) | **FORMALLY ACCEPTED** by the owner, checkpoint `df11fc6` (`M03_BATCH1_REPORT.md`) |
 | Batch 2 (T4–T5) | **FORMALLY ACCEPTED** by the owner, checkpoint `25e8268` (`M03_BATCH2_REPORT.md`) |
 | Batch 3 (T6–T8) | **FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time), checkpoint `519886f`, tested application code `4b0142d` (ACC-M03-B3). Limitations L1–L11 (§10) accepted for this fictional, local-only prototype; they are **not** resolved and not suitable for public operations. |
-| M03 milestone as a whole | **FORMALLY ACCEPTED** by the project owner on 2026-11-19 (Beijing time), accepted documentation checkpoint `98c370a`, tested code `4b0142d` (ACC-M03). Not production readiness or security certification. Branch **NOT MERGED** |
+| M03 milestone as a whole | **FORMALLY ACCEPTED** by the project owner on 2026-11-19 (Beijing time), accepted documentation checkpoint `98c370a`, tested code `4b0142d` (ACC-M03). Not production readiness or security certification. Merged via PR #6 into `main` (merge `0de9318`; MERGE-M03) |
 | M03 Windows owner checklist W1–W13 | **PASSED** 2026-11-19 (Beijing time), owner-operated, in an owner-authorized **isolated M03 sandbox** and a **disposable scratch installation** (§11a; owner-reported) |
 | Bilingual / viewport visual coverage | **PASSED**, owner-confirmed: zh-CN and en at 375 px and 1280 px (§11a) |
 | Original Windows M02 installation | **Preserved, NOT migrated** to fixture-v3; its M02 safety backup is preserved. Upgrading it remains **PENDING SEPARATE OWNER AUTHORIZATION**. Claude never accessed any Windows database. |
@@ -17,7 +17,7 @@
 | Independent human review | **Not performed**. Optional under CR-004 (M03 only). |
 
 Other facts:
-- Branch: `claude/exciting-knuth-8z3v7p`, not merged; no PR opened.
+- Development branch: `claude/exciting-knuth-8z3v7p`, merged into `main` via PR #6 (`0de9318`, 2026-11-19 Beijing time).
 - This is a local-only mobile web prototype of a *proposed* future WeChat Mini Program. It is not a working WeChat Mini Program.
 - All data is fictional.
 
@@ -265,7 +265,7 @@ Workflow: `.github/workflows/ci.yml`.
 
 All of this was on **scratch databases only**.
 
-The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and labelled **PENDING SEPARATE OWNER AUTHORIZATION**. It warns not to start unmerged M03 against the working M02 database.
+The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and labelled **PENDING SEPARATE OWNER AUTHORIZATION**. It warns not to start M03 against the original fixture-v2 Windows M02 database without a separately authorized upgrade.
 
 ## 10. Known limitations and remaining risks
 
@@ -348,7 +348,7 @@ W1 DATA PRESERVATION PASSED
 - M01 AC8 is still PENDING.
 - Independent human review: NOT PERFORMED (optional under CR-004).
 - This section is evidence (WIN-M03-EVID), not an acceptance. The separate acceptance decision is **ACC-M03**: M03 FORMALLY ACCEPTED by the project owner on 2026-11-19 (Beijing time), documentation checkpoint `98c370a`, tested code `4b0142d`.
-- The branch is not merged.
+- When WIN-M03-EVID was recorded the branch had not been merged; PR #6 subsequently merged it into `main` (MERGE-M03).
 
 ## 12. Implemented vs formally accepted
 
@@ -358,7 +358,7 @@ W1 DATA PRESERVATION PASSED
   - Browser: 114.
   - CI on the corrected checkpoint: manual run 44521349408, linux, windows-unit and windows-e2e-smoke all success (§8).
 - **Formally accepted by the owner:** Batch 1 (`df11fc6`), Batch 2 (`25e8268`) and **Batch 3 (`519886f`, tested code `4b0142d`; 2026-11-19, ACC-M03-B3)**, with limitations L1–L11 accepted as documented.
-- **M03 milestone as a whole: FORMALLY ACCEPTED** by the project owner on 2026-11-19 (Beijing time) (ACC-M03), at documentation checkpoint `98c370a` with tested application code `4b0142d`, on the evidence of §7–§8 (automated tests and CI) and §11a (owner-operated W1–W13, migration-preservation rehearsal, bilingual 375/1280 px visual checks). Limitations L1–L11 remain accepted and unresolved. This is not production readiness or security certification, and it does not authorize merging, migrating the original Windows M02 installation, deployment or M04.
+- **M03 milestone as a whole: FORMALLY ACCEPTED** by the project owner on 2026-11-19 (Beijing time) (ACC-M03), at documentation checkpoint `98c370a` with tested application code `4b0142d`, on the evidence of §7–§8 (automated tests and CI) and §11a (owner-operated W1–W13, migration-preservation rehearsal, bilingual 375/1280 px visual checks). Limitations L1–L11 remain accepted and unresolved. This is not production readiness or security certification, and acceptance itself did not authorize merging (subsequently separately authorized and completed via PR #6); it does not authorize migrating the original Windows M02 installation, deployment, or M04 implementation.
 - T8 changed only these documents:
   - this report
   - `M03_SECURITY_NOTES.md`
