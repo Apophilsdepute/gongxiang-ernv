@@ -252,3 +252,38 @@ body { min-height: 100dvh; }
   font: inherit;
 }
 .field + .field { margin-top: 8px; }
+
+/* M03 (T6): order form choices, rule lists, status rows. Targets stay >= 48px. */
+.order-form { display: flex; flex-direction: column; gap: var(--gap); }
+.order-form fieldset { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.order-form legend { padding: 0 4px; font-size: 18px; font-weight: 600; }
+.order-form .field select, .order-form .field input, .order-form select { min-height: var(--tap); width: 100%; }
+.choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.choices.tiles .choice { flex: 1 1 calc(50% - 10px); }
+.choice {
+  min-height: var(--tap);
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.choice.selected { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+.choice:disabled { opacity: 0.5; cursor: not-allowed; }
+.invalid { border-color: var(--danger) !important; }
+.field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--danger); }
+.notice-inline { margin: 0; color: var(--brand-dark); font-size: 15px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Actions follow the form (never sticky: the sticky tab bar would cover them). */
+.form-actions { padding-bottom: 8px; }
+.btn-col { display: flex; flex-direction: column; gap: 12px; }
+.list-end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.row.wrap { flex-wrap: wrap; }
+.row.wrap strong { text-align: right; }
+.rule-list { margin: 0 0 8px; padding-left: 20px; }
+.rule-list li { margin: 2px 0; }
+.card .row strong { overflow-wrap: anywhere; }

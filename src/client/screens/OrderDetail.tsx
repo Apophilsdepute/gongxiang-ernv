@@ -1,0 +1,190 @@
+// Order detail (M03 T6). Refreshes every ~3 s (useLive), so an already-open screen drops
+// the order as soon as the server stops allowing it (manager revoked, eligibility lost):
+// a 401/404 becomes the generic "no access or order not found" state, never a hint that
+// the record exists. Edit/submit/close are offered only when the server says can_modify;
+// the server re-checks every action anyway.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { api } from '../api.ts';
+import { ActionConfirm } from '../components/ActionConfirm.tsx';
+import { useI18n } from '../i18n.ts';
+import { useLive } from '../live.ts';
+import { apiErrorMessage, codeLabel, relationKey } from '../messages.ts';
+import { hrefFor } from '../router.ts';
+import type { ScreenProps } from '../session.ts';
+import { OrderDenied, type OrderView, RuleList, StatusBadge, useOrderText } from './orderViews.tsx';
+
+export function OrderDetail({ orderId, refreshSession }: ScreenProps & { orderId: string }) {
+  const { t } = useI18n();
+  const text = useOrderText();
+  // An empty or malformed id is never sent as typed; it is simply "no access".
+  const live = useLive<OrderView>(`/api/orders/${orderId || '-'}`);
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
+  const [override, setOverride] = useState<OrderView | null>(null);
+
+  useEffect(() => {
+    if (live.status === 401) void refreshSession();
+  }, [live.status]);
+  // A newer poll result replaces the local result of the last action.
+  useEffect(() => setOverride(null), [live.data]);
+
+  if (live.status === null) return <p class="muted">{t('common.loading')}</p>;
+  if (live.status === 404 || live.status === 401) return <OrderDenied />;
+  if (live.status !== 200 || !live.data) return <p class="error">{t(live.status === 0 ? 'error.offline' : 'common.loadError')}</p>;
+
+  const o = override ?? live.data;
+
+  async function act(path: 'submit' | 'close') {
+    if (busy.current) return; // double-click guard
+    busy.current = true;
+    setPending(true);
+    setError(null);
+    try {
+      const res = await api.post<OrderView>(`/api/orders/${o.id}/${path}`, { expectedRevision: o.revision });
+      if (res.status === 200 && res.data) {
+        setOverride(res.data);
+        setClosing(false);
+      } else if (res.status === 401) {
+        void refreshSession();
+      } else {
+        setError(apiErrorMessage(t, res.status, res.data).message);
+      }
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+
+  const editable = o.can_modify && ['draft', 'published', 'held'].includes(o.status);
+  return (
+    <>
+      {live.failing && (
+        <p class="error" role="status">
+          {t('error.offline')}
+        </p>
+      )}
+      <div class="card" data-testid="order-detail">
+        <p class="sim-badge">{t('sim.order')}</p>
+        <div class="row">
+          <StatusBadge status={o.status} />
+          <span class="muted" data-testid="order-revision">
+            {t('order.revision', { n: o.revision })}
+          </span>
+        </div>
+        <div class="row">
+          <span>{t('order.recipient')}</span>
+          <strong>
+            {o.recipient.display_name} · {t(relationKey(o.recipient.relation))}
+          </strong>
+        </div>
+        <div class="row">
+          <span>{t('order.category')}</span>
+          <strong>{codeLabel(t, 'category', o.category)}</strong>
+        </div>
+        <div class="row">
+          <span>{t('order.duration')}</span>
+          <strong>{text.duration(o.duration_min)}</strong>
+        </div>
+        <div class="row wrap">
+          <span>{t('order.schedule')}</span>
+          <strong>{text.schedule(o)}</strong>
+        </div>
+        <div class="row">
+          <span>{t('order.area')}</span>
+          <strong>{text.area(o)}</strong>
+        </div>
+        <div class="row">
+          <span>{t('order.place')}</span>
+          <strong>{text.place(o.place_type)}</strong>
+        </div>
+        <div class="row">
+          <span>{t('order.price')}</span>
+          <strong>{text.price(o.price_fen)}</strong>
+        </div>
+        <p class="muted">{t('price.illustrative')}</p>
+        <h3 class="sub-title">{t('order.description')}</h3>
+        {/* User-entered fictional text: plain text node, never HTML. */}
+        <p class="bio" data-testid="order-description">
+          {o.description || t('order.noDescription')}
+        </p>
+        <p class="notice-inline">{t('privacy.area')}</p>
+      </div>
+
+      <div class="card" data-testid="screening">
+        <h2>{t('screen.title')}</h2>
+        <p class="sim-badge">{t('screen.note')}</p>
+        {o.screening === null ? (
+          <p class="muted">{t('screen.none')}</p>
+        ) : (
+          <>
+            <p data-outcome={o.screening.outcome}>
+              <strong>{codeLabel(t, 'outcome', o.screening.outcome)}</strong>
+            </p>
+            {o.screening.rule_ids.length > 0 && <h3 class="sub-title">{t('screen.rules')}</h3>}
+            <RuleList ruleIds={o.screening.rule_ids} />
+          </>
+        )}
+      </div>
+
+      {o.moderation && (
+        <div class="card" data-testid="moderation">
+          <h2>{t('moderation.title')}</h2>
+          <p data-mstate={o.moderation.state}>
+            <strong>{codeLabel(t, 'mstate', o.moderation.state)}</strong>
+          </p>
+          {o.moderation.reason_code && o.moderation.state === 'rejected' && (
+            <p data-reason={o.moderation.reason_code}>
+              {t('moderation.reason')}: {codeLabel(t, 'reason', o.moderation.reason_code)}
+            </p>
+          )}
+          {o.moderation.state === 'pending_review' && o.moderation.severity === 'prohibited' && (
+            <p class="muted">{t('moderation.prohibitedHint')}</p>
+          )}
+        </div>
+      )}
+
+      {error && (
+        <p class="error" role="alert" data-testid="detail-error">
+          {error}
+        </p>
+      )}
+      {editable ? (
+        <div class="btn-col">
+          <a class="btn secondary" href={hrefFor('order-edit', o.id)} data-testid="order-edit">
+            {t('order.edit')}
+          </a>
+          {o.status === 'draft' && (
+            <button type="button" class="btn" onClick={() => act('submit')} disabled={pending} data-testid="order-detail-submit">
+              {pending ? t('confirm.pending') : t('order.submit')}
+            </button>
+          )}
+          <button type="button" class="btn secondary" onClick={() => setClosing(true)} disabled={pending} data-testid="order-close">
+            {t('order.close')}
+          </button>
+        </div>
+      ) : (
+        <p class="muted" data-testid="order-readonly-note">
+          {t('order.readOnly')}
+        </p>
+      )}
+      <a class="btn secondary" href="#/orders">
+        {t('order.denied.back')}
+      </a>
+      {closing && (
+        <ActionConfirm
+          title={t('order.close.title')}
+          confirmLabel={t('order.close')}
+          danger
+          pending={pending}
+          error={error}
+          onCancel={() => setClosing(false)}
+          onConfirm={() => act('close')}
+        >
+          <p>{t('order.close.body')}</p>
+        </ActionConfirm>
+      )}
+    </>
+  );
+}
