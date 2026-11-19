@@ -1,8 +1,8 @@
-# M04 Batch 2 report (T3–T4) — AWAITING FORMAL OWNER ACCEPTANCE
+# M04 Batch 2 report (T3–T4) — FORMALLY ACCEPTED
 
 **Status (2026-11-20, Beijing time):**
 - Implemented under **AUTH-M04-B2**. Baseline: accepted documentation checkpoint `91a3d53` and accepted Batch 1 code `f0b42e4` (ACC-M04-B1), using `M04_PLAN.md` Revision 2.
-- **Batch 2 is NOT accepted.** It awaits the owner's formal review and acceptance.
+- **Batch 2 FORMALLY ACCEPTED by the owner on 2026-11-20** (ACC-M04-B2) at tested code `ccebaf83f7d0afa52a66561a4c0dd453c442dea3` and pre-acceptance report `43ce61190e6529e5c4647f43a89ec6c922e35ff4`. Clarifications B2-C1–B2-C4 approved; limitations B2-L1–B2-L4 accepted as unresolved. **M04 as a whole remains NOT YET ACCEPTED.**
 - **Not authorized:** Batch 3 (T5–T7), M05+, PR, merge and deployment.
 - No schema or fixture change was made. No migration was run on any persistent database. The original Windows M02 installation, its database and its external backups were **not** accessed. Every test used a newly created, disposable database.
 - Independent human review: **not performed** (optional for M04 under CR-005). The AI `/code-review` and `/security-review` remain scheduled for T7 and **have not run**.
@@ -14,7 +14,8 @@
 | Authorization docs | `3345f71` | AUTH-M04-B2 in `09_DECISION_LOG.md`; status lines updated, historical records kept |
 | T3 | `5c09ab7` | Discovery APIs and 19 integration tests |
 | T4 | `ccebaf8` | Companion-profile APIs, `discovery` on `/api/me`, 14 integration tests |
-| Report | this commit | This document (documentation only) |
+| Report | `43ce611` | Pre-acceptance report as reviewed (documentation only) |
+| Acceptance record | documentation-only commit after `43ce611` | `ACC-M04-B2`; accepted tested application code remains `ccebaf8` |
 
 **Tested application code: `ccebaf83f7d0afa52a66561a4c0dd453c442dea3`.**
 
@@ -170,4 +171,12 @@ Batch 1 limitations B1-L1–B1-L4 still apply. **B1-L5** ("nothing served over H
 
 ## 9. Statement
 
-**M04 Batch 2 (T3–T4) is complete and awaits the owner's formal review and acceptance.** Completion is not acceptance. Batch 3 (T5–T7), M05, PR, merge, deployment and any original Windows database operation remain **NOT AUTHORIZED**.
+**M04 Batch 2 (T3–T4) was completed and formally accepted by the owner on 2026-11-20** (`ACC-M04-B2`). Acceptance applies only to T3–T4; M04 as a whole is NOT YET accepted. Batch 3 (T5–T7), M05, PR, merge, deployment and any original Windows database/backup operation remain **NOT AUTHORIZED**.
+
+## 10. Formal owner acceptance — ACC-M04-B2 (documentation-only)
+
+The owner **FORMALLY ACCEPTED Batch 2 (T3–T4)** on **2026-11-20 (Beijing time)** following independent review of GitHub code, route permissions, privacy/negative integration tests and CI evidence. The **accepted tested application checkpoint** is `ccebaf83f7d0afa52a66561a4c0dd453c442dea3`; the **pre-acceptance implementation report** is `43ce61190e6529e5c4647f43a89ec6c922e35ff4`. GitHub Actions **run `44574663852`** passed `linux`, `windows-unit`, `windows-e2e-smoke`, including **828 unit/integration and 114 browser tests** as evidenced by CI logs. This documentation-only acceptance does **not** claim a new CI run or any additional code execution.
+
+**Owner-approved clarifications (not new implementation authorization):** B2-C1 detail/own-profile routes reject all query parameters; B2-C2 unknown keys are answered generically as `query`; B2-C3 a companion may view their *own* public-shaped profile even if paused/ineligible, while owner-only fields stay in the dedicated own-profile route; B2-C4 profile list returns `{items,total}`. **Owner-accepted unresolved limitations:** B2-L1 withdrawn listing existence can be inferred from a previously held reference, but not its reason; B2-L2 discovery recomputes for each request (demo-sized O(n)); B2-L3 no pause/edit API, only fixture/database state; B2-L4 C01/C02/C03/C05 UI and its browser privacy tests are still absent. Batch 1 B1-L5 is resolved for APIs only; its UI part continues as B2-L4. Other B1 and M03 limitations retain their existing status.
+
+**Remaining gates:** new UI implementation and tests, AI `/code-review` and `/security-review` (not performed yet, intended T7), owner-operated M04 isolated Windows W1–W10 (not performed), and explicit *whole-milestone* owner acceptance. Independent human review **not performed**, optional for M04 only under CR-005. **Batch 3 T5–T7, PR, merge, M05+, deployment, original Windows M02 installation/database/external backup access or migration are NOT AUTHORIZED** by this acceptance. The M01 AC8 physical projector check remains pending. This administrative acceptance introduces no application code, tests, fixtures, schemas or database changes.
