@@ -8,7 +8,7 @@ import { useLive } from '../live.ts';
 import { codeLabel, relationKey } from '../messages.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
-import { type OrderView, StatusBadge, useOrderText } from './orderViews.tsx';
+import { DiscoverableBadge, type OrderView, StatusBadge, useOrderText } from './orderViews.tsx';
 
 const GROUPS = ['draft', 'published', 'held', 'rejected', 'closed'] as const;
 
@@ -71,6 +71,7 @@ export function Orders({ refreshSession }: ScreenProps) {
                   <small>
                     {text.area(o)} · {text.price(o.price_fen)}
                   </small>
+                  <DiscoverableBadge discoverable={o.discoverable} />
                 </span>
                 <span class="list-end">
                   <StatusBadge status={o.status} />

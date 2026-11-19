@@ -10,6 +10,7 @@
 // zh/en labels, as for every other error code in this project.
 import { type Context, Hono } from 'hono';
 import type { OrderRow } from '../../domain/fixture.ts';
+import { isListable } from '../../domain/discovery.ts';
 import { canModifyOrder, canReadOrder } from '../../domain/order-rules.ts';
 import type { Store } from '../../store/db.ts';
 import { closeOrder, createOrderDraft, editOrder, type OrderOpResult, submitOrder } from '../../store/orders.ts';
@@ -90,8 +91,24 @@ function screeningView(store: Store, order: OrderRow) {
   return latest ? { outcome: latest.outcome, rule_ids: JSON.parse(latest.rule_ids) as string[], rules_version: latest.rules_version } : null;
 }
 
+/**
+ * OD-M4-15 (B3-O1, owner-approved): whether the order is CURRENTLY listed to verified companions,
+ * computed with the accepted `isListable` rule (published, requester still authorized, schedule
+ * still open). It says nothing about whether any companion has viewed it, and it adds no
+ * companion-side data: only a boolean about the requester's own order.
+ */
+export function discoverableNow(store: Store, order: OrderRow, now: Date): boolean {
+  return isListable({
+    order,
+    requester: store.getAccountState(order.requester_account_id),
+    recipient: store.getRecipient(order.recipient_id),
+    auths: store.listManagerAuths(),
+    now,
+  });
+}
+
 /** Explicit allowlisted requester projection. */
-export function requesterProjection(store: Store, order: OrderRow, canModify: boolean) {
+export function requesterProjection(store: Store, order: OrderRow, canModify: boolean, now: Date) {
   const recipient = store.getRecipient(order.recipient_id)!;
   return {
     id: order.id,
@@ -118,6 +135,7 @@ export function requesterProjection(store: Store, order: OrderRow, canModify: bo
     updated_at: order.updated_at,
     submitted_at: order.submitted_at,
     can_modify: canModify,
+    discoverable: discoverableNow(store, order, now),
     screening: screeningView(store, order),
     moderation: moderationView(store, order),
   };
@@ -133,17 +151,18 @@ export function orderRoutes({ store, now }: AppServices) {
     const actor = actingAccount(c.get('session'), store)!;
     const order = store.getOrder(r.order.id)!;
     const recipient = store.getRecipient(order.recipient_id)!;
-    return c.json(requesterProjection(store, order, canModifyOrder(actor, order, recipient, store.listManagerAuths())), status);
+    return c.json(requesterProjection(store, order, canModifyOrder(actor, order, recipient, store.listManagerAuths()), clock()), status);
   };
 
   routes.get('/', (c) => {
     const actor = actingAccount(c.get('session'), store);
     if (!actor) return sendError(c, { error: 'no_persona' });
     const auths = store.listManagerAuths();
+    const at = clock();
     const views = store.listOrdersByRequester(actor.id).flatMap((o) => {
       const recipient = store.getRecipient(o.recipient_id);
       if (!recipient || !canReadOrder(actor, o, recipient, auths)) return [];
-      return [requesterProjection(store, o, canModifyOrder(actor, o, recipient, auths))];
+      return [requesterProjection(store, o, canModifyOrder(actor, o, recipient, auths), at)];
     });
     return c.json(views);
   });
@@ -156,7 +175,7 @@ export function orderRoutes({ store, now }: AppServices) {
     const auths = store.listManagerAuths();
     // Unrelated and nonexistent orders take the same path to the same 404 (O4).
     if (!order || !recipient || !canReadOrder(actor, order, recipient, auths)) return sendError(c, { error: 'not_found' });
-    return c.json(requesterProjection(store, order, canModifyOrder(actor, order, recipient, auths)));
+    return c.json(requesterProjection(store, order, canModifyOrder(actor, order, recipient, auths), clock()));
   });
 
   routes.post('/', async (c) => {

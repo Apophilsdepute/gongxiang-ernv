@@ -52,6 +52,7 @@ const PROJECTION_KEYS = [
   'city_code',
   'created_at',
   'description',
+  'discoverable', // M04 B3-O1 (owner-approved OD-M4-15 correction): additive boolean
   'duration_min',
   'fixed_start',
   'id',

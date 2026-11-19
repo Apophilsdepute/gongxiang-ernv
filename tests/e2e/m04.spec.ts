@@ -254,6 +254,24 @@ for (const lang of LANGS) {
       expect((await page.request.get(`/api/discover/orders/${REF['o-wang-1']}`)).status()).toBe(403);
     });
 
+    test('requester sees the OD-M4-15 visibility indicator on E01 and the order detail', async ({ page, baseURL }, info) => {
+      await actAs(page, baseURL!, 'p-wang');
+      await page.goto(url(lang, 'orders'));
+      const badge = (id: string) => page.locator(`[data-order="${id}"] [data-testid="order-discoverable"]`);
+      await expect(badge('o-wang-1')).toHaveAttribute('data-discoverable', 'true');
+      await expect(badge('o-wang-1')).toHaveText(T(lang, 'order.discoverable.yes'));
+      await expect(badge('o-wang-2')).toHaveAttribute('data-discoverable', 'false');
+      await expect(badge('o-wang-3')).toHaveText(T(lang, 'order.discoverable.no'));
+      await shot(page, info, lang, 'm04-10-e01-indicator');
+      await page.goto(url(lang, 'order/o-wang-1'));
+      await expect(page.getByTestId('order-discoverable')).toHaveText(T(lang, 'order.discoverable.yes'));
+      // Closing it switches the indicator to the neutral label at once (write response carries it).
+      await page.getByTestId('order-close').click();
+      await page.getByRole('dialog').getByRole('button', { name: T(lang, 'order.close'), exact: true }).click();
+      await expect(page.getByTestId('order-discoverable')).toHaveAttribute('data-discoverable', 'false');
+      await expect(page.getByTestId('order-discoverable')).toHaveText(T(lang, 'order.discoverable.no'));
+    });
+
     test('banner, simulated labels and language switch on every M04 screen', async ({ page, baseURL }) => {
       await actAs(page, baseURL!, 'p-chen');
       for (const route of ['discover', `listing/${REF['o-li-3']}`, 'companion-profile']) {
