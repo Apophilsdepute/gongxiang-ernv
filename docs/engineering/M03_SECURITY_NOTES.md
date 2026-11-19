@@ -5,7 +5,7 @@ These notes describe M03's security model, review results and known limits. The 
 **Status:**
 - Batch 1 and Batch 2 FORMALLY ACCEPTED.
 - Batch 3 (T6–T8) FORMALLY ACCEPTED by the owner on 2026-11-19 (checkpoint `519886f`, tested code `4b0142d`), with the residual limits below accepted as documented (not resolved).
-- M03 as a whole FORMALLY ACCEPTED by the project owner on 2026-11-19 (Beijing time) (ACC-M03; documentation checkpoint `98c370a`, tested code `4b0142d`). This is **not** a security certification: the review limits and residual risks below still apply.
+- M03 as a whole FORMALLY ACCEPTED by the project owner on 2026-11-19 (Beijing time) (ACC-M03; documentation checkpoint `98c370a`, tested code `4b0142d`). Merged into `main` via PR #6 (`0de9318`, MERGE-M03). This is **not** a security certification: the review limits and residual risks below still apply.
 
 The reviews below were **AI-assisted** (Claude Code). **No independent human review has been performed**; CR-004 makes it optional for M03.
 

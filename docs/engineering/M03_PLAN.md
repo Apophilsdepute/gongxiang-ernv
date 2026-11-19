@@ -3,14 +3,14 @@
 **Milestone:** M03 — Order authoring and deterministic screening
 
 **Implementation status:**
-- **Batch 1 (T0–T3) FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time). Accepted checkpoint: `df11fc6` on branch `claude/exciting-knuth-8z3v7p`, not merged. Evidence: `M03_BATCH1_REPORT.md`.
+- **Batch 1 (T0–T3) FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time). Accepted checkpoint: `df11fc6` on branch `claude/exciting-knuth-8z3v7p` (unmerged at the time of Batch 1 acceptance). Evidence: `M03_BATCH1_REPORT.md`.
 - **Batch 2 (T4–T5) FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time). Accepted checkpoint: `25e8268` (T4 `a8852ff`, T5 `5403ff9`, 413 correction `ba40470`). Evidence: `M03_BATCH2_REPORT.md`.
 - M03 Windows owner tests W1–W13 **PASSED** on 2026-11-19 (Beijing time): owner-operated and owner-reported, in an owner-authorized isolated M03 sandbox plus a disposable scratch migration rehearsal (evidence: `M03_IMPLEMENTATION_REPORT.md` §11a; decision log WIN-M03-EVID). The §14 checklist itself is unchanged.
 - **Batch 3 (T6–T8) FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time). Accepted checkpoint: `519886f`; tested application code `4b0142d` (T6 `189f2aa`, T7 `cc782e6`, review fix `0a06629`, T8 `1a372d4`, owner-review correction `cc5d808`/`4b0142d`). Evidence: `M03_IMPLEMENTATION_REPORT.md`; CI run 44521349408. Accepted limitations L1–L11 as documented (not resolved).
 - The original Windows M02 installation and its safety backup are preserved and **not migrated**; upgrading it to fixture-v3 is **PENDING SEPARATE OWNER AUTHORIZATION**. Independent human review: **NOT PERFORMED** (optional under CR-004). Acceptance of one batch never authorizes the next.
-- **M03 FORMALLY ACCEPTED by the project owner on 2026-11-19 (Beijing time)**, accepted documentation checkpoint `98c370a`, tested code `4b0142d` (ACC-M03). This is not production readiness or security certification; limitations L1–L11 remain accepted and unresolved. Branch **NOT MERGED** into `main`.
+- **M03 FORMALLY ACCEPTED by the project owner on 2026-11-19 (Beijing time)**, accepted documentation checkpoint `98c370a`, tested code `4b0142d` (ACC-M03). This is not production readiness or security certification; limitations L1–L11 remain accepted and unresolved. Merged into `main` via PR #6 (merge `0de9318`; MERGE-M03).
 - **M01 AC8** (the physical classroom projector check) is still **PENDING**.
-- **M04 and later NOT AUTHORIZED.**
+- **M04 implementation and later milestones NOT AUTHORIZED.** M04 planning and review may begin separately, but coding requires explicit owner approval.
 - The owner's Windows database must not be touched. All migration, reset and rollback work runs on scratch databases only.
 
 **Decision status (Revisions 2–3):**
