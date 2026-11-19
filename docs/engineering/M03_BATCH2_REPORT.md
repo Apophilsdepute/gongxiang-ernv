@@ -19,6 +19,45 @@
 
 **The owner's Windows database was not touched.** All tests used temporary scratch databases created by `makeTestApp`. The repository has no `data/` folder. Nothing was started against, upgraded, reset, restored over or copied into any real demo database.
 
+## 0. Owner-review correction: HTTP 413 for oversized requests (commit `ba40470`)
+
+**Pre-existing issue (from M01):**
+- The established 16 KB API body limit (Hono `bodyLimit`) raises `HTTPException(413)`.
+- The app's generic `onError` in `src/server/app.ts` turned it into `500 {"error":"server_error"}` on every route.
+- It was first reported in §11 below; the owner decided to fix it before Batch 2 acceptance.
+
+**Narrowly scoped correction:** an explicitly owner-approved exception allowed a change to the shared M01-origin error handler.
+- **Change:** one import (`HTTPException`) and the `onError` callback. An `HTTPException` with status 413 now answers `413 {"error":"payload_too_large"}`. Every other exception still answers the existing sanitized `500 {"error":"server_error"}`.
+- **Unchanged:**
+  - the 16 KB limit
+  - middleware order and contents (host allowlist, CSP and secure headers, `no-store`, `X-Demo-Epoch`, `sameOriginJson`, session cookie)
+  - `notFound`
+  - every other error path
+
+**Files:**
+- `src/server/app.ts` (+8 / −1).
+- `tests/integration/orders-api.test.ts`: the Batch 2 oversized-body test now expects 413, for both POST and PATCH. This test was written in Batch 2; no M01 or M02 test was changed.
+- New `tests/integration/error-handling.test.ts` (5 tests):
+  1. M01 operator login, oversized → 413 `payload_too_large`. CSP, `nosniff`, `no-store` and `X-Demo-Epoch` headers are present. The database, audit log and reset epoch are unchanged, and the session stays logged out.
+  2. M01 bio edit and M02 operator verification, oversized → 413. Nothing changes; the bio is not updated.
+  3. The limit is unchanged: a body just under 16 KB takes the normal path (401 for a wrong passcode), and a body over it gives 413.
+  4. Origin and content-type guards are unchanged: cross-origin → 403 `cross_origin_rejected`, non-JSON → 415.
+  5. An injected internal error with SQLite-style text in the message → sanitized `500 {"error":"server_error"}`. The security headers are present, the body contains no message, path or stack text, and nothing is written.
+
+**Tests first:**
+- 4 tests failed before the change: the updated Batch 2 test and new tests 1–3.
+- Tests 4 and 5 already passed, confirming the existing behaviour that must stay.
+- All pass after the change.
+
+**Post-fix results (Node 24.22.3):**
+- `npm run typecheck`: exit 0
+- `npm test`: **34 files, 682 passed**
+- `npm run build`: OK
+- `npm audit --omit=dev`: 0 vulnerabilities
+- Playwright: **50 passed** (temporary, uncommitted container browser override, deleted afterwards)
+- Dependencies unchanged
+- CI: manual run [44508062550](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44508062550) on `ba40470`: linux ✅ (typecheck, test, build, audit, all browser tests), windows-unit ✅, windows-e2e-smoke ✅. Push run 44508019955 was cancelled by it (same concurrency group).
+
 ## 1. Commits and changed files
 
 Baseline: `6b71fe6` (the Batch 1 acceptance record; code `df11fc6`).
@@ -27,7 +66,8 @@ Baseline: `6b71fe6` (the Batch 1 acceptance record; code `df11fc6`).
 |---|---|---|
 | T4 | `a8852ff` | new `src/server/routes/orders.ts`; `src/server/app.ts` (+2 lines: mount); `src/server/routes/me.ts` (+3 lines: `roles`); new `tests/integration/orders-api.test.ts` |
 | T5 | `5403ff9` | new `src/server/routes/mod.ts`; `src/server/app.ts` (+2 lines: mount); new `tests/integration/mod-api.test.ts` |
-| Report and status | this commit | this report; status lines in `CLAUDE.md`, `START_HERE.md`, `08_ROADMAP_OPEN_ITEMS.md`, `02_MILESTONES_ACCEPTANCE_v1.md`, `M03_PLAN.md`, `09_DECISION_LOG.md` |
+| 413 correction (owner-approved) | `ba40470` | `src/server/app.ts` (`onError`); `tests/integration/orders-api.test.ts` (Batch 2 test); new `tests/integration/error-handling.test.ts` (§0) |
+| Report and status | `ebae425`, `eb72f49` | this report; status lines in `CLAUDE.md`, `START_HERE.md`, `08_ROADMAP_OPEN_ITEMS.md`, `02_MILESTONES_ACCEPTANCE_v1.md`, `M03_PLAN.md`, `09_DECISION_LOG.md` |
 
 **Unchanged:**
 - No Batch 1 domain or store code was modified: `orders.ts`, `screening.ts`, `order-rules.ts`, `store/*`, `fixture.ts`.
@@ -59,7 +99,7 @@ Baseline: `6b71fe6` (the Batch 1 acceptance record; code `df11fc6`).
 | 400 | `invalid_field`, `incomplete_order`, `schedule_out_of_range`, `contact_info_not_allowed`, `invalid_decision`, `invalid_reason` |
 | 409 | `stale_revision`, `invalid_transition`, `case_not_open`, `prohibited_not_approvable` |
 
-- Unknown codes, and every exception, give `500 {"error":"server_error"}`. No stack trace or SQLite text is ever returned.
+- Oversized bodies (over 16 KB) give `413 {"error":"payload_too_large"}` (§0). Unknown codes, and every other exception, give `500 {"error":"server_error"}`. No stack trace or SQLite text is ever returned.
 - Malformed, absent or non-object JSON gives `400 {error:'invalid_field', field:'body'}`.
 
 **Deviations from the letter of plan §9 (documented, no policy change):**
@@ -173,7 +213,7 @@ The accepted Batch 1 protections stay in force underneath: the domain rule, the 
 | Command | Result |
 |---|---|
 | `npm run typecheck` | exit 0 |
-| `npm test` | **33 files, 677 passed, 0 failed** (628 before; +24 `orders-api`, +25 `mod-api`) |
+| `npm test` | **33 files, 677 passed, 0 failed** (628 before; +24 `orders-api`, +25 `mod-api`); after §0: **34 files, 682 passed** |
 | `npm run build` | success |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | Playwright full suite | **50 passed** (temporary, uncommitted config pointing at the container's preinstalled Chromium, as in Batch 1; deleted afterwards) |
@@ -201,16 +241,17 @@ The accepted Batch 1 protections stay in force underneath: the domain rule, the 
 |---|---|---|---|---|
 | `5403ff9` (T5, final code) | manual [44391324984](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44391324984) | ✅ (typecheck, test, build, audit, all browser tests) | ✅ | ✅ (`@smoke`, mobile) |
 | `ebae425` (same code + this report) | manual [44391670973](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44391670973) | ✅ | ✅ | ✅ |
+| `ba40470` (413 correction) | manual [44508062550](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44508062550) | ✅ | ✅ | ✅ |
 
 Push runs 44391187144 (`5403ff9`) and 44391649304 (`ebae425`) were cancelled by the manual runs (same concurrency group), as in Batch 1.
 
 ## 10. Changes to existing tests
 
-None. Batch 2 adds two new test files only.
+No pre-existing M01, M02 or Batch 1 test was changed. Batch 2 adds three new test files (`orders-api`, `mod-api`, `error-handling`). The §0 correction changed one Batch 2 test's expected status from 500 to 413, as the owner directed.
 
 ## 11. Known limitations and findings
 
-1. **Oversized bodies return 500, not 413 (pre-existing, M01).** Hono's 16 KB `bodyLimit` raises a 413 exception, which the app's generic `onError` turns into `500 {"error":"server_error"}`. This was probed directly on the unchanged M01 and M02 routes (operator login, bio edit, operator verification), which all return the same 500, so this is established behaviour rather than something Batch 2 introduced. The request is still refused before any write (asserted). Changing this means editing M01's error handler and is outside T4–T5. **Owner decision requested** on whether to map it to 413 in a later batch.
+1. **RESOLVED in §0 (`ba40470`).** ~~Oversized bodies return 500, not 413 (pre-existing, M01).~~ Hono's 16 KB `bodyLimit` raises a 413 exception, which the app's generic `onError` turns into `500 {"error":"server_error"}`. This was probed directly on the unchanged M01 and M02 routes (operator login, bio edit, operator verification), which all return the same 500, so this is established behaviour rather than something Batch 2 introduced. The request is still refused before any write (asserted). Changing this means editing M01's error handler and is outside T4–T5. The owner decided to fix it before Batch 2 acceptance; see §0.
 2. **Labels are codes.** The bilingual screening, severity and reason labels are rendered by the T6 UI, which is not authorized yet (§4).
 3. **Moderator case detail for any case id.** A moderator can open a decided or superseded case by id, including cases they did not decide. It shows codes and category only, never content or identities. This is case-scoped review data and is within O7.
 4. **`recent_decisions`** lists only the acting moderator's own decisions (last 10 by `decided_at`). There is no paging; with one moderator in the fixture, none is needed.
@@ -227,6 +268,7 @@ The owner's Windows database was not opened, started against, upgraded, reset, r
 | `6b71fe6` | Batch 1 accepted (no HTTP order API) |
 | `a8852ff` | + T4 requester API |
 | `5403ff9` | + T5 moderator API |
+| `ba40470` | + 413 correction to the shared error handler |
 
 - **Code rollback:** `git revert <commit>` per task, or abandon the branch (`main` stays at `d11d803`). Never force-push.
 - **Reminder: reverting code does NOT downgrade fixture-v3 data.** Batch 2 adds no schema; fixture-v3 comes from Batch 1. M02 code refuses a fixture-v3 database (Batch 1 RB3-1). Returning to M02 needs procedure C, restoring the verified `demo-fixture-v2-*` backup, which needs the owner's explicit approval every time.
