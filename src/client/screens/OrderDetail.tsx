@@ -145,7 +145,7 @@ export function OrderDetail({ orderId, refreshSession }: ScreenProps & { orderId
         </div>
       )}
 
-      {error && (
+      {error && !closing && (
         <p class="error" role="alert" data-testid="detail-error">
           {error}
         </p>

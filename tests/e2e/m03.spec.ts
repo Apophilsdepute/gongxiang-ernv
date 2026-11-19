@@ -235,6 +235,21 @@ for (const lang of LANGS) {
       }
     });
 
+    test('a moderator who loses authority loses an already-open case screen', async ({ browser, baseURL }) => {
+      const zhao = await otherDevice(browser, baseURL!, 'p-moderator');
+      try {
+        await zhao.page.goto(url(lang, 'mod/mc-li-2'));
+        await expect(zhao.page.getByTestId('case-description')).toBeVisible();
+        const op = await operatorApi(baseURL!);
+        expect((await op.post('/api/ops/account-status', { data: { personaId: 'p-moderator', status: 'restricted' } })).status()).toBe(200);
+        await op.dispose();
+        await expect(zhao.page.getByTestId('mod-denied')).toBeVisible({ timeout: 10_000 });
+        await expect(zhao.page.getByTestId('case-description')).toHaveCount(0);
+      } finally {
+        await zhao.ctx.close();
+      }
+    });
+
     test('operator reset returns requests and moderation cases to the fixture-v3 baseline', async ({ page, baseURL }) => {
       await actAs(page, baseURL!, 'p-moderator');
       const headers = { origin: baseURL! };
