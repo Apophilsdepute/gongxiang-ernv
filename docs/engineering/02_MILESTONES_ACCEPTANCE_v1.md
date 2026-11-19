@@ -3,6 +3,8 @@
 **Planning revision:** v1.0 — 17 November 2026  
 **Purpose:** Break the functional classroom demonstration into small, reviewable, reversible implementation slices, with acceptance evidence.  
 **Status:** PROPOSED ROADMAP. Coding is authorized only per named milestone by the owner.
+
+**CURRENT M04 ACCEPTANCE (2026-11-20, Beijing time):** Owner formally accepted Batch 3 (ACC-M04-B3) and whole M04 (ACC-M04) at **tested code `6e2b922`**. Owner-operated isolated Windows **W1–W10 all PASSED (owner-reported)**, CI `44597265641` at tested code **3/3 green** (847 unit/integration, 158 browser); B3-O1 requester indicator resolved. Historical authorization/acceptance paragraphs below remain as originally recorded, but their former "not accepted" status is superseded. All documented B1/B2/B3 and inherited earlier limitations acknowledged; M01 AC8 physical projector test pending; optional M04-only independent human review not performed (CR-005). **Only acceptance documentation authorized—no PR, merge, deployment, M05+, or original Windows M02 installation/database/external-backup operation.**
 - **M00:** complete.
 - **M01:** implementation complete and merged (PR #3); projector acceptance pending.
 - **M02:** FORMALLY ACCEPTED by owner on 2026-11-19; PR #5 merged into `main` (`7de46b49`). Windows testing PASSED; independent review optional under CR-003 and not performed. Report: `M02_IMPLEMENTATION_REPORT.md`.
