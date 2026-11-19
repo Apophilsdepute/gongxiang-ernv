@@ -27,6 +27,8 @@ For the console helpers (`fetch` / `post`), see `M02_D4_REVIEW_CHECKLIST.md` →
 | A3 | 李女士: `post('/api/orders', {recipientId:'r-wang', category:'chat'})` | 404; nothing created |
 | A4 | 王阿姨: `PATCH /api/orders/o-wang-1` with `status:'published'`, `requester_account_id:'p-li'` or `revision:99` | Those fields are ignored or refused; status, requester and revision unchanged |
 | A5 | Revoke 李女士 (受助老人确认) while `#/order/o-li-1` is open | Within ~3 s: 无权访问或订单不存在 |
+| A6 | Revoke 李女士 while `#/orders/o-li-1/edit` (and, separately, `#/orders/new`) is open, with some unsaved text typed | Edit: within ~3 s the form and its content disappear (denied state). New: 李奶奶 disappears from the picker, the typed text stays, save/submit disabled |
+| A7 | Restrict 王阿姨 while `#/orders/o-wang-1/edit` is open with unsaved text; then set her active again | Read-only state within ~3 s; after reactivation the form returns with the unsaved text; the stored order is unchanged |
 
 ## B. Screening and privacy
 

@@ -20,7 +20,10 @@ Other facts:
 - This is a local-only mobile web prototype of a *proposed* future WeChat Mini Program. It is not a working WeChat Mini Program.
 - All data is fictional.
 
-**Tested code checkpoint:** `0a06629`. No application code changes after it. T8 and any later commits are documentation only.
+**Tested code checkpoint: `4b0142d`.**
+- It contains the owner-review correction for stale requester forms: fix `cc5d808`, regression tests `4b0142d` (§4.1).
+- The earlier checkpoint `0a06629` (after the AI `/code-review` fix) is superseded. Its evidence is kept below as history.
+- Commits after `4b0142d` are documentation only.
 
 ---
 
@@ -54,9 +57,12 @@ Other facts:
 | `189f2aa` (T6) | `src/client/App.tsx`, `router.ts`, `i18n.ts` (+172 zh/en keys), `messages.ts` (`codeLabel`, `apiErrorMessage`), `order-form.ts` (new), `components/ActionConfirm.tsx` (new), `screens/Orders.tsx`, `OrderForm.tsx`, `OrderDetail.tsx`, `Mod.tsx`, `orderViews.tsx` (new), `screens/Me.tsx`, `styles.css`; `tests/unit/m03-client.test.ts` (29 tests) |
 | `cc782e6` (T7) | `tests/e2e/m03.spec.ts` (11 tests × 2 languages × 2 viewports = 44); `tests/e2e/server.ts` (test-only clock); `src/server/main.ts` (optional `deps.now`, test-only); 24 PNGs in `docs/engineering/m03-screenshots/` |
 | `0a06629` (review fix) | `src/client/live.ts` (403 is final); `OrderDetail.tsx` (close error not shown twice); `tests/e2e/m03.spec.ts` (+1 regression test × 4 = 4 browser tests) |
-| T8 (this commit) | Documentation only (§12) |
+| `1a372d4` (T8), `1dc5876` | Documentation only (§12); CI record |
+| `cc5d808` (owner review fix) | `src/client/live.ts` (`liveGate`: out-of-order and post-denial answers ignored); `src/client/screens/OrderForm.tsx` (E02 re-checks access with `useLive`) |
+| `4b0142d` (owner review tests) | `tests/e2e/m03.spec.ts` (+4 tests × 4 = 16 browser tests); `tests/unit/m03-client.test.ts` (+5 `liveGate` tests) |
+| (this commit) | Documentation of the owner review correction |
 
-- Batch 3 code diff `b5dc670..0a06629`: 18 files, +2300 / −17, plus 24 screenshots.
+- Batch 3 code diff: `b5dc670..0a06629` was 18 files, +2300 / −17, plus 24 screenshots. The owner review correction `0a06629..4b0142d` added 4 files, +183 / −34 (2 source and 2 test files).
 - **No new dependencies** (`package.json` and `package-lock.json` unchanged).
 - **No existing M01/M02 or Batch 1/2 test was modified.**
 - **No server route, store, schema, migration, screening or moderation policy change.** The only server-side change is the test-only `deps.now` passthrough in `startServer`.
@@ -79,8 +85,8 @@ Other facts:
 | Route | Screen | Back to | Notes |
 |---|---|---|---|
 | `#/orders` | E01 我的陪伴需求 / My companionship requests | 我的 | Own orders grouped 草稿 / 已发布 / 审核中 / 未通过 / 已关闭, with recipient name and relation, category, district, illustrative amount and status. Create action; live refresh; loading, empty, offline and denied states. |
-| `#/orders/new` | E02 create | E01 | Eligible recipients from `/api/me/recipients` (`can_act`). Category tiles; 60/90/120/180 min; fixed/flexible schedule (start times 08:00–19:30, window bands); district; public/home; ¥20–¥500 *示例金额*; description with counter and privacy guidance. Save draft, or create-then-submit using the returned id and revision. |
-| `#/orders/:id/edit` | E02 edit | E01 | Saving a submitted order rescreens it, and the button says so (`order-save-rescreen`). Read-only when `can_modify` is false. |
+| `#/orders/new` | E02 create | E01 | Eligible recipients from `/api/me/recipients` (`can_act`). Category tiles; 60/90/120/180 min; fixed/flexible schedule (start times 08:00–19:30, window bands); district; public/home; ¥20–¥500 *示例金额*; description with counter and privacy guidance. Save draft, or create-then-submit using the returned id and revision. The eligible recipients are re-checked every ~3 s (§4.1). |
+| `#/orders/:id/edit` | E02 edit | E01 | Saving a submitted order rescreens it, and the button says so (`order-save-rescreen`). Read-only when `can_modify` is false. Access is re-checked every ~3 s and when the tab becomes visible again (§4.1). |
 | `#/order/:id` | Order detail | E01 | Status, revision, fields, screening outcome and rule labels, moderation state and reason. Edit, submit and close only with `can_modify`. `useLive` ~3 s. |
 | `#/mod` | MOD 审核台（模拟） | 我的 | Notice *模拟审核 · 非真实平台审核*. Open cases with category, relation, rule labels and severity; the acting moderator's recent decisions. |
 | `#/mod/:caseId` | Case detail | MOD | Rules, severity, status, content (open cases only), reason picker, confirmation (`ActionConfirm`). **No Approve button for a prohibited case.** |
@@ -117,6 +123,35 @@ Details: `M03_SECURITY_NOTES.md`. Both reviews below are **AI-assisted** (Claude
 
 **Policy note from the security review:** `conflict_of_interest` is author-only. This is recorded as an identified policy limitation (§10 L1). The approved rule was **not** changed.
 
+### 4.1 Owner review finding: stale requester forms (corrected)
+
+**Finding:** the owner's Batch 3 review found that `OrderForm.tsx` (E02) fetched the order, or the eligible recipients, **only once on mount**. Order detail and the moderator screens already re-checked access. As a result, a manager whose authorization was revoked, or a requester who lost eligibility, could keep a visible edit form, with the order's content, or a recipient picker indefinitely. The server was already refusing every write.
+
+Neither AI review caught this. `/code-review` looked at stale *detail* and *moderator* screens; `/security-review` excludes client-side-only issues where the server enforces.
+
+**Correction** (`cc5d808`, owner-authorized, client only):
+- E02 now uses the existing `useLive` refresh: every ~3 s, and again when the tab becomes visible.
+- **Edit form:**
+  - 401, 403 or 404 drops the order data and shows the generic denied state (401: the no-persona state).
+  - 200 with `can_modify: false` shows the approved read-only state.
+- **New form:** recipients that are no longer `can_act` disappear from the picker. A selected one is cleared, and save/submit is disabled.
+- A refresh **never changes the working draft** (`form`). Only the first answer fills it.
+- A refresh never moves the revision the draft is based on, so stale edits still get 409. Stale-revision handling is unchanged (L2), and the server stays authoritative.
+- A transient network failure shows the offline notice (`form-offline`) and keeps the draft. The next good answer clears the notice.
+- **Out-of-order answers:** `useLive` gains `liveGate`. An answer older than the last one applied is ignored, and nothing is applied after a final 401/403/404, so a late 200 cannot bring refused data back. This shared helper also tightens E01, order detail, the MOD screens and the M02 family screen F02, which use the same hook.
+- No server, schema, migration, screening/moderation policy or dependency change.
+
+**Evidence** (`4b0142d`):
+- 4 new browser tests (× 2 languages × 375/1280 px = **16**). Run against the uncorrected code (`1dc5876`), only on the mobile project, **all 8 runs failed** (4 tests × 2 languages); the desktop project was not run before the fix. **All 16 pass after the fix:**
+  1. revoking 李女士 removes her open edit form and its data (the description and 李奶奶 are no longer in the page); her stale-session write → 404.
+  2. revocation removes 李奶奶 from an open new-request form; the typed text stays; save/submit disabled; no order created.
+  3. restricting 王阿姨 turns an open edit form read-only (her write → 403); restoring her brings the form back **with the unsaved draft**; the stored order is unchanged (revision 1, original description).
+  4. a successful refresh keeps unsaved text; a forced network failure shows the offline notice and keeps the draft; recovery clears the notice.
+- 5 new unit tests for `liveGate`: out-of-order answers, nothing applied after 401/403/404 even for a late or newer 200, transient failures not final.
+- No existing assertion changed.
+- Denied writes leaving the database and audit log unchanged is proven at the server level by the existing `orders-api.test.ts` snapshots: fixture tables plus audit, around revoked and restricted writes. The browser tests above check the observable side (refused status, no new order, stored order unchanged).
+- All 24 committed screenshots are byte-identical when regenerated on the corrected code.
+
 **Limit of the security review:** the ≥ 8 confidence threshold is a filter. It is not a guarantee that no lower-confidence or unexamined risks exist.
 
 ## 5. Screening and prohibited-approval invariant evidence
@@ -137,7 +172,7 @@ Screening outcomes seen in the browser:
 
 ## 6. Browser tests and screenshots
 
-`tests/e2e/m03.spec.ts` has 12 tests. Each runs for zh-CN and en, and on the `mobile` (375 px) and `desktop` (1280 px) projects, giving **48 browser tests**.
+`tests/e2e/m03.spec.ts` has 16 tests. Each runs for zh-CN and en, and on the `mobile` (375 px) and `desktop` (1280 px) projects, giving **64 browser tests**.
 
 | Required flow | Test |
 |---|---|
@@ -148,6 +183,10 @@ Screening outcomes seen in the browser:
 | 13, 14 | explicit medical accompaniment and off-platform payment are reject-only; a contextual mention is approvable |
 | 10, 16 | 小林 and 小陈 have no order entry; direct and malformed URLs reveal nothing |
 | 11 | revoking 李女士 removes access from her already-open order screen |
+| 11 (owner review) | revoking 李女士 removes her already-open edit form and its data; her write is refused |
+| 5, 11 (owner review) | revoking 李女士 removes 李奶奶 from her already-open new-request form; typed text stays |
+| (owner review) | requester eligibility follows the server on an open edit form; the draft survives |
+| 17 (owner review) | a successful refresh keeps unsaved text; a network failure shows a notice and keeps the draft |
 | (review fix) | a moderator who loses authority loses an already-open case screen |
 | 12 | operator reset returns requests and moderation cases to the fixture-v3 baseline (also the reset between moderation demos) |
 | 15 | double clicks cannot duplicate a submission or a moderation decision |
@@ -163,26 +202,29 @@ Screening outcomes seen in the browser:
 - Mobile zh-CN and en (9 each): `01-me-entry`, `02-orders`, `03-form`, `04-detail-published`, `06-held-medication`, `08-mod-desk`, `09-case-prohibited`, `10-requester-rejected`, `12-inert-markup`.
 - Desktop zh-CN and en (3 each): `02-orders`, `08-mod-desk`, `09-case-prohibited`.
 - File name pattern: `{mobile|desktop}-{zh-CN|en}-m03-NN-name.png`.
-- They were captured at `cc782e6`. On `0a06629` all 24 were regenerated and compared, and they are **byte-identical**.
+- They were captured at `cc782e6`. They were regenerated and compared on `0a06629` and again on the corrected code: all 24 are **byte-identical**.
 - Visual check: no horizontal overflow and no clipped labels. The sticky form actions were hidden under the tab bar; this was found in a scratch screenshot and fixed in T6 (non-sticky `form-actions`). For the remaining full-page artifacts, see §10 L5.
 
 ## 7. Test counts and exact commands
 
-All run locally on Node **v24.22.3** at `0a06629`:
+All run locally on Node **v24.22.3** at **`4b0142d`**:
 
 | Command | Result |
 |---|---|
 | `npm run typecheck` | clean (`tsc --noEmit`) |
-| `npm test` | **35 files, 711 passed** (baseline 682 + 29 in `m03-client.test.ts`) |
+| `npm test` | **35 files, 716 passed** (baseline 682 + 34 in `m03-client.test.ts`: 29 T6 + 5 `liveGate`) |
 | `npm run build` | OK |
 | `npm audit --omit=dev` | **0 vulnerabilities** |
-| `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off` | **98 passed** (baseline 50 + 48 M03) |
-| `npx playwright test --grep "@smoke" --project=mobile --list` | 14 smoke tests (10 M01/M02 + 4 M03) |
+| `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off` | **114 passed** (baseline 50 + 64 M03) |
+| `npx playwright test --grep "@smoke" --project=mobile --list` | 14 smoke tests (10 M01/M02 + 4 M03); unchanged |
 
 **Browser count explained:**
 - `cc782e6` had 11 M03 test declarations: 50 + 44 = 94.
-- The review fix `0a06629` added a 12th declaration (the moderator-authority regression test), giving 4 more tests (2 languages × 2 viewports).
-- Total: 50 + 48 = **98**. That is the executed count; it was not adjusted.
+- `0a06629` (AI `/code-review` fix) added a 12th declaration: + 4, total **98**.
+- `4b0142d` (owner review correction) added 4 more declarations: + 16, total **114**.
+- These are the executed counts; none was adjusted.
+
+**History:** the earlier checkpoint `0a06629` had 711 unit/integration tests and 98 browser tests passing, with the same typecheck, build and audit results.
 
 ## 8. Linux and Windows CI evidence
 
@@ -200,6 +242,11 @@ Workflow: `.github/workflows/ci.yml`.
 - `git diff 0a06629 1a372d4 -- src tests package.json package-lock.json` is empty, so the CI results above cover the tested code checkpoint `0a06629`.
 - CI status is per job/step as reported by GitHub Actions. The per-test counts (711 / 98 / 14 smoke) are from the local runs in §7 on the same code; the CI logs were not separately tallied.
 - This CI record was added in a follow-up documentation commit, after all three jobs had finished.
+- **The rows above cover the superseded checkpoint `0a06629`.** CI for the corrected checkpoint `4b0142d` is in the table below, filled in only after the runs have finished.
+
+| Commit | Run | linux | windows-unit | windows-e2e-smoke |
+|---|---|---|---|---|
+| `4b0142d` and later docs (corrected checkpoint) | *pending — recorded after completion* | | | |
 
 ## 9. Migration, backup and rollback evidence (Batch 1, accepted)
 
@@ -218,12 +265,14 @@ The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and la
 | # | Limitation | Effect | Status |
 |---|---|---|---|
 | L1 | **Conflict of interest is author-only.** A moderator who is also an authorized manager of the same recipient could decide *another* manager's or the recipient's own order. | It does not arise in seeded fixture-v3 data. It can arise if operator tooling makes a moderator a manager. | Identified policy limitation. The approved M03 rule (no deciding one's own authored orders) was **not** expanded or weakened. Broader relationship conflicts need a **separate owner policy decision**. |
-| L2 | After HTTP 409 `stale_revision`, the open form/detail keeps the stale revision. | Repeated attempts keep failing with "changed elsewhere — refresh" until the user reloads or navigates. No data is lost or overwritten. | **Unresolved** (review nit 3). Not fixed, because an automatic re-read could replace the user's unsaved edits with another tab's version without warning. |
+| L2 | After HTTP 409 `stale_revision`, the open form/detail keeps the stale revision. The §4.1 refresh deliberately does not change this. | Repeated attempts keep failing with "changed elsewhere — refresh" until the user reloads or navigates. No data is lost or overwritten. | **Unresolved** (review nit 3). Not fixed, because an automatic re-read could replace the user's unsaved edits with another tab's version without warning. |
 | L3 | A non-numeric budget is reported as "please fill in". | Misleading message only. The server refuses and nothing is saved. | **Unresolved** (review nit 4). |
 | L4 | Screening and the contact guard are deterministic keyword/pattern heuristics. | Possible false negatives and false positives. | Accepted in Batch 1. Not production-grade. |
 | L5 | Full-page screenshots show the sticky tab bar and the floating ops pill in the middle of the image. | Screenshot artifact only (as in M02). In the live page they stay at the bottom. | Documented, not changed. |
 | L6 | Seeded orders are editable only on Beijing dates 2026-10-23…2026-12-18 (OD-11). | After 2026-12-18, editing seeded orders is refused as out of range. | Approved design. |
-| L7 | Live refresh polls every ~3 s. | Up to ~3 s of already-received data after access is lost. The server refuses at once. | As in M02. |
+| L7 | Live refresh polls every ~3 s. This now includes E02 (§4.1). | Up to ~3 s of already-received data after access is lost. The server refuses at once. | As in M02. |
+| L10 | New-request form after a draft was already created (for example, submit failed after create): the picker is gone, so the screen shows only the user's own typed fields and hides the recipient name. It does not switch to the denied state until the next write, which the server refuses (404 → denied). | Shows only what the user typed. No recipient or order data from the server is shown, and nothing can be saved. | Documented. Within the correction's scope (no protected data shown). |
+| L11 | The visibility re-check (tab becomes visible) comes from the shared `useLive` and is not separately browser-tested. The ~3 s interval is browser-tested. | — | Documented. |
 | L8 | A real-device mobile keyboard was not tested. | Layout checked at 375 px in Chromium only. | Owner W1–W13 pending. |
 | L9 | The AI reviews are not independent human review. The ≥ 8 security threshold is not a guarantee. | — | CR-004: optional; not performed. |
 
@@ -240,10 +289,10 @@ The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and la
 ## 12. Implemented vs formally accepted
 
 - **Implemented and verified by automated tests and CI:**
-  - T0–T8, with the tested code checkpoint `0a06629`.
-  - Unit/integration: 711.
-  - Browser: 98.
-  - CI on `0a06629`: linux and windows-unit success.
+  - T0–T8 plus the owner review correction, with the tested code checkpoint **`4b0142d`**.
+  - Unit/integration: 716.
+  - Browser: 114.
+  - CI on the corrected checkpoint: see §8 (recorded only once finished).
 - **Formally accepted by the owner:** Batch 1 (`df11fc6`) and Batch 2 (`25e8268`) **only**.
 - **Not accepted:** Batch 3 (awaiting owner review) and the M03 milestone. Only the owner can accept them. This report does not record or imply acceptance.
 - T8 changed only these documents:
