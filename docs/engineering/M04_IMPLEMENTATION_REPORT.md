@@ -25,7 +25,9 @@
 | T7 review fixes | `0c79c95` | Fixes for code-review findings 1, 5, 6 and 7 (§6) |
 | T7 docs | this commit | This report and `M04_SECURITY_NOTES.md` (documentation only) |
 
-**Tested application code: `0c79c95023892944b3112295b47cd388eeef5afa`.**
+| B3-O1 correction | `6e2b922` | Owner-approved OD-M4-15 requester visibility indicator (§7) |
+
+**Tested application code: `6e2b922ac0efbbe02f26da4ce06ff36d589e45b3`** (supersedes the earlier Batch 3 test checkpoint `0c79c95`, CI `44587175447`, all three jobs passed).
 
 **Earlier M04 checkpoints:**
 - Batch 1 code `f0b42e4`
@@ -86,8 +88,8 @@ The server re-checks every request. A 401/403 from a list ends that view.
 | Check | Result |
 |---|---|
 | `npm run typecheck` | clean |
-| Vitest unit + integration | **836 passed** in 42 files. This is the 828 accepted after Batch 2, plus 8 new client unit tests (`m04-client.test.ts`) |
-| Playwright full suite (mobile 375 px + desktop 1280 px; zh-CN/en) | **154 passed**: 114 accepted M01–M03 tests unchanged, plus 40 new M04 tests. Run locally three times on the final code; all passed |
+| Vitest unit + integration | **847 passed** in 43 files: the 828 accepted after Batch 2, 8 new client unit tests (`m04-client.test.ts`) and 11 B3-O1 integration tests (`order-discoverable.test.ts`) |
+| Playwright full suite (mobile 375 px + desktop 1280 px; zh-CN/en) | **158 passed** on `6e2b922`: 114 accepted M01–M03 tests unchanged, plus 44 new M04 tests (40 at `0c79c95` plus 4 for B3-O1). Run locally three times on the final code; all passed |
 | `@smoke` subset (Windows job) | 20 tests (16 accepted + 4 new) |
 | `npm run build`, `npm audit --omit=dev` | success; 0 vulnerabilities; no new dependencies |
 
@@ -103,12 +105,12 @@ The server re-checks every request. A 401/403 from a list ends that view.
 9. A companion cannot open profiles and a requester cannot open listings, even by URL.
 10. Banner, simulated labels and the language switch appear on every M04 screen, with no horizontal scroll at 375 or 1280 px.
 
-**CI on the exact tested code `0c79c95`:** manual `workflow_dispatch` run **`44587175447`**. Every job passed:
+**CI on the exact tested code `6e2b922`:** manual `workflow_dispatch` run **`44597265641`**. Every job passed (an earlier run, `44587175447` on `0c79c95`, also passed):
 - `linux` (typecheck, test, build, audit, full Playwright)
 - `windows-unit`
 - `windows-e2e-smoke`
 
-Link: https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44587175447
+Link: https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44597265641
 
 **Regressions:** none. No accepted test file was modified in Batch 3.
 
@@ -143,17 +145,18 @@ Both reviews were AI-assisted. Full details are in `M04_SECURITY_NOTES.md` §2.
 - **Not fixed:**
   - Finding 2 → B3-L2: a short-lived 403 can leave a list locked.
   - Finding 4 → B3-L3: filters reset after visiting C03.
-- **Not implemented:** finding 3, the OD-M4-15 indicator → **B3-O1**.
+- **Finding 3** (the OD-M4-15 indicator) → **B3-O1**, implemented after owner approval in `6e2b922` (§7).
 
 **`/security-review` (all of M04 against `main`):** **no findings at confidence ≥ 8.** The skill's own threshold applies; this is not a guarantee.
 
 ## 7. Deviations and open item
 
-- **B3-O1: OD-M4-15 not implemented. Owner decision requested.**
-  - The approved requester-side indicator "对已认证陪伴者可见（仅大致区域）" needs the server to tell the requester whether their order is currently discoverable.
-  - The accepted requester projection has no such field, and requesters are, correctly, refused by the discovery API.
-  - AUTH-M04-B3 forbids backend API changes without approval, so I stopped short of adding one.
-  - **Proposed correction (for approval):** add a boolean `discoverable` to `GET /api/orders` and `GET /api/orders/:id` responses, computed with the accepted `isListable` rule, and render it on E01 and the order detail. Small, additive and testable. Alternatively, defer OD-M4-15.
+- **B3-O1: OD-M4-15 — RESOLVED by the owner-approved limited correction (DEC-M04-B3-O1, commit `6e2b922`).**
+  - **Server:** the requester projection (`requesterProjection`, used by `GET /api/orders`, `GET /api/orders/:id` and the write responses that reuse it) gains a server-computed boolean `discoverable`. It is computed by `discoverableNow()` with the **unchanged** `isListable()` rule (published, requester still authorized, schedule still open). It says nothing about whether any companion viewed the order.
+  - **UI:** E01 and the order detail show "对已认证陪伴者可见（仅大致区域）" / "Visible to verified companions (approximate area only)" when true, and the neutral "当前未在“发现”中展示" / "Not currently shown in Discover" when false.
+  - **Not changed:** no database field, no new endpoint, no dependency, no change to companion discovery projections (`DISCOVERY_CARD_KEYS` unchanged and tested).
+  - **One bounded edit to an accepted test:** `PROJECTION_KEYS` in `orders-api.test.ts` gains `'discoverable'` (the approved additive key). No assertion was weakened.
+  - **Tests:** `order-discoverable.test.ts` (11 integration tests) covers published, draft and held orders; reject and close; an edit into review; approval; requester restriction; manager revocation; boundary times (fixed 09:59/10:00; afternoon band 17:59/18:00; morning band 11:59/12:00); parity with what a companion sees; unchanged companion projections; and identical 404s for everyone else. Plus 4 browser tests and 4 screenshots (`m04-10-e01-indicator`). A mutation that replaced the rule with `status === 'published'` failed 4 tests.
 - **Copy fix (not a product change):** the reset notice and reset dialog said "fixture-v3"; they now say "fixture-v4". Tests use the dictionary, so no test changed.
 - **Short map labels:** the schematic uses short district names (海淀 / Haidian …), because the full "海淀区附近 / Near Haidian" labels do not fit the boxes. Cards and filters keep the full labels.
 
@@ -204,11 +207,11 @@ Code and data are separate.
 
 | Check | Steps | Pass when |
 |---|---|---|
-| **W1 Migration preserves data** | 1. `git checkout main` (M03, `0adb0dc`), `npm ci`, `npm run build`, `npm start`: a fresh **fixture-v3** sandbox database is created. 2. In the browser, as 王阿姨, create and submit one request. Note its category. Stop the server (Ctrl+C). 3. `git checkout claude/vigilant-cannon-lsqm0s` (at or after `0c79c95`), `npm ci`, `npm run build`, `npm start`. | `/api/health` shows `fixture-v4`. A new `data\backups\demo-fixture-v3-….sqlite` exists. 王阿姨's E01 still shows the request from step 2, with the same content, plus the seeded ones. |
+| **W1 Migration preserves data** | 1. `git checkout main` (M03, `0adb0dc`), `npm ci`, `npm run build`, `npm start`: a fresh **fixture-v3** sandbox database is created. 2. In the browser, as 王阿姨, create and submit one request. Note its category. Stop the server (Ctrl+C). 3. `git checkout claude/vigilant-cannon-lsqm0s` (at or after `6e2b922`), `npm ci`, `npm run build`, `npm start`. | `/api/health` shows `fixture-v4`. A new `data\backups\demo-fixture-v3-….sqlite` exists. 王阿姨's E01 still shows the request from step 2, with the same content, plus the seeded ones. |
 | **W2 Companion list and map** | D00 → operator login → switch to 小陈 → 发现. Toggle 列表/地图. Tap each district bubble. | The list shows 5 requests. The map counts sum to 5, and each district shows the same cards as the list for that area. The title says 示意图 · 非真实地图. |
-| **W3 Filters** | Open 筛选. Choose 麻将/棋牌, then 在家, then a 最早日期 of 2026-12-21. Set 最晚日期 earlier than 最早日期. Then 清除筛选. | The list narrows each time (1, 1, 3). The inverted range shows "筛选条件无效…". Clear restores 5. |
+| **W3 Filters** (each scenario on its own: tap 清除筛选 **before every scenario**, so filters are never combined) | As 小陈 → 发现 → 筛选. (a) Only 类别 = 麻将/棋牌. Clear. (b) Only 场所 = 在家. Clear. (c) Only 区域 = 丰台区附近. Clear. (d) Only 最早日期 = 2026-12-21. (e) Keeping (d), also set 最晚日期 = 2026-12-20 (earlier than 最早日期). Clear. | (a) 1 result (麻将/棋牌, 海淀). (b) 1 result (聊天陪伴, 西城, 在家). (c) 1 result (智能手机教学, 丰台). (d) 3 results. (e) "筛选条件无效，请调整后重试。" is shown. After the final clear: 5 results. |
 | **W4 C03 masking** | Open a card. As 王阿姨 in another browser (or a private window), edit `o-wang-1`'s description to include a made-up name (e.g. 我母亲姓张). As 小陈, open the 麻将 card. | Only structured fields and "接受预约前不会显示长者姓名与地址". No description, name or address anywhere. "申请陪伴" is greyed out and nothing happens on click. Note: an edit that rescreens to 审核中 removes the card instead, which is also a pass. |
-| **W5 Requester directory** | Switch to 王阿姨 → 发现. Open each profile. | Only 晨光同学 / 星河同学 appear, never 小陈 / 小周. Each shows a rate with 示例金额 · 非确认预约. "发起预约请求" is disabled. |
+| **W5 Requester directory and visibility indicator** | Switch to 王阿姨 → 发现. Open each profile. Then 我的 → 我的陪伴需求, and open 麻将/棋牌. | Only 晨光同学 / 星河同学 appear, never 小陈 / 小周. Each shows a rate with 示例金额 · 非确认预约. "发起预约请求" is disabled. On E01, the three 已发布 requests show "对已认证陪伴者可见（仅大致区域）"; the 草稿 and 审核中 requests show "当前未在“发现”中展示". The detail shows the same label (OD-M4-15). |
 | **W6 Basic member and moderator denied** | Switch to 小林, then 赵老师 → 发现. Also paste `#/listing/l-3c9e1a7b5d20f846` into the address bar. | The locked explanation, then "该需求已不可查看". No request data is shown. |
 | **W7 Ineligible companion** | With 小陈 on 发现, open the operator console in another window → 模拟核验与风险限制 → set 小陈's safety orientation to pending. | Within a few seconds 小陈's list is replaced by the locked state. Set it back to passed; returning to 发现 shows the list again. |
 | **W8 Manager revocation** | As 小周, open 发现. In the operator console, revoke 李女士's authorization via 受助老人确认（模拟）. | 李奶奶's two requests (西城 聊天陪伴, 东城 公园散步) disappear from 小周's list. 3 remain. |
@@ -225,7 +228,7 @@ Code and data are separate.
 **M04 Batch 3 (T5–T7) is complete and awaits the owner's explicit review and acceptance. M04 as a whole is NOT accepted.**
 
 Still required for M04 acceptance:
-- The owner's decision on B3-O1 (OD-M4-15).
+- Owner review of the B3-O1 correction (`6e2b922`).
 - Owner-operated W1–W10 in an isolated sandbox.
 - Explicit final owner sign-off.
 

@@ -27,6 +27,7 @@ These notes describe M04's security model, review results and known limits. The 
 | Strict input | Unknown, forged, repeated, empty or out-of-catalog query parameters → 400; unknown keys are never echoed. Single-record routes accept no query. The client sends only catalog values and never an inverted date range. | `discover-api.test.ts`, `companions-api.test.ts`, `m04-client.test.ts`, `m04.spec.ts` |
 | Fixture-v4 migration | Verified `VACUUM INTO` backup; fingerprint re-check under lock; check inside the transaction that every existing row is unchanged; abort on an id conflict; M03 code refuses v4, so restoring the v3 backup is a clean rollback. | `migration-v4.test.ts`; manual cross-version rehearsal (Batch 1 report §5) |
 | Transport and session | The new routes inherit the Host allowlist (421), CSP, `no-store`, `X-Demo-Epoch`, the 16 KB limit, same-origin JSON and session middleware. | `discover-api.test.ts`, `companions-api.test.ts` (headers, Host) |
+| Requester visibility indicator (OD-M4-15) | `discoverable` boolean on the requester projection only, computed with `isListable()`; companion projections unchanged. | `order-discoverable.test.ts`, `m04.spec.ts` |
 | Client rendering | No `dangerouslySetInnerHTML`, `innerHTML` or `eval`. Ids pass `ID_RE` before being used in fetch URLs or links. The static SVG map makes no network request; the e2e `external` fixture fails any outbound request. | `m04-client.test.ts`, `m04.spec.ts` |
 
 ## 2. Review results (AI-assisted)
@@ -39,7 +40,7 @@ These notes describe M04's security model, review results and known limits. The 
 |---|---|---|---|
 | 1 | important | After a filter change, the previous filter's results stayed on screen (`useLive` keeps its last state when the path changes) | **FIXED** in `0c79c95`: each request path renders in its own keyed component |
 | 2 | nit | A short-lived 403 can leave an open list locked even after eligibility returns | **NOT FIXED**: limitation B3-L2 |
-| 3 | nit | The OD-M4-15 requester visibility indicator is not implemented | **NOT IMPLEMENTED**: needs an additive server field and owner approval (open item B3-O1) |
+| 3 | nit | The OD-M4-15 requester visibility indicator is not implemented | **IMPLEMENTED after owner approval** (B3-O1, `6e2b922`): additive boolean `discoverable` on the requester's own-order projection, computed with the unchanged `isListable()` |
 | 4 | nit | Filters and the map view are lost after visiting C03 | **NOT FIXED**: limitation B3-L3 |
 | 5 | nit | The 发现 tab was not highlighted on C03/C05 | **FIXED** in `0c79c95` |
 | 6 | nit | A 401 on a list did not refresh the app session | **FIXED** in `0c79c95` |
@@ -68,6 +69,6 @@ These notes describe M04's security model, review results and known limits. The 
 | B3-L4 | As in M03 L7: an open screen may show already-received data for up to ~3 s after access is lost. The server refuses immediately. | As M03 |
 | B3-L5 | Full-page screenshots show the sticky tab bar and the floating operator pill mid-image (same as M03 L5). | Screenshot artifact |
 | B3-L6 | A real phone keyboard and a real projector were not tested (M03 L8; M01 AC8 still pending). | Unchanged |
-| B3-O1 | OD-M4-15 requester-side "visible to verified companions" indicator **not implemented**. It needs an additive field on GET /api/orders[/:id]; the backend API was frozen for Batch 3 without owner approval. | **Open owner decision** |
+| B3-O1 | OD-M4-15 indicator | **Resolved** in `6e2b922` (owner-approved). Exposure check: the field is a boolean about the requester's **own**, already-readable order. It is computed from data the requester's own authorization already covers, adds nothing to companion projections, and is absent from every response another persona can obtain (identical 404s, tested). It never states that anyone viewed the order. |
 
 M03 L1–L11 are unchanged. This is a demo-level review; it does not claim that the app is secure, compliant or production-ready.
