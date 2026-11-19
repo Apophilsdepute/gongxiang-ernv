@@ -1,16 +1,15 @@
-# 共享儿女 — M04 Implementation Plan (Revision 1, PROPOSED)
+# 共享儿女 — M04 Implementation Plan (Revision 2, APPROVED DESIGN)
 
 **Milestone:** M04: Restricted list/map discovery and companion profiles.
 **Screens:** C01, C02, C03, C05.
 **PRs:** PR-004–008, PR-018, PR-020, PR-022–023, PR-033.
 
 **Status (2026-11-19, Beijing time):**
-- **PLANNING PROPOSAL ONLY.** M04 implementation is **NOT AUTHORIZED**.
-- All 16 owner decisions in §14 (OD-M4-1…OD-M4-16) are **PROPOSED**. None is approved.
-- **OD-M4-8, OD-M4-13 and OD-M4-14 are flagged for explicit owner review.**
-- No code, schema, fixture, migration, dependency or database change is made by this document.
-- The original Windows M02 installation and its external safety backups are **not** migrated and must remain untouched.
-- M01 AC8 (physical projector check) is still PENDING.
+- **DESIGN APPROVED, IMPLEMENTATION NOT AUTHORIZED.** Project owner explicitly approved all OD-M4-1…OD-M4-16 decisions in §14 (OD-M4-ALL), including selected alternatives and privacy/date/UX refinements.
+- **CR-005 APPROVED FOR M04 ONLY:** independent human review is recommended, not required for M04 milestone acceptance. All automated negative/security/regression tests, passing Linux/Windows CI, AI-assisted code/security review with limitations, owner-operated Windows acceptance, and explicit final owner sign-off remain required.
+- This Revision 2 supersedes Revision 1 proposal `d237ea1850f17c020b0996057d43b476dbbc9ee6`; it documents decisions only.
+- **No M04 batch is authorized:** no coding, schema/fixture changes, migrations, databases, merge, PR or deployment.
+- Original Windows M02 installation and its external backup stay untouched; M01 AC8 classroom projector check is pending.
 
 **Baseline:**
 - `main` at `0adb0dc`.
@@ -18,9 +17,9 @@
 - M03 limitations L1–L11 remain accepted and unresolved.
 
 **Authority:**
-- Confirmed PRs and later user-confirmed clarifications (CR-001…CR-004, ACC/MERGE records in `docs/master/09_DECISION_LOG.md`) outrank this proposal.
-- Design documents (`docs/design/*`) are proposals; where this plan relies on them, it says so.
-- **CR-003 (M02) and CR-004 (M03) do not extend to M04.** Independent human review for M04 is an open owner decision (OD-M4-14); it is not waived by default.
+- Confirmed PRs and later owner-approved clarifications (CR-001…CR-005, OD-M4-ALL, and ACC/MERGE records in `docs/master/09_DECISION_LOG.md`) are authoritative.
+- Design documents (`docs/design/*`) remain proposals where not expressly owner-approved.
+- CR-003 applies only to M02; CR-004 only to M03; **CR-005 only to M04**, never automatically to M05+.
 
 **Gate rule:**
 - Coding requires explicit owner authorization **per batch** (§12).
@@ -76,13 +75,13 @@
 
 **Tests at acceptance:** 716 unit/integration and 114 browser tests passing (ACC-M03). CI jobs: `linux`, `windows-unit`, `windows-e2e-smoke`.
 
-## 2. Requirement mapping and precise scope (PROPOSED)
+## 2. Requirement mapping and precise scope (APPROVED DESIGN)
 
 | PR | Confirmed decision (short) | M04 treatment |
 |---|---|---|
 | PR-020 | Switchable map/list with the same filters and approximate locations | One server query feeds both the C01 list and the C02 schematic map, so they return the same ids by construction. District-level areas only. |
 | PR-022 | Only approved companions browse detailed orders and the map; requesters access their own orders | Only currently eligible companions can call the discovery endpoints. Requesters keep using the M03 own-order screens. |
-| PR-023 | Reveal private recipient and meeting details only when necessary, after authorized confirmation | The browse projection has no recipient or requester identity. No address exists anywhere (meeting details are M06). See §5.1 for the description. |
+| PR-023 | Reveal private recipient and meeting details only when necessary, after authorized confirmation | C01/C02 **and C03** expose structured fields only, without requester/recipient identity, raw order description, or address (meeting details are M06). |
 | PR-005 | Home and public places | `place_type` is shown and can be filtered. No exact place is shown. |
 | PR-006 / PR-033 | Verified adult students; three mock onboarding prerequisites | The gate is `capabilitiesOf().companion`, re-derived from the database on every request. A restricted or incomplete student is denied. Other adults remain non-active. |
 | PR-007 | Beijing first; no single-city hard-coding | Shown as 北京 from `city_code`. M04 does **not** change the catalogs (§1). A city-keyed area mapping is **future work**; it is not proposed for M04. M04 code must not add new single-city assumptions beyond the existing catalogs. |
@@ -126,29 +125,29 @@
 - A mock clock, new dependencies, any outbound network code.
 - Any upgrade of the owner's Windows database.
 
-## 4. Discoverability rule (PROPOSED; pure function in `src/domain/discovery.ts`)
+## 4. Discoverability rule (APPROVED DESIGN; pure function in `src/domain/discovery.ts`)
 
 `isDiscoverable(order, ctx, now)` is true only if **all** of these hold:
 
 1. `order.status === 'published'`.
 2. **The requester still has authority** (M03 OD-9), re-checked on every request: `canActForRecipient(requester, recipient, auths)`. This means an active, verified requester and, for a manager, an active authorization.
-3. **The schedule is not past** (OD-M4-5, Asia/Shanghai):
+3. **The schedule still has availability** (OD-M4-5, Asia/Shanghai):
    - fixed: `fixed_start > now`;
-   - flexible: `window_to ≥ today`.
+   - flexible: if `window_to > today` it remains available; if `window_to < today` it is expired; on the final day (`window_to === today`), it remains available only until the selected **`WINDOW_BANDS` morning/afternoon end time**, exclusive. Exact band-end time is expired. Use an injected clock and test Beijing-local boundaries.
 4. **The viewer is not on the requesting side** (OD-M4-6): the viewer is not the requester, and `canReadRecipient(viewer, recipient)` is false.
 
 **Viewer gate:** `canBrowseOrders(actor) = capabilitiesOf(actor).companion`.
 
 **Never discoverable:** `draft`, `held` (either severity), `rejected`, `closed`.
 
-## 5. Privacy-safe projections (PROPOSED; explicit field allowlists with key-set tests)
+## 5. Privacy-safe projections (APPROVED DESIGN; explicit field allowlists with key-set tests)
 
 | Projection | Fields | Explicitly excluded |
 |---|---|---|
 | `discoveryCard` (C01, C02) | `ref`; `category`; `duration_min`; `price_fen` with `price_kind`; `schedule_kind`; `fixed_start` or `window_from`/`window_to`/`window_band`; `place_type`; `city_code`; `area_code` | order id; revision; requester and recipient ids, names and relation; `recipient_profiles.approx_area`; **description**; screening and moderation data; timestamps |
-| `discoveryDetail` (C03) | the card fields, plus `description` if OD-M4-4 is approved (§5.1) | the same exclusions |
+| `discoveryDetail` (C03) | structured card fields only; **no raw free text** | same exclusions as cards **including `orders.description`** |
 | `areaBuckets` (C02) | `[{area_code, count, refs[]}]`, computed from **the same filtered array** as `items` | coordinates or any position inside a district |
-| `profileCard` / `profileDetail` (C05) | `profile_id`; `display_name` (fictional nickname); `headline`; `activities[]`; `rate_fen` with `rate_unit` and `price_kind`; `availability[]` (enum values); `service_areas[]`; `eligibility` badge (derived, §7) | persona id; age; account status or reason; verification evidence refs; contact details |
+| `profileCard` / `profileDetail` (C05) | `profile_id`; `display_name` mapped from a distinct vetted `companion_profiles.public_alias`, **never** `personas.display_name`; vetted fictional `headline`; `activities[]`; `rate_fen` with `rate_unit` and `price_kind`; `availability[]` (enum values); `service_areas[]`; `eligibility` badge (derived, §7) | underlying persona id/name; requester/recipient ids/names; age; account status or reason; verification evidence refs; contact details |
 | `ownProfile` (owner) | the detail fields, plus `listing_status`, `revision`, and the computed `visible_to_requesters` | evidence refs |
 
 **Opaque listing references (OD-M4-3):**
@@ -156,82 +155,41 @@
 - Companions therefore see only a `ref` (`l-` + 16 hex). It is stored in a new `order_refs` table, created together with the order in `createOrderDraft`, and backfilled with fixed, non-semantic constants for the seeded orders.
 - A `ref` is not an access token. Access is re-checked on every request.
 
-**Leak tests:** every discovery and profile response body is scanned for:
-- `p-`, `r-` and `o-` ids;
-- every persona display name;
-- `approx_area` strings;
-- `evidence_ref`;
-- address-like keys (`address`, `addr`, `phone`, `contact`, `lat`, `lng`).
+**Leak tests:** assert exact projection key sets; scan discovery and profile response bodies for underlying `p-`, `r-`, `o-` IDs, original persona display names, private requester/recipient names, `approx_area`, `evidence_ref`, exact address/contact/coordinate keys and **any raw `orders.description`**. Distinguish an intentionally approved fictional **public companion alias** from private identity: only profile projections may contain vetted `public_alias` text; allowlist the specific fields rather than blanket-exempting all names. Seed aliases must differ from `personas.display_name`.
 
-### 5.1 Free-text description: disclosure boundary and residual risk (OD-M4-4)
+### 5.1 Free-text description: structured-only privacy boundary (OD-M4-4 — APPROVED)
 
-**The problem:**
-- `orders.description` (≤ 120 characters) is written by the requester.
-- M03's `containsContactInfo` is a deterministic **pattern heuristic** (M03 L4). It refuses phone numbers, WeChat ids, e-mail addresses and context-bound address patterns.
-- It does **not** detect:
-  - personal names (e.g. "我妈妈李奶奶");
-  - relationship hints;
-  - unique life details;
-  - building or landmark names written without address patterns;
-  - other identifying text.
-- **No heuristic in this plan provides complete anonymity, and this plan does not claim one does.**
+- **No `orders.description` in any M04 discovery response**, including list/card, schematic map, buckets and C03 detail. Only structured allowlisted fields may be disclosed to companions. This also applies to requester-entered names or sensitive hints that the M03 pattern guard fails to detect.
+- The existing M03 `containsContactInfo` remains a limited contact-pattern heuristic, **not** a name or anonymity guarantee. No new name-detection heuristic is proposed. The M03 owner-facing order APIs continue behaving as accepted.
+- **Do not add a misleading E02 hint suggesting that descriptions will be shown to companions**, because that disclosure was rejected.
+- Vet descriptions of the three additional fictional published fixture-v4 orders for names, relationships, addresses, landmarks, contact and medical details even though M04 hides them.
+- Preserve all existing M03 order content. In particular, `o-li-1` can retain its reference to the requester's mother because its description will not be visible in M04 discovery; no unrelated M03 fixture rewrite is authorized.
+- Tests: strict key sets; inject an order description like "我母亲姓张", confirm its key and literal value are absent from **every** M04 discovery API response (including C03) and rendered UI. Maintain M03 regression tests. AC5 applies to M04 projection privacy, **not** production-grade anonymity of all stored data.
 
-**Proposed boundary (recommendation, PROPOSED):**
-1. The description is **never** in `discoveryCard`, `areaBuckets`, profile projections, audit events or logs.
-2. The description appears **only** in `discoveryDetail` (C03). That response is served only to a currently eligible companion, for a currently discoverable order, on an individual request.
-3. C03 labels it as 需求方填写的说明（未经人工核实）/ "requester's own note (not verified)".
-4. M03 E02 gets a copy-only change to the hint: "描述将向已认证陪伴者展示，请勿填写姓名、联系方式或详细地址". This is a small change to an accepted M03 screen and is part of OD-M4-4.
-5. M04 adds **no** new name-detection heuristic. A name list cannot be complete, and it would give false assurance.
+## 6. API design (APPROVED DESIGN)
 
-**Alternative (option b, more conservative):** exclude the description from M04 discovery entirely, so C03 shows only structured fields. This costs some demo richness and avoids the free-text risk in M04.
-
-**Vetted fictional demo descriptions:**
-- Every seeded **published** order description, including any added under OD-M4-13, is listed in the batch report and reviewed against these criteria:
-  - no persona or recipient name;
-  - no surname;
-  - no address, landmark or contact detail;
-  - no medical detail.
-- Current seeded published descriptions:
-  - `o-wang-1`: "想找年轻人周六上午一起打麻将，聊聊天。" No identifying content found.
-  - `o-li-1`: "妈妈喜欢聊老北京的故事，希望有人下午来家里陪她聊天。" Contains no name. It does reveal that a family member arranged the visit and that the recipient is the writer's mother. This is **flagged for the owner** as acceptable in substance or to be reworded under OD-M4-13's bounded fixture edits.
-- Held, draft and rejected seeded descriptions (`o-wang-2`, `o-wang-3`, `o-li-2`) are never discoverable.
-
-**Privacy tests (proposed):**
-- `discoveryCard` and `areaBuckets` key sets never include `description` (snapshot test).
-- C03 returns the description only for an eligible companion and a discoverable order. All other cases get the identical 404.
-- A fixture-vetting unit test checks that no seeded published description contains any persona `display_name`, the substrings 王 or 李 as surname markers from the fixture, any `area_label`, or a contact pattern.
-- **Characterization test (documents the residual risk honestly):** a requester-typed description such as "我母亲姓张" passes the contact guard and **is** shown in C03. The test asserts the current behaviour, so the limitation stays visible and is not silently "fixed" or ignored.
-- The E02 hint text exists in both locales (i18n test).
-
-**Residual limitation (to be recorded as M04 L-series):**
-- A requester can still type identifying text that is not contact-shaped, and an eligible companion would see it in C03.
-- Mitigations: copy guidance, detail-only display, restricted audience, synthetic data only.
-- Not production-grade. Real deployment would need human review or another approved control.
-
-## 6. API design (PROPOSED)
-
-| Method and path | Who | Responses |
+| Method / path | Authorized actor | Response / restrictions |
 |---|---|---|
-| `GET /api/discover/orders?category=&area=&place=&from=&to=` | eligible companion | 200 `{items, areas, total}` from one array; 401 `no_persona`; 403 `companion_not_eligible`; 400 `invalid_filter` for unknown keys or values (forged `role`, `status`, `include*`, `persona` → 400) |
-| `GET /api/discover/orders/:ref` | eligible companion | 200 `discoveryDetail`. **Byte-identical 404** for unknown, malformed, draft, held, rejected, closed, expired, own-side or authority-lost orders. The 403 for a non-companion is decided **before** any lookup, so there is no existence oracle. |
-| `GET /api/companions?activity=&area=` | eligible requester (OD-M4-7) | 200 list of `listed` profiles whose owner is currently companion-eligible; 401; 403 `requester_not_eligible`; 400 `invalid_filter` |
-| `GET /api/companions/:profileId` | eligible requester, or the owner | 200. Otherwise the identical 404, including for a paused or ineligible profile, except when the owner asks. |
-| `GET /api/me/companion-profile` | profile owner | 200 `ownProfile`; 404 if the actor has no profile |
-| `PATCH /api/me/companion-profile` | owner, **only if OD-M4-8 is approved** | `expectedRevision`; field allowlist; enum and range validation; `containsContactInfo` on `headline` (400 `contact_info_not_allowed`, nothing stored); 409 `stale_revision` |
+| `GET /api/discover/orders?category=&area=&place=&from=&to=` | eligible companion | `{items,areas,total}` from a single filtered set; 401 if no persona; 403 if not companion eligible; 400 for unknown/forged filters |
+| `GET /api/discover/orders/:ref` | eligible companion | **Structured-only** detail without description. Byte-identical 404 for unknown, malformed, draft/held/rejected/closed/expired, own-side or authority-lost order; 403 for ineligible viewer before lookup |
+| `GET /api/companions?activity=&area=` | eligible requester with ≥1 recipient they may act for | Listed, currently eligible profiles only; 401/403 and 400 on forged filters |
+| `GET /api/companions/:profileId` | eligible requester, or profile owner | Vetted public alias and structured profile; same 404 for unavailable or nonexistent profile except permitted owner |
+| `GET /api/me/companion-profile` | profile owner | **Read-only** own profile, with immutable seeded listing status; 404 if nonexistent |
 
-**Also proposed:**
-- `GET /api/me` adds a server-derived `discovery: {orders: boolean, companions: boolean}` so the client can choose what 发现 shows. The server remains the authority on every call.
-- The discovery routes have no write endpoints: POST, PATCH and DELETE → 404 or 405 (tested).
-- All new routes inherit the M01–M03 middleware: Host allowlist, CSP, `no-store`, `X-Demo-Epoch`, the 16 KB body limit and `sameOriginJson`.
-- Reads write no audit events. The optional profile PATCH appends `companion_profile_updated` with field names only, never values.
+**OD-M4-8: NO profile editing in M04.** No `PATCH`, `POST` or `DELETE` profile route, no edit UI, no profile-update audit event or revision-write API. Any future edit feature needs a separately authorized milestone/change.
 
-## 7. Data model: fixture-v4 (PROPOSED; OD-M4-2)
+- `GET /api/me` includes server-derived `discovery: {orders:boolean,companions:boolean}` for client navigation; server checks remain authoritative.
+- Wrong-method discovery/profile writes return 404/405 and create no data; reads produce no audit event.
+- Preserve M01–M03 Host allowlist, CSP, no-store, 16 KB limit, epoch, same-origin protections and database-based authorization on every request.
+- Profile output must expose **only** a separately curated public alias, never underlying `personas.display_name` or `persona_id`.
+
+## 7. Data model: fixture-v4 (APPROVED DESIGN; OD-M4-2)
 
 New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABLES`, and reset children first.
 
 | Table | Columns / constraints |
 |---|---|
-| `companion_profiles` | `id` PK (`cp-<name>` in the fixture, `cp-` + 16 hex at runtime); `persona_id` UNIQUE → personas (store enforces `kind='account'`); `headline` TEXT ≤ 80 characters; `activities` JSON array ⊆ pass categories, `errand` excluded (OD-M4-11); `rate_fen` INTEGER CHECK 2000–20000, whole yuan; `rate_unit` CHECK ∈ {`per_hour`} (OD-M4-12); `availability` JSON array ⊆ {`weekday_morning`,`weekday_afternoon`,`weekend_morning`,`weekend_afternoon`}; `service_areas` JSON array ⊆ `AREA_CODES`; `listing_status` CHECK ∈ {`listed`,`paused`}; `revision` ≥ 1; `updated_at` |
+| `companion_profiles` | `id` PK (`cp-<name>` in the fixture, `cp-` + 16 hex at runtime); `persona_id` UNIQUE → personas (store enforces `kind='account'`); **`public_alias`** TEXT (separately vetted, public fictional nickname distinct from underlying persona display_name); vetted `headline` TEXT ≤ 80 characters; `activities` JSON array ⊆ pass categories, `errand` excluded (OD-M4-11); `rate_fen` INTEGER CHECK 2000–20000, whole yuan; `rate_unit` CHECK ∈ {`per_hour`} (OD-M4-12); `availability` JSON array ⊆ {`weekday_morning`,`weekday_afternoon`,`weekend_morning`,`weekend_afternoon`}; `service_areas` JSON array ⊆ `AREA_CODES`; `listing_status` CHECK ∈ {`listed`,`paused`}; seeded `updated_at` only; no owner-edit revision path in M04 |
 | `order_refs` | `order_id` PK → orders; `ref` UNIQUE, format `^l-[0-9a-f]{16}$` |
 
 **Eligibility is never stored.** The profile badge and visibility are derived from `capabilitiesOf` on every request.
@@ -240,11 +198,11 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 
 | Profile | Activities | Rate | Areas | Availability | Status |
 |---|---|---|---|---|---|
-| `cp-chen` (小陈) | smartphone, chat, reading | ¥60/h | Haidian, Xicheng | weekday afternoons | listed |
-| `cp-zhou` (小周) | mahjong, park_walk, chat | ¥50/h | Chaoyang, Dongcheng | weekends | listed |
+| `cp-chen` (underlying 小陈; **public alias 晨光同学**) | smartphone, chat, reading | ¥60/h | Haidian, Xicheng | weekday afternoons | listed |
+| `cp-zhou` (underlying 小周; **public alias 星河同学**) | mahjong, park_walk, chat | ¥50/h | Chaoyang, Dongcheng | weekends | listed |
 
 - `order_refs` gets fixed refs for every seeded order.
-- **Optional (OD-M4-13, flagged):** three extra **published** orders for the existing requesters 王阿姨 and 李女士, in Chaoyang, Dongcheng and Fengtai, with vetted descriptions (§5.1), so the filters and the map can be demonstrated.
+- **Approved (OD-M4-13):** exactly three additional **published** fictional orders for the existing authorized requesters, across Chaoyang, Dongcheng and Fengtai, with vetted synthetic descriptions and demonstration-appropriate schedules. They augment, never replace or rewrite, all existing M03 orders. List every bounded regression/fixture-count adjustment in the future batch report.
 
 **Migration and rollback:**
 - v3→v4 upgrade after a verified `VACUUM INTO` backup, reusing the shared backup helper.
@@ -297,11 +255,11 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 - **OD-9 follow-through:** when the requester loses authority (manager revoked, or requester restricted or unverified), the order is hidden from discovery. Its status stays unchanged, and M03 behaviour is unchanged.
 - **Past-dated orders are hidden** (OD-M4-5). The e2e clock (2026-12-01) and the presentation (2026-12-17) keep all seeded orders visible. After 2026-12-22 every seeded order drops out of discovery. This is a new limitation, analogous to M03 L6.
 
-**M03 code touched (minimal):**
-- `createOrderDraft` inserts an `order_refs` row.
-- Fixture additions.
-- The E02 hint text (OD-M4-4).
-- Optionally, a requester-side "对已认证陪伴者可见（仅大致区域）" indicator on the order detail (OD-M4-15), computed with the same `isDiscoverable` predicate.
+**M03 code touched (minimal, only after later implementation authorization):**
+- Add an opaque `order_refs` row atomically in `createOrderDraft`.
+- Add vetted fixture-v4 records without rewriting existing M03 data.
+- Add the **approved** requester-side "对已认证陪伴者可见（仅大致区域）" indicator (OD-M4-15) using the same discoverability rule; it does **not** imply description disclosure.
+- No E02 description-disclosure hint, no profile edit code, and no changes to M03 screening/moderation.
 
 **Unchanged:** screening, moderation, state transitions, the requester and moderator projections, and M03 limitations L1–L11, which remain accepted and unresolved. L1 (author-only conflict of interest) is not touched.
 
@@ -324,14 +282,14 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 - No tiles, no network, CSP-safe.
 
 **C03 detail:**
-- Structured fields, plus the description if approved, labelled as unverified.
+- Structured fields only, **no raw order description**, name or address.
 - The line "接受预约前不会显示长者姓名与地址".
-- "申请" is visible but non-operative, labelled "将在下一阶段开放" (OD-M4-9).
+- "申请" is genuinely **disabled** (pointer and keyboard), visibly labelled "将在 M05 阶段开放" / "Available in M05". It issues no network call.
 
 **C05 profile:**
-- 模拟认证 badge, activities, "参考价 ¥60/小时 · 示例金额 · 非确认预约", availability, areas.
-- "发起预约请求" is non-operative.
-- The owner view shows the listing status, and an edit form if OD-M4-8 is approved.
+- Curated fictional **public alias** distinct from the stored persona name, 模拟认证 badge, vetted headline, activities, "参考价 ¥60/小时 · 示例金额 · 非确认预约", availability and areas.
+- "发起预约请求" is genuinely **disabled** and labelled M05; no action or endpoint.
+- Own profile view is **read-only**, showing immutable seeded listing status and derived eligibility; no edit form.
 
 **General:**
 - `useLive` on C01, C03 and C05.
@@ -347,9 +305,9 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 - Projection key-set snapshots.
 - Filter parser: unknown or forged keys → 400.
 - Bucket/list invariant: union of bucket refs = item refs; counts sum to the total.
-- Profile validation: rate range, enums, `errand` excluded, contact guard.
+- Fixture/profile validation: vetted public aliases distinct from underlying persona names, rate range, enums, `errand` excluded, and contact-free seeded headlines.
 - Ref and id format disjointness.
-- Fixture description vetting (§5.1).
+- Three new fixture descriptions vetted (§5.1), even though they are never disclosed through discovery.
 
 **Integration:**
 - The full §8 matrix.
@@ -358,12 +316,12 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 - **P-04 extended:** a manager cannot see another recipient's orders via discovery.
 - **OD-9:** revoking 李女士 hides `o-li-1`.
 - **Live changes:** edit → held hides the order; approve → it appears; close → it disappears.
-- **Expiry:** expired orders are hidden, using an injected `now`.
-- **Leak scan** (§5).
+- **Expiry:** inject Beijing-local `now`; test fixed and flexible expiry before/at/after the actual morning/afternoon `WINDOW_BANDS` end on the final day.
+- **Leak scan** (§5): include details, profiles and serialized UI; exclude every raw order description and all private persona/recipient identities; allow only explicitly approved companion public aliases.
 - **List/map consistency** for every filter combination.
 - **Profiles:** hidden on ineligibility or pause; visible to the owner.
 - **No writes:** POST, PATCH and DELETE on discovery → 404 or 405.
-- **C03 description cases** (§5.1, including the characterization test).
+- **C03 description exclusion:** injected requester-typed names/relationship hints never appear in discovery detail or list/map responses.
 - **Migration and rollback:** v3→v4 (verified backup, row preservation, `foreign_key_check`); the v1 and v2 chains; reset restores profiles and refs; rollback compatibility.
 
 **E2E (zh-CN and en; 375 and 1280 px):**
@@ -372,7 +330,7 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 - Requester directory and profile.
 - Denied or locked states for 小林 and 赵老师.
 - An order disappears live after the requester edits it into `held`.
-- Screenshots in `docs/engineering/m04-screenshots/`.
+- Screenshots in `docs/engineering/m04-screenshots/`, including disabled M05 buttons and read-only profile owner view.
 - An `@smoke` subset for the Windows CI job.
 
 **Regression:**
@@ -385,10 +343,10 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 |---|---|---|
 | 1 | T0 | Docs: record the authorization and the approved ODs |
 | 1 | T1 | Domain: `discovery.ts`, profile rules, projection builders as pure functions, unit tests |
-| 1 | T2 | Store: fixture-v4, `order_refs`, `companion_profiles`, v3→v4 upgrade and chain, reset, migration and rollback tests, bounded baseline edits |
+| 1 | T2 | Store: fixture-v4 with `order_refs`, read-only seeded `companion_profiles` and vetted public aliases, **three extra published orders**; v3→v4 verified upgrade/chain, reset and rollback tests, bounded baseline edits |
 | 2 | T3 | Discovery APIs, integration and leak tests |
-| 2 | T4 | Companion profile APIs (PATCH only if OD-M4-8 is approved), integration tests |
-| 3 | T5 | UI: C01/C02/C03/C05, role-aware 发现, i18n, E02 hint |
+| 2 | T4 | Companion profile **GET-only** APIs and integration/privacy tests; no edit endpoint |
+| 3 | T5 | UI: C01/C02/C03/C05, role-aware 发现, i18n, **disabled M05 entry controls**, own profile read-only, requester visibility indicator |
 | 3 | T6 | Playwright tests and screenshots |
 | 3 | T7 | Report, security notes, AI-assisted `/code-review` and `/security-review` with their limits stated, Windows checklist |
 
@@ -400,8 +358,8 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 | AC2 | Only district-level location appears; no address or coordinate exists |
 | AC3 | The §8 matrix holds via direct API calls, not only via the UI |
 | AC4 | Unauthorized and nonexistent detail lookups get identical 404s |
-| AC5 | No recipient or requester identity in any discovery or profile response. The description follows the OD-M4-4 boundary, with the residual limitation documented. |
-| AC6 | Profile rate labelled 示例金额 / 非确认预约; no booking or write is possible |
+| AC5 | M04 discovery/card/map/**C03 detail** and profile responses contain **no protected requester/recipient identity and no raw order descriptions**; only vetted companion public aliases are intentionally visible on C05. |
+| AC6 | Profile rates labelled 示例金额 / 非确认预约; M05 actions truly disabled; no booking or profile-edit write endpoint exists |
 | AC7 | M03 state changes and OD-9 revocation are reflected live |
 | AC8 | Migration, reset and rollback are verified |
 | AC9 | Bilingual at 375 and 1280 px, with the banner and the 模拟 / 示例 labels |
@@ -414,47 +372,55 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 | W1 | The sandbox migration to fixture-v4 preserves the data |
 | W2 | Companion list and map |
 | W3 | Filters |
-| W4 | C03 masking and the description label |
-| W5 | Requester profile directory |
+| W4 | C03 masking and **no description**, even with an identifiable name typed into an M03 order; future apply action disabled |
+| W5 | Requester directory and read-only profiles; only curated companion public aliases; M05 direct-request button disabled |
 | W6 | Basic member and moderator are denied |
 | W7 | A companion made ineligible via the operator mock is denied |
 | W8 | Revoking the manager hides the order |
 | W9 | Reset restores the baseline |
 | W10 | Both languages at both viewports |
 
-## 14. Owner decisions (all PROPOSED; ⚑ = flagged for explicit owner review)
+## 14. Owner decisions — all APPROVED (2026-11-19, Beijing time)
 
-| OD | Question | Recommendation (PROPOSED) |
+The project owner explicitly APPROVED OD-M4-1…OD-M4-16 for the **M04 design** (decision log `OD-M4-ALL`). This does **not** authorize implementing any batch or migrating any database.
+
+| OD | Decision | APPROVED choice |
 |---|---|---|
-| OD-M4-1 | Scope | Read-only C01/C02/C03/C05 discovery and profiles, as in §2–3. No applications. |
-| OD-M4-2 | Schema change | fixture-v4 with `companion_profiles` and `order_refs`, plus a verified migration chain. |
-| OD-M4-3 | Order identifiers shown to companions | Opaque `l-` refs (seeded ids reveal requester surnames). |
-| OD-M4-4 | Free-text description | C03 detail only, labelled unverified; E02 hint copy change; vetted fixture texts; characterization test; residual limitation recorded (§5.1). Alternative: exclude it entirely. |
-| OD-M4-5 | Past-dated orders | Hide them. |
-| OD-M4-6 | Viewer's own-side orders | Exclude them. |
-| OD-M4-7 | Who browses profiles | Requester capability **and** at least one actable recipient. |
-| **OD-M4-8 ⚑** | Companion profile editing | Minimal structured edit (rate, activities, availability, areas, listed/paused, headline with contact guard), **or** read-only seeded profiles for a smaller scope. Owner choice. |
-| OD-M4-9 | "Apply" / "direct request" | Visible, non-operative ("下一阶段开放"); no endpoint. |
-| OD-M4-10 | Favorites (PR-004) | Defer to M10. |
-| OD-M4-11 | `errand` on profiles | Excluded until the M05 review path exists. |
-| OD-M4-12 | Rate unit and range | ¥ per hour, ¥20–¥200 in whole yuan, labelled 示例金额. Not commercial policy; PR-037 untouched. |
-| **OD-M4-13 ⚑** | Extra seeded published orders | Add three (Chaoyang, Dongcheng, Fengtai) for existing requesters, with vetted descriptions and bounded test edits. Includes the owner's view on rewording `o-li-1` (§5.1). |
-| **OD-M4-14 ⚑** | Independent human review for M04 | **Owner decision required.** CR-003 and CR-004 do not extend to M04, so nothing is waived by default. Options: (a) mandatory, per the original M00 D4; (b) a new, explicit CR making it optional for M04 only. |
-| OD-M4-15 | Requester-side visibility indicator | Include it; it uses the same predicate. |
-| OD-M4-16 | Filter set | Category, area, place type and date range. No price or duration filters. |
+| OD-M4-1 | Scope | Read-only discovery C01/C02/C03 and read-only companion profiles C05. No applications. |
+| OD-M4-2 | Database | fixture-v4: `companion_profiles` plus opaque `order_refs` and verified step-by-step backups. |
+| OD-M4-3 | IDs | Companions see opaque `l-` refs rather than order IDs containing surnames. |
+| OD-M4-4 | Descriptions | **Structured-only M04 discovery, including C03. Never disclose raw `orders.description`.** No special disclosure hint on E02. |
+| OD-M4-5 | Expiry | Hide past fixed schedules and flexible orders after their final day's `WINDOW_BANDS` end. |
+| OD-M4-6 | Own-side | Exclude the viewer's own requesting/recipient-side orders. |
+| OD-M4-7 | Profile viewers | Verified requester with at least one recipient they may currently act for. |
+| OD-M4-8 | Profile editing | **No editing in M04**; read-only seeded companion profiles. |
+| OD-M4-9 | Future actions | C03/C05 M05 entry buttons visibly **disabled** and labelled M05, no endpoint or network effect. |
+| OD-M4-10 | Favorites | Defer to M10 or separately approved later milestone. |
+| OD-M4-11 | Errands | Exclude `errand` from profile activities pending the M05 review path. |
+| OD-M4-12 | Reference rates | Whole-yuan ¥20–¥200/hour, clearly illustrative; PR-037 unaffected. |
+| OD-M4-13 | Three extra orders | **Exactly three vetted fictional published orders** across Chaoyang, Dongcheng, Fengtai; preserve all M03 rows, including existing `o-li-1`. |
+| OD-M4-14 | Independent review | **CR-005:** recommended but optional human review for M04 only; required CI, security/negative tests, AI-assisted review disclosure, Windows checks and final owner acceptance retained. |
+| OD-M4-15 | Requester indicator | Show calculated visibility to verified companions (approximate district only, never raw description). |
+| OD-M4-16 | Filters | Category, area, place type, date range; no price/duration filters in M04. |
+
+**Approved refinements:** (a) `public_alias` explicitly separates approved fictional companion nicknames from underlying `personas.display_name`; allowlist only public aliases in C05; (b) flexible scheduling expires at the actual final-day morning/afternoon band end, not midnight; (c) no raw order descriptions in any M04 response or rendered discovery, and AC5 must state so; (d) M05 entry buttons are genuinely disabled and labelled.
+
+**CR-005 evidence rules:** Independent human review is *recommended but not mandatory* for final M04 acceptance (fictional local-only classroom demo only), without relaxing permission/privacy/consent requirements, automated security and negative tests, Linux and Windows CI including browser smoke, AI-assisted code/security review (limitations clearly stated), owner-operated Windows W1–W10, or **explicit owner final M04 milestone sign-off**. This is not a claim that any review or test has run. This process change does **not** apply to M05 or later.
+
+**Gate:** The design is approved; **Batch 1 T0–T2 remains NOT AUTHORIZED**, as are all later batches, migrations and any original Windows database operation.
 
 ## 15. Major risks
 
 | Risk | Mitigation |
 |---|---|
 | List and map drift apart | One response and one array; consistency tests |
-| A description reveals identity | Boundary in §5.1; no claim of complete anonymity; residual limitation recorded |
+| A description reveals identity | No raw `orders.description` in M04 projections, even C03; strict leak tests; M03 retains its separately documented heuristic limitation. |
 | Small per-district counts are identifying | District granularity only; synthetic data; documented |
 | Date-based expiry makes fixtures stale | Injected `now`; fixed e2e clock; documented limitation |
 | The migration reaches the owner's database | Sandbox only; separate authorization required |
 | Scope creeps into M05 | No write endpoints; negative tests |
-| AI reviews are not exhaustive | Limits stated; human review per OD-M4-14 |
+| AI reviews are not exhaustive | CR-005 optional M04-only human review; automated security/negative tests, CI, AI-assisted review disclosure and owner sign-off remain mandatory. |
 
 ---
 
-**Gate:** this document stops at the M04 design-approval gate. **No implementation batch is authorized.**
+**Gate:** M04 design-approval gate PASSED (OD-M4-1…16; CR-005). **No implementation batch is authorized.**
