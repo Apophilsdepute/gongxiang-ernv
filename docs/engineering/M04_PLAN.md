@@ -1,6 +1,8 @@
 # 共享儿女 — M04 Implementation Plan (Revision 2, APPROVED DESIGN)
 
 **Milestone:** M04: Restricted list/map discovery and companion profiles.
+
+**CURRENT M04 ACCEPTANCE (2026-11-20, Beijing time):** Owner formally accepted Batch 3 (ACC-M04-B3) and whole M04 (ACC-M04) at **tested code `6e2b922`**. Owner-operated isolated Windows **W1–W10 all PASSED (owner-reported)**, CI `44597265641` at tested code **3/3 green** (847 unit/integration, 158 browser); B3-O1 requester indicator resolved. Historical authorization/acceptance paragraphs below remain as originally recorded, but their former "not accepted" status is superseded. All documented B1/B2/B3 and inherited earlier limitations acknowledged; M01 AC8 physical projector test pending; optional M04-only independent human review not performed (CR-005). **Only acceptance documentation authorized—no PR, merge, deployment, M05+, or original Windows M02 installation/database/external-backup operation.**
 **Screens:** C01, C02, C03, C05.
 **PRs:** PR-004–008, PR-018, PR-020, PR-022–023, PR-033.
 
