@@ -216,7 +216,7 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 - The owner's original fixture-v2 database is **not** to be upgraded without separate explicit authorization.
 - M04 Windows checks run only in an owner-authorized isolated sandbox.
 
-## 8. Role and record-level permission boundaries (PROPOSED)
+## 8. Role and record-level permission boundaries (APPROVED DESIGN)
 
 | Persona / state | `GET /api/discover/orders*` | `GET /api/companions*` | `/api/me/companion-profile` |
 |---|---|---|---|
@@ -240,7 +240,7 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 - **D4:** No response contains protected data for the UI to hide. Role checks are never done by hiding UI elements alone.
 - **D5:** Moderator authority and operator capability grant no discovery or profile access.
 
-## 9. Interactions with existing M03 orders (PROPOSED)
+## 9. Interactions with existing M03 orders (APPROVED DESIGN)
 
 **Appearing and disappearing:**
 - Only `published` orders appear.
@@ -263,7 +263,7 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 
 **Unchanged:** screening, moderation, state transitions, the requester and moderator projections, and M03 limitations L1–L11, which remain accepted and unresolved. L1 (author-only conflict of interest) is not touched.
 
-## 10. Bilingual, responsive and accessible UI (PROPOSED)
+## 10. Bilingual, responsive and accessible UI (APPROVED DESIGN)
 
 **发现 tab (role-aware content, from `/api/me.discovery`):**
 - companion → C01, with a 列表 / 地图 toggle;
@@ -298,7 +298,7 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 - Every interface string lives in `i18n.ts` (zh and en). Fictional text is not translated.
 - 演示环境 banner on every screen.
 
-## 11. Tests (PROPOSED)
+## 11. Tests (APPROVED ACCEPTANCE PLAN; NOT EXECUTED)
 
 **Unit:**
 - `isDiscoverable` truth table: status × requester authority × date × own-side.
@@ -350,7 +350,7 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 | 3 | T6 | Playwright tests and screenshots |
 | 3 | T7 | Report, security notes, AI-assisted `/code-review` and `/security-review` with their limits stated, Windows checklist |
 
-## 13. Acceptance criteria and proposed Windows checks
+## 13. Approved acceptance criteria and Windows test plan (NOT EXECUTED)
 
 | AC | Criterion |
 |---|---|
@@ -365,7 +365,7 @@ New tables are fixture tables: foreign keys `NO ACTION`, listed in `FIXTURE_TABL
 | AC9 | Bilingual at 375 and 1280 px, with the banner and the 模拟 / 示例 labels |
 | AC10 | M01–M03 regression passes; CI passes on all three jobs |
 
-**Proposed owner-operated Windows checks (isolated sandbox only):**
+**Approved owner-operated Windows test plan (NOT PERFORMED; isolated sandbox only, requiring separate authorization):**
 
 | Check | What the owner verifies |
 |---|---|
