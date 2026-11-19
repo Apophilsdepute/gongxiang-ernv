@@ -3,6 +3,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { getCookie, setCookie } from 'hono/cookie';
+import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Store } from '../store/db.ts';
 import type { Config } from './config.ts';
@@ -99,7 +100,13 @@ export function createApp({ config, store, now = Date.now }: AppDeps) {
   app.use('*', serveStatic({ root: config.clientDir }));
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
-  app.onError((_err, c) => c.json({ error: 'server_error' }, 500));
+  // The 16 KB body limit raises HTTPException(413); answer it as such (owner-approved Batch 2
+  // correction). Everything else stays the sanitized generic 500: no message, stack or SQLite detail.
+  app.onError((err, c) =>
+    err instanceof HTTPException && err.status === 413
+      ? c.json({ error: 'payload_too_large' }, 413)
+      : c.json({ error: 'server_error' }, 500),
+  );
 
   return { app, sessions };
 }

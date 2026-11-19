@@ -408,17 +408,16 @@ describe('HTTP security middleware is inherited (no weakening)', () => {
     expect(snapshot()).toBe(before);
   });
 
-  it('an oversized body gets the established rejection; malformed JSON gets 400 invalid_field/body', async () => {
+  it('an oversized body gets 413 payload_too_large; malformed JSON gets 400 invalid_field/body', async () => {
     app();
     const c = await actingAs('p-wang');
     const before = snapshot();
-    // Established M01 behaviour on every route: the 16 KB body limit raises a 413 exception,
-    // which the app's generic onError turns into 500 {"error":"server_error"} (reported in
-    // M03_BATCH2_REPORT.md). Either way the request is refused and nothing is written.
+    // Owner-approved Batch 2 correction: the 16 KB body limit now answers 413 (it was turned
+    // into a generic 500 before). The request is refused and nothing is written.
     const big = await c.post('/api/orders', { recipientId: 'r-wang', ...mahjong, filler: 'x'.repeat(17 * 1024) });
-    expect(await json(big)).toEqual({ status: 500, body: { error: 'server_error' } });
+    expect(await json(big)).toEqual({ status: 413, body: { error: 'payload_too_large' } });
     const bigPatch = await patch(c, '/api/orders/o-wang-1', { expectedRevision: 1, description: 'x', filler: 'x'.repeat(17 * 1024) });
-    expect(bigPatch.status).toBe(500);
+    expect(await json(bigPatch)).toEqual({ status: 413, body: { error: 'payload_too_large' } });
     const sid = c.sid!;
     const bad = await t.app.request(`${ORIGIN}/api/orders`, {
       method: 'POST',
