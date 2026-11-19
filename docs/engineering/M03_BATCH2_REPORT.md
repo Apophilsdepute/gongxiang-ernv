@@ -1,7 +1,45 @@
 # 共享儿女 — M03 Batch 2 Report (T4–T5)
 
-**Status:**
-- Batch 2 (T4–T5) was authorized by the owner on 2026-11-19 (Beijing time). It is implemented on branch `claude/exciting-knuth-8z3v7p` (not merged) and is **awaiting owner review**.
+**Status: Batch 2 (T4–T5) FORMALLY ACCEPTED by the project owner on 2026-11-19 (Beijing time).**
+
+**Accepted checkpoint:** `25e8268` on branch `claude/exciting-knuth-8z3v7p`. It is **not merged**.
+
+**Accepted scope:**
+- **T4 requester HTTP APIs** (`a8852ff`):
+  - create, edit, submit, close, list and retrieve orders
+  - server-side requester and recipient authorization
+  - immediate rescreening, privacy safeguards and revision control
+  - explicit requester projections
+  - server-derived `roles` on `GET /api/me`
+- **T5 moderator HTTP APIs** (`5403ff9`):
+  - case list, case detail and decisions
+  - moderator role verification and conflict-of-interest protection
+  - prohibited cases reject-only
+  - privacy-restricted moderator projections
+  - transactional decisions and audit integrity
+- **Owner-review correction** (`ba40470`): oversized requests answer `413 {"error":"payload_too_large"}`. The 16 KB limit and the other middleware protections are unchanged, and unexpected exceptions remain a sanitized 500.
+
+**Acceptance evidence:**
+- GitHub Actions run `44508062550` on `ba40470`, which has the same application code as `25e8268`:
+  - linux PASS
+  - windows-unit PASS
+  - windows-e2e-smoke PASS
+- 682 unit and integration tests passing.
+- 50 browser regression tests passing.
+- Typecheck, build and dependency audit passing.
+
+**Accepted limitations:** the documented limitations are accepted for the fictional, local-only classroom prototype:
+- labels returned as codes, awaiting rendering by the bilingual UI
+- bounded moderator case visibility
+- the Batch 1 heuristic screening and privacy limitations
+
+**Review basis:** the owner's acceptance followed an independent AI-assisted technical review. Under CR-004, independent human review is recommended but optional for M03. **No independent human review was performed.**
+
+**Not done and not authorized by this acceptance:**
+- **The M03 Windows owner tests W1–W13 have NOT been performed.**
+- This acceptance does **not** authorize Batch 3 or any Windows database upgrade, reset, restore or other database operation.
+
+**Other statuses:**
 - Batch 1 (T0–T3) is **FORMALLY ACCEPTED** (2026-11-19, checkpoint `df11fc6`).
 - Batch 3 (T6–T8) is **NOT AUTHORIZED**.
 - **The M03 milestone as a whole is NOT YET ACCEPTED.**
