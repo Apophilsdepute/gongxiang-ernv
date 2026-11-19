@@ -32,6 +32,9 @@ const STATUS: Record<string, 400 | 401 | 403 | 404 | 409> = {
   invalid_transition: 409,
   case_not_open: 409,
   prohibited_not_approvable: 409,
+  // M04 (T3/T4): restricted discovery and read-only companion profiles.
+  companion_not_eligible: 403,
+  invalid_filter: 400,
 };
 
 /** Maps a domain/store error to the standard `{error[, field]}` response. Unknown codes → 500. */
