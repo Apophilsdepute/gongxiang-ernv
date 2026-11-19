@@ -9,6 +9,7 @@
 - **CR-005 APPROVED FOR M04 ONLY:** independent human review is recommended, not required for M04 milestone acceptance. All automated negative/security/regression tests, passing Linux/Windows CI, AI-assisted code/security review with limitations, owner-operated Windows acceptance, and explicit final owner sign-off remain required.
 - This Revision 2 supersedes Revision 1 proposal `d237ea1850f17c020b0996057d43b476dbbc9ee6`; it documents decisions only.
 - **AUTH-M04-B1 (2026-11-19):** Batch 1 (T0–T2) was authorized and implemented; **ACC-M04-B1 (2026-11-20): FORMALLY ACCEPTED** at tested code `f0b42e4` and pre-acceptance report `df96abf`, deviations D1–D4 approved, unresolved B1-L1–B1-L5 accepted. **AUTH-M04-B2 (2026-11-20): Batch 2 (T3–T4) authorized, implemented and FORMALLY ACCEPTED on 2026-11-20** (ACC-M04-B2; tested code `ccebaf8`, report `43ce611`, CI `44574663852` 3/3 PASS); clarifications B2-C1–B2-C4 approved and unresolved limitations B2-L1–B2-L4 acknowledged. **Batch 3 T5–T7, PR, merge, deployment and original Windows database/backup operations remain NOT AUTHORIZED.**
+- **AUTH-M04-B3 (2026-11-20):** Batch 3 (T5–T7) AUTHORIZED, in progress, **not accepted**; M04 milestone not accepted. PR, merge, deployment, M05 and original Windows database/backup operations remain NOT AUTHORIZED.
 - Original Windows M02 installation and its external backup stay untouched; M01 AC8 classroom projector check is pending.
 
 **Baseline:**
