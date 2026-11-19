@@ -196,7 +196,7 @@ Never run procedures C or D just because a guide or a tool suggested it; they ar
 > - Evidence: `M03_IMPLEMENTATION_REPORT.md` §11a.
 >
 > **⚠ Still do not upgrade your original M02 installation.**
-> - M03 is on branch `claude/exciting-knuth-8z3v7p`. It is **not merged**. Batches 1–3 are formally accepted, but **M03 as a whole awaits your explicit final acceptance**.
+> - M03 is on branch `claude/exciting-knuth-8z3v7p`. It is **not merged**. **M03 is formally accepted as a whole** (2026-11-19, ACC-M03), but acceptance does **not** authorize merging or upgrading your original installation.
 > - **Do not pull, check out or start the M03 branch against your working M02 `data` folder.** Simply starting M03 code on a fixture-v2 database **upgrades it automatically** to fixture-v3. After that, M02 code refuses to start on that database until you restore a backup (procedure C).
 > - This section *documents* the procedure for upgrading the original installation. That upgrade is **PENDING SEPARATE OWNER AUTHORIZATION**.
 > - W1–W13 have already been run in the isolated sandbox (above); they do not need to be repeated on the original installation unless you decide so.

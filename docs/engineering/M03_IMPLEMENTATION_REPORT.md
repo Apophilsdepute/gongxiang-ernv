@@ -7,7 +7,7 @@
 | Batch 1 (T0–T3) | **FORMALLY ACCEPTED** by the owner, checkpoint `df11fc6` (`M03_BATCH1_REPORT.md`) |
 | Batch 2 (T4–T5) | **FORMALLY ACCEPTED** by the owner, checkpoint `25e8268` (`M03_BATCH2_REPORT.md`) |
 | Batch 3 (T6–T8) | **FORMALLY ACCEPTED** by the owner on 2026-11-19 (Beijing time), checkpoint `519886f`, tested application code `4b0142d` (ACC-M03-B3). Limitations L1–L11 (§10) accepted for this fictional, local-only prototype; they are **not** resolved and not suitable for public operations. |
-| M03 milestone as a whole | **AWAITING EXPLICIT FINAL OWNER ACCEPTANCE** (not yet accepted); branch **NOT MERGED** |
+| M03 milestone as a whole | **FORMALLY ACCEPTED** by the project owner on 2026-11-19 (Beijing time), accepted documentation checkpoint `98c370a`, tested code `4b0142d` (ACC-M03). Not production readiness or security certification. Branch **NOT MERGED** |
 | M03 Windows owner checklist W1–W13 | **PASSED** 2026-11-19 (Beijing time), owner-operated, in an owner-authorized **isolated M03 sandbox** and a **disposable scratch installation** (§11a; owner-reported) |
 | Bilingual / viewport visual coverage | **PASSED**, owner-confirmed: zh-CN and en at 375 px and 1280 px (§11a) |
 | Original Windows M02 installation | **Preserved, NOT migrated** to fixture-v3; its M02 safety backup is preserved. Upgrading it remains **PENDING SEPARATE OWNER AUTHORIZATION**. Claude never accessed any Windows database. |
@@ -290,7 +290,7 @@ The Windows procedure is documented in `M01_RUNBOOK_WINDOWS.md` → "M03" and la
 3. ~~**W1–W13**~~ — **PASSED** 2026-11-19, owner-operated and owner-reported (§11a).
 4. **M01 AC8** physical projector check: **PENDING**.
 5. Optional: `M03_REVIEW_CHECKLIST.md`, **NOT PERFORMED**.
-6. The owner's explicit decision on formal acceptance of M03 as a whole (AC11): **AWAITING EXPLICIT FINAL OWNER ACCEPTANCE**.
+6. ~~The owner's decision on M03 as a whole (AC11)~~ — done: **M03 FORMALLY ACCEPTED** 2026-11-19 (ACC-M03).
 7. Optional policy decision on L1.
 
 ## 11a. Windows owner acceptance evidence (W1–W13, 2026-11-19, Beijing time)
@@ -347,7 +347,7 @@ W1 DATA PRESERVATION PASSED
 - Limitations L1–L11 are unchanged.
 - M01 AC8 is still PENDING.
 - Independent human review: NOT PERFORMED (optional under CR-004).
-- **M03 as a whole is AWAITING EXPLICIT FINAL OWNER ACCEPTANCE.** This record is evidence, not an acceptance.
+- This section is evidence (WIN-M03-EVID), not an acceptance. The separate acceptance decision is **ACC-M03**: M03 FORMALLY ACCEPTED by the project owner on 2026-11-19 (Beijing time), documentation checkpoint `98c370a`, tested code `4b0142d`.
 - The branch is not merged.
 
 ## 12. Implemented vs formally accepted
@@ -358,7 +358,7 @@ W1 DATA PRESERVATION PASSED
   - Browser: 114.
   - CI on the corrected checkpoint: manual run 44521349408, linux, windows-unit and windows-e2e-smoke all success (§8).
 - **Formally accepted by the owner:** Batch 1 (`df11fc6`), Batch 2 (`25e8268`) and **Batch 3 (`519886f`, tested code `4b0142d`; 2026-11-19, ACC-M03-B3)**, with limitations L1–L11 accepted as documented.
-- **Not accepted:** the M03 milestone as a whole. W1–W13 have now PASSED (§11a, owner-reported); M03 awaits the owner's explicit final AC11 decision. Only the owner can accept it.
+- **M03 milestone as a whole: FORMALLY ACCEPTED** by the project owner on 2026-11-19 (Beijing time) (ACC-M03), at documentation checkpoint `98c370a` with tested application code `4b0142d`, on the evidence of §7–§8 (automated tests and CI) and §11a (owner-operated W1–W13, migration-preservation rehearsal, bilingual 375/1280 px visual checks). Limitations L1–L11 remain accepted and unresolved. This is not production readiness or security certification, and it does not authorize merging, migrating the original Windows M02 installation, deployment or M04.
 - T8 changed only these documents:
   - this report
   - `M03_SECURITY_NOTES.md`
