@@ -8,7 +8,7 @@
 - **DESIGN APPROVED; BATCH 1 (T0–T2) FORMALLY ACCEPTED. M04 AS A WHOLE NOT YET ACCEPTED.** Project owner explicitly approved all OD-M4-1…OD-M4-16 decisions in §14 (OD-M4-ALL), including selected alternatives and privacy/date/UX refinements.
 - **CR-005 APPROVED FOR M04 ONLY:** independent human review is recommended, not required for M04 milestone acceptance. All automated negative/security/regression tests, passing Linux/Windows CI, AI-assisted code/security review with limitations, owner-operated Windows acceptance, and explicit final owner sign-off remain required.
 - This Revision 2 supersedes Revision 1 proposal `d237ea1850f17c020b0996057d43b476dbbc9ee6`; it documents decisions only.
-- **AUTH-M04-B1 (2026-11-19):** Batch 1 (T0–T2) was authorized and implemented; **ACC-M04-B1 (2026-11-20): FORMALLY ACCEPTED** at tested code `f0b42e4` and pre-acceptance report `df96abf`, deviations D1–D4 approved, unresolved B1-L1–B1-L5 accepted. **Batch 2 (T3–T4), Batch 3 (T5–T7), PR, merge, deployment and original Windows database/backup operations remain NOT AUTHORIZED.**
+- **AUTH-M04-B1 (2026-11-19):** Batch 1 (T0–T2) was authorized and implemented; **ACC-M04-B1 (2026-11-20): FORMALLY ACCEPTED** at tested code `f0b42e4` and pre-acceptance report `df96abf`, deviations D1–D4 approved, unresolved B1-L1–B1-L5 accepted. **AUTH-M04-B2 (2026-11-20): Batch 2 (T3–T4) AUTHORIZED, in progress, not accepted. Batch 3 (T5–T7), PR, merge, deployment and original Windows database/backup operations remain NOT AUTHORIZED.**
 - Original Windows M02 installation and its external backup stay untouched; M01 AC8 classroom projector check is pending.
 
 **Baseline:**
@@ -423,4 +423,4 @@ The project owner explicitly APPROVED OD-M4-1…OD-M4-16 for the **M04 design** 
 
 ---
 
-**Gate:** M04 design-approval gate PASSED (OD-M4-1…16; CR-005); **Batch 1 T0–T2 formally accepted** (ACC-M04-B1). **M04 whole milestone remains incomplete; Batch 2 T3–T4 and Batch 3 T5–T7 remain NOT AUTHORIZED.** No PR/merge, deployment, or original Windows database/backup operation authorized.
+**Gate:** M04 design-approval gate PASSED (OD-M4-1…16; CR-005); **Batch 1 T0–T2 formally accepted** (ACC-M04-B1). **M04 whole milestone remains incomplete; Batch 2 T3–T4 AUTHORIZED (AUTH-M04-B2), not accepted; Batch 3 T5–T7 remains NOT AUTHORIZED.** No PR/merge, deployment, or original Windows database/backup operation authorized.
