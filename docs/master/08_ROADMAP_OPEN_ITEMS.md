@@ -2,6 +2,8 @@
 
 ## 8.1 Workstreams and stage gates (coding only per explicitly authorized milestone)
 
+**CURRENT M04 ACCEPTANCE (2026-11-20, Beijing time):** Owner formally accepted Batch 3 (ACC-M04-B3) and whole M04 (ACC-M04) at **tested code `6e2b922`**. Owner-operated isolated Windows **W1–W10 all PASSED (owner-reported)**, CI `44597265641` at tested code **3/3 green** (847 unit/integration, 158 browser); B3-O1 requester indicator resolved. Historical authorization/acceptance paragraphs below remain as originally recorded, but their former "not accepted" status is superseded. All documented B1/B2/B3 and inherited earlier limitations acknowledged; M01 AC8 physical projector test pending; optional M04-only independent human review not performed (CR-005). **Only acceptance documentation authorized—no PR, merge, deployment, M05+, or original Windows M02 installation/database/external-backup operation.**
+
 **Status 2026-11-19:**
 - Phase 2 (Foundation) is implemented as milestone **M01** and merged into `main` (PR #3). Its physical projector acceptance check is pending.
 - Phase 3 milestone **M02**: formally accepted 2026-11-19, merged into `main` via PR #5 (`7de46b49`); owner Windows testing and CI passed. Independent review optional per CR-003, not performed. M01 AC8 projector check still PENDING.
