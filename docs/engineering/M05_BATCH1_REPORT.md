@@ -164,7 +164,15 @@ Files edited: `ops-m02`, `server`, `store-v4`, `migration`, `store-v3`, `migrati
 |---|---|---|---|---|---|
 | [44757824529](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44757824529) | `690f04e` | push | success | success | skipped (push) |
 | [44762852793](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44762852793) | `6d3fdc3` | push | success | success | skipped (push) |
-| [44802832925](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44802832925) | `6d3fdc3` | workflow_dispatch | in progress | in progress | **success** |
+| [44802832925](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44802832925) | `6d3fdc3` | workflow_dispatch | cancelled (superseded) | cancelled (superseded) | **success** (`@smoke`, mobile) |
+
+| [44803141642](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44803141642) | `17e5355` (this report; docs only) | push | success | success | skipped (push) |
+
+**Evidence at the exact tested code `6d3fdc3`:**
+- `linux` (unit/integration, build, audit, full Playwright) and `windows-unit` passed in push run **44762852793**.
+- `windows-e2e-smoke` passed in dispatch run **44802832925**.
+
+The `linux` and `windows-unit` jobs of the dispatch run were cancelled by the workflow's per-branch concurrency rule when this report was pushed. They had already passed for the same commit in 44762852793.
 
 The `windows-e2e-smoke` job runs only on a PR into `main` or on a manual dispatch. It was therefore started by dispatching the CI workflow on the development branch. No PR was opened.
 
