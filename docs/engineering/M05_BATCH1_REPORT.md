@@ -17,7 +17,7 @@
 - deployment;
 - any access to the owner's original Windows M02 installation, its database or its backups.
 
-**Tested code:** `6d3fdc39e21ba0d0b1a09a5a9e3e1a676a8e8f6d` (see §6 for CI).
+**Tested code:** `b0247c57319e7c005d8ad0368eaaa7e3ac984d1f`, after the owner-authorized Batch 1 review correction (§7.5). The pre-correction tested code was `6d3fdc3`. See §6 for CI.
 
 ## 1. Commits
 
@@ -28,6 +28,8 @@
 | T2 | `cbfc0c4` | fixture-v5 schema, invariants, guarded reset, v4→v5 migration, `src/store/proposals.ts`, the bounded M03 hook, and the integrity, concurrency, migration and privacy tests. |
 | Review fix | `690f04e` | `/code-review` findings 1–3 (§7.1). |
 | Review fix | `6d3fdc3` | CR-006 adversarial review hardening, F1–F5 and F8 (§7.3) |
+| Report | `17e5355`, `de8edad` | This report (docs only) |
+| **Review correction** | **`b0247c5`** | Owner-authorized B1-L7 correction: no cross-requester proposal id in the Path B duplicate refusal (§7.5) |
 
 ## 2. Files changed
 
@@ -124,7 +126,9 @@ Actionability **never** looks at discoverability.
 |---|---|
 | Baseline at `afd9299` before any change | typecheck, build, **847 / 847** unit/integration |
 | Unit/integration at the tested code `6d3fdc3` | **1255 / 1255** (48 files), typecheck clean, build OK |
-| Playwright full suite (mobile 375 + desktop 1280, zh/en), at `6d3fdc3` | **158 / 158** on the rerun. The first run gave 157/158: one M03 reset test (mobile, zh-CN) failed once. It then passed **256 / 256** in a 4× repeat of the M03 browser suite on both viewports, so it is recorded as a one-off flake (B1-L9). |
+| Playwright full suite (mobile 375 + desktop 1280, zh/en), at `6d3fdc3` | **158 / 158** on the rerun. The first run gave 157/158: one M03 reset test (mobile, zh-CN) failed once. It then passed **256 / 256** in a 4× repeat of the M03 browser suite on both viewports, It is recorded as an **intermittent failure whose cause has not been established** (B1-L9). |
+| Unit/integration at `b0247c5` | **1255 / 1255** (48 files; the B1-L7 test is extended, not added), typecheck clean, build OK |
+| Playwright full suite at `b0247c5` | **158 / 158** on the first run |
 
 New tests by file:
 
@@ -165,10 +169,18 @@ Files edited: `ops-m02`, `server`, `store-v4`, `migration`, `store-v3`, `migrati
 | [44757824529](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44757824529) | `690f04e` | push | success | success | skipped (push) |
 | [44762852793](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44762852793) | `6d3fdc3` | push | success | success | skipped (push) |
 | [44802832925](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44802832925) | `6d3fdc3` | workflow_dispatch | cancelled (superseded) | cancelled (superseded) | **success** (`@smoke`, mobile) |
-
 | [44803141642](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44803141642) | `17e5355` (this report; docs only) | push | success | success | skipped (push) |
+| [44807215901](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44807215901) | **`b0247c5`** (B1-L7 correction) | push | **success** | **success** | skipped (push) |
+| [44986247738](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/44986247738) | **`b0247c5`** | workflow_dispatch | **success** | **success** | **success** (`@smoke`, mobile) |
 
-**Evidence at the exact tested code `6d3fdc3`:**
+**Evidence at the corrected tested code `b0247c5` (current):** all three jobs passed in one dispatch run, **44986247738**:
+- `linux`: typecheck, unit/integration, build, audit and the full Playwright suite on both viewports;
+- `windows-unit`;
+- `windows-e2e-smoke`.
+
+`linux` and `windows-unit` also passed in push run **44807215901**. No commit was pushed while the dispatch run was active.
+
+**Earlier evidence at the pre-correction code `6d3fdc3`:**
 - `linux` (unit/integration, build, audit, full Playwright) and `windows-unit` passed in push run **44762852793**.
 - `windows-e2e-smoke` passed in dispatch run **44802832925**.
 
@@ -190,7 +202,7 @@ The `windows-e2e-smoke` job runs only on a PR into `main` or on a manual dispatc
 
 - **No finding at confidence ≥ 8**, and none at confidence ≥ 7.
 - Reviewed: SQL injection (all values bound; identifiers are constants), non-party access, acting as the other party, eligibility bypass, agreement-invariant bypass, mutation on refusal, data exposure in projections and audit, upgrade path handling.
-- One sub-threshold observation (about 4/10): a duplicate refusal for the same recipient returns the existing proposal id even when another authorized requester created it. That id is opaque, and the caller cannot act on it (`not_found`).
+- One sub-threshold observation (about 4/10; **since corrected in `b0247c5`, see §7.5**): a duplicate refusal for the same recipient returns the existing proposal id even when another authorized requester created it. That id is opaque, and the caller cannot act on it (`not_found`).
 
 ### 7.3 CR-006 adversarial AI review of `V5_SCHEMA` and `store/proposals.ts`
 
@@ -224,6 +236,19 @@ The reviewer reported these limitations of its own work:
 - They are not a security certification and cannot prove the absence of defects.
 - The concurrency tests run in one process, with worker threads and separate connections. They exercise real SQLite lock contention but cannot enumerate every interleaving.
 
+### 7.5 Owner-authorized Batch 1 review correction (`b0247c5`)
+
+**Change:** `createFromProfile` returns `duplicate_proposal` **with** `existingId` only when the existing live proposal for the (profile, recipient) pair belongs to the **same requester account**. Any other authorized requester for that recipient, for example the recipient's own account against their active manager, receives `{ ok: false, error: 'duplicate_proposal' }` with no id or other metadata. Unauthorized requesters keep the earlier refusals: `requester_not_eligible`, or `not_found` for a recipient they may not act for, such as a revoked manager. Path A needed no change, because its duplicate check already covers only the companion's own applications.
+
+**Regression test** (`proposals-store.test.ts`, the B1-L7 case), with every refusal BC-2-checked:
+- 王阿姨 (self account) creates a direct request.
+- 李女士, set up as an active manager of r-wang for the test, gets the generic refusal. The test asserts its exact shape and that the response does not contain 王阿姨's proposal id.
+- 王阿姨's own retry still receives `existingId`.
+- An unrelated account gets `requester_not_eligible`.
+- After the test manager link is revoked, 李女士 gets `not_found`.
+
+The test fails against the previous code (verified by temporarily restoring the old `proposals.ts`) and passes with the fix.
+
 ## 8. Limitations and open items (Batch 1)
 
 | # | Limitation |
@@ -234,9 +259,9 @@ The reviewer reported these limitations of its own work:
 | B1-L4 | Real-clock dates (OD-M5-13): the last seeded order leaves discovery after 2026-12-22 18:00 Beijing time (as M04 B1-L1). `o-wang-1` cannot be applied to after 2026-12-19 10:00. The owner's Windows checks should be done by about 12-18. |
 | B1-L5 | No time-overlap check between a companion's agreements: they are not bookings. Overlap belongs to M06. |
 | B1-L6 | Companion profiles are read-only (M04 trigger), so "paused profile" is covered only through owner ineligibility. A `paused` value cannot be written outside the fixture. |
-| B1-L7 | A duplicate refusal returns the existing proposal id even if another authorized requester for the same recipient created it (security-review note). |
+| B1-L7 | **Resolved in `b0247c5`** (§7.5): a different authorized requester now receives a generic `duplicate_proposal` without the existing id. |
 | B1-L8 | Pre-existing limitations of M01–M04 are unchanged, including M01 AC8: the physical projector check is still pending. |
-| B1-L9 | One M03 browser test (operator reset, mobile, zh-CN) failed once locally and then passed in 2 full runs and in a 4× repeat. This is a pre-existing flake; no M05 code reaches the browser. |
+| B1-L9 | **Intermittent; cause not established.** One M03 browser test (operator reset, mobile, zh-CN) failed once locally on the first full run at `6d3fdc3`. The immediate full rerun passed 158/158, a 4× repeat of the M03 browser suite on both viewports passed 256/256, and the full run at `b0247c5` passed 158/158. The failure details of the first run were not captured, so no root cause is claimed. No M05 code reaches the browser in Batch 1. |
 | B1-L10 | The database does not bind a proposal's parties or fixed terms to its order or profile row; only the domain code does, at creation (adversarial F11). |
 | B1-L11 | Pre-existing M01 `store.transaction` behaviour: after an auto-rollback (SQLITE_FULL, IOERR or NOMEM), the explicit ROLLBACK can mask the original error (adversarial F12). |
 
