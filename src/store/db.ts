@@ -1,9 +1,10 @@
 // SQLite adapter (built-in node:sqlite). Holds fictional demo data only.
-// Opening rules (M02 plan §8.1; M03_PLAN.md §10.1):
-//   brand-new empty file   → seed fixture-v3 in one transaction (no backup needed)
-//   fixture-v3             → open as is (structure checked)
-//   fixture-v2             → verified backup + atomic upgrade to fixture-v3 (store/upgrade.ts)
-//   fixture-v1             → v1→v2 (own verified backup), then v2→v3 (second verified backup)
+// Opening rules (M02 plan §8.1; M03_PLAN.md §10.1; M04_PLAN.md §7):
+//   brand-new empty file   → seed fixture-v4 in one transaction (no backup needed)
+//   fixture-v4             → open as is (structure checked)
+//   fixture-v3             → verified backup + atomic, data-preserving upgrade to fixture-v4
+//   fixture-v2             → v2→v3, then v3→v4 (one verified backup per step)
+//   fixture-v1             → v1→v2→v3→v4 (one verified backup per step)
 //   anything else          → refuse, unchanged
 // An existing database is never silently replaced with a fresh fixture.
 import { mkdirSync } from 'node:fs';
@@ -13,9 +14,11 @@ import {
   type AccountStatusRow,
   FIXTURE_V1_VERSION,
   FIXTURE_V2_VERSION,
+  FIXTURE_V3_VERSION,
   FIXTURE_VERSION,
   type FixtureData,
-  fixtureV3,
+  fixtureV4,
+  type OrderRefRow,
   type ManagerAuthorizationRow,
   type MockVerificationRow,
   type ModerationCaseRow,
@@ -25,7 +28,9 @@ import {
   type RoleGrantRow,
   V2_TABLES,
   V3_TABLES,
+  V4_TABLES,
 } from '../domain/fixture.ts';
+import type { CompanionProfileRow } from '../domain/companions.ts';
 import type { Persona } from '../domain/personas.ts';
 import type { AuthStatus } from '../domain/recipients.ts';
 import type { AccountState, AccountStatus, CheckResult, CheckType } from '../domain/verification.ts';
@@ -38,8 +43,10 @@ import {
   V2_SCHEMA,
   V3_OBJECTS,
   V3_SCHEMA,
+  V4_OBJECTS,
+  V4_SCHEMA,
 } from './schema.ts';
-import { type UpgradeHooks, upgradeFixtureV1ToV2, upgradeFixtureV2ToV3 } from './upgrade.ts';
+import { type UpgradeHooks, upgradeFixtureV1ToV2, upgradeFixtureV2ToV3, upgradeFixtureV3ToV4 } from './upgrade.ts';
 
 export { appendAudit, type AuditInput, insertFixture } from './schema.ts';
 
@@ -52,8 +59,11 @@ type PersonaRow = Omit<Persona, 'switchable'> & { switchable: number };
 
 export type AuditEvent = AuditInput & { seq: number; at: string };
 export type Store = ReturnType<typeof openStore>;
-/** Test-only fault-injection hooks: `upgradeHooks` for v1→v2 (M02), `upgradeV3Hooks` for v2→v3. */
-export type OpenOptions = { upgradeHooks?: UpgradeHooks; upgradeV3Hooks?: UpgradeHooks };
+/**
+ * Test-only fault-injection hooks: `upgradeHooks` for v1→v2 (M02), `upgradeV3Hooks` for v2→v3,
+ * `upgradeV4Hooks` for v3→v4 (M04).
+ */
+export type OpenOptions = { upgradeHooks?: UpgradeHooks; upgradeV3Hooks?: UpgradeHooks; upgradeV4Hooks?: UpgradeHooks };
 
 /** Opens `<dataDir>/demo.sqlite`. The store never opens any other database path. */
 export function openStore(dataDir: string, opts: OpenOptions = {}) {
@@ -70,7 +80,12 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
       seedFresh(db);
     } else {
       const version = readMeta(db, 'fixture_version');
-      if (version !== FIXTURE_V1_VERSION && version !== FIXTURE_V2_VERSION && version !== FIXTURE_VERSION) {
+      if (
+        version !== FIXTURE_V1_VERSION &&
+        version !== FIXTURE_V2_VERSION &&
+        version !== FIXTURE_V3_VERSION &&
+        version !== FIXTURE_VERSION
+      ) {
         throw new Error(`Refusing to open: unknown fixture version ${JSON.stringify(version ?? null)}`);
       }
       // As in M01: re-create any missing base objects (e.g. the audit append-only triggers).
@@ -83,8 +98,14 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         assertV2Structure(db);
         upgradeFixtureV2ToV3(db, dataDir, opts.upgradeV3Hooks);
       }
+      if (version !== FIXTURE_VERSION) {
+        assertV2Structure(db);
+        assertV3Structure(db);
+        upgradeFixtureV3ToV4(db, dataDir, opts.upgradeV4Hooks);
+      }
       assertV2Structure(db);
       assertV3Structure(db);
+      assertV4Structure(db);
     }
   } catch (e) {
     db.close();
@@ -236,6 +257,38 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
       return rows.map(plain) as ModerationCaseRow[];
     },
 
+    // ---- M04 (T2): opaque listing refs and read-only companion profiles ------------------
+
+    /** The opaque listing ref of an order (undefined if it has none). */
+    getOrderRef(orderId: string): string | undefined {
+      return (db.prepare('SELECT ref FROM order_refs WHERE order_id = ?').get(orderId) as { ref: string } | undefined)?.ref;
+    },
+
+    /** Resolves an opaque ref to its order id. Callers must still apply the discovery rules. */
+    orderIdForRef(ref: string): string | undefined {
+      return (db.prepare('SELECT order_id FROM order_refs WHERE ref = ?').get(ref) as { order_id: string } | undefined)
+        ?.order_id;
+    },
+
+    /** Published orders only (callers still apply the full discovery rule per request). */
+    listPublishedOrders(): OrderRow[] {
+      return db.prepare("SELECT * FROM orders WHERE status = 'published' ORDER BY id").all().map(plain) as OrderRow[];
+    },
+
+    listCompanionProfiles(): CompanionProfileRow[] {
+      return db.prepare('SELECT * FROM companion_profiles ORDER BY id').all().map(plain) as CompanionProfileRow[];
+    },
+
+    getCompanionProfile(id: string): CompanionProfileRow | undefined {
+      return plain(db.prepare('SELECT * FROM companion_profiles WHERE id = ?').get(id)) as CompanionProfileRow | undefined;
+    },
+
+    getCompanionProfileByPersona(personaId: string): CompanionProfileRow | undefined {
+      return plain(db.prepare('SELECT * FROM companion_profiles WHERE persona_id = ?').get(personaId)) as
+        | CompanionProfileRow
+        | undefined;
+    },
+
     dumpFixtureTables(): FixtureData {
       const all = (sql: string) => db.prepare(sql).all().map(plain);
       return {
@@ -250,6 +303,8 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         orders: all('SELECT * FROM orders ORDER BY id') as OrderRow[],
         order_screenings: all('SELECT * FROM order_screenings ORDER BY id') as OrderScreeningRow[],
         moderation_cases: all('SELECT * FROM moderation_cases ORDER BY id') as ModerationCaseRow[],
+        order_refs: all('SELECT * FROM order_refs ORDER BY order_id') as OrderRefRow[],
+        companion_profiles: all('SELECT * FROM companion_profiles ORDER BY id') as CompanionProfileRow[],
       };
     },
 
@@ -323,18 +378,35 @@ function assertV3Structure(db: DatabaseSync): void {
   }
 }
 
-/** A brand-new empty database: create the full schema and seed fixture-v3 atomically. */
+/**
+ * A database labelled fixture-v4 must have every M04 table, index and trigger. If not,
+ * refuse to start without creating or changing anything.
+ */
+function assertV4Structure(db: DatabaseSync): void {
+  const names = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')").all() as { name: string }[]).map(
+      (r) => r.name,
+    ),
+  );
+  const missing = [...V4_TABLES, ...V4_OBJECTS].filter((n) => !names.has(n));
+  if (missing.length > 0) {
+    throw new Error(`Refusing to open: fixture-v4 database is missing ${missing.join(', ')}`);
+  }
+}
+
+/** A brand-new empty database: create the full schema and seed fixture-v4 atomically. */
 function seedFresh(db: DatabaseSync): void {
   db.exec('BEGIN IMMEDIATE');
   try {
     db.exec(BASE_SCHEMA);
     db.exec(V2_SCHEMA);
     db.exec(V3_SCHEMA);
+    db.exec(V4_SCHEMA);
     const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
     setMeta.run('environment', 'isolated-demo');
     setMeta.run('fixture_version', FIXTURE_VERSION);
     setMeta.run('reset_epoch', '0');
-    insertFixture(db, fixtureV3());
+    insertFixture(db, fixtureV4());
     if (foreignKeyViolations(db).length > 0) throw new Error('Seed aborted: foreign key check failed');
     db.exec('COMMIT');
   } catch (e) {

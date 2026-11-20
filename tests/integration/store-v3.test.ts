@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_TIME, fixtureV3, V3_TABLES } from '../../src/domain/fixture.ts';
+import { FIXTURE_TABLES, FIXTURE_TIME, fixtureV3, fixtureV4, V3_TABLES } from '../../src/domain/fixture.ts';
 import { validateForSubmit } from '../../src/domain/orders.ts';
 import { screenOrder, severityOf } from '../../src/domain/screening.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
@@ -27,10 +27,10 @@ afterEach(() => {
 const run = (sql: string, ...args: (string | number | null)[]) => store.db.prepare(sql).run(...args);
 
 describe('fixture-v3 seed', () => {
-  it('seeds all nine fixture tables exactly, labelled fixture-v3, FK-consistent, no audit events', () => {
-    expect(FIXTURE_TABLES).toHaveLength(9);
-    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV3()));
-    expect(store.meta('fixture_version')).toBe('fixture-v3');
+  it('seeds all fixture tables exactly, labelled with the current fixture, FK-consistent, no audit events', () => {
+    expect(FIXTURE_TABLES).toHaveLength(11); // M04 baseline (OD-M4-2/OD-M4-13): 9 M03 tables + 2 M04 tables
+    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV4())); // M04 baseline (OD-M4-2/OD-M4-13)
+    expect(store.meta('fixture_version')).toBe('fixture-v4'); // M04 baseline (OD-M4-2/OD-M4-13)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents()).toEqual([]);
   });
@@ -180,10 +180,10 @@ describe('reset over fixture-v3 (AC9, P-17)', () => {
   it('restores all nine tables to fixture-v3 with exactly one audit event', () => {
     editEveryV3Table();
     for (const t of [...V3_TABLES, 'personas'] as const) {
-      expect(checksum({ [t]: store.dumpFixtureTables()[t] }), t).not.toBe(checksum({ [t]: fixtureV3()[t] }));
+      expect(checksum({ [t]: store.dumpFixtureTables()[t] }), t).not.toBe(checksum({ [t]: fixtureV4()[t] })); // M04 baseline (OD-M4-2/OD-M4-13)
     }
-    expect(resetToFixture(store, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v3', resetEpoch: 1 });
-    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV3()));
+    expect(resetToFixture(store, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v4', resetEpoch: 1 }); // M04 baseline (OD-M4-2/OD-M4-13)
+    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV4())); // M04 baseline (OD-M4-2/OD-M4-13)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents().map((e) => e.operation)).toEqual(['demo_reset']);
   });
@@ -192,7 +192,7 @@ describe('reset over fixture-v3 (AC9, P-17)', () => {
     run("INSERT INTO orders (id, requester_account_id, recipient_id, status, revision, category, description, city_code, created_at, updated_at) VALUES ('o-0123456789abcdef', 'p-wang', 'r-wang', 'draft', 1, 'chat', '', 'beijing', 'x', 'x')");
     resetToFixture(store, { actor: 'operator' });
     expect(store.getOrder('o-0123456789abcdef')).toBeUndefined();
-    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV3()));
+    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV4())); // M04 baseline (OD-M4-2/OD-M4-13)
   });
 
   it('changes nothing in any table when a fault happens mid-reset', () => {

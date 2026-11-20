@@ -5,10 +5,13 @@ import { NavBar } from './components/NavBar.tsx';
 import { TabBar } from './components/TabBar.tsx';
 import { I18nContext, type Locale, localeSearch, type MessageKey, parseLocale, translate } from './i18n.ts';
 import { navigate, type Route, startRoute, useRoute } from './router.ts';
+import { CompanionProfile, OwnCompanionProfile } from './screens/Companion.tsx';
 import { D00 } from './screens/D00.tsx';
+import { Discover } from './screens/Discover.tsx';
 import { Family } from './screens/Family.tsx';
 import { MeScreen } from './screens/Me.tsx';
 import { ModCase, ModDesk } from './screens/Mod.tsx';
+import { Listing } from './screens/Listing.tsx';
 import { OPS } from './screens/OPS.tsx';
 import { OpsAccounts } from './screens/OpsAccounts.tsx';
 import { OrderDetail } from './screens/OrderDetail.tsx';
@@ -34,6 +37,9 @@ const TITLES: Record<Route, MessageKey> = {
   order: 'title.order',
   mod: 'title.mod',
   'mod-case': 'title.modCase',
+  listing: 'title.listing',
+  companion: 'title.companion',
+  'companion-profile': 'title.companionProfile',
 };
 
 /** Back-button target for screens that are not tabs. */
@@ -49,6 +55,9 @@ const BACK: Partial<Record<Route, Route>> = {
   order: 'orders',
   mod: 'me',
   'mod-case': 'mod',
+  listing: 'discover',
+  companion: 'discover',
+  'companion-profile': 'discover',
 };
 
 function Screen({ route, param, ...props }: ScreenProps & { route: Route; param: string }) {
@@ -58,9 +67,7 @@ function Screen({ route, param, ...props }: ScreenProps & { route: Route; param:
         <Placeholder title="placeholder.community.title" detail="placeholder.community.detail" milestone="M09" />
       );
     case 'discover':
-      return (
-        <Placeholder title="placeholder.discover.title" detail="placeholder.discover.detail" milestone="M03–M04" />
-      );
+      return <Discover {...props} />;
     case 'messages':
       return <Placeholder title="placeholder.messages.title" detail="placeholder.messages.detail" milestone="M08" />;
     case 'me':
@@ -87,6 +94,12 @@ function Screen({ route, param, ...props }: ScreenProps & { route: Route; param:
       return <ModDesk {...props} />;
     case 'mod-case':
       return <ModCase {...props} caseId={param} />;
+    case 'listing':
+      return <Listing {...props} listingRef={param} />;
+    case 'companion':
+      return <CompanionProfile {...props} profileId={param} />;
+    case 'companion-profile':
+      return <OwnCompanionProfile {...props} />;
   }
 }
 

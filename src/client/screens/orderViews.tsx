@@ -25,6 +25,8 @@ export type OrderView = {
   updated_at: string;
   submitted_at: string | null;
   can_modify: boolean;
+  /** OD-M4-15: server-computed; currently listed to verified companions (never 'viewed by'). */
+  discoverable: boolean;
   screening: { outcome: string; rule_ids: string[]; rules_version: string } | null;
   moderation: { state: string; severity: string; reason_code: string | null } | null;
 };
@@ -81,6 +83,16 @@ export function useOrderText() {
       o.area_code === null ? t('common.notSet') : `${codeLabel(t, 'city', o.city_code)} · ${codeLabel(t, 'area', o.area_code)}`,
     place: (p: string | null) => (p === null ? t('common.notSet') : codeLabel(t, 'place', p)),
   };
+}
+
+/** OD-M4-15 indicator. Neutral wording when false; never implies that anyone viewed the order. */
+export function DiscoverableBadge({ discoverable }: { discoverable: boolean }) {
+  const { t } = useI18n();
+  return (
+    <span class={discoverable ? 'badge ok long' : 'badge long'} data-discoverable={String(discoverable)} data-testid="order-discoverable">
+      {t(discoverable ? 'order.discoverable.yes' : 'order.discoverable.no')}
+    </span>
+  );
 }
 
 /** Triggered screening rules with their bilingual explanations. */

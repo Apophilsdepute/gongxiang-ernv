@@ -20,7 +20,8 @@ import {
 import { emptyOrderFields, type OrderFields, parseOrderPatch, validateFields, validateForSubmit } from '../domain/orders.ts';
 import { RULES_VERSION, type ScreeningOutcome, screenOrder, severityOf } from '../domain/screening.ts';
 import type { Store } from './db.ts';
-import { ORDER_COLUMNS } from './schema.ts';
+import { insertFixture, ORDER_COLUMNS } from './schema.ts';
+import { newListingRef } from './upgrade.ts';
 
 export type OpError = { ok: false; error: string; field?: string };
 export type OrderOpResult = { ok: true; order: OrderRow; case: ModerationCaseRow | null } | OpError;
@@ -152,6 +153,8 @@ export function createOrderDraft(store: Store, p: { actorId: string | null; inpu
       submitted_at: null,
     };
     insertOrder(store, order);
+    // M04 (OD-M4-3): every order gets its opaque listing ref atomically with its creation.
+    insertFixture(store.db, { order_refs: [{ order_id: order.id, ref: newListingRef() }] });
     audit(store, actor.id, 'order_created', { order_id: order.id, recipient_id: recipient.id, revision: 1 });
     return { ok: true, order, case: null };
   });

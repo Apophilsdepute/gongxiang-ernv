@@ -11,7 +11,7 @@ import { useLive } from '../live.ts';
 import { apiErrorMessage, codeLabel, relationKey } from '../messages.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
-import { OrderDenied, type OrderView, RuleList, StatusBadge, useOrderText } from './orderViews.tsx';
+import { DiscoverableBadge, OrderDenied, type OrderView, RuleList, StatusBadge, useOrderText } from './orderViews.tsx';
 
 export function OrderDetail({ orderId, refreshSession }: ScreenProps & { orderId: string }) {
   const { t } = useI18n();
@@ -110,6 +110,9 @@ export function OrderDetail({ orderId, refreshSession }: ScreenProps & { orderId
           {o.description || t('order.noDescription')}
         </p>
         <p class="notice-inline">{t('privacy.area')}</p>
+        <p>
+          <DiscoverableBadge discoverable={o.discoverable} />
+        </p>
       </div>
 
       <div class="card" data-testid="screening">

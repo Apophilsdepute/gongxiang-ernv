@@ -18,7 +18,11 @@ export type Route =
   | 'order-edit'
   | 'order'
   | 'mod'
-  | 'mod-case';
+  | 'mod-case'
+  // M04 (T5)
+  | 'listing'
+  | 'companion'
+  | 'companion-profile';
 
 export const TABS = [
   { route: 'community', key: 'tab.community' },
@@ -39,10 +43,18 @@ const SIMPLE_ROUTES: ReadonlySet<string> = new Set<Route>([
   'ops-confirm',
   'orders',
   'mod',
+  'companion-profile',
 ]);
 
 /** Routes with exactly one record id after them ("#/family/<id>", "#/order/<id>", "#/mod/<id>"). */
-const PARAM_ROUTES: Readonly<Record<string, Route>> = { family: 'family', order: 'order', mod: 'mod-case' };
+const PARAM_ROUTES: Readonly<Record<string, Route>> = {
+  family: 'family',
+  order: 'order',
+  mod: 'mod-case',
+  // M04 (T5): C03 by opaque listing ref, C05 by opaque profile id.
+  listing: 'listing',
+  companion: 'companion',
+};
 
 /** Record ids are simple: letters, digits and '-' (the server's id convention). */
 const ID_RE = /^[a-z0-9-]{1,64}$/i;
@@ -57,6 +69,9 @@ const ID_RE = /^[a-z0-9-]{1,64}$/i;
  *   #/order/<id>        → order (<id>)
  *   #/mod               → mod
  *   #/mod/<id>          → mod-case (<id>)
+ *   #/listing/<ref>     → listing (C03, opaque listing ref)
+ *   #/companion/<id>    → companion (C05 profile)
+ *   #/companion-profile → companion-profile (own read-only profile)
  */
 export function parseLocation(hash: string): { route: Route; param: string } {
   const parts = hash.replace(/^#\/?/, '').split('/');
@@ -89,9 +104,20 @@ export function navigate(route: Route): void {
 }
 
 /** Hash for a route that takes an id (only simple ids are ever produced). */
-export function hrefFor(route: 'order' | 'order-edit' | 'mod-case', id: string): string {
+export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' | 'companion', id: string): string {
   if (!ID_RE.test(id)) return '#/me';
-  return route === 'order' ? `#/order/${id}` : route === 'order-edit' ? `#/orders/${id}/edit` : `#/mod/${id}`;
+  switch (route) {
+    case 'order':
+      return `#/order/${id}`;
+    case 'order-edit':
+      return `#/orders/${id}/edit`;
+    case 'mod-case':
+      return `#/mod/${id}`;
+    case 'listing':
+      return `#/listing/${id}`;
+    case 'companion':
+      return `#/companion/${id}`;
+  }
 }
 
 /** Current route plus its parameter; re-renders when either changes. */

@@ -3,7 +3,11 @@
 // fixture-v2 (M02) adds mock verification, account status, recipient profiles and
 // one seeded family-manager authorization. Field names match the SQLite columns.
 // fixture-v3 (M03) = fixture-v2 unchanged + one moderator role grant, five fictional
-// orders, their screenings and two open moderation cases (M03_PLAN.md §4, §8.1).
+// orders, their screenings and two open moderation cases (M03_PLAN.md §4, §8.1). FROZEN.
+// fixture-v4 (M04) = fixture-v3 unchanged + exactly three vetted published orders (and their
+// pass screenings), opaque listing refs for every seeded order and two read-only companion
+// profiles with vetted public aliases (M04_PLAN.md §7; OD-M4-2, 3, 8, 13).
+import type { CompanionProfileRow } from './companions.ts';
 import type { CaseStatus, ModDecision, OrderStatus, ReasonCode, Role } from './order-rules.ts';
 import type { OrderFields } from './orders.ts';
 import { type Persona, PERSONAS } from './personas.ts';
@@ -13,8 +17,9 @@ import type { AccountStatus, CheckResult, CheckType } from './verification.ts';
 
 export const FIXTURE_V1_VERSION = 'fixture-v1';
 export const FIXTURE_V2_VERSION = 'fixture-v2';
+export const FIXTURE_V3_VERSION = 'fixture-v3';
 /** The current baseline that seeding and reset restore. */
-export const FIXTURE_VERSION = 'fixture-v3';
+export const FIXTURE_VERSION = 'fixture-v4';
 
 /**
  * Every table restored by reset, in insertion order (parents first).
@@ -31,6 +36,8 @@ export const FIXTURE_TABLES = [
   'orders',
   'order_screenings',
   'moderation_cases',
+  'order_refs',
+  'companion_profiles',
 ] as const;
 export type FixtureTable = (typeof FIXTURE_TABLES)[number];
 
@@ -43,6 +50,8 @@ export const V2_TABLES: ('account_status' | 'mock_verifications' | 'recipient_pr
 ];
 /** Tables that fixture-v3 adds on top of fixture-v2 (M03), parents first. */
 export const V3_TABLES = ['role_grants', 'orders', 'order_screenings', 'moderation_cases'] as const;
+/** Tables that fixture-v4 adds on top of fixture-v3 (M04), parents first. */
+export const V4_TABLES = ['order_refs', 'companion_profiles'] as const;
 
 export type AccountStatusRow = { persona_id: string; status: AccountStatus; reason_code: string | null; since: string };
 export type MockVerificationRow = {
@@ -107,11 +116,17 @@ export type FixtureV2Data = {
   recipient_profiles: RecipientProfileRow[];
   manager_authorizations: ManagerAuthorizationRow[];
 };
-export type FixtureData = FixtureV2Data & {
+export type FixtureV3Data = FixtureV2Data & {
   role_grants: RoleGrantRow[];
   orders: OrderRow[];
   order_screenings: OrderScreeningRow[];
   moderation_cases: ModerationCaseRow[];
+};
+export type OrderRefRow = { order_id: string; ref: string };
+/** The current fixture shape (fixture-v4). */
+export type FixtureData = FixtureV3Data & {
+  order_refs: OrderRefRow[];
+  companion_profiles: CompanionProfileRow[];
 };
 
 /** FROZEN fixture-v1 baseline (M01). Fresh deep copy. */
@@ -223,7 +238,7 @@ const openCase = (id: string, order_id: string, screening_id: string, severity: 
  * Schedule constants are the owner-approved OD-11 values (presentation 2026-12-17, Beijing).
  * Fresh deep copy.
  */
-export function fixtureV3(): FixtureData {
+export function fixtureV3(): FixtureV3Data {
   return {
     ...fixtureV2(),
     role_grants: [{ persona_id: 'p-moderator', role: 'moderator', origin: 'fixture_seed', granted_at: FIXTURE_TIME }],
@@ -307,5 +322,135 @@ export function fixtureV3(): FixtureData {
       openCase('mc-wang-3', 'o-wang-3', 'os-wang-3', 'review'),
       openCase('mc-li-2', 'o-li-2', 'os-li-2', 'prohibited'),
     ],
+  };
+}
+
+/** The exactly three published orders fixture-v4 adds (OD-M4-13). Vetted fictional text. */
+export const V4_ADDED_ORDER_IDS = ['o-wang-4', 'o-li-3', 'o-wang-5'] as const;
+
+/**
+ * Fixed, non-semantic opaque listing refs for every seeded order (OD-M4-3). Runtime orders get
+ * `l-` + 16 random hex characters. A ref is not an access token.
+ */
+export const FIXTURE_ORDER_REFS: Readonly<Record<string, string>> = {
+  'o-wang-1': 'l-3c9e1a7b5d20f846',
+  'o-wang-2': 'l-8f14b2c6d07e9a35',
+  'o-wang-3': 'l-a2d7e05f91c43b68',
+  'o-li-1': 'l-5b60f3e8c2a7d194',
+  'o-li-2': 'l-e71c4a9d0b36f258',
+  'o-wang-4': 'l-1d93b7f0a6e5c842',
+  'o-li-3': 'l-c48e2f6a93d1b07e',
+  'o-wang-5': 'l-0f7a5d3c8e9b2164',
+};
+
+/**
+ * fixture-v4 additions (M04_PLAN.md §7). Descriptions, aliases and headlines are vetted:
+ * no persona or recipient name, surname, relationship, address, landmark, contact or medical
+ * detail. Descriptions are never shown in M04 discovery (OD-M4-4); they are vetted anyway.
+ */
+function v4AddedOrders(): OrderRow[] {
+  return [
+    seededOrder({
+      id: 'o-wang-4',
+      requester_account_id: 'p-wang',
+      recipient_id: 'r-wang',
+      status: 'published',
+      category: 'reading',
+      description: '想找年轻人一起读报纸，聊聊每天的新闻。',
+      duration_min: 90,
+      price_fen: 6000,
+      schedule_kind: 'fixed',
+      fixed_start: '2026-12-20T10:00',
+      place_type: 'public',
+      area_code: 'bj-chaoyang',
+    }),
+    seededOrder({
+      id: 'o-li-3',
+      requester_account_id: 'p-li-daughter',
+      recipient_id: 'r-li',
+      status: 'published',
+      category: 'park_walk',
+      description: '天气好的时候想在公园里慢慢散步，聊聊天。',
+      duration_min: 60,
+      price_fen: 5000,
+      schedule_kind: 'flexible',
+      window_from: '2026-12-19',
+      window_to: '2026-12-21',
+      window_band: 'morning',
+      place_type: 'public',
+      area_code: 'bj-dongcheng',
+    }),
+    seededOrder({
+      id: 'o-wang-5',
+      requester_account_id: 'p-wang',
+      recipient_id: 'r-wang',
+      status: 'published',
+      category: 'smartphone',
+      description: '想学用手机拍照，再学会发语音消息。',
+      duration_min: 60,
+      price_fen: 4000,
+      schedule_kind: 'fixed',
+      fixed_start: '2026-12-22T14:00',
+      place_type: 'public',
+      area_code: 'bj-fengtai',
+    }),
+  ];
+}
+
+/** Rows fixture-v4 adds to existing M03 tables (the v3→v4 upgrade inserts exactly these). */
+export function v4AddedOrderRows(): { orders: OrderRow[]; order_screenings: OrderScreeningRow[] } {
+  return {
+    orders: v4AddedOrders(),
+    order_screenings: [
+      screening('os-wang-4', 'o-wang-4', 'pass', []),
+      screening('os-li-3', 'o-li-3', 'pass', []),
+      screening('os-wang-5', 'o-wang-5', 'pass', []),
+    ],
+  };
+}
+
+/** Two read-only seeded profiles (OD-M4-8). Opaque ids; public aliases distinct from persona names. */
+export function v4CompanionProfiles(): CompanionProfileRow[] {
+  return [
+    {
+      id: 'cp-7e2b9c4f1a08d653',
+      persona_id: 'p-chen',
+      public_alias: '晨光同学',
+      headline: '喜欢陪长辈聊天，也擅长教智能手机的基本用法。',
+      activities: JSON.stringify(['smartphone', 'chat', 'reading']),
+      rate_fen: 6000,
+      rate_unit: 'per_hour',
+      availability: JSON.stringify(['weekday_afternoon']),
+      service_areas: JSON.stringify(['bj-haidian', 'bj-xicheng']),
+      listing_status: 'listed',
+      updated_at: FIXTURE_TIME,
+    },
+    {
+      id: 'cp-b40d6a1e93f7c285',
+      persona_id: 'p-zhou',
+      public_alias: '星河同学',
+      headline: '会打麻将和下棋，休息日可以陪长辈去公园散步。',
+      activities: JSON.stringify(['mahjong', 'park_walk', 'chat']),
+      rate_fen: 5000,
+      rate_unit: 'per_hour',
+      availability: JSON.stringify(['weekend_morning', 'weekend_afternoon']),
+      service_areas: JSON.stringify(['bj-chaoyang', 'bj-dongcheng']),
+      listing_status: 'listed',
+      updated_at: FIXTURE_TIME,
+    },
+  ];
+}
+
+/** fixture-v4 baseline: fixture-v3 unchanged plus the M04 additions. Fresh deep copy. */
+export function fixtureV4(): FixtureData {
+  const v3 = fixtureV3();
+  const added = v4AddedOrderRows();
+  const orders = [...v3.orders, ...added.orders];
+  return {
+    ...v3,
+    orders,
+    order_screenings: [...v3.order_screenings, ...added.order_screenings],
+    order_refs: orders.map((o) => ({ order_id: o.id, ref: FIXTURE_ORDER_REFS[o.id]! })),
+    companion_profiles: v4CompanionProfiles(),
   };
 }
