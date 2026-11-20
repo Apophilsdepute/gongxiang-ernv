@@ -327,7 +327,10 @@ export function createFromProfile(store: Store, p: { actorId: string | null; pro
     const same = store.listProposalsForProfileRecipient(profile.id, recipient.id);
     const expired = expiredLive(store, same, p.now);
     const dup = same.find((x) => isLive(x) && !expired.includes(x));
-    if (dup) return { ok: false, error: 'duplicate_proposal', existingId: dup.id };
+    // B1 review correction (B1-L7): only the requester's OWN existing proposal is identified. A
+    // live proposal of another authorized requester for the same recipient gets a generic
+    // duplicate refusal without its id or any other metadata.
+    if (dup) return dup.requester_account_id === actor.id ? { ok: false, error: 'duplicate_proposal', existingId: dup.id } : fail('duplicate_proposal');
 
     for (const x of expired) lapse(store, x, 'expired', p.now);
     const at = iso(p.now);

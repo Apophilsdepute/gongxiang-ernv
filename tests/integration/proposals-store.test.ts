@@ -241,11 +241,24 @@ describe('Path B binding profile constraints (OD-M5-17) and create refusals', ()
     store.setCheck({ personaId: 'p-zhou', checkType: 'orientation', result: 'pending', decidedAt: 'x', evidenceRef: 'mock-ev-test' });
     refusedWithoutMutation(() => request('p-wang', zhouProfile(), body()), 'not_found');
   });
-  it('a second requester for the same recipient gets duplicate_proposal (not a raw UNIQUE error); expired rows of the other account are swept', () => {
+  it('B1-L7: a second authorized requester for the same recipient gets a GENERIC duplicate_proposal (no foreign id, no raw UNIQUE error); the owner still gets her id; expired rows of the other account are swept', () => {
     // 李女士 becomes the active manager of r-wang as well (王阿姨 keeps her self account).
     store.insertManagerAuth({ id: 'ma-test-wang', recipient_id: 'r-wang', manager_account_id: 'p-li-daughter', status: 'active', origin: 'demo_simulation', created_at: 'x', effective_at: 'x', revoked_at: null });
     const mine = ok(request('p-wang', zhouProfile(), body()));
-    expect(refusedWithoutMutation(() => request('p-li-daughter', zhouProfile(), body({ priceFen: 9000 })), 'duplicate_proposal')).toMatchObject({ existingId: mine.id });
+    const generic = refusedWithoutMutation(() => request('p-li-daughter', zhouProfile(), body({ priceFen: 9000 })), 'duplicate_proposal');
+    expect(generic).toEqual({ ok: false, error: 'duplicate_proposal' }); // no id or metadata of 王阿姨's proposal (B1-L7)
+    expect(JSON.stringify(generic)).not.toContain(mine.id);
+    // The owner's own retry still identifies her proposal.
+    expect(refusedWithoutMutation(() => request('p-wang', zhouProfile(), body({ priceFen: 9000 })), 'duplicate_proposal')).toEqual({
+      ok: false,
+      error: 'duplicate_proposal',
+      existingId: mine.id,
+    });
+    // An unauthorized requester (revoked manager / unrelated account) keeps the privacy-safe refusals.
+    refusedWithoutMutation(() => request('p-community', zhouProfile(), body()), 'requester_not_eligible');
+    store.setManagerAuthStatus('ma-test-wang', 'revoked', 'x');
+    refusedWithoutMutation(() => request('p-li-daughter', zhouProfile(), body()), 'not_found');
+    store.setManagerAuthStatus('ma-test-wang', 'active', 'x');
     const later = beijing('2026-12-19T15:00'); // 王阿姨's proposal has expired
     const theirs = ok(request('p-li-daughter', zhouProfile(), body({ startLocal: '2026-12-20T14:00' }), later));
     expect(store.getProposal(mine.id)).toMatchObject({ status: 'lapsed', close_reason: 'expired' });
