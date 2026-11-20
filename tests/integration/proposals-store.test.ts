@@ -205,6 +205,7 @@ describe('M03 hook (OD-M5-7): order edit or close lapses live proposals in the s
     const o = store.getOrder('o-li-1')!;
     expect(closeOrder(store, { actorId: 'p-li-daughter', orderId: 'o-li-1', input: { expectedRevision: o.revision }, now: NOW }).ok).toBe(true);
     expect(store.getProposal(p.id)).toMatchObject({ status: 'lapsed', close_reason: 'order_closed' });
+    expect(ops().slice(-2)).toEqual(['order_closed', 'proposal_lapsed']); // cause before effect
   });
 
   it('a refused M03 edit lapses nothing', () => {
@@ -240,6 +241,17 @@ describe('Path B binding profile constraints (OD-M5-17) and create refusals', ()
     store.setCheck({ personaId: 'p-zhou', checkType: 'orientation', result: 'pending', decidedAt: 'x', evidenceRef: 'mock-ev-test' });
     refusedWithoutMutation(() => request('p-wang', zhouProfile(), body()), 'not_found');
   });
+  it('a second requester for the same recipient gets duplicate_proposal (not a raw UNIQUE error); expired rows of the other account are swept', () => {
+    // 李女士 becomes the active manager of r-wang as well (王阿姨 keeps her self account).
+    store.insertManagerAuth({ id: 'ma-test-wang', recipient_id: 'r-wang', manager_account_id: 'p-li-daughter', status: 'active', origin: 'demo_simulation', created_at: 'x', effective_at: 'x', revoked_at: null });
+    const mine = ok(request('p-wang', zhouProfile(), body()));
+    expect(refusedWithoutMutation(() => request('p-li-daughter', zhouProfile(), body({ priceFen: 9000 })), 'duplicate_proposal')).toMatchObject({ existingId: mine.id });
+    const later = beijing('2026-12-19T15:00'); // 王阿姨's proposal has expired
+    const theirs = ok(request('p-li-daughter', zhouProfile(), body({ startLocal: '2026-12-20T14:00' }), later));
+    expect(store.getProposal(mine.id)).toMatchObject({ status: 'lapsed', close_reason: 'expired' });
+    expect(theirs).toMatchObject({ requester_account_id: 'p-li-daughter', status: 'open' });
+  });
+
   it('refuses forged body keys and duplicates', () => {
     refusedWithoutMutation(() => request('p-wang', zhouProfile(), body({ status: 'agreed' })), 'invalid_field');
     refusedWithoutMutation(() => request('p-wang', zhouProfile(), body({ note: '我母亲姓张' })), 'invalid_field');

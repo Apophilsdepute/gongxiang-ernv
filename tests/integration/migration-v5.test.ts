@@ -262,6 +262,24 @@ describe('refusals and leftovers (MIG5-4)', () => {
     expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV5()));
   });
 
+  it('a tampered leftover M05 object (same name, weaker definition) aborts the upgrade unchanged', () => {
+    openV5().close();
+    open = undefined;
+    withRaw(
+      dbFile(),
+      (db) => {
+        db.exec('DROP TRIGGER proposal_delete_guard');
+        db.exec('CREATE TRIGGER proposal_delete_guard BEFORE DELETE ON proposals WHEN 0 BEGIN SELECT 1; END');
+        db.prepare("UPDATE meta SET value = 'fixture-v4' WHERE key = 'fixture_version'").run();
+      },
+      false,
+    );
+    const before = fingerprintOf(dbFile());
+    expect(() => openV5()).toThrow(/leftover M05 object proposal_delete_guard differs/);
+    open = undefined;
+    expect(fingerprintOf(dbFile())).toBe(before);
+  });
+
   it('leftover negotiation rows in a database labelled fixture-v4 abort the upgrade (nothing deleted)', () => {
     const s = openV5();
     const r = createFromOrder(s, {

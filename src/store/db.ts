@@ -331,6 +331,12 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         .all(accountId, accountId)
         .map(plain) as ProposalRow[];
     },
+    listProposalsForProfileRecipient(profileId: string, recipientId: string): ProposalRow[] {
+      return db
+        .prepare("SELECT * FROM proposals WHERE origin = 'profile' AND profile_id = ? AND recipient_id = ? ORDER BY created_at, id")
+        .all(profileId, recipientId)
+        .map(plain) as ProposalRow[];
+    },
     listRevisions(proposalId: string): RevisionRow[] {
       return db.prepare('SELECT * FROM proposal_revisions WHERE proposal_id = ? ORDER BY revision_no').all(proposalId).map(plain) as RevisionRow[];
     },

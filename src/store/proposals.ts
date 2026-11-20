@@ -322,9 +322,9 @@ export function createFromProfile(store: Store, p: { actorId: string | null; pro
     const terms = validateProfileTerms(profile, body.choice, body.terms, p.now);
     if (!terms.ok) return terms;
 
-    const same = store
-      .listProposalsForAccount(actor.id)
-      .filter((x) => x.origin === 'profile' && x.profile_id === profile.id && x.recipient_id === recipient.id);
+    // I7 is keyed on (profile, recipient) whatever the requesting account (a recipient may have
+    // both a self account and an active manager), so look at every such proposal.
+    const same = store.listProposalsForProfileRecipient(profile.id, recipient.id);
     const expired = expiredLive(store, same, p.now);
     const dup = same.find((x) => isLive(x) && !expired.includes(x));
     if (dup) return { ok: false, error: 'duplicate_proposal', existingId: dup.id };

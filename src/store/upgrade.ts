@@ -39,6 +39,7 @@ import {
   V2_SCHEMA,
   V3_SCHEMA,
   V4_SCHEMA,
+  V5_OBJECTS,
   V5_SCHEMA,
 } from './schema.ts';
 
@@ -404,6 +405,26 @@ export function upgradeFixtureV4ToV5(db: DatabaseSync, dataDir: string, hooks: U
       if (present.has(t) && (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n > 0) {
         abort(`unexpected rows in leftover table ${t}`, from);
       }
+    }
+    // Leftover M05 objects must match V5_SCHEMA exactly (CREATE IF NOT EXISTS would otherwise keep
+    // a tampered definition with the same name). Compare against a scratch in-memory schema.
+    const ref = new DatabaseSync(':memory:');
+    try {
+      ref.exec("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+      const deps = db
+        .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'recipient_profiles', 'orders', 'companion_profiles')")
+        .all() as { sql: string }[];
+      for (const d of deps) ref.exec(d.sql);
+      ref.exec(V5_SCHEMA);
+      const expected = new Map((ref.prepare('SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL').all() as { name: string; sql: string }[]).map((o) => [o.name, o.sql]));
+      const live = db.prepare('SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL').all() as { name: string; sql: string }[];
+      for (const o of live) {
+        const want = expected.get(o.name);
+        const isM05 = (V5_TABLES as readonly string[]).includes(o.name) || o.name === 'maintenance_lock' || V5_OBJECTS.includes(o.name as (typeof V5_OBJECTS)[number]);
+        if (isM05 && want !== o.sql) abort(`leftover M05 object ${o.name} differs from the fixture-v5 schema`, from);
+      }
+    } finally {
+      ref.close();
     }
     const v5 = new Set<string>([...V5_TABLES, 'maintenance_lock']);
     const existing = allTables(db).filter((t) => !v5.has(t) && t !== 'meta' && t !== 'sqlite_sequence');

@@ -243,9 +243,9 @@ export function closeOrder(store: Store, p: { actorId: string | null; orderId: s
     supersedeOpenCase(store, l.order.id);
     const next: OrderRow = { ...l.order, status: 'closed', revision: l.order.revision + 1, updated_at: iso(p.now) };
     updateOrder(store, next);
+    audit(store, l.actor.id, 'order_closed', { order_id: next.id, revision: next.revision, from: l.order.status });
     // M05 (OD-M5-7): closing an order lapses its live proposals in this transaction.
     lapseLiveProposalsForOrder(store, next.id, 'order_closed', p.now);
-    audit(store, l.actor.id, 'order_closed', { order_id: next.id, revision: next.revision, from: l.order.status });
     return { ok: true, order: next, case: null };
   });
 }
