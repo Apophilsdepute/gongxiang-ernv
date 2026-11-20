@@ -6,8 +6,11 @@
 // orders, their screenings and two open moderation cases (M03_PLAN.md §4, §8.1). FROZEN.
 // fixture-v4 (M04) = fixture-v3 unchanged + exactly three vetted published orders (and their
 // pass screenings), opaque listing refs for every seeded order and two read-only companion
-// profiles with vetted public aliases (M04_PLAN.md §7; OD-M4-2, 3, 8, 13).
+// profiles with vetted public aliases (M04_PLAN.md §7; OD-M4-2, 3, 8, 13). FROZEN.
+// fixture-v5 (M05) = fixture-v4 unchanged + three EMPTY negotiation tables (proposals,
+// proposal_revisions, proposal_acceptances). No accepted row and no date changes (OD-M5-13).
 import type { CompanionProfileRow } from './companions.ts';
+import type { AcceptanceRow, ProposalRow, RevisionRow } from './negotiation.ts';
 import type { CaseStatus, ModDecision, OrderStatus, ReasonCode, Role } from './order-rules.ts';
 import type { OrderFields } from './orders.ts';
 import { type Persona, PERSONAS } from './personas.ts';
@@ -18,8 +21,9 @@ import type { AccountStatus, CheckResult, CheckType } from './verification.ts';
 export const FIXTURE_V1_VERSION = 'fixture-v1';
 export const FIXTURE_V2_VERSION = 'fixture-v2';
 export const FIXTURE_V3_VERSION = 'fixture-v3';
+export const FIXTURE_V4_VERSION = 'fixture-v4';
 /** The current baseline that seeding and reset restore. */
-export const FIXTURE_VERSION = 'fixture-v4';
+export const FIXTURE_VERSION = 'fixture-v5';
 
 /**
  * Every table restored by reset, in insertion order (parents first).
@@ -38,6 +42,9 @@ export const FIXTURE_TABLES = [
   'moderation_cases',
   'order_refs',
   'companion_profiles',
+  'proposals',
+  'proposal_revisions',
+  'proposal_acceptances',
 ] as const;
 export type FixtureTable = (typeof FIXTURE_TABLES)[number];
 
@@ -52,6 +59,8 @@ export const V2_TABLES: ('account_status' | 'mock_verifications' | 'recipient_pr
 export const V3_TABLES = ['role_grants', 'orders', 'order_screenings', 'moderation_cases'] as const;
 /** Tables that fixture-v4 adds on top of fixture-v3 (M04), parents first. */
 export const V4_TABLES = ['order_refs', 'companion_profiles'] as const;
+/** Tables that fixture-v5 adds on top of fixture-v4 (M05), parents first. All empty in the fixture. */
+export const V5_TABLES = ['proposals', 'proposal_revisions', 'proposal_acceptances'] as const;
 
 export type AccountStatusRow = { persona_id: string; status: AccountStatus; reason_code: string | null; since: string };
 export type MockVerificationRow = {
@@ -123,10 +132,16 @@ export type FixtureV3Data = FixtureV2Data & {
   moderation_cases: ModerationCaseRow[];
 };
 export type OrderRefRow = { order_id: string; ref: string };
-/** The current fixture shape (fixture-v4). */
-export type FixtureData = FixtureV3Data & {
+/** The fixture-v4 shape (M04). */
+export type FixtureV4Data = FixtureV3Data & {
   order_refs: OrderRefRow[];
   companion_profiles: CompanionProfileRow[];
+};
+/** The current fixture shape (fixture-v5). */
+export type FixtureData = FixtureV4Data & {
+  proposals: ProposalRow[];
+  proposal_revisions: RevisionRow[];
+  proposal_acceptances: AcceptanceRow[];
 };
 
 /** FROZEN fixture-v1 baseline (M01). Fresh deep copy. */
@@ -441,8 +456,8 @@ export function v4CompanionProfiles(): CompanionProfileRow[] {
   ];
 }
 
-/** fixture-v4 baseline: fixture-v3 unchanged plus the M04 additions. Fresh deep copy. */
-export function fixtureV4(): FixtureData {
+/** FROZEN fixture-v4 baseline: fixture-v3 unchanged plus the M04 additions. Fresh deep copy. */
+export function fixtureV4(): FixtureV4Data {
   const v3 = fixtureV3();
   const added = v4AddedOrderRows();
   const orders = [...v3.orders, ...added.orders];
@@ -453,4 +468,9 @@ export function fixtureV4(): FixtureData {
     order_refs: orders.map((o) => ({ order_id: o.id, ref: FIXTURE_ORDER_REFS[o.id]! })),
     companion_profiles: v4CompanionProfiles(),
   };
+}
+
+/** fixture-v5 baseline (M05): fixture-v4 unchanged plus three empty negotiation tables. */
+export function fixtureV5(): FixtureData {
+  return { ...fixtureV4(), proposals: [], proposal_revisions: [], proposal_acceptances: [] };
 }

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { fixtureV4, V2_TABLES, V3_TABLES } from '../../src/domain/fixture.ts';
+import { fixtureV4, fixtureV5, V2_TABLES, V3_TABLES } from '../../src/domain/fixture.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { resetToFixture } from '../../src/store/reset.ts';
 import { BASE_SCHEMA, foreignKeyViolations } from '../../src/store/schema.ts';
@@ -93,7 +93,7 @@ describe('successful v2→v3 upgrade (MIG3-7, MIG3-8)', () => {
     const auditBefore = withRaw(dbFile(), (db) => db.prepare('SELECT count(*) AS n FROM audit_events').get()) as { n: number };
 
     const s = openV3();
-    expect(s.meta('fixture_version')).toBe('fixture-v4'); // M04 baseline (OD-M4-2/OD-M4-13): chain end state
+    expect(s.meta('fixture_version')).toBe('fixture-v5'); // M04 baseline (OD-M4-2/OD-M4-13): chain end state // M05 baseline (OD-M5-13)
     expect(m02DataOf(dbFile())).toBe(m02Before); // bios, checks, restrictions, managers all kept
     expect(s.getPersona('p-wang')?.bio).toBe('升级前编辑过的简介');
     const dump = s.dumpFixtureTables();
@@ -112,10 +112,11 @@ describe('successful v2→v3 upgrade (MIG3-7, MIG3-8)', () => {
     expect(s.meta('upgrade_backup_file')).toMatch(/^backups\/demo-fixture-v1-/); // the M02 record is kept
 
     const events = s.auditEvents();
-    expect(events).toHaveLength(auditBefore.n + 2); // M04 baseline (OD-M4-2/OD-M4-13): v2→v3, then v3→v4
-    expect(events.at(-2)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' });
-    expect(JSON.parse(events.at(-1)!.detail)).toMatchObject({ from: 'fixture-v3', to: 'fixture-v4' }); // M04 baseline (OD-M4-2/OD-M4-13)
-    expect(JSON.parse(events.at(-2)!.detail)).toEqual({
+    expect(events).toHaveLength(auditBefore.n + 3); // M04 baseline (OD-M4-2/OD-M4-13): v2→v3, then v3→v4; // M05 baseline (OD-M5-13): then v4→v5
+    expect(events.at(-3)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' }); // M05 baseline (OD-M5-13)
+    expect(JSON.parse(events.at(-2)!.detail)).toMatchObject({ from: 'fixture-v3', to: 'fixture-v4' }); // M04 baseline (OD-M4-2/OD-M4-13); // M05 baseline (OD-M5-13)
+    expect(JSON.parse(events.at(-1)!.detail)).toMatchObject({ from: 'fixture-v4', to: 'fixture-v5' }); // M05 baseline (OD-M5-13)
+    expect(JSON.parse(events.at(-3)!.detail)).toEqual({ // M05 baseline (OD-M5-13)
       from: 'fixture-v2',
       to: 'fixture-v3',
       backup_file: `backups/${name}`,
@@ -151,7 +152,7 @@ describe('failure inside the v3 upgrade transaction leaves fixture-v2 untouched 
       expect(fingerprintOf(join(backupsDir(), v2Backups()[0]!))).toBe(before);
 
       const s = openV3();
-      expect(s.meta('fixture_version')).toBe('fixture-v4'); // M04 baseline (OD-M4-2/OD-M4-13): chain end state
+      expect(s.meta('fixture_version')).toBe('fixture-v5'); // M04 baseline (OD-M4-2/OD-M4-13): chain end state // M05 baseline (OD-M5-13)
       expect(v2Backups()).toHaveLength(2);
     });
   }
@@ -218,7 +219,7 @@ describe('the v1→v2→v3 chain (OD-12, MIG3-9)', () => {
   it('writes two distinct verified backups (v1 and v2) and two audit events; keeps the edited bio', () => {
     createM01Database(dir, { personaId: 'p-wang', bio: '升级前编辑过的简介' });
     const s = openV3();
-    expect(s.meta('fixture_version')).toBe('fixture-v4'); // M04 baseline (OD-M4-2/OD-M4-13): chain end state
+    expect(s.meta('fixture_version')).toBe('fixture-v5'); // M04 baseline (OD-M4-2/OD-M4-13): chain end state // M05 baseline (OD-M5-13)
     expect(s.getPersona('p-wang')?.bio).toBe('升级前编辑过的简介');
     const v1 = backups().filter((f) => f.startsWith('demo-fixture-v1-'));
     expect(v1).toHaveLength(1);
@@ -227,7 +228,7 @@ describe('the v1→v2→v3 chain (OD-12, MIG3-9)', () => {
     expect(metaOf(join(backupsDir(), v2Backups()[0]!), 'fixture_version')).toBe('fixture-v2');
     expect(s.meta('upgrade_backup_file')).toBe(`backups/${v1[0]}`);
     expect(s.meta(V3_BACKUP_META.file)).toBe(`backups/${v2Backups()[0]}`);
-    expect(s.auditEvents().map((e) => JSON.parse(e.detail).to)).toEqual(['fixture-v2', 'fixture-v3', 'fixture-v4']); // M04 baseline (OD-M4-2/OD-M4-13)
+    expect(s.auditEvents().map((e) => JSON.parse(e.detail).to)).toEqual(['fixture-v2', 'fixture-v3', 'fixture-v4', 'fixture-v5']); // M04 baseline (OD-M4-2/OD-M4-13); // M05 baseline (OD-M5-13)
     expect(foreignKeyViolations(s.db)).toEqual([]);
   });
 
@@ -237,7 +238,7 @@ describe('the v1→v2→v3 chain (OD-12, MIG3-9)', () => {
     open = undefined;
     expect(metaOf(dbFile(), 'fixture_version')).toBe('fixture-v2');
     expect(withRaw(dbFile(), (db) => foreignKeyViolations(db))).toEqual([]);
-    expect(openV3().meta('fixture_version')).toBe('fixture-v4'); // M04 baseline (OD-M4-2/OD-M4-13): chain end state
+    expect(openV3().meta('fixture_version')).toBe('fixture-v5'); // M04 baseline (OD-M4-2/OD-M4-13): chain end state // M05 baseline (OD-M5-13)
   });
 });
 
@@ -287,7 +288,7 @@ describe('foreign keys after every path (MIG3-11)', () => {
     expect(foreignKeyViolations(s.db)).toEqual([]);
     resetToFixture(s, { actor: 'operator' });
     expect(foreignKeyViolations(s.db)).toEqual([]);
-    expect(checksum(s.dumpFixtureTables())).toBe(checksum(fixtureV4())); // M04 baseline (OD-M4-2/OD-M4-13)
+    expect(checksum(s.dumpFixtureTables())).toBe(checksum(fixtureV5())); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13)
   });
 });
 

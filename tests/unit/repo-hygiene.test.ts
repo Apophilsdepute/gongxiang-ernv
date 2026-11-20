@@ -39,4 +39,16 @@ describe('repository hygiene', () => {
       expect(text, f).not.toMatch(/\bfetch\(|node:https|node:net|node:dns|node:tls|\.request\(/);
     }
   });
+
+  it('only the guarded reset (and the schema / open check) reference the M05 maintenance lock (§9.1)', () => {
+    const allowed = new Set(['src/store/schema.ts', 'src/store/reset.ts', 'src/store/db.ts', 'src/store/upgrade.ts']);
+    const files = sourceFiles('src').filter((f) => readFileSync(f, 'utf8').includes('maintenance_lock'));
+    const rel = files.map((f) => f.slice(root.length + 1).replaceAll('\\', '/'));
+    expect(rel.filter((f) => !allowed.has(f))).toEqual([]);
+    // reset.ts is the only file that INSERTs the lock row.
+    for (const f of sourceFiles('src')) {
+      const text = readFileSync(f, 'utf8');
+      if (/INSERT INTO maintenance_lock/.test(text)) expect(f.slice(root.length + 1).replaceAll('\\', '/')).toBe('src/store/reset.ts');
+    }
+  });
 });
