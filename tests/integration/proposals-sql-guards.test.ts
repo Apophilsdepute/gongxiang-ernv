@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FIXTURE_ORDER_REFS } from '../../src/domain/fixture.ts';
 import { DB_FILE_NAME, openStore, type Store } from '../../src/store/db.ts';
-import { acceptProposal, counterProposal, createFromOrder, createFromProfile } from '../../src/store/proposals.ts';
+import { acceptProposal, counterProposal, createFromOrder, createFromProfile, lapseLiveProposalsForOrder } from '../../src/store/proposals.ts';
 import { resetToFixture } from '../../src/store/reset.ts';
 
 let dir: string;
@@ -182,7 +182,7 @@ describe('I3/I4/I5/I6 reservation', () => {
       now: NOW,
     });
     if (!b.ok) throw new Error(JSON.stringify(b));
-    refused(() => run('UPDATE proposals SET reserved = 1 WHERE id = ?', b.proposal.id), /CHECK/);
+    refused(() => run('UPDATE proposals SET reserved = 1 WHERE id = ?', b.proposal.id), /CHECK|only taken by an agreement/);
     refused(() => run('UPDATE proposals SET reserved = 2 WHERE id = ?', b.proposal.id), /CHECK/);
     refused(() => run('UPDATE proposals SET reserved = NULL WHERE id = ?', b.proposal.id), /NOT NULL/);
   });
@@ -394,7 +394,7 @@ describe('I10/I11 revisions and acceptances only for the current revision, by th
   it('an acceptance of an old revision, by the wrong account, or on a non-open proposal is refused; duplicates hit the PK', () => {
     const id = openProposal();
     refused(acc(id, 1, 'requester', 'p-li-daughter'), /by that party/);
-    refused(acc(id, 1, 'companion', 'p-zhou'), /UNIQUE|PRIMARY/);
+    refused(acc(id, 1, 'companion', 'p-zhou'), /UNIQUE|PRIMARY|current revision/);
     refused(acc(id, 2, 'requester', 'p-wang'), /current revision|FOREIGN/);
     const r = counterProposal(store, { actorId: 'p-zhou', proposalId: id, input: { expectedRevision: 1, priceFen: 10000 }, now: NOW });
     expect(r.ok).toBe(true);
@@ -425,3 +425,72 @@ describe('I12 the current revision exists at COMMIT (deferred composite FK)', ()
     refusedAtCommit(() => run('UPDATE proposals SET current_revision = 2 WHERE id = ?', id));
   });
 });
+
+describe('CR-006 adversarial review regressions', () => {
+  it('F1: REPLACE conflict resolution cannot rewrite revisions, acceptances or revive a terminal proposal', () => {
+    const id = openProposal();
+    refused(
+      () => run("INSERT OR REPLACE INTO proposal_revisions VALUES (?, 1, 'companion', 'p-zhou', '2026-12-19T10:00', 120, 50000, 't')", id),
+      /current revision/,
+    );
+    refused(() => run("REPLACE INTO proposal_acceptances VALUES (?, 1, 'companion', 'p-zhou', 'x')", id), /current revision/);
+    run("UPDATE proposals SET status = 'withdrawn' WHERE id = ?", id);
+    const order = store.getOrder('o-wang-1')!;
+    refused(
+      () =>
+        run(
+          `INSERT OR REPLACE INTO proposals (id, origin, order_id, order_revision, requester_account_id, recipient_id, companion_account_id,
+             category, place_type, city_code, area_code, status, current_revision, reserved, created_at, updated_at)
+           VALUES (?, 'order', 'o-wang-1', ?, 'p-wang', 'r-wang', 'p-chen', 'mahjong', 'public', 'beijing', 'bj-haidian', 'open', 1, 0, 't', 't')`,
+          id,
+          order.revision,
+        ),
+      /invalid new proposal/,
+    );
+    expect(store.getProposal(id)).toMatchObject({ status: 'withdrawn', companion_account_id: 'p-zhou' });
+    expect(store.listRevisions(id).map((r) => r.price_fen)).toEqual([8000]);
+  });
+
+  it('F2: two +1 steps in one transaction (a revision gap) are refused', () => {
+    const id = openProposal();
+    refused(() => {
+      run('UPDATE proposals SET current_revision = 2 WHERE id = ?', id);
+      run('UPDATE proposals SET current_revision = 3 WHERE id = ?', id);
+    }, /exactly one/);
+  });
+
+  it('F5: a reservation cannot be taken without an agreement', () => {
+    const id = openProposal();
+    refused(() => run('UPDATE proposals SET reserved = 1 WHERE id = ?', id), /only taken by an agreement/);
+  });
+
+  it('F3: an extra trigger on an M05 table, or a weakened same-name trigger, makes open refuse', () => {
+    store.close();
+    const file = join(dir, DB_FILE_NAME);
+    for (const sql of [
+      "CREATE TRIGGER sneaky AFTER UPDATE ON proposals BEGIN INSERT INTO maintenance_lock VALUES (1, 'fixture_reset'); DELETE FROM proposal_acceptances; DELETE FROM maintenance_lock; END",
+      'CREATE TRIGGER sneaky2 AFTER UPDATE ON orders BEGIN DELETE FROM proposal_acceptances; END',
+      'CREATE INDEX extra_idx ON proposals (status)',
+    ]) {
+      const raw = new DatabaseSync(file);
+      raw.exec(sql);
+      raw.close();
+      expect(() => openStore(dir), sql).toThrow(/fixture-v5 schema mismatch/);
+      const fix = new DatabaseSync(file);
+      fix.exec(`DROP ${sql.includes('INDEX') ? 'INDEX extra_idx' : sql.includes('sneaky2') ? 'TRIGGER sneaky2' : 'TRIGGER sneaky'}`);
+      fix.close();
+    }
+    const raw = new DatabaseSync(file);
+    raw.exec('DROP TRIGGER proposal_delete_guard');
+    raw.exec('CREATE TRIGGER proposal_delete_guard BEFORE DELETE ON proposals WHEN 0 BEGIN SELECT 1; END');
+    raw.close();
+    expect(() => openStore(dir)).toThrow(/proposal_delete_guard differs/);
+    rmSync(file);
+    store = openStore(dir); // fresh store for afterEach
+  });
+
+  it('F8: the M03 lapse hook refuses to run outside a transaction', () => {
+    expect(() => lapseLiveProposalsForOrder(store, 'o-wang-1', 'order_changed', NOW)).toThrow(/inside the caller/);
+  });
+});
+

@@ -275,6 +275,8 @@ const RESET_LOCK_HELD = "EXISTS (SELECT 1 FROM maintenance_lock WHERE purpose = 
  *  I7  no duplicate live proposal per (order, companion) or (profile, recipient)
  *  I8  terminal rows frozen; identity immutable; revision advances by exactly +1 (only while open)
  *  I9a deletes only while the fixture-reset lock is held; I9b revisions/acceptances never updated
+ *      (REPLACE conflict resolution is refused too: every insert guard also rejects an existing key,
+ *      because REPLACE's implicit delete fires no trigger while recursive_triggers is off)
  *  I9c the lock can only be taken in an isolated-demo database
  *  I10 a revision only for the current revision of an open proposal, by that party's account
  *  I11 an acceptance only of the current revision of an open proposal, by that party's account
@@ -347,6 +349,7 @@ CREATE TRIGGER IF NOT EXISTS proposal_insert_guard BEFORE INSERT ON proposals
   WHEN NEW.status IS NOT 'open' OR NEW.current_revision IS NOT 1 OR NEW.reserved IS NOT 0
     OR NEW.agreed_revision IS NOT NULL OR NEW.close_reason IS NOT NULL
     OR (NEW.origin = 'order' AND EXISTS (SELECT 1 FROM proposals WHERE order_id = NEW.order_id AND reserved = 1))
+    OR EXISTS (SELECT 1 FROM proposals WHERE id = NEW.id)
   BEGIN SELECT RAISE(ABORT, 'invalid new proposal'); END;
 CREATE TRIGGER IF NOT EXISTS proposal_terminal_frozen BEFORE UPDATE ON proposals
   WHEN OLD.status IN ${sqlIn(TERMINAL_STATUSES)}
@@ -357,7 +360,8 @@ CREATE TRIGGER IF NOT EXISTS proposal_identity_immutable BEFORE UPDATE OF
   BEGIN SELECT RAISE(ABORT, 'proposal identity is immutable'); END;
 CREATE TRIGGER IF NOT EXISTS proposal_revision_step BEFORE UPDATE ON proposals
   WHEN NEW.current_revision IS NOT OLD.current_revision
-   AND (NEW.current_revision IS NOT OLD.current_revision + 1 OR NEW.status IS NOT 'open')
+   AND (NEW.current_revision IS NOT OLD.current_revision + 1 OR NEW.status IS NOT 'open'
+        OR NOT EXISTS (SELECT 1 FROM proposal_revisions WHERE proposal_id = OLD.id AND revision_no = OLD.current_revision))
   BEGIN SELECT RAISE(ABORT, 'a proposal revision advances by exactly one and reopens'); END;
 CREATE TRIGGER IF NOT EXISTS proposal_reopen_needs_revision BEFORE UPDATE ON proposals
   WHEN OLD.status = 'agreed' AND NEW.status = 'open' AND NEW.current_revision IS NOT OLD.current_revision + 1
@@ -367,6 +371,9 @@ CREATE TRIGGER IF NOT EXISTS proposal_agreement_needs_both BEFORE UPDATE ON prop
     SELECT count(*) FROM proposal_acceptances
     WHERE proposal_id = NEW.id AND revision_no = NEW.current_revision AND party IN ${sqlIn(PARTIES)}) <> 2
   BEGIN SELECT RAISE(ABORT, 'an agreement needs both acceptances of the current revision'); END;
+CREATE TRIGGER IF NOT EXISTS proposal_reserve_on_agreement BEFORE UPDATE OF reserved ON proposals
+  WHEN OLD.reserved = 0 AND NEW.reserved = 1 AND NEW.status IS NOT 'agreed'
+  BEGIN SELECT RAISE(ABORT, 'a reservation is only taken by an agreement'); END;
 CREATE TRIGGER IF NOT EXISTS proposal_delete_guard BEFORE DELETE ON proposals
   WHEN NOT ${RESET_LOCK_HELD}
   BEGIN SELECT RAISE(ABORT, 'proposals are deleted only by the fixture reset'); END;
@@ -377,6 +384,7 @@ CREATE TRIGGER IF NOT EXISTS revision_insert_guard BEFORE INSERT ON proposal_rev
       AND p.current_revision = NEW.revision_no
       AND NEW.proposed_by_account = CASE NEW.proposed_by WHEN 'requester' THEN p.requester_account_id
                                                          ELSE p.companion_account_id END)
+    OR EXISTS (SELECT 1 FROM proposal_revisions WHERE proposal_id = NEW.proposal_id AND revision_no = NEW.revision_no)
   BEGIN SELECT RAISE(ABORT, 'a revision must be the current revision of an open proposal, by that party'); END;
 CREATE TRIGGER IF NOT EXISTS revisions_no_update BEFORE UPDATE ON proposal_revisions
   BEGIN SELECT RAISE(ABORT, 'proposal_revisions is immutable'); END;
@@ -390,6 +398,8 @@ CREATE TRIGGER IF NOT EXISTS acceptance_insert_guard BEFORE INSERT ON proposal_a
       AND p.current_revision = NEW.revision_no
       AND NEW.account_id = CASE NEW.party WHEN 'requester' THEN p.requester_account_id
                                           ELSE p.companion_account_id END)
+    OR EXISTS (SELECT 1 FROM proposal_acceptances
+               WHERE proposal_id = NEW.proposal_id AND revision_no = NEW.revision_no AND party = NEW.party)
   BEGIN SELECT RAISE(ABORT, 'an acceptance must be of the current revision of an open proposal, by that party'); END;
 CREATE TRIGGER IF NOT EXISTS acceptances_no_update BEFORE UPDATE ON proposal_acceptances
   BEGIN SELECT RAISE(ABORT, 'proposal_acceptances is immutable'); END;
@@ -416,6 +426,7 @@ export const V5_OBJECTS = [
   'proposal_revision_step',
   'proposal_reopen_needs_revision',
   'proposal_agreement_needs_both',
+  'proposal_reserve_on_agreement',
   'proposal_delete_guard',
   'revision_insert_guard',
   'revisions_no_update',

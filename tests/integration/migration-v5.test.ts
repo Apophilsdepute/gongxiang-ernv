@@ -275,9 +275,28 @@ describe('refusals and leftovers (MIG5-4)', () => {
       false,
     );
     const before = fingerprintOf(dbFile());
-    expect(() => openV5()).toThrow(/leftover M05 object proposal_delete_guard differs/);
+    expect(() => openV5()).toThrow(/fixture-v5 schema mismatch.*proposal_delete_guard differs/);
     open = undefined;
     expect(fingerprintOf(dbFile())).toBe(before);
+  });
+
+  it('a case-variant leftover object aborts the upgrade before COMMIT (still fixture-v4, unchanged)', () => {
+    openV5().close();
+    open = undefined;
+    withRaw(
+      dbFile(),
+      (db) => {
+        db.exec('DROP TRIGGER proposal_delete_guard');
+        db.exec('CREATE TRIGGER PROPOSAL_DELETE_GUARD BEFORE DELETE ON proposals WHEN 0 BEGIN SELECT 1; END');
+        db.prepare("UPDATE meta SET value = 'fixture-v4' WHERE key = 'fixture_version'").run();
+      },
+      false,
+    );
+    const before = fingerprintOf(dbFile());
+    expect(() => openV5()).toThrow(/fixture-v5 schema mismatch/);
+    open = undefined;
+    expect(fingerprintOf(dbFile())).toBe(before);
+    expect(metaOf(dbFile(), 'fixture_version')).toBe('fixture-v4');
   });
 
   it('leftover negotiation rows in a database labelled fixture-v4 abort the upgrade (nothing deleted)', () => {

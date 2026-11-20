@@ -500,6 +500,7 @@ export const withdrawProposal = (store: Store, p: { actorId: string | null; prop
  * reservation. Writes nothing when the order has no live proposal.
  */
 export function lapseLiveProposalsForOrder(store: Store, orderId: string, reason: 'order_changed' | 'order_closed', now: Date): number {
+  if (!store.db.isTransaction) throw new Error('lapseLiveProposalsForOrder must run inside the caller\'s transaction');
   const live = store.listProposalsForOrder(orderId).filter(isLive);
   const expired = expiredLive(store, live, now);
   for (const x of live) lapse(store, x, expired.includes(x) ? 'expired' : reason, now);

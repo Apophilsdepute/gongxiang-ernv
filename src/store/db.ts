@@ -58,6 +58,7 @@ import {
   upgradeFixtureV2ToV3,
   upgradeFixtureV3ToV4,
   upgradeFixtureV4ToV5,
+  v5SchemaProblems,
 } from './upgrade.ts';
 
 export { appendAudit, type AuditInput, insertFixture } from './schema.ts';
@@ -470,7 +471,10 @@ function assertV5Structure(db: DatabaseSync): void {
   const missing = [...V5_TABLES, ...V5_OBJECTS].filter((n) => !names.has(n));
   if (missing.length > 0) {
     throw new Error(`Refusing to open: fixture-v5 database is missing ${missing.join(', ')}`);
-  }
+  }  // Names alone are not enough (CR-006 review): every M05 object must match V5_SCHEMA exactly,
+  // and no extra trigger or index may sit on (or reach into) an M05 table.
+  const problems = v5SchemaProblems(db);
+  if (problems.length > 0) throw new Error(`Refusing to open: fixture-v5 schema mismatch (${problems.join('; ')})`);
 }
 
 /**

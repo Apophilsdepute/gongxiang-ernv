@@ -39,7 +39,6 @@ import {
   V2_SCHEMA,
   V3_SCHEMA,
   V4_SCHEMA,
-  V5_OBJECTS,
   V5_SCHEMA,
 } from './schema.ts';
 
@@ -400,31 +399,11 @@ export function upgradeFixtureV4ToV5(db: DatabaseSync, dataDir: string, hooks: U
     if (version !== from) abort('fixture version changed after the backup', from);
     if (databaseFingerprint(db) !== fingerprint) abort('database changed after the backup', from);
 
-    const present = new Set(allTables(db));
+    const present = new Set(allTables(db).map((t) => t.toLowerCase()));
     for (const t of [...V5_TABLES, 'maintenance_lock']) {
       if (present.has(t) && (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n > 0) {
         abort(`unexpected rows in leftover table ${t}`, from);
       }
-    }
-    // Leftover M05 objects must match V5_SCHEMA exactly (CREATE IF NOT EXISTS would otherwise keep
-    // a tampered definition with the same name). Compare against a scratch in-memory schema.
-    const ref = new DatabaseSync(':memory:');
-    try {
-      ref.exec("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
-      const deps = db
-        .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'recipient_profiles', 'orders', 'companion_profiles')")
-        .all() as { sql: string }[];
-      for (const d of deps) ref.exec(d.sql);
-      ref.exec(V5_SCHEMA);
-      const expected = new Map((ref.prepare('SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL').all() as { name: string; sql: string }[]).map((o) => [o.name, o.sql]));
-      const live = db.prepare('SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL').all() as { name: string; sql: string }[];
-      for (const o of live) {
-        const want = expected.get(o.name);
-        const isM05 = (V5_TABLES as readonly string[]).includes(o.name) || o.name === 'maintenance_lock' || V5_OBJECTS.includes(o.name as (typeof V5_OBJECTS)[number]);
-        if (isM05 && want !== o.sql) abort(`leftover M05 object ${o.name} differs from the fixture-v5 schema`, from);
-      }
-    } finally {
-      ref.close();
     }
     const v5 = new Set<string>([...V5_TABLES, 'maintenance_lock']);
     const existing = allTables(db).filter((t) => !v5.has(t) && t !== 'meta' && t !== 'sqlite_sequence');
@@ -433,6 +412,11 @@ export function upgradeFixtureV4ToV5(db: DatabaseSync, dataDir: string, hooks: U
     db.exec(V5_SCHEMA);
     hooks.afterCreateTables?.(db);
     hooks.afterSeedNewTables?.(db);
+    // CREATE ... IF NOT EXISTS keeps any same-name (case-insensitive) leftover definition, so the
+    // full M05 schema is verified HERE, before COMMIT: a tampered, extra or case-variant object
+    // aborts the upgrade with nothing changed.
+    const problems = v5SchemaProblems(db);
+    if (problems.length > 0) abort(`fixture-v5 schema mismatch (${problems.join('; ')})`, from);
 
     if (foreignKeyViolations(db).length > 0) abort('foreign key check failed', from);
     for (const t of existing) {
@@ -457,6 +441,45 @@ export function upgradeFixtureV4ToV5(db: DatabaseSync, dataDir: string, hooks: U
   } catch (e) {
     db.exec('ROLLBACK');
     throw e;
+  }
+}
+
+/**
+ * M05 §9.1 / CR-006 review: the M05 objects must be EXACTLY those of V5_SCHEMA. Compares
+ * (lower(name), sql) of every table, index and trigger on an M05 table (and every trigger whose
+ * SQL mentions an M05 table) against a reference schema built in memory. Returns the problems
+ * (empty = OK). Used on every open of a fixture-v5 database and inside the v4→v5 upgrade.
+ */
+export function v5SchemaProblems(db: DatabaseSync): string[] {
+  const m05 = new Set<string>([...V5_TABLES, 'maintenance_lock']);
+  const ref = new DatabaseSync(':memory:');
+  try {
+    ref.exec('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    const deps = db
+      .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'recipient_profiles', 'orders', 'companion_profiles')")
+      .all() as { sql: string }[];
+    for (const d of deps) ref.exec(d.sql);
+    ref.exec(V5_SCHEMA);
+    type Obj = { type: string; name: string; tbl_name: string; sql: string | null };
+    const relevant = (o: Obj) =>
+      m05.has(o.tbl_name.toLowerCase()) || (o.type === 'trigger' && /proposal|maintenance_lock/i.test(o.sql ?? ''));
+    const expected = new Map(
+      (ref.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as Obj[]).filter(relevant).map((o) => [o.name.toLowerCase(), o]),
+    );
+    const live = (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as Obj[]).filter(relevant);
+    const problems: string[] = [];
+    const seen = new Set<string>();
+    for (const o of live) {
+      const key = o.name.toLowerCase();
+      const want = expected.get(key);
+      if (!want) problems.push(`unexpected ${o.type} ${o.name}`);
+      else if (want.name !== o.name || want.type !== o.type || want.sql !== o.sql) problems.push(`${o.type} ${o.name} differs`);
+      seen.add(key);
+    }
+    for (const k of expected.keys()) if (!seen.has(k)) problems.push(`missing ${k}`);
+    return problems;
+  } finally {
+    ref.close();
   }
 }
 

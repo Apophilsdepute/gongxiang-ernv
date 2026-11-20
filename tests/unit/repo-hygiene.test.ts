@@ -48,7 +48,7 @@ describe('repository hygiene', () => {
     // reset.ts is the only file that INSERTs the lock row.
     for (const f of sourceFiles('src')) {
       const text = readFileSync(f, 'utf8');
-      if (/INSERT INTO maintenance_lock/.test(text)) expect(f.slice(root.length + 1).replaceAll('\\', '/')).toBe('src/store/reset.ts');
+      if (/(INSERT|REPLACE)\s+(OR\s+\w+\s+)?INTO\s+["'`]?maintenance_lock/i.test(text)) expect(f.slice(root.length + 1).replaceAll('\\', '/')).toBe('src/store/reset.ts');
     }
   });
 });
