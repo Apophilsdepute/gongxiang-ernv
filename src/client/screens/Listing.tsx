@@ -16,7 +16,7 @@ import { useLive } from '../live.ts';
 import { codeLabel } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
 import { DiscoverDenied } from './discoverViews.tsx';
-import { clampYuan, datesBetween, listingStartOptions, ownLiveProposalForListing, type ProposalList } from '../negotiation.ts';
+import { datesBetween, listingStartOptions, ownLiveProposalForListing, parseYuan, type ProposalList } from '../negotiation.ts';
 import { hrefFor } from '../router.ts';
 import { DurationPrice, TermsFormShell, UncertainNotice, useCreateFlow, startText } from './negotiationViews.tsx';
 import { useOrderText } from './orderViews.tsx';
@@ -116,16 +116,17 @@ function ApplyPanel({ listing }: { listing: ListingView }) {
   const text = useOrderText();
   const [open, setOpen] = useState(false);
   const [duration, setDuration] = useState(listing.duration_min ?? 60);
-  const [price, setPrice] = useState(listing.price_fen === null ? 50 : Math.round(listing.price_fen / 100));
+  const [price, setPrice] = useState(String(listing.price_fen === null ? 50 : Math.round(listing.price_fen / 100)));
   const options = listingStartOptions(listing, duration);
   const dates = listing.schedule_kind === 'flexible' && listing.window_from && listing.window_to ? datesBetween(listing.window_from, listing.window_to) : [];
   const [date, setDate] = useState(dates[0] ?? '');
   const timesOnDate = options.filter((o) => o.startsWith(`${date}T`)).map((o) => o.slice(11, 16));
   const [time, setTime] = useState('');
   const start = listing.schedule_kind === 'fixed' ? (options[0] ?? '') : date && time ? `${date}T${time}` : '';
-  const terms = { startLocal: start, durationMin: duration, priceFen: clampYuan(price) * 100 };
+  const priceYuan = parseYuan(price);
+  const terms = { startLocal: start, durationMin: duration, priceFen: (priceYuan ?? 0) * 100 };
   const flow = useCreateFlow(`/api/discover/orders/${listing.ref}/proposals`, () =>
-    start ? { origin: 'order', listingRef: listing.ref, terms } : null,
+    start && priceYuan !== null ? { origin: 'order', listingRef: listing.ref, terms } : null,
   );
   if (!open) {
     return (
@@ -136,11 +137,11 @@ function ApplyPanel({ listing }: { listing: ListingView }) {
   }
   return (
     <>
-      {flow.uncertain && <UncertainNotice state={flow.uncertain} onRefresh={() => void flow.reconcile()} />}
+      {flow.uncertain && <UncertainNotice state={flow.uncertain} foundId={flow.foundId} onRefresh={() => void flow.reconcile()} />}
       <TermsFormShell
         title={t('neg.apply.title')}
         pending={flow.pending}
-        canSubmit={!flow.locked && start !== '' && options.includes(start)}
+        canSubmit={!flow.locked && priceYuan !== null && start !== '' && options.includes(start)}
         error={flow.error}
         onSubmit={() => void flow.submit(terms)}
         onCancel={() => setOpen(false)}
@@ -174,7 +175,7 @@ function ApplyPanel({ listing }: { listing: ListingView }) {
             </label>
           </>
         )}
-        <DurationPrice duration={duration} priceYuan={price} onDuration={(d) => (setDuration(d), setTime(''))} onPrice={setPrice} />
+        <DurationPrice duration={duration} priceText={price} onDuration={(d) => (setDuration(d), setTime(''))} onPrice={setPrice} />
         <p class="muted">{t('disc.price', { price: text.price(listing.price_fen) })}</p>
       </TermsFormShell>
     </>

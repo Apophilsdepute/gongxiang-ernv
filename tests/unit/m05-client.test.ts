@@ -1,16 +1,20 @@
 // M05 Batch 3 T6: pure client logic for the negotiation screens (src/client/negotiation.ts) and
-// the new routes (B3-D1). B3-IC1 reconciliation: confirmed / not_applied / inconclusive /
-// lost_access; B3-IC2 own-proposal navigation; banner derivation; terms options.
+// the new routes (B3-D1). B3-IC1 reconciliation with neutral outcomes (reflected / not_applied /
+// found / not_found / inconclusive / lost_access); F4 view ordering; B3-IC2 own-proposal
+// navigation; banner derivation; terms options and price parsing.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   bannerOf,
   bandStartTimes,
-  clampYuan,
+  compareViews,
   dayStartTimes,
   groupProposals,
   isUncertain,
+  isUnreadableSuccess,
+  parseYuan,
+  pickView,
   listingStartOptions,
   ownLiveProposalForListing,
   profileStartTimes,
@@ -22,6 +26,7 @@ import {
 } from '../../src/client/negotiation.ts';
 import { dictionaries } from '../../src/client/i18n.ts';
 import { hrefFor, parseLocation } from '../../src/client/router.ts';
+import { liveGate } from '../../src/client/live.ts';
 import type { ListingView } from '../../src/client/discover.ts';
 
 const rev = (n: number, by: 'requester' | 'companion', accepted: ('requester' | 'companion')[], start = '2026-12-19T10:00', price = 8000): RevisionView => ({
@@ -78,64 +83,152 @@ describe('B3-IC1: uncertain outcome detection', () => {
     for (const s of [0, 500, 502, 503, 504]) expect(isUncertain(s), String(s)).toBe(true);
     for (const s of [200, 201, 400, 401, 403, 404, 409, 413, 415]) expect(isUncertain(s), String(s)).toBe(false);
   });
+  it('a 2xx without the expected projection is uncertain too (never shown as a failure)', () => {
+    expect(isUnreadableSuccess(200, false)).toBe(true);
+    expect(isUnreadableSuccess(201, false)).toBe(true);
+    expect(isUnreadableSuccess(200, true)).toBe(false);
+    expect(isUnreadableSuccess(409, false)).toBe(false);
+  });
 });
 
-describe('B3-IC1: reconcileAction', () => {
+describe('B3-IC1: reconcileAction (neutral, from the immutable revision history)', () => {
+  const ctx = { proposalId: 'ng-0000000000000001', me: 'companion' as const, expectedRevision: 1 };
   const before = companionView({ current_revision: 1 });
   const submitted = { startLocal: '2026-12-19T10:00', durationMin: 120, priceFen: 10000 };
-  it('counter: confirmed only when the revision advanced by one, by me, with exactly the submitted terms', () => {
-    const after = companionView({
-      current_revision: 2,
-      revisions: [rev(1, 'companion', ['companion']), rev(2, 'companion', ['companion'], '2026-12-19T10:00', 10000)],
-    });
-    expect(reconcileAction(before, 'counter', submitted, 200, after)).toEqual({ kind: 'confirmed', proposalId: before.proposal_id });
-    expect(reconcileAction(before, 'counter', { ...submitted, priceFen: 9000 }, 200, after)).toEqual({ kind: 'inconclusive' });
-    const byOther = companionView({ current_revision: 2, revisions: [rev(1, 'companion', ['companion']), rev(2, 'requester', ['requester'], '2026-12-19T10:00', 10000)] });
-    expect(reconcileAction(before, 'counter', submitted, 200, byOther)).toEqual({ kind: 'inconclusive' });
-    expect(reconcileAction(before, 'counter', submitted, 200, before)).toEqual({ kind: 'not_applied' });
+  const r1 = rev(1, 'companion', ['companion']);
+  it('counter: reflected only when revision n+1 is mine with exactly the submitted terms', () => {
+    const after = companionView({ current_revision: 2, revisions: [r1, rev(2, 'companion', ['companion'], '2026-12-19T10:00', 10000)] });
+    expect(reconcileAction(ctx, 'counter', submitted, 200, after)).toEqual({ kind: 'reflected' });
+    // Later changes by the other party do not hide the evidence (revisions are immutable).
+    const later = companionView({ current_revision: 3, revisions: [r1, rev(2, 'companion', ['companion'], '2026-12-19T10:00', 10000), rev(3, 'requester', ['requester'])] });
+    expect(reconcileAction(ctx, 'counter', submitted, 200, later)).toEqual({ kind: 'reflected' });
+    // Revision n+1 with other terms or by the other party: this counter (expecting n) cannot have applied.
+    expect(reconcileAction(ctx, 'counter', { ...submitted, priceFen: 9000 }, 200, after)).toEqual({ kind: 'not_applied' });
+    const byOther = companionView({ current_revision: 2, revisions: [r1, rev(2, 'requester', ['requester'], '2026-12-19T10:00', 10000)] });
+    expect(reconcileAction(ctx, 'counter', submitted, 200, byOther)).toEqual({ kind: 'not_applied' });
+    expect(reconcileAction(ctx, 'counter', submitted, 200, before)).toEqual({ kind: 'not_applied' });
   });
-  it('accept: confirmed when my acceptance is on the same revision; inconclusive if the revision moved', () => {
+  it('accept: reflected when revision n lists my acceptance, even after a later counter; otherwise not applied', () => {
+    const rctx = { proposalId: 'ng-0000000000000001', me: 'requester' as const, expectedRevision: 1 };
     const rb = requesterView({ origin: 'order', revisions: [rev(1, 'companion', ['companion'])], awaiting: 'requester' });
     const agreed = requesterView({ origin: 'order', status: 'agreed', agreed_revision: 1, revisions: [rev(1, 'companion', ['requester', 'companion'])] });
-    expect(reconcileAction(rb, 'accept', null, 200, agreed)).toMatchObject({ kind: 'confirmed' });
-    expect(reconcileAction(rb, 'accept', null, 200, rb)).toEqual({ kind: 'not_applied' });
+    expect(reconcileAction(rctx, 'accept', null, 200, agreed)).toEqual({ kind: 'reflected' });
+    expect(reconcileAction(rctx, 'accept', null, 200, rb)).toEqual({ kind: 'not_applied' });
+    const reopened = requesterView({ origin: 'order', current_revision: 2, revisions: [rev(1, 'companion', ['requester', 'companion']), rev(2, 'companion', ['companion'])] });
+    expect(reconcileAction(rctx, 'accept', null, 200, reopened)).toEqual({ kind: 'reflected' });
     const moved = requesterView({ origin: 'order', current_revision: 2, revisions: [rev(1, 'companion', ['companion']), rev(2, 'companion', ['companion'])] });
-    expect(reconcileAction(rb, 'accept', null, 200, moved)).toEqual({ kind: 'inconclusive' });
+    expect(reconcileAction(rctx, 'accept', null, 200, moved)).toEqual({ kind: 'not_applied' });
   });
-  it('withdraw / reject: confirmed by the terminal status; unchanged live proposal is not_applied', () => {
-    expect(reconcileAction(before, 'withdraw', null, 200, companionView({ status: 'withdrawn' }))).toMatchObject({ kind: 'confirmed' });
-    expect(reconcileAction(before, 'withdraw', null, 200, before)).toEqual({ kind: 'not_applied' });
-    expect(reconcileAction(before, 'reject', null, 200, companionView({ status: 'lapsed', close_reason: 'order_changed' }))).toEqual({ kind: 'inconclusive' });
+  it('withdraw / reject: reflected by that terminal status (without claiming who closed it); otherwise not applied', () => {
+    expect(reconcileAction(ctx, 'withdraw', null, 200, companionView({ status: 'withdrawn' }))).toEqual({ kind: 'reflected' });
+    expect(reconcileAction(ctx, 'withdraw', null, 200, before)).toEqual({ kind: 'not_applied' });
+    expect(reconcileAction(ctx, 'reject', null, 200, companionView({ status: 'lapsed', close_reason: 'order_changed' }))).toEqual({ kind: 'not_applied' });
+    expect(reconcileAction(ctx, 'reject', null, 200, companionView({ status: 'withdrawn' }))).toEqual({ kind: 'not_applied' });
   });
-  it('a failed reconciliation fetch is inconclusive; 401/403/404 is lost access (final)', () => {
-    for (const s of [0, 500, 503]) expect(reconcileAction(before, 'accept', null, s, null)).toEqual({ kind: 'inconclusive' });
-    for (const s of [401, 403, 404]) expect(reconcileAction(before, 'accept', null, s, null)).toEqual({ kind: 'lost_access' });
-    expect(reconcileAction(before, 'accept', null, 200, companionView({ proposal_id: 'ng-0000000000000002' }))).toEqual({ kind: 'inconclusive' });
+  it('a failed or malformed reconciliation fetch is inconclusive; 401/403/404 is lost access (final)', () => {
+    for (const s of [0, 500, 503]) expect(reconcileAction(ctx, 'accept', null, s, null)).toEqual({ kind: 'inconclusive' });
+    for (const s of [401, 403, 404]) expect(reconcileAction(ctx, 'accept', null, s, null)).toEqual({ kind: 'lost_access' });
+    expect(reconcileAction(ctx, 'accept', null, 200, companionView({ proposal_id: 'ng-0000000000000002' }))).toEqual({ kind: 'inconclusive' });
+    expect(reconcileAction(ctx, 'accept', null, 200, null)).toEqual({ kind: 'inconclusive' });
   });
 });
 
-describe('B3-IC1: reconcileCreate (caller-scoped list only)', () => {
+describe('B3-IC1: reconcileCreate (caller-scoped list, pre-submit snapshot, never overclaims)', () => {
   const terms = { startLocal: '2026-12-19T10:00', durationMin: 120, priceFen: 8000 };
   const crit = { origin: 'order' as const, listingRef: 'l-3c9e1a7b5d20f846', terms };
-  it('exactly one matching own proposal is confirmed; none is not_applied; several is inconclusive', () => {
+  const list = (...items: ProposalView[]) => ({ items, total: items.length });
+  const none = new Set<string>();
+  const old = companionView({ proposal_id: 'ng-00000000000000aa', status: 'withdrawn' });
+  it('one matching live proposal is "found" (a link, not a claim); none is not_found', () => {
     const one = companionView();
-    expect(reconcileCreate(crit, 200, { items: [one], total: 1 })).toEqual({ kind: 'confirmed', proposalId: one.proposal_id });
-    expect(reconcileCreate(crit, 200, { items: [], total: 0 })).toEqual({ kind: 'not_applied' });
-    const two = companionView({ proposal_id: 'ng-0000000000000002' });
-    expect(reconcileCreate(crit, 200, { items: [one, two], total: 2 })).toEqual({ kind: 'inconclusive' });
+    expect(reconcileCreate(crit, 200, list(one), none)).toEqual({ kind: 'found', proposalId: one.proposal_id });
+    expect(reconcileCreate(crit, 200, list(), none)).toEqual({ kind: 'not_found' });
   });
-  it('terms, listing and origin must all match the submission', () => {
-    expect(reconcileCreate({ ...crit, terms: { ...terms, priceFen: 9000 } }, 200, { items: [companionView()], total: 1 })).toEqual({ kind: 'not_applied' });
-    expect(reconcileCreate({ ...crit, listingRef: 'l-0000000000000000' }, 200, { items: [companionView()], total: 1 })).toEqual({ kind: 'not_applied' });
+  it('a closed proposal that already existed with identical terms is never evidence', () => {
+    expect(reconcileCreate(crit, 200, list(old), new Set([old.proposal_id]))).toEqual({ kind: 'not_found' });
+  });
+  it('a pre-existing live proposal is found but not attributed (same neutral outcome)', () => {
+    const live = companionView();
+    expect(reconcileCreate(crit, 200, list(live, old), new Set([live.proposal_id, old.proposal_id]))).toEqual({ kind: 'found', proposalId: live.proposal_id });
+  });
+  it('an identical proposal created by another tab/device is offered neutrally, never as "this request succeeded"', () => {
+    const other = companionView({ proposal_id: 'ng-00000000000000bb' });
+    const r = reconcileCreate(crit, 200, list(other, old), new Set([old.proposal_id]));
+    expect(r).toEqual({ kind: 'found', proposalId: other.proposal_id });
+    expect(Object.keys(r)).not.toContain('confirmed');
+  });
+  it('a failed pre-submit snapshot: a closed match cannot be told apart from an older one → inconclusive', () => {
+    expect(reconcileCreate(crit, 200, list(old), null)).toEqual({ kind: 'inconclusive' });
+    expect(reconcileCreate(crit, 200, list(), null)).toEqual({ kind: 'not_found' });
+    expect(reconcileCreate(crit, 200, list(companionView()), null)).toMatchObject({ kind: 'found' });
+  });
+  it('a new closed match (created, then closed meanwhile) is found; several new candidates are inconclusive', () => {
+    const lapsed = companionView({ proposal_id: 'ng-00000000000000cc', status: 'lapsed', close_reason: 'order_matched' });
+    expect(reconcileCreate(crit, 200, list(lapsed), none)).toEqual({ kind: 'found', proposalId: lapsed.proposal_id });
+    const two = companionView({ proposal_id: 'ng-00000000000000dd', status: 'withdrawn' });
+    expect(reconcileCreate(crit, 200, list(lapsed, two), none)).toEqual({ kind: 'inconclusive' });
+    expect(reconcileCreate(crit, 200, list(companionView(), companionView({ proposal_id: 'ng-2' })), none)).toEqual({ kind: 'inconclusive' });
+  });
+  it('terms, listing, origin and (Path B) recipient, category, place and area must all match', () => {
+    expect(reconcileCreate({ ...crit, terms: { ...terms, priceFen: 9000 } }, 200, list(companionView()), none)).toEqual({ kind: 'not_found' });
+    expect(reconcileCreate({ ...crit, listingRef: 'l-0000000000000000' }, 200, list(companionView()), none)).toEqual({ kind: 'not_found' });
     const b = requesterView();
-    const pcrit = { origin: 'profile' as const, profileId: 'cp-b40d6a1e93f7c285', recipientId: 'r-wang', terms: { startLocal: '2026-12-19T14:00', durationMin: 120, priceFen: 10000 } };
-    expect(reconcileCreate(pcrit, 200, { items: [b], total: 1 })).toMatchObject({ kind: 'confirmed' });
-    expect(reconcileCreate({ ...pcrit, recipientId: 'r-li' }, 200, { items: [b], total: 1 })).toEqual({ kind: 'not_applied' });
+    const pcrit = {
+      origin: 'profile' as const,
+      profileId: 'cp-b40d6a1e93f7c285',
+      recipientId: 'r-wang',
+      category: 'mahjong',
+      placeType: 'public',
+      areaCode: 'bj-haidian',
+      terms: { startLocal: '2026-12-19T14:00', durationMin: 120, priceFen: 10000 },
+    };
+    expect(reconcileCreate(pcrit, 200, list(b), none)).toMatchObject({ kind: 'found' });
+    expect(reconcileCreate({ ...pcrit, recipientId: 'r-li' }, 200, list(b), none)).toEqual({ kind: 'not_found' });
+    expect(reconcileCreate({ ...pcrit, areaCode: 'bj-chaoyang' }, 200, list(b), none)).toEqual({ kind: 'not_found' });
+    expect(reconcileCreate({ ...pcrit, placeType: 'home' }, 200, list(b), none)).toEqual({ kind: 'not_found' });
   });
   it('a failed list fetch is inconclusive; 401/403 lost access', () => {
-    expect(reconcileCreate(crit, 0, null)).toEqual({ kind: 'inconclusive' });
-    expect(reconcileCreate(crit, 500, null)).toEqual({ kind: 'inconclusive' });
-    expect(reconcileCreate(crit, 401, null)).toEqual({ kind: 'lost_access' });
+    expect(reconcileCreate(crit, 0, null, none)).toEqual({ kind: 'inconclusive' });
+    expect(reconcileCreate(crit, 500, null, none)).toEqual({ kind: 'inconclusive' });
+    expect(reconcileCreate(crit, 401, null, none)).toEqual({ kind: 'lost_access' });
+  });
+});
+
+describe('F4: a delayed poll never overwrites a newer own result', () => {
+  const r1 = (acc: ('requester' | 'companion')[]) => rev(1, 'companion', acc);
+  const openN = requesterView({ origin: 'order', revisions: [r1(['companion'])], awaiting: 'requester' });
+  const agreedN = requesterView({ origin: 'order', status: 'agreed', agreed_revision: 1, awaiting: null, revisions: [r1(['companion', 'requester'])] });
+  it('a delayed open response on revision N cannot overwrite a successful agreed response on revision N', () => {
+    expect(compareViews(openN, agreedN)).toBe('older');
+    expect(pickView(openN, agreedN)).toBe(agreedN);
+  });
+  it('a delayed response missing an acceptance cannot overwrite a newer one with it (same revision and status)', () => {
+    const lacking = companionView({ revisions: [rev(1, 'requester', [])], awaiting: 'requester' });
+    const withMine = companionView({ revisions: [rev(1, 'requester', ['companion'])], awaiting: 'requester' });
+    expect(compareViews(lacking, withMine)).toBe('older');
+    expect(pickView(lacking, withMine)).toBe(withMine);
+  });
+  it('a genuinely newer counter revision replaces the earlier view; an identical poll takes over', () => {
+    const rev2 = requesterView({ origin: 'order', current_revision: 2, revisions: [r1(['companion', 'requester']), rev(2, 'companion', ['companion'])] });
+    expect(pickView(rev2, agreedN)).toBe(rev2);
+    const same = { ...agreedN, blocked: true } as ProposalView;
+    expect(pickView(same, agreedN)).toBe(same);
+    expect(compareViews(requesterView({ status: 'withdrawn' }), requesterView())).toBe('newer');
+  });
+  it('unordered states keep the own result rather than discarding it', () => {
+    expect(compareViews(companionView({ status: 'withdrawn' }), companionView({ status: 'rejected' }))).toBe('unordered');
+    const own = companionView({ status: 'rejected' });
+    expect(pickView(companionView({ status: 'withdrawn' }), own)).toBe(own);
+    expect(pickView(null, own)).toBe(own);
+  });
+  it('revoked access stays final: after a 404 no later or earlier 200 is ever applied', () => {
+    const gate = liveGate();
+    const early = gate.issue();
+    const denied = gate.issue();
+    const late = gate.issue();
+    expect(gate.accept(denied, 404)).toBe(true);
+    expect(gate.accept(early, 200)).toBe(false);
+    expect(gate.accept(late, 200)).toBe(false);
   });
 });
 
@@ -162,6 +255,17 @@ describe('banners and grouping', () => {
     expect(bannerOf(companionView({ blocked: true }))).toBe('blocked');
     expect(bannerOf(companionView({ expired: true, blocked: true }))).toBe('expired');
     for (const s of ['rejected', 'withdrawn', 'lapsed'] as const) expect(bannerOf(companionView({ status: s }))).toBe(s);
+  });
+  it('a reopened Path B proposal is not described as a reserved request', () => {
+    for (const l of ['zh-CN', 'en'] as const) expect(dictionaries[l]['neg.banner.reopenedProfile']).toBeTruthy();
+    expect(dictionaries.en['neg.banner.reopenedProfile']).not.toMatch(/reserved/i);
+    expect(dictionaries['zh-CN']['neg.banner.reopenedProfile']).not.toContain('保留');
+  });
+  it('neutral uncertain-outcome wording never claims success or failure', () => {
+    for (const k of ['neg.uncertain.reflected', 'neg.uncertain.notApplied', 'neg.uncertain.found', 'neg.uncertain.notFound', 'neg.uncertain.inconclusive'] as const) {
+      expect(dictionaries.en[k]).not.toMatch(/confirmed:|succeeded|failed|completed/i);
+      expect(dictionaries['zh-CN'][k]).not.toMatch(/已确认|成功|失败|已完成/);
+    }
   });
   it('every banner and close reason has zh and en text; the agreed banner says it is not a booking', () => {
     for (const b of ['agreed', 'reopened', 'awaiting_me', 'awaiting_other', 'blocked', 'expired', 'rejected', 'withdrawn', 'lapsed']) {
@@ -205,11 +309,12 @@ describe('terms options from fixed catalogs', () => {
     expect(profileStartTimes(weekends, '2026-12-21', 120)).toEqual([]);
     expect(profileStartTimes(weekends, 'not-a-date', 120)).toEqual([]);
   });
-  it('clamps prices to whole yuan in the illustrative range', () => {
-    expect(clampYuan(100.4)).toBe(100);
-    expect(clampYuan(5)).toBe(20);
-    expect(clampYuan(9999)).toBe(500);
-    expect(clampYuan(Number.NaN)).toBe(20);
+  it('parses a typed whole-yuan price without clamping; anything else is invalid (submit disabled)', () => {
+    expect(parseYuan('100')).toBe(100);
+    expect(parseYuan(' 80 ')).toBe(80);
+    expect(parseYuan('20')).toBe(20);
+    expect(parseYuan('500')).toBe(500);
+    for (const bad of ['', '1', '10', '5', '501', '100.5', '1e2', '-50', 'abc', '99999']) expect(parseYuan(bad), bad).toBeNull();
   });
 });
 
@@ -245,6 +350,12 @@ describe('privacy and M06 boundary of the negotiation screens (source checks)', 
   it('no automatic retry: a write is only issued from an explicit user action handler', () => {
     const detail = neg[0]!;
     expect(detail.match(/api\.post/g)).toHaveLength(1);
-    expect(detail).not.toMatch(/setTimeout|setInterval/);
+    const views = neg[2]!;
+    expect(views.match(/api\.post/g)).toHaveLength(1); // useCreateFlow.submit only
+    for (const src of neg) expect(src).not.toMatch(/setTimeout|setInterval/);
+  });
+  it('the action is sent for the revision the user opened, not the latest polled one (F2)', () => {
+    expect(neg[0]!).toMatch(/expectedRevision: opened\.revision/);
+    expect(neg[0]!).not.toMatch(/expectedRevision: p\.current_revision/);
   });
 });

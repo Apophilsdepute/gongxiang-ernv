@@ -19,6 +19,11 @@ export function Negotiations({ refreshSession }: ScreenProps) {
   const { live: open, closed } = groupProposals(live.data.items);
   return (
     <>
+      {live.failing && (
+        <p class="error" role="status" data-testid="neg-list-offline">
+          {t('error.offline')}
+        </p>
+      )}
       <p class="sim-badge">{t('neg.sim')}</p>
       {open.length === 0 && closed.length === 0 && (
         <div class="card empty" data-testid="neg-list-empty">

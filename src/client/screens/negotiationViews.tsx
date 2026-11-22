@@ -8,19 +8,21 @@ import { api } from '../api.ts';
 import { useI18n } from '../i18n.ts';
 import { codeLabel } from '../messages.ts';
 import {
+  type ActionOutcome,
   type Banner,
   bannerOf,
-  clampYuan,
+  type CreateCriteria,
+  type CreateOutcome,
   currentOf,
   DURATIONS,
+  isUncertain,
+  isUnreadableSuccess,
   type Party,
+  parseYuan,
   PRICE_MAX_YUAN,
   PRICE_MIN_YUAN,
-  type CreateCriteria,
-  isUncertain,
   type ProposalList,
   type ProposalView,
-  type Reconciled,
   reconcileCreate,
 } from '../negotiation.ts';
 import { hrefFor } from '../router.ts';
@@ -44,12 +46,16 @@ const BANNER_CLASS: Record<Banner, string> = {
   lapsed: 'notice warn',
 };
 
+/** Banner text: a reopened Path B proposal holds no order reservation, so it says so differently. */
+export const bannerText = (t: T, p: ProposalView, b: Banner = bannerOf(p)) =>
+  b === 'reopened' && p.origin === 'profile' ? t('neg.banner.reopenedProfile') : t(`neg.banner.${b}`);
+
 export function StateBanner({ p }: { p: ProposalView }) {
   const { t } = useI18n();
   const b = bannerOf(p);
   return (
     <div class={BANNER_CLASS[b]} role="status" data-testid="neg-banner" data-banner={b}>
-      <strong>{t(`neg.banner.${b}`)}</strong>
+      <strong>{bannerText(t, p, b)}</strong>
       {b === 'lapsed' && p.close_reason && <p data-testid="neg-reason">{t(`neg.reason.${p.close_reason}` as 'neg.reason.expired')}</p>}
     </div>
   );
@@ -181,7 +187,7 @@ export function ProposalCard({ p }: { p: ProposalView }) {
             {startText(cur.start_local)} · {text.duration(cur.duration_min)} · {t('price.yuan', { yuan: yuan(cur.price_fen) })}
           </small>
         )}
-        <small>{t(`neg.banner.${b}`)}</small>
+        <small>{bannerText(t, p, b)}</small>
       </span>
       <span class="chevron">›</span>
     </a>
@@ -203,7 +209,8 @@ export function negError(t: T, status: number, data: unknown): string {
   const body = (typeof data === 'object' && data !== null ? data : {}) as { error?: unknown; field?: unknown; existing_id?: unknown };
   switch (body.error) {
     case 'duplicate_proposal':
-      return t(typeof body.existing_id === 'string' ? 'neg.err.duplicate' : 'neg.err.duplicateOther');
+      // Without an own existing_id the refusal says nothing about anyone else's negotiation (B3-IC2).
+      return t(typeof body.existing_id === 'string' ? 'neg.err.duplicate' : 'neg.err.unavailable');
     case 'proposal_unavailable':
       return t('neg.err.unavailable');
     case 'stale_revision':
@@ -229,20 +236,40 @@ export function negError(t: T, status: number, data: unknown): string {
   return t('neg.err.generic');
 }
 
-/** B3-IC1: the outcome of an uncertain write, with a neutral text while it cannot be confirmed. */
-export function UncertainNotice({ state, onRefresh }: { state: 'checking' | Reconciled['kind']; onRefresh: () => void }) {
+export type UncertainState = 'checking' | ActionOutcome['kind'] | CreateOutcome['kind'];
+const NOTICE_TEXT = {
+  checking: 'neg.uncertain.checking',
+  reflected: 'neg.uncertain.reflected',
+  not_applied: 'neg.uncertain.notApplied',
+  found: 'neg.uncertain.found',
+  not_found: 'neg.uncertain.notFound',
+  inconclusive: 'neg.uncertain.inconclusive',
+  lost_access: 'neg.denied.body',
+} as const;
+
+/**
+ * B3-IC1: the outcome of an uncertain write in neutral words. No state claims which request
+ * produced it; "found" only offers the matching negotiation, "inconclusive" offers a manual
+ * refresh and 我的协商, and nothing is retried.
+ */
+export function UncertainNotice({ state, foundId, onRefresh }: { state: UncertainState; foundId?: string | null; onRefresh: () => void }) {
   const { t } = useI18n();
-  if (state === 'confirmed') return <p class="notice ok" role="status" data-testid="neg-uncertain" data-state={state}>{t('neg.uncertain.confirmed')}</p>;
-  if (state === 'not_applied') return <p class="notice" role="status" data-testid="neg-uncertain" data-state={state}>{t('neg.uncertain.notApplied')}</p>;
-  if (state === 'lost_access') return <p class="notice warn" role="status" data-testid="neg-uncertain" data-state={state}>{t('neg.denied.body')}</p>;
+  const cls = state === 'inconclusive' || state === 'checking' || state === 'lost_access' ? 'notice warn' : 'notice';
   return (
-    <div class="notice warn" role="status" data-testid="neg-uncertain" data-state={state}>
-      <p>{t(state === 'checking' ? 'neg.uncertain.checking' : 'neg.uncertain.inconclusive')}</p>
-      {state === 'inconclusive' && (
+    <div class={cls} role="status" data-testid="neg-uncertain" data-state={state}>
+      <p>{t(NOTICE_TEXT[state])}</p>
+      {(state === 'inconclusive' || state === 'found') && (
         <div class="btn-row">
-          <button type="button" class="btn secondary" onClick={onRefresh} data-testid="neg-uncertain-refresh">
-            {t('neg.uncertain.refresh')}
-          </button>
+          {state === 'found' && foundId && (
+            <a class="btn" href={hrefFor('proposal', foundId)} data-testid="neg-uncertain-open">
+              {t('neg.uncertain.open')}
+            </a>
+          )}
+          {state === 'inconclusive' && (
+            <button type="button" class="btn secondary" onClick={onRefresh} data-testid="neg-uncertain-refresh">
+              {t('neg.uncertain.refresh')}
+            </button>
+          )}
           <a class="btn secondary" href="#/negotiations" data-testid="neg-uncertain-list">
             {t('neg.uncertain.toList')}
           </a>
@@ -255,14 +282,14 @@ export function UncertainNotice({ state, onRefresh }: { state: 'checking' | Reco
 /** Duration select and whole-yuan price input, shared by C04, C05 and counter forms. */
 export function DurationPrice({
   duration,
-  priceYuan,
+  priceText,
   onDuration,
   onPrice,
 }: {
   duration: number;
-  priceYuan: number;
+  priceText: string;
   onDuration: (d: number) => void;
-  onPrice: (y: number) => void;
+  onPrice: (text: string) => void;
 }) {
   const { t } = useI18n();
   const text = useOrderText();
@@ -286,11 +313,18 @@ export function DurationPrice({
           min={PRICE_MIN_YUAN}
           max={PRICE_MAX_YUAN}
           step={1}
-          value={String(priceYuan)}
-          onInput={(e) => onPrice(clampYuan(Number(e.currentTarget.value)))}
+          value={priceText}
+          onInput={(e) => onPrice(e.currentTarget.value)}
+          aria-invalid={parseYuan(priceText) === null}
           data-testid="neg-form-price"
         />
-        <small class="muted">{t('neg.form.priceHint', { min: PRICE_MIN_YUAN, max: PRICE_MAX_YUAN })}</small>
+        {parseYuan(priceText) === null ? (
+          <small class="error" data-testid="neg-form-price-error">
+            {t('neg.form.priceInvalid', { min: PRICE_MIN_YUAN, max: PRICE_MAX_YUAN })}
+          </small>
+        ) : (
+          <small class="muted">{t('neg.form.priceHint', { min: PRICE_MIN_YUAN, max: PRICE_MAX_YUAN })}</small>
+        )}
       </label>
     </>
   );
@@ -346,42 +380,60 @@ export function TermsFormShell({
 // ---- B3-IC1: guarded creation (C04, C05) --------------------------------------------------------
 
 /**
- * A create flow that never retries and never guesses: a 201 or an own duplicate opens the
- * proposal; an uncertain answer (no response, timeout, 5xx) blocks further submission and
- * reconciles from the caller's own proposals; only a confirmed or not_applied result re-enables.
+ * A create flow that never retries and never guesses. A 201 or an own duplicate opens the
+ * proposal. Just before submitting, the caller's own proposal ids are recorded; an uncertain answer
+ * (no response, timeout, 5xx, or a 2xx without the expected body) keeps the form locked and
+ * reconciles from the caller's own proposals against that snapshot. "found" offers the matching
+ * negotiation without claiming which request created it and keeps the form locked; only
+ * "not_found" re-enables it; "inconclusive" stays locked with a manual refresh.
  */
 export function useCreateFlow(path: string, criteria: () => CreateCriteria | null) {
   const { t } = useI18n();
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [uncertain, setUncertain] = useState<'checking' | Reconciled['kind'] | null>(null);
-  const lastCriteria = useRef<CreateCriteria | null>(null);
+  const [uncertain, setUncertain] = useState<UncertainState | null>(null);
+  const [foundId, setFoundId] = useState<string | null>(null);
+  const checking = useRef(false);
+  const last = useRef<{ criteria: CreateCriteria; beforeIds: ReadonlySet<string> | null } | null>(null);
 
   const reconcile = async () => {
-    const c = lastCriteria.current;
-    if (!c) return;
+    const l = last.current;
+    if (!l || checking.current) return;
+    checking.current = true;
     setUncertain('checking');
-    const res = await api.get<ProposalList>('/api/proposals');
-    const r = reconcileCreate(c, res.status, res.data);
-    setUncertain(r.kind);
-    if (r.kind === 'confirmed') location.hash = hrefFor('proposal', r.proposalId);
+    try {
+      const res = await api.get<ProposalList>('/api/proposals');
+      const r = reconcileCreate(l.criteria, res.status, res.data, l.beforeIds);
+      setFoundId(r.kind === 'found' ? r.proposalId : null);
+      setUncertain(r.kind);
+    } finally {
+      checking.current = false;
+    }
   };
+
+  const locked = pending || uncertain === 'checking' || uncertain === 'inconclusive' || uncertain === 'found' || uncertain === 'lost_access';
 
   const submit = async (body: Record<string, unknown>) => {
     const c = criteria();
-    if (busy.current || !c || uncertain === 'checking' || uncertain === 'inconclusive') return;
+    if (busy.current || checking.current || !c || locked) return;
     busy.current = true;
     setPending(true);
     setError(null);
-    lastCriteria.current = c;
+    setUncertain(null);
+    setFoundId(null);
     try {
+      // Snapshot of the caller's own proposals: a closed match that already existed is never evidence.
+      const snap = await api.get<ProposalList>('/api/proposals');
+      const beforeIds = snap.status === 200 && snap.data && Array.isArray(snap.data.items) ? new Set(snap.data.items.map((p) => p.proposal_id)) : null;
+      last.current = { criteria: c, beforeIds };
       const res = await api.post<{ proposal_id?: string; existing_id?: string; error?: string }>(path, body);
-      if (res.status === 201 && typeof res.data?.proposal_id === 'string') {
-        location.hash = hrefFor('proposal', res.data.proposal_id);
+      const created = res.status === 201 && typeof res.data?.proposal_id === 'string';
+      if (created) {
+        location.hash = hrefFor('proposal', res.data!.proposal_id!);
       } else if (res.status === 409 && res.data?.error === 'duplicate_proposal' && typeof res.data.existing_id === 'string') {
         location.hash = hrefFor('proposal', res.data.existing_id); // own existing proposal only (B2-IC2)
-      } else if (isUncertain(res.status)) {
+      } else if (isUncertain(res.status) || isUnreadableSuccess(res.status, created)) {
         await reconcile();
       } else {
         setError(negError(t, res.status, res.data));
@@ -391,6 +443,5 @@ export function useCreateFlow(path: string, criteria: () => CreateCriteria | nul
       setPending(false);
     }
   };
-  const locked = pending || uncertain === 'checking' || uncertain === 'inconclusive';
-  return { submit, pending, error, uncertain, reconcile, locked };
+  return { submit, pending, error, uncertain, foundId, reconcile, locked };
 }

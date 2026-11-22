@@ -240,7 +240,7 @@ for (const lang of LANGS) {
       await li.ctx.close();
     });
 
-    test('B3-IC1 uncertain write, reconciled: the counter committed but the browser got a 500 — one write, confirmed state, no retry', async ({ page, baseURL }, info) => {
+    test('B3-IC1 uncertain write, reconciled: the counter committed but the browser got a 500 — one write, the latest state shown neutrally, no retry', async ({ page, baseURL }, info) => {
       await actAs(page, baseURL!, 'p-zhou');
       const id = await applyViaUi(page, lang, REF['o-wang-1']!);
       const posts: string[] = [];
@@ -252,7 +252,8 @@ for (const lang of LANGS) {
       await page.getByTestId('neg-counter').click();
       await page.getByTestId('neg-form-price').fill('100');
       await page.getByTestId('neg-counter-form-submit').click();
-      await expect(page.getByTestId('neg-uncertain')).toHaveAttribute('data-state', 'confirmed');
+      await expect(page.getByTestId('neg-uncertain')).toHaveAttribute('data-state', 'reflected');
+      await expect(page.getByTestId('neg-uncertain')).toHaveText(T(lang, 'neg.uncertain.reflected'));
       await expect(page.getByTestId('neg-revision')).toHaveText(T(lang, 'neg.terms.revision', { n: 2 }));
       await expect(page.getByTestId('neg-price')).toHaveText(T(lang, 'price.yuan', { yuan: 100 }));
       await page.waitForTimeout(500);
@@ -264,6 +265,8 @@ for (const lang of LANGS) {
       await actAs(page, baseURL!, 'p-zhou');
       const id = await applyViaUi(page, lang, REF['o-wang-1']!);
       let blockReads = false;
+      const posts: string[] = [];
+      page.on('request', (r) => r.method() === 'POST' && posts.push(r.url()));
       await page.route(`**/api/proposals/${id}`, (r) => (blockReads && r.request().method() === 'GET' ? r.abort() : r.continue()));
       await page.route(`**/api/proposals/${id}/withdraw`, async (r) => {
         await r.fetch(); // committed on the server
@@ -278,10 +281,13 @@ for (const lang of LANGS) {
       await expect(page.getByTestId('neg-uncertain-list')).toHaveAttribute('href', '#/negotiations');
       for (const b of await page.locator('[data-testid="neg-actions"] button').all()) await expect(b).toBeDisabled();
       await shot(page, info, lang, 'm05-11-uncertain-inconclusive');
+      await page.waitForTimeout(500);
+      expect(posts.filter((u) => u.endsWith('/withdraw'))).toHaveLength(1); // no automatic retry
       blockReads = false;
       await page.getByTestId('neg-uncertain-refresh').click();
-      await expect(notice).toHaveAttribute('data-state', 'confirmed');
+      await expect(notice).toHaveAttribute('data-state', 'reflected');
       await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'withdrawn');
+      expect(posts.filter((u) => u.endsWith('/withdraw'))).toHaveLength(1);
     });
 
     test('B3-IC1 uncertain write during revocation: the reconciliation finds no access and the screen locks', async ({ page, baseURL, browser }) => {
@@ -305,7 +311,7 @@ for (const lang of LANGS) {
       await chen.ctx.close();
     });
 
-    test('B3-IC1 uncertain create and duplicate clicks: one application, reconciled from the own list, opened once', async ({ page, baseURL }, info) => {
+    test('B3-IC1 uncertain create and duplicate clicks: one application, found in the own list and offered neutrally', async ({ page, baseURL }, info) => {
       await actAs(page, baseURL!, 'p-zhou');
       const creates: string[] = [];
       page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/proposals') && creates.push(r.url()));
@@ -320,12 +326,185 @@ for (const lang of LANGS) {
         (b as HTMLButtonElement).click();
         (b as HTMLButtonElement).click();
       });
-      await expect(page).toHaveURL(/#\/proposal\/ng-/);
+      const notice = page.getByTestId('neg-uncertain');
+      await expect(notice).toHaveAttribute('data-state', 'found');
+      await expect(notice).toContainText(T(lang, 'neg.uncertain.found'));
+      await expect(submit).toBeDisabled(); // a matching negotiation exists: no second submission
       await page.waitForTimeout(500);
       expect(creates).toHaveLength(1);
+      await page.getByTestId('neg-uncertain-open').click();
+      await expect(page).toHaveURL(/#\/proposal\/ng-/);
       await page.goto(url(lang, 'negotiations'));
       await expect(page.locator('[data-testid="neg-list-live"] [data-testid="proposal-card"]')).toHaveCount(1);
       await shot(page, info, lang, 'm05-12-negotiations');
+    });
+
+    test('B3-IC1 uncertain create: an earlier closed identical application is never evidence; one made by another tab is offered neutrally', async ({ page, baseURL, browser }) => {
+      await actAs(page, baseURL!, 'p-zhou');
+      const oldId = await applyViaUi(page, lang, REF['o-wang-1']!);
+      const tab2 = await apiAs(browser, baseURL!, 'p-zhou'); // the same person in another tab/device
+      expect((await tab2.post(`/api/proposals/${oldId}/withdraw`, { expectedRevision: 1 })).status).toBe(200);
+      const createPath = `**/api/discover/orders/${REF['o-wang-1']}/proposals`;
+      // 1) Nothing reaches the server; only the old, withdrawn identical application exists.
+      await page.route(createPath, (r) => r.abort());
+      await page.goto(url(lang, `listing/${REF['o-wang-1']}`));
+      await page.getByTestId('listing-apply').click();
+      await page.getByTestId('c04-form-submit').click();
+      const notice = page.getByTestId('neg-uncertain');
+      await expect(notice).toHaveAttribute('data-state', 'not_found');
+      await expect(notice).toHaveText(T(lang, 'neg.uncertain.notFound'));
+      await expect(page.getByTestId('neg-uncertain-open')).toHaveCount(0);
+      await expect(page).toHaveURL(/#\/listing\//);
+      await expect(page.getByTestId('c04-form-submit')).toBeEnabled();
+      // 2) Another tab creates the identical application while this request gets no response.
+      await page.unroute(createPath);
+      let otherId = '';
+      await page.route(createPath, async (r) => {
+        const made = await tab2.post(`/api/discover/orders/${REF['o-wang-1']}/proposals`, { startLocal: '2026-12-19T10:00', durationMin: 120, priceFen: 8000 });
+        otherId = made.body.proposal_id as string;
+        await r.abort();
+      });
+      await page.getByTestId('c04-form-submit').click();
+      await expect(notice).toHaveAttribute('data-state', 'found');
+      await expect(page.getByTestId('c04-form-submit')).toBeDisabled();
+      await page.getByTestId('neg-uncertain-open').click();
+      await expect(page).toHaveURL(new RegExp(`#/proposal/${otherId}$`));
+      expect(otherId).not.toBe(oldId);
+      await tab2.ctx.close();
+    });
+
+    test('B3-IC1 uncertain create with a failed pre-submit snapshot: a closed identical match keeps the form locked (inconclusive)', async ({ page, baseURL, browser }) => {
+      await actAs(page, baseURL!, 'p-zhou');
+      const oldId = await applyViaUi(page, lang, REF['o-wang-1']!);
+      const tab2 = await apiAs(browser, baseURL!, 'p-zhou');
+      expect((await tab2.post(`/api/proposals/${oldId}/withdraw`, { expectedRevision: 1 })).status).toBe(200);
+      let snapshotFailed = false;
+      await page.route('**/api/proposals', (r) => {
+        if (!snapshotFailed) {
+          snapshotFailed = true;
+          return r.abort(); // the pre-submit snapshot
+        }
+        return r.continue();
+      });
+      const creates: string[] = [];
+      page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/proposals') && creates.push(r.url()));
+      await page.route(`**/api/discover/orders/${REF['o-wang-1']}/proposals`, (r) => r.abort());
+      await page.goto(url(lang, `listing/${REF['o-wang-1']}`));
+      await page.getByTestId('listing-apply').click();
+      await page.getByTestId('c04-form-submit').click();
+      const notice = page.getByTestId('neg-uncertain');
+      await expect(notice).toHaveAttribute('data-state', 'inconclusive');
+      await expect(page.getByTestId('c04-form-submit')).toBeDisabled();
+      await page.getByTestId('neg-uncertain-refresh').click();
+      await expect(notice).toHaveAttribute('data-state', 'inconclusive'); // still cannot be attributed
+      await expect(page.getByTestId('c04-form-submit')).toBeDisabled();
+      expect(creates).toHaveLength(1);
+      await tab2.ctx.close();
+    });
+
+    test('F2: a change by the other party under an open accept dialog closes it; the newer revision is never accepted unseen', async ({ page, baseURL, browser }) => {
+      const zhou = await apiAs(browser, baseURL!, 'p-zhou');
+      const created = await zhou.post(`/api/discover/orders/${REF['o-wang-1']}/proposals`, { startLocal: '2026-12-19T10:00', durationMin: 120, priceFen: 8000 });
+      const id = created.body.proposal_id as string;
+      await actAs(page, baseURL!, 'p-wang');
+      await page.goto(url(lang, `proposal/${id}`));
+      await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'awaiting_me');
+      const accepts: string[] = [];
+      page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/accept') && accepts.push(r.url()));
+      await page.getByTestId('neg-accept').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      expect((await zhou.post(`/api/proposals/${id}/counter`, { expectedRevision: 1, startLocal: '2026-12-19T10:00', durationMin: 120, priceFen: 15000 })).status).toBe(200);
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+      await expect(page.getByTestId('neg-error')).toHaveText(T(lang, 'neg.err.changed'));
+      await expect(page.getByTestId('neg-revision')).toHaveText(T(lang, 'neg.terms.revision', { n: 2 }));
+      await expect(page.getByTestId('neg-price')).toHaveText(T(lang, 'price.yuan', { yuan: 150 }));
+      expect(accepts).toEqual([]);
+      await zhou.ctx.close();
+    });
+
+    test('F4: a poll answered before the accept but delivered after it does not bring back the old state', async ({ page, baseURL, browser }) => {
+      const zhou = await apiAs(browser, baseURL!, 'p-zhou');
+      const created = await zhou.post(`/api/discover/orders/${REF['o-wang-1']}/proposals`, { startLocal: '2026-12-19T10:00', durationMin: 120, priceFen: 8000 });
+      const id = created.body.proposal_id as string;
+      await actAs(page, baseURL!, 'p-wang');
+      await page.goto(url(lang, `proposal/${id}`));
+      await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'awaiting_me');
+      let arm = false;
+      let captured!: () => void;
+      let release!: () => void;
+      const capturedP = new Promise<void>((r) => (captured = r));
+      const releaseP = new Promise<void>((r) => (release = r));
+      await page.route(`**/api/proposals/${id}`, async (r) => {
+        if (arm && r.request().method() === 'GET') {
+          arm = false;
+          const old = await r.fetch(); // the pre-accept state ...
+          captured();
+          await releaseP; // ... delivered only after the accept succeeded
+          return r.fulfill({ response: old });
+        }
+        return r.continue();
+      });
+      await page.getByTestId('neg-accept').click();
+      arm = true;
+      await capturedP;
+      const accepted = page.waitForResponse((r) => r.url().endsWith(`/${id}/accept`));
+      await confirmDialog(page, T(lang, 'neg.action.accept')).click();
+      expect((await accepted).status()).toBe(200);
+      await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'agreed');
+      release();
+      await page.waitForTimeout(800);
+      await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'agreed');
+      await expect(page.getByTestId('neg-accept')).toHaveCount(0);
+      await zhou.ctx.close();
+    });
+
+    test('F6: a counter time outside the order slot is refused by the server with a clear error; the form stays open', async ({ page, baseURL }) => {
+      await actAs(page, baseURL!, 'p-zhou');
+      const id = await applyViaUi(page, lang, REF['o-wang-1']!);
+      await page.getByTestId('neg-counter').click();
+      await expect(page.getByTestId('neg-counter-form-hint')).toHaveText(T(lang, 'neg.counter.serverCheck'));
+      await page.getByTestId('neg-form-date').fill('2026-12-20');
+      await page.getByTestId('neg-form-time').selectOption('14:00');
+      await page.getByTestId('neg-counter-form-submit').click();
+      await expect(page.getByTestId('neg-error')).toHaveText(T(lang, 'neg.err.schedule'));
+      await expect(page.getByTestId('neg-counter-form')).toBeVisible();
+      await expect(page.getByTestId('neg-revision')).toHaveText(T(lang, 'neg.terms.revision', { n: 1 }));
+      expect(proposalIdOf(page)).toBe(id);
+    });
+
+    test('F3/F7: a typed price is kept as typed (invalid disables submit); no actable recipient is explained', async ({ page, baseURL }) => {
+      await actAs(page, baseURL!, 'p-zhou');
+      await page.goto(url(lang, `listing/${REF['o-wang-1']}`));
+      await page.getByTestId('listing-apply').click();
+      const price = page.getByTestId('neg-form-price');
+      await price.fill('');
+      await expect(page.getByTestId('neg-form-price-error')).toHaveText(T(lang, 'neg.form.priceInvalid', { min: 20, max: 500 }));
+      await expect(page.getByTestId('c04-form-submit')).toBeDisabled();
+      await price.pressSequentially('5');
+      await expect(price).toHaveValue('5');
+      await expect(page.getByTestId('c04-form-submit')).toBeDisabled();
+      await price.fill('');
+      await price.pressSequentially('100');
+      await expect(price).toHaveValue('100');
+      await expect(page.getByTestId('neg-form-price-error')).toHaveCount(0);
+      await page.getByTestId('c04-form-submit').click();
+      await expect(page).toHaveURL(/#\/proposal\/ng-/);
+      await expect(page.getByTestId('neg-price')).toHaveText(T(lang, 'price.yuan', { yuan: 100 }));
+      // F7: no fixture requester who may browse companions lacks an actable recipient (browsing
+      // itself requires one), so the empty and failed recipient answers are simulated in the
+      // browser only (test-only route; the server is unchanged).
+      await actAs(page, baseURL!, 'p-wang');
+      await page.route('**/api/me/recipients', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+      await page.goto(url(lang, `companion/${ZHOU}`));
+      await page.getByTestId('profile-request').click();
+      await expect(page.getByTestId('c05-no-recipients')).toHaveText(T(lang, 'neg.request.noRecipients'));
+      await expect(page.getByTestId('c05-form-submit')).toBeDisabled();
+      await page.unroute('**/api/me/recipients');
+      await page.route('**/api/me/recipients', (r) => r.abort());
+      await page.reload();
+      await page.getByTestId('profile-request').click();
+      await expect(page.getByTestId('c05-recipients-error')).toHaveText(T(lang, 'neg.request.recipientsError'));
+      await expect(page.getByTestId('c05-form-submit')).toBeDisabled();
     });
 
     test('M06 steps are genuinely disabled and inert; reset clears 我的协商', async ({ page, baseURL }) => {

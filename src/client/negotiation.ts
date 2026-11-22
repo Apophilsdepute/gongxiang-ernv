@@ -5,8 +5,9 @@
 //
 // B3-IC1 (uncertain writes): a network failure, timeout or 5xx on a mutation is NEVER treated as
 // a failure. The helpers below compare a freshly fetched, authorized state with what was
-// submitted and answer confirmed / not_applied / inconclusive / lost_access; only
-// confirmed or not_applied are evidence, and nothing here ever retries a write.
+// submitted and answer with neutral outcomes (reflected / not_applied / found / not_found /
+// inconclusive / lost_access) that never claim which request produced a state; nothing here
+// ever retries a write.
 import { AVAILABILITY_SLOTS } from '../domain/companions.ts';
 import { DURATIONS, PRICE_MAX_FEN, PRICE_MIN_FEN, WINDOW_BANDS, addDays } from '../domain/orders.ts';
 import { defaultProfilePrice, slotOf } from '../domain/negotiation.ts';
@@ -128,87 +129,154 @@ export function profileStartTimes(p: Pick<ProfileView, 'availability'>, date: st
   });
 }
 
-/** Whole-yuan price clamped to the illustrative range. */
-export function clampYuan(y: number): number {
-  if (!Number.isFinite(y)) return PRICE_MIN_YUAN;
-  return Math.min(PRICE_MAX_YUAN, Math.max(PRICE_MIN_YUAN, Math.round(y)));
+/**
+ * The typed whole-yuan price, or null when it is not a whole number inside the illustrative range.
+ * The raw text is kept while the user types (no clamping per keystroke); submit stays disabled
+ * until the text is valid, so the submitted price is always the price shown.
+ */
+export function parseYuan(text: string): number | null {
+  const s = text.trim();
+  if (!/^\d{1,4}$/.test(s)) return null;
+  const y = Number(s);
+  return y >= PRICE_MIN_YUAN && y <= PRICE_MAX_YUAN ? y : null;
+}
+
+// ---- F4: which of two projections of the same proposal is newer --------------------------------
+
+const STATUS_RANK: Record<ProposalView['status'], number> = { open: 0, agreed: 1, rejected: 2, withdrawn: 2, lapsed: 2 };
+export type Order = 'newer' | 'same' | 'older' | 'unordered';
+/**
+ * Orders `a` relative to `b` from what the projection proves (no server sequence number exists):
+ * a higher current revision is newer; on the same revision, a later state in the one-way
+ * progression open → agreed → terminal, or a superset of the acceptances on that revision, is
+ * newer. Anything contradictory (e.g. two different terminal states, or each side holding an
+ * acceptance the other lacks) is unordered.
+ */
+export function compareViews(a: ProposalView, b: ProposalView): Order {
+  if (a.proposal_id !== b.proposal_id) return 'unordered';
+  if (a.current_revision !== b.current_revision) return a.current_revision > b.current_revision ? 'newer' : 'older';
+  const ra = STATUS_RANK[a.status];
+  const rb = STATUS_RANK[b.status];
+  if (ra === 2 && rb === 2 && a.status !== b.status) return 'unordered';
+  const accA = currentOf(a)?.accepted_by ?? [];
+  const accB = currentOf(b)?.accepted_by ?? [];
+  const aCoversB = accB.every((x) => accA.includes(x));
+  const bCoversA = accA.every((x) => accB.includes(x));
+  if (!aCoversB && !bCoversA) return 'unordered';
+  const acc = aCoversB && bCoversA ? 0 : aCoversB ? 1 : -1;
+  const st = Math.sign(ra - rb);
+  if (st === 0 && acc === 0) return 'same';
+  if (st >= 0 && acc >= 0) return 'newer';
+  if (st <= 0 && acc <= 0) return 'older';
+  return 'unordered';
+}
+
+/**
+ * The view to show: the polled projection replaces the result of the user's own last action only
+ * when it is provably at least as new; a delayed (older) or unordered poll never discards it.
+ */
+export function pickView(polled: ProposalView | null, own: ProposalView | null): ProposalView | null {
+  if (!own) return polled;
+  if (!polled) return own;
+  const o = compareViews(polled, own);
+  return o === 'newer' || o === 'same' ? polled : own;
 }
 
 // ---- B3-IC1: reconciliation of uncertain writes --------------------------------------------------
 
 /** A mutation outcome the client cannot rely on: no response, a timeout or a server error. */
 export const isUncertain = (status: number) => status === 0 || status >= 500;
-
-export type Reconciled =
-  | { kind: 'confirmed'; proposalId: string }
-  | { kind: 'not_applied' }
-  | { kind: 'inconclusive' }
-  | { kind: 'lost_access' };
+/** A 2xx whose body is not the expected projection is just as uncertain (B3-IC1). */
+export const isUnreadableSuccess = (status: number, ok: boolean) => status >= 200 && status < 300 && !ok;
 
 /**
- * After an uncertain party action, compare the proposal as it was (`before`) with a fresh,
- * authorized fetch (`fetchStatus`, `after`). Evidence rules:
- *  - counter: confirmed when the revision advanced by one, the new revision was proposed by me
- *    and carries exactly the submitted terms; not_applied when nothing changed at all.
- *  - accept: confirmed when the same revision now carries my acceptance; not_applied when the
- *    same revision still lacks it and nothing else changed.
- *  - reject / withdraw: confirmed when the status is now rejected / withdrawn; not_applied when
- *    the proposal is unchanged and still live.
- *  - anything else (someone else changed it meanwhile, or the fetch itself failed): inconclusive.
- *  - 401/403/404: lost_access (final; never recreated client-side).
+ * Neutral outcomes. None of them claims WHICH request produced a state (another tab or device of
+ * the same person may have acted too):
+ *  - reflected: the latest authorized state already shows the requested outcome;
+ *  - not_applied: the latest state proves the requested change did not take effect;
+ *  - inconclusive: no fresh authorized state could be obtained;
+ *  - lost_access: 401/403/404, final for the screen.
+ */
+export type ActionOutcome = { kind: 'reflected' } | { kind: 'not_applied' } | { kind: 'inconclusive' } | { kind: 'lost_access' };
+
+/**
+ * After an uncertain party action sent with `expectedRevision`, decide from a fresh authorized
+ * fetch. Revisions and acceptances are immutable and every revision (with its acceptances) is in
+ * the projection, so the history is evidence even after later changes by the other party:
+ *  - counter: revision expectedRevision+1 exists, proposed by me with exactly the submitted terms
+ *    → reflected; otherwise → not_applied (a counter can only create that one revision).
+ *  - accept: revision expectedRevision lists my acceptance → reflected; otherwise → not_applied.
+ *  - reject / withdraw: the status is now that terminal status → reflected; otherwise (still
+ *    live, or closed in another way, which is frozen) → not_applied.
  */
 export function reconcileAction(
-  before: ProposalView,
+  ctx: { proposalId: string; me: Party; expectedRevision: number },
   action: Action,
   submitted: Terms | null,
   fetchStatus: number,
   after: ProposalView | null,
-): Reconciled {
+): ActionOutcome {
   if (fetchStatus === 401 || fetchStatus === 403 || fetchStatus === 404) return { kind: 'lost_access' };
-  if (fetchStatus !== 200 || !after || after.proposal_id !== before.proposal_id) return { kind: 'inconclusive' };
-  const unchanged =
-    after.current_revision === before.current_revision &&
-    after.status === before.status &&
-    JSON.stringify(currentOf(after)?.accepted_by ?? []) === JSON.stringify(currentOf(before)?.accepted_by ?? []);
-  const me = before.my_party;
-  const ok = { kind: 'confirmed', proposalId: after.proposal_id } as const;
+  if (fetchStatus !== 200 || !after || after.proposal_id !== ctx.proposalId || !Array.isArray(after.revisions)) return { kind: 'inconclusive' };
+  const at = (n: number) => after.revisions.find((r) => r.revision_no === n);
   if (action === 'counter') {
-    const cur = currentOf(after);
-    if (after.current_revision === before.current_revision + 1 && cur?.proposed_by === me && submitted && sameTerms(termsOf(cur), submitted)) return ok;
-    return unchanged ? { kind: 'not_applied' } : { kind: 'inconclusive' };
+    const next = at(ctx.expectedRevision + 1);
+    if (!next) return after.current_revision <= ctx.expectedRevision ? { kind: 'not_applied' } : { kind: 'inconclusive' };
+    return next.proposed_by === ctx.me && submitted !== null && sameTerms(termsOf(next), submitted) ? { kind: 'reflected' } : { kind: 'not_applied' };
   }
   if (action === 'accept') {
-    const cur = currentOf(after);
-    if (after.current_revision === before.current_revision && cur?.accepted_by.includes(me)) return ok;
-    return unchanged ? { kind: 'not_applied' } : { kind: 'inconclusive' };
+    const r = at(ctx.expectedRevision);
+    if (!r) return { kind: 'inconclusive' };
+    return r.accepted_by.includes(ctx.me) ? { kind: 'reflected' } : { kind: 'not_applied' };
   }
-  const target = action === 'reject' ? 'rejected' : 'withdrawn';
-  if (after.status === target && after.current_revision === before.current_revision) return ok;
-  return unchanged && isLive(after) ? { kind: 'not_applied' } : { kind: 'inconclusive' };
+  return after.status === (action === 'reject' ? 'rejected' : 'withdrawn') ? { kind: 'reflected' } : { kind: 'not_applied' };
 }
 
 export type CreateCriteria =
   | { origin: 'order'; listingRef: string; terms: Terms }
-  | { origin: 'profile'; profileId: string; recipientId: string; terms: Terms };
+  | { origin: 'profile'; profileId: string; recipientId: string; category: string; placeType: string; areaCode: string; terms: Terms };
 
 /**
- * After an uncertain create, look in the caller's OWN accessible proposals (GET /api/proposals
- * returns only proposals the caller is a party to) for exactly one proposal matching the origin,
- * the listing (Path A) or the profile and recipient (Path B), and whose FIRST revision is mine
- * with exactly the submitted terms. One match: confirmed. No match: not_applied. More than one,
- * or a failed fetch: inconclusive.
+ * Create outcomes, again without claiming which request created anything:
+ *  - found: exactly one authorized proposal of mine matches the submission (offered as a link);
+ *  - not_found: none matches, and nothing new that matches has appeared (re-enables the form);
+ *  - inconclusive: the list could not be fetched, several candidates match, or a closed match
+ *    exists that cannot be told apart from an older one (the pre-submit snapshot failed);
+ *  - lost_access: 401/403.
  */
-export function reconcileCreate(criteria: CreateCriteria, fetchStatus: number, list: ProposalList | null): Reconciled {
+export type CreateOutcome = { kind: 'found'; proposalId: string } | { kind: 'not_found' } | { kind: 'inconclusive' } | { kind: 'lost_access' };
+
+const matchesCreate = (c: CreateCriteria, p: ProposalView): boolean => {
+  const first = p.revisions.find((r) => r.revision_no === 1);
+  if (!first || first.proposed_by !== p.my_party || !sameTerms(termsOf(first), c.terms) || p.origin !== c.origin) return false;
+  if (c.origin === 'order') return p.my_party === 'companion' && p.listing_ref === c.listingRef;
+  return (
+    p.my_party === 'requester' &&
+    p.companion.profile_id === c.profileId &&
+    p.recipient.id === c.recipientId &&
+    p.category === c.category &&
+    p.place_type === c.placeType &&
+    p.area_code === c.areaCode
+  );
+};
+
+/**
+ * After an uncertain create, inspect the caller's OWN accessible proposals (GET /api/proposals is
+ * caller-scoped). `beforeIds` is the set of proposal ids taken just before the submit, or null if
+ * that snapshot could not be fetched. Closed proposals that already existed (e.g. an earlier,
+ * withdrawn application with the same terms) are never taken as evidence.
+ */
+export function reconcileCreate(criteria: CreateCriteria, fetchStatus: number, list: ProposalList | null, beforeIds: ReadonlySet<string> | null): CreateOutcome {
   if (fetchStatus === 401 || fetchStatus === 403) return { kind: 'lost_access' };
-  if (fetchStatus !== 200 || !list) return { kind: 'inconclusive' };
-  const matches = list.items.filter((p) => {
-    const first = p.revisions.find((r) => r.revision_no === 1);
-    if (!first || first.proposed_by !== p.my_party || !sameTerms(termsOf(first), criteria.terms) || p.origin !== criteria.origin) return false;
-    if (criteria.origin === 'order') return p.my_party === 'companion' && p.listing_ref === criteria.listingRef;
-    return p.my_party === 'requester' && p.companion.profile_id === criteria.profileId && p.recipient.id === criteria.recipientId;
-  });
-  if (matches.length === 1) return { kind: 'confirmed', proposalId: matches[0]!.proposal_id };
-  return matches.length === 0 ? { kind: 'not_applied' } : { kind: 'inconclusive' };
+  if (fetchStatus !== 200 || !list || !Array.isArray(list.items)) return { kind: 'inconclusive' };
+  const matches = list.items.filter((p) => matchesCreate(criteria, p));
+  const live = matches.filter(isLive);
+  if (live.length === 1) return { kind: 'found', proposalId: live[0]!.proposal_id };
+  if (live.length > 1) return { kind: 'inconclusive' };
+  if (beforeIds === null) return matches.length === 0 ? { kind: 'not_found' } : { kind: 'inconclusive' };
+  const fresh = matches.filter((p) => !beforeIds.has(p.proposal_id));
+  if (fresh.length === 0) return { kind: 'not_found' };
+  return fresh.length === 1 ? { kind: 'found', proposalId: fresh[0]!.proposal_id } : { kind: 'inconclusive' };
 }
 
 /**

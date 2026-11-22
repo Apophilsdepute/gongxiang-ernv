@@ -15,7 +15,7 @@ import { useLive } from '../live.ts';
 import { codeLabel } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
 import { DiscoverDenied, ProfileBody } from './discoverViews.tsx';
-import { clampYuan, defaultProfilePrice, profileStartTimes } from '../negotiation.ts';
+import { defaultProfilePrice, parseYuan, profileStartTimes } from '../negotiation.ts';
 import { DurationPrice, TermsFormShell, UncertainNotice, useCreateFlow } from './negotiationViews.tsx';
 
 export function CompanionProfile({ profileId, refreshSession }: ScreenProps & { profileId: string }) {
@@ -96,7 +96,8 @@ type ActableRecipient = { id: string; display_name: string; can_act: boolean };
 function RequestPanel({ p }: { p: ProfileView }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [recipients, setRecipients] = useState<ActableRecipient[]>([]);
+  const [recipients, setRecipients] = useState<ActableRecipient[] | null>(null);
+  const [recipientsFailed, setRecipientsFailed] = useState(false);
   const [recipientId, setRecipientId] = useState('');
   const [category, setCategory] = useState<string>(p.activities[0] ?? '');
   const [area, setArea] = useState<string>(p.service_areas[0] ?? '');
@@ -105,11 +106,15 @@ function RequestPanel({ p }: { p: ProfileView }) {
   const [time, setTime] = useState('');
   const [duration, setDuration] = useState(60);
   const [priceEdited, setPriceEdited] = useState(false);
-  const [price, setPrice] = useState(defaultProfilePrice(p.rate_fen, 60) / 100);
+  const [price, setPrice] = useState(String(defaultProfilePrice(p.rate_fen, 60) / 100));
   useEffect(() => {
     if (!open) return;
     void api.get<ActableRecipient[]>('/api/me/recipients').then((res) => {
-      if (res.status !== 200 || !res.data) return;
+      if (res.status !== 200 || !Array.isArray(res.data)) {
+        setRecipientsFailed(true);
+        return;
+      }
+      setRecipientsFailed(false);
       const own = res.data.filter((r) => r.can_act);
       setRecipients(own);
       if (own.length > 0) setRecipientId((id) => id || own[0]!.id);
@@ -117,9 +122,12 @@ function RequestPanel({ p }: { p: ProfileView }) {
   }, [open]);
   const times = profileStartTimes(p, date, duration);
   const effectivePlace = category === 'park_walk' ? 'public' : place;
-  const terms = { startLocal: date && time ? `${date}T${time}` : '', durationMin: duration, priceFen: clampYuan(price) * 100 };
+  const priceYuan = parseYuan(price);
+  const terms = { startLocal: date && time ? `${date}T${time}` : '', durationMin: duration, priceFen: (priceYuan ?? 0) * 100 };
   const flow = useCreateFlow(`/api/companions/${p.profile_id}/proposals`, () =>
-    terms.startLocal && recipientId ? { origin: 'profile', profileId: p.profile_id, recipientId, terms } : null,
+    terms.startLocal && recipientId && priceYuan !== null
+      ? { origin: 'profile', profileId: p.profile_id, recipientId, category, placeType: effectivePlace, areaCode: area, terms }
+      : null,
   );
   if (!open) {
     return (
@@ -131,15 +139,15 @@ function RequestPanel({ p }: { p: ProfileView }) {
   const onDuration = (d: number) => {
     setDuration(d);
     setTime('');
-    if (!priceEdited) setPrice(defaultProfilePrice(p.rate_fen, d) / 100);
+    if (!priceEdited) setPrice(String(defaultProfilePrice(p.rate_fen, d) / 100));
   };
   return (
     <>
-      {flow.uncertain && <UncertainNotice state={flow.uncertain} onRefresh={() => void flow.reconcile()} />}
+      {flow.uncertain && <UncertainNotice state={flow.uncertain} foundId={flow.foundId} onRefresh={() => void flow.reconcile()} />}
       <TermsFormShell
         title={t('neg.request.title')}
         pending={flow.pending}
-        canSubmit={!flow.locked && recipientId !== '' && terms.startLocal !== '' && times.includes(time)}
+        canSubmit={!flow.locked && priceYuan !== null && recipientId !== '' && terms.startLocal !== '' && times.includes(time)}
         error={flow.error}
         onSubmit={() =>
           void flow.submit({
@@ -158,12 +166,23 @@ function RequestPanel({ p }: { p: ProfileView }) {
         <label class="field">
           <span>{t('neg.form.servedPerson')}</span>
           <select value={recipientId} onChange={(e) => setRecipientId(e.currentTarget.value)} data-testid="c05-recipient">
-            {recipients.map((r) => (
+            {(recipients ?? []).map((r) => (
               <option key={r.id} value={r.id}>
                 {r.display_name}
               </option>
             ))}
           </select>
+          {/* F7: say why the form cannot be sent instead of an empty select. */}
+          {recipientsFailed && (
+            <small class="error" data-testid="c05-recipients-error">
+              {t('neg.request.recipientsError')}
+            </small>
+          )}
+          {recipients !== null && recipients.length === 0 && (
+            <small class="notice-inline" data-testid="c05-no-recipients">
+              {t('neg.request.noRecipients')}
+            </small>
+          )}
         </label>
         <label class="field">
           <span>{t('neg.form.category')}</span>
@@ -208,7 +227,7 @@ function RequestPanel({ p }: { p: ProfileView }) {
           </select>
           {date && times.length === 0 && <small class="muted">{t('neg.form.noTimes')}</small>}
         </label>
-        <DurationPrice duration={duration} priceYuan={price} onDuration={onDuration} onPrice={(y) => (setPriceEdited(true), setPrice(y))} />
+        <DurationPrice duration={duration} priceText={price} onDuration={onDuration} onPrice={(y) => (setPriceEdited(true), setPrice(y))} />
       </TermsFormShell>
     </>
   );
