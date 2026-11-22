@@ -12,6 +12,8 @@ import { apiErrorMessage, codeLabel, relationKey } from '../messages.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { DiscoverableBadge, OrderDenied, type OrderView, RuleList, StatusBadge, useOrderText } from './orderViews.tsx';
+import type { ProposalList } from '../negotiation.ts';
+import { ProposalCard } from './negotiationViews.tsx';
 
 export function OrderDetail({ orderId, refreshSession }: ScreenProps & { orderId: string }) {
   const { t } = useI18n();
@@ -115,6 +117,8 @@ export function OrderDetail({ orderId, refreshSession }: ScreenProps & { orderId
         </p>
       </div>
 
+      <Applicants orderId={o.id} />
+
       <div class="card" data-testid="screening">
         <h2>{t('screen.title')}</h2>
         <p class="sim-badge">{t('screen.note')}</p>
@@ -189,5 +193,27 @@ export function OrderDetail({ orderId, refreshSession }: ScreenProps & { orderId
         </ActionConfirm>
       )}
     </>
+  );
+}
+
+/**
+ * M05 E03 (B2-D1): applications and negotiations for the requester's own order, from
+ * GET /api/orders/:id/proposals (exact M03 canReadOrder gate). Any refusal hides the section.
+ */
+function Applicants({ orderId }: { orderId: string }) {
+  const { t } = useI18n();
+  const live = useLive<ProposalList>(`/api/orders/${orderId}/proposals`);
+  if (live.status !== 200 || !live.data) return null;
+  return (
+    <div class="card" data-testid="e03">
+      <h2>{t('neg.e03.title')}</h2>
+      {live.data.items.length === 0 ? (
+        <p class="muted" data-testid="e03-empty">
+          {t('neg.e03.empty')}
+        </p>
+      ) : (
+        live.data.items.map((p) => <ProposalCard key={p.proposal_id} p={p} />)
+      )}
+    </div>
   );
 }

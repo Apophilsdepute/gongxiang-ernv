@@ -307,3 +307,14 @@ body { min-height: 100dvh; }
 .future-action { display: flex; flex-direction: column; gap: 6px; }
 .future-action .muted { text-align: center; margin: 0; }
 .badge.long { white-space: normal; overflow-wrap: anywhere; }
+
+/* M05 (Batch 3 T5): negotiation screens. */
+.notice.ok { background: var(--brand-soft); color: var(--brand-dark); }
+.notice.warn { background: #fdecea; color: var(--danger); }
+.notice.muted-notice { color: var(--muted); }
+.notice p { margin: 4px 0 0; }
+.timeline-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
+.timeline-item:first-of-type { border-top: none; }
+.timeline-item small { color: var(--muted); font-size: 15px; }
+.timeline-item[data-superseded='true'] { opacity: 0.75; }
+.field input[type='number'] { min-height: var(--tap); padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }

@@ -22,7 +22,10 @@ export type Route =
   // M04 (T5)
   | 'listing'
   | 'companion'
-  | 'companion-profile';
+  | 'companion-profile'
+  // M05 (Batch 3 T5; B3-D1)
+  | 'proposal'
+  | 'negotiations';
 
 export const TABS = [
   { route: 'community', key: 'tab.community' },
@@ -44,6 +47,7 @@ const SIMPLE_ROUTES: ReadonlySet<string> = new Set<Route>([
   'orders',
   'mod',
   'companion-profile',
+  'negotiations',
 ]);
 
 /** Routes with exactly one record id after them ("#/family/<id>", "#/order/<id>", "#/mod/<id>"). */
@@ -54,6 +58,8 @@ const PARAM_ROUTES: Readonly<Record<string, Route>> = {
   // M04 (T5): C03 by opaque listing ref, C05 by opaque profile id.
   listing: 'listing',
   companion: 'companion',
+  // M05 (T5): negotiation detail by opaque proposal id.
+  proposal: 'proposal',
 };
 
 /** Record ids are simple: letters, digits and '-' (the server's id convention). */
@@ -72,6 +78,8 @@ const ID_RE = /^[a-z0-9-]{1,64}$/i;
  *   #/listing/<ref>     → listing (C03, opaque listing ref)
  *   #/companion/<id>    → companion (C05 profile)
  *   #/companion-profile → companion-profile (own read-only profile)
+ *   #/proposal/<id>     → proposal (M05 negotiation detail, opaque ng- id)
+ *   #/negotiations      → negotiations (M05 我的协商)
  */
 export function parseLocation(hash: string): { route: Route; param: string } {
   const parts = hash.replace(/^#\/?/, '').split('/');
@@ -104,7 +112,7 @@ export function navigate(route: Route): void {
 }
 
 /** Hash for a route that takes an id (only simple ids are ever produced). */
-export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' | 'companion', id: string): string {
+export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' | 'companion' | 'proposal', id: string): string {
   if (!ID_RE.test(id)) return '#/me';
   switch (route) {
     case 'order':
@@ -117,6 +125,8 @@ export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' |
       return `#/listing/${id}`;
     case 'companion':
       return `#/companion/${id}`;
+    case 'proposal':
+      return `#/proposal/${id}`;
   }
 }
 
