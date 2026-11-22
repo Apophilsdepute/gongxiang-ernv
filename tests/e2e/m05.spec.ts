@@ -258,7 +258,7 @@ for (const lang of LANGS) {
       await expect(page.getByTestId('neg-price')).toHaveText(T(lang, 'price.yuan', { yuan: 100 }));
       await page.waitForTimeout(500);
       expect(posts.filter((u) => u.endsWith('/counter'))).toHaveLength(1);
-      await shot(page, info, lang, 'm05-10-uncertain-confirmed');
+      await shot(page, info, lang, 'm05-10-uncertain-reflected');
     });
 
     test('B3-IC1 uncertain write, inconclusive: no response and no reconciliation → neutral message, actions locked, manual refresh confirms', async ({ page, baseURL }, info) => {
