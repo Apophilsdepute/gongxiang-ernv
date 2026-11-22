@@ -1,6 +1,8 @@
 # 共享儿女 — M05 Batch 1 (T0–T2) Implementation Report
 
-**Status:** Batch 1 is COMPLETED, but it is **NOT accepted**. Acceptance requires a separate owner decision, ACC-M05-B1.
+**Status (2026-11-22, Beijing time): FORMALLY ACCEPTED by the owner (ACC-M05-B1)** at corrected, tested code `b0247c5`, with deviations D1–D5 approved and limitations B1-L1–B1-L11 acknowledged. Batch 2 is not authorized by this acceptance.
+
+*Historical status before acceptance:* Batch 1 was COMPLETED but NOT accepted; acceptance required a separate owner decision, ACC-M05-B1.
 
 **Authorization:** AUTH-M05-B1 (2026-11-20, Beijing time).
 - Baseline: `afd929963b22d190d7ed2b0aad938111f5b45f6f`, the PR #7 merge on `main`.

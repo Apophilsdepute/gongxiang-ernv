@@ -16,6 +16,8 @@
   - **Not** authorized: Batch 2/3, HTTP routes, UI, the M04 `isListable` reservation wiring (T4), M06+, new dependencies, PR or merge, deployment, and any access to the owner's original Windows M02 installation, database or backups.
   - Completing Batch 1 is not acceptance (ACC-M05-B1 is a separate owner decision).
 
+- **ACC-M05-B1 (2026-11-22):** Batch 1 (T0–T2) FORMALLY ACCEPTED at tested code `b0247c5` (report `docs/engineering/M05_BATCH1_REPORT.md`); deviations D1–D5 approved; limitations B1-L1–B1-L11 acknowledged. Batch 2 (T3–T4) is NOT authorized until a separate AUTH-M05-B2.
+
 **Document history:**
 - Revision 0 was proposed and then superseded by Revision 1, which the owner reviewed.
 - Revision 2 (§9) is the final addendum. **Where §9 conflicts with §0–§8, §9 governs**: I1 → §9.3; I9 → §9.1; the §3.3 prelude → §9.2; the §7 expiry test → §9.4. The superseded passages are marked inline.
