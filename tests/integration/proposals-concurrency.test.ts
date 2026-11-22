@@ -92,8 +92,15 @@ describe('concurrent negotiation (separate connections, BEGIN IMMEDIATE contenti
     invariantsHold();
   });
 
+  // Owner-authorized narrow correction (2026-11-22, M05 Batch 3, Windows CI timeout in dispatch
+  // 45029840249): explicit 30 s per-test timeout for THIS test only, plus per-iteration timing
+  // diagnostics. The race itself (two worker threads, separate connections, barrier, BEGIN
+  // IMMEDIATE contention), all three iterations and every assertion are unchanged.
   it('accept vs counter on the same revision never agrees on a revision the requester did not accept', async () => {
+    const t0 = performance.now();
     for (let i = 0; i < 3; i++) {
+      const ti = performance.now();
+      console.log(`[race-timing] accept-vs-counter iteration ${i + 1}/3 start (+${Math.round(ti - t0)} ms)`);
       reread();
       store.db.exec('BEGIN');
       store.db.exec("INSERT INTO maintenance_lock VALUES (1, 'fixture_reset')");
@@ -113,8 +120,10 @@ describe('concurrent negotiation (separate connections, BEGIN IMMEDIATE contenti
       expect(reqOn2).toEqual([]);
       if (!results[0]!.ok) expect(results[0]).toMatchObject({ error: 'stale_revision' });
       invariantsHold();
+      console.log(`[race-timing] accept-vs-counter iteration ${i + 1}/3 done in ${Math.round(performance.now() - ti)} ms`);
     }
-  });
+    console.log(`[race-timing] accept-vs-counter total ${Math.round(performance.now() - t0)} ms`);
+  }, 30_000);
 
   it('a reopened reservation races a competitor application: the competitor fails', async () => {
     const c = apply('p-chen', 'o-li-1', '2026-12-21T14:30', 90, 6000);
