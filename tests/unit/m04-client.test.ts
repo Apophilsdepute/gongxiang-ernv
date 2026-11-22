@@ -79,7 +79,8 @@ describe('privacy of the discovery views (source checks)', () => {
     expect(views.slice(views.indexOf('function DisabledFutureAction'), views.indexOf('export function EligibilityBadge'))).not.toMatch(/onClick|href=/);
   });
   it('the reset notice names the current fixture version', () => {
-    expect(dictionaries['zh-CN']['notice.reset']).toContain('fixture-v4');
-    expect(dictionaries.en['notice.reset']).toContain('fixture-v4');
+    // M05 baseline (owner-authorized fixture-v5 text correction): reset restores fixture-v5.
+    expect(dictionaries['zh-CN']['notice.reset']).toContain('fixture-v5');
+    expect(dictionaries.en['notice.reset']).toContain('fixture-v5');
   });
 });
