@@ -1,12 +1,14 @@
 # M05 security notes (2026-11-22, Beijing time)
 
+**Final status (2026-11-23, Beijing time): M05 FORMALLY ACCEPTED (ACC-M05)** for the fictional local classroom demo, following owner-reported isolated Windows W1–W10 all PASS. Residual limits below remain in force, physical projector M01 AC8 remains pending, and no PR, merge, deployment, M06+ implementation or original M02 data operation is authorized. Acceptance is not production/security certification.
+
 Scope: M05 as implemented in Batches 1–3 on branch `claude/wonderful-galileo-jt7l4w`.
 
 | Batch | What it contains | Status |
 |---|---|---|
 | 1 | Schema, store and domain | Accepted (ACC-M05-B1) |
 | 2 | HTTP routes and reservation-aware discovery | Accepted (ACC-M05-B2) |
-| 3 | Client UI | **Not accepted** |
+| 3 | Client UI | Accepted (ACC-M05-B3) |
 
 Batch 3 tested code is `a8fa1f5`. The security review ran on `b85bba7`; the later commits change only:
 - an M03 test helper;
