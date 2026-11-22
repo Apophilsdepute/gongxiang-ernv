@@ -26,6 +26,8 @@
 
 - **ACC-M05-B3 (2026-11-22):** Batch 3 FORMALLY ACCEPTED by the owner at tested code `a8fa1f5` (report `docs/engineering/M05_IMPLEMENTATION_REPORT.md`); D-B3-1…8 approved; B3-L1–B3-L10 acknowledged. M05 milestone NOT accepted: owner Windows W1–W10 (`docs/engineering/M05_WINDOWS_RUNBOOK.md`, target 2026-12-16) and a separate ACC-M05 remain.
 
+- **ACC-M05 (2026-11-23):** Whole M05 milestone formally accepted by the owner after owner-operated Windows W1–W10 (10/10 PASS, isolated fixture-v5 sandbox). Final tested code `a8fa1f5`, owner-tested checkpoint `d3764c9`, all relevant CI passed. Previous limitations remain acknowledged, projector check M01 AC8 remains pending. No PR, merge, deployment, M06+ or original M02 data operation authorized.
+
 **Document history:**
 - Revision 0 was proposed and then superseded by Revision 1, which the owner reviewed.
 - Revision 2 (§9) is the final addendum. **Where §9 conflicts with §0–§8, §9 governs**: I1 → §9.3; I9 → §9.1; the §3.3 prelude → §9.2; the §7 expiry test → §9.4. The superseded passages are marked inline.
