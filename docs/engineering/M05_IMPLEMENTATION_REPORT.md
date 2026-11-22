@@ -1,12 +1,24 @@
 # 共享儿女 — M05 Batch 3 (T0, T5, T6, T7) Implementation Report
 
-**Status (2026-11-22, Beijing time):** Batch 3 implemented and verified under AUTH-M05-B3 and the owner-authorized corrections (§6.4, §6.5). Final CI on the tested code is green: push run `45033488339` and manual dispatch `45034269924`, both attempts, all three jobs. The work includes the owner's review-fix clarifications for F1–F7. It is **NOT accepted**.
+## Final milestone acceptance addendum — ACC-M05 (2026-11-23, Beijing time)
+
+**Owner decision: FORMALLY ACCEPTED** the whole M05 milestone, following the previously accepted Batches 1, 2, and 3, independent evidence review, and owner-operated Windows W1–W10. This addendum supersedes historical pre-acceptance status statements below, which are preserved for auditability.
+
+- **Final tested application code:** `a8fa1f552b5594ac10ebe938705c9771756dae84`; **owner-tested branch/documentation checkpoint:** `d3764c9a989c5f68e5d2c8dca75ebbb154d3c636` (`claude/wonderful-galileo-jt7l4w`). Subsequent changes before the Windows test were documentation-only.
+- **Automated evidence:** 1317/1317 unit/integration, 226/226 Playwright browser tests; manual GitHub Actions run `45034269924` Linux, Windows-unit and Windows-e2e-smoke PASS on both attempts. Branch-head push CI `45043544454` Linux and Windows-unit PASS, Windows-e2e-smoke skipped for push as expected.
+- **Windows evidence:** owner-reported 10/10 PASS in isolated `C:\gx-m05-sandbox`, fixture-v5. W1 v4→v5 migration, backup, extra request preservation; W2 Path A ¥80→¥100 negotiation and exclusive reservation; W3 Path B direct request; W4 reopen invalidates old acceptance and preserves reservation; W5 withdraw re-lists; W6 stale acceptance dialog auto-closes and double-submit creates one revision; W7 invalid price and date refused; W8 simulated restriction, authorization revocation and closure; W9 outsider access/privacy; W10 reset, English mobile 375px and desktop.
+- **Scope and residual limits:** isolated synthetic-data classroom demo only, not production readiness or security certification. Previously approved deviations and acknowledged limitations B1-L1–L11, B2-L1–L8 and B3-L1–L10 remain as documented. Optional independent human review was not performed under M05-only CR-006. M01 AC8 physical-projector check remains pending. The original Windows M02 installation, database, and backups were not touched. **No PR, merge, deployment, M06+ coding, changes to `main`, or new application/schema/fixture/dependency/CI edits are authorized by ACC-M05.**
+
+---
+
+
+**Historical status before acceptance (2026-11-22, Beijing time; superseded by ACC-M05 above):** Batch 3 implemented and verified under AUTH-M05-B3 and the owner-authorized corrections (§6.4, §6.5). Final CI on the tested code is green: push run `45033488339` and manual dispatch `45034269924`, both attempts, all three jobs. The work includes the owner's review-fix clarifications for F1–F7. It is **NOT accepted**.
 
 | Item | Value |
 |---|---|
-| Batch 3 acceptance (ACC-M05-B3) | Not recorded |
-| M05 milestone acceptance (ACC-M05) | Not recorded |
-| Owner-operated Windows W1–W10 (§9) | Still required before final milestone acceptance; target 2026-12-16 (Beijing time) |
+| Batch 3 acceptance (ACC-M05-B3) | Owner accepted 2026-11-22 |
+| M05 milestone acceptance (ACC-M05) | Owner formally accepted 2026-11-23; see addendum |
+| Owner-operated Windows W1–W10 (§9) | 10/10 PASS owner-reported; see addendum |
 | Branch | `claude/wonderful-galileo-jt7l4w` |
 | Starting HEAD | `334cb1b4807886f3d7d8b81bdc280c622c0bc1bc` (Batches 1 and 2 accepted) |
 | **Tested code** | **`a8fa1f552b5594ac10ebe938705c9771756dae84`** (earlier tested heads `b85bba7` and `7129ec0`; see §5, §6.4 and §6.5) |
@@ -364,4 +376,4 @@ The E03 poll increases the number of requests in flight at that moment, which ma
 1. Review Batch 3 for **ACC-M05-B3**, including deviations D-B3-1…D-B3-8 and limitations B3-L1…B3-L10 (B3-L6 resolved; B3-L10 reduced residual risk).
 2. Run W1–W10 in an isolated sandbox by 2026-12-16 and report the results. These are required before any final **ACC-M05**.
 
-Nothing in this report records or implies ACC-M05-B3 or ACC-M05.
+**Historical note:** At initial drafting, neither acceptance was recorded. Both ACC-M05-B3 and ACC-M05 were later approved by the owner; see final addendum above.
