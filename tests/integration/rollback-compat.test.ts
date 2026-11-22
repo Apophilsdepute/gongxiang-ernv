@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fixtureV1, fixtureV4 } from '../../src/domain/fixture.ts';
+import { fixtureV1, fixtureV5 } from '../../src/domain/fixture.ts';
 import { openStore } from '../../src/store/db.ts';
 import { resetToFixture } from '../../src/store/reset.ts';
 import { BASE_SCHEMA } from '../../src/store/schema.ts';
@@ -113,10 +113,10 @@ describe('M01 code on a fixture-v2 database', () => {
 
     const s = openStore(dir);
     try {
-      expect(s.meta('fixture_version')).toBe('fixture-v4'); // OD-14: reopening now upgrades v2→v3; // M04 baseline (OD-M4-2/OD-M4-13): →v4
+      expect(s.meta('fixture_version')).toBe('fixture-v5'); // OD-14: reopening now upgrades v2→v3; // M04 baseline (OD-M4-2/OD-M4-13): →v4 // M05 baseline (OD-M5-13)
       expect(s.getAccountState('p-chen')?.checks.orientation).toBe('passed');
       resetToFixture(s, { actor: 'operator' });
-      expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV4())); // M04 baseline (OD-M4-2/OD-M4-13)
+      expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV5())); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13)
     } finally {
       s.close();
     }

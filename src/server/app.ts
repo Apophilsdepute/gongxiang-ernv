@@ -14,6 +14,7 @@ import { discoverRoutes } from './routes/discover.ts';
 import { modRoutes } from './routes/mod.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { orderRoutes } from './routes/orders.ts';
+import { orderProposalsHandler, proposalRoutes } from './routes/proposals.ts';
 import { recipientRoutes } from './routes/recipients.ts';
 import { type Session, SessionStore } from './session.ts';
 
@@ -92,10 +93,13 @@ export function createApp({ config, store, now = Date.now }: AppDeps) {
 
   app.route('/api/me', meRoutes(services));
   app.route('/api/recipients', recipientRoutes(services));
+  // M05 Batch 2 (B2-D1): E03 applicant list, behind the exact M03 canReadOrder gate.
+  app.get('/api/orders/:id/proposals', orderProposalsHandler(services.store, services.now));
   app.route('/api/orders', orderRoutes(services));
   app.route('/api/mod', modRoutes(services));
   app.route('/api/discover', discoverRoutes(services));
   app.route('/api/companions', companionRoutes(services));
+  app.route('/api/proposals', proposalRoutes(services));
 
   // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
   if (config.demoMode) app.route('/api/ops', opsRoutes(services));

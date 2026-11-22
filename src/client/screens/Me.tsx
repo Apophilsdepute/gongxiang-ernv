@@ -151,6 +151,22 @@ function M03Entries({ roles }: { roles: string[] }) {
   );
 }
 
+/** M05 (B3-D1): entry to 我的协商 for any acting persona; the list itself is server-scoped. */
+function NegotiationsEntry() {
+  const { t } = useI18n();
+  return (
+    <div class="card" data-testid="m05-entries">
+      <a class="list-item" href="#/negotiations" data-testid="entry-negotiations">
+        <span>
+          <strong>{t('me.entry.negotiations')}</strong>
+          <small>{t('me.entry.negotiationsHint')}</small>
+        </span>
+        <span class="chevron">›</span>
+      </a>
+    </div>
+  );
+}
+
 function NoPersona({ operator }: { operator: boolean }) {
   const { t } = useI18n();
   return (
@@ -253,6 +269,7 @@ function Profile({ refreshSession }: ScreenProps) {
         )}
       </div>
       <M03Entries roles={me.roles ?? []} />
+      <NegotiationsEntry />
       <Verification me={me} />
       <Recipients refreshSession={refreshSession} />
     </>

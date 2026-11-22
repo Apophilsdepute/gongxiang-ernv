@@ -10,7 +10,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
 import { LISTING_REF_RE } from '../../src/domain/discovery.ts';
-import { FIXTURE_ORDER_REFS, fixtureV4, V4_TABLES, v4AddedOrderRows, v4CompanionProfiles } from '../../src/domain/fixture.ts';
+import { FIXTURE_ORDER_REFS, fixtureV5, V4_TABLES, v4AddedOrderRows, v4CompanionProfiles } from '../../src/domain/fixture.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { resetToFixture } from '../../src/store/reset.ts';
 import { BASE_SCHEMA, foreignKeyViolations } from '../../src/store/schema.ts';
@@ -119,7 +119,7 @@ describe('successful v3→v4 upgrade preserves all M03 data (MIG4-1)', () => {
     const metaBefore = withRaw(dbFile(), (db) => db.prepare('SELECT * FROM meta ORDER BY key').all());
 
     const s = openV4();
-    expect(s.meta('fixture_version')).toBe('fixture-v4');
+    expect(s.meta('fixture_version')).toBe('fixture-v5'); // M05 baseline (OD-M5-13): the chain continues v4→v5
 
     // Every pre-existing row of every pre-existing table is unchanged (orders/screenings: plus additions only).
     const added = v4AddedOrderRows();
@@ -168,9 +168,10 @@ describe('successful v3→v4 upgrade preserves all M03 data (MIG4-1)', () => {
     expect(s.meta(V3_BACKUP_META.file)).toMatch(/^backups\/demo-fixture-v2-/); // the M03 record is kept
 
     const events = s.auditEvents();
-    expect(events).toHaveLength(rowsBefore.audit_events!.length + 1);
-    expect(events.at(-1)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' });
-    expect(JSON.parse(events.at(-1)!.detail)).toEqual({ from: 'fixture-v3', to: 'fixture-v4', backup_file: `backups/${name}`, backup_sha256: sha256(file) });
+    expect(events).toHaveLength(rowsBefore.audit_events!.length + 2); // M05 baseline (OD-M5-13): v3→v4, then v4→v5
+    expect(events.at(-2)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' }); // M05 baseline (OD-M5-13)
+    expect(JSON.parse(events.at(-2)!.detail)).toEqual({ from: 'fixture-v3', to: 'fixture-v4', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M05 baseline (OD-M5-13)
+    expect(JSON.parse(events.at(-1)!.detail)).toMatchObject({ from: 'fixture-v4', to: 'fixture-v5' }); // M05 baseline (OD-M5-13)
   });
 
   it('is a no-op on the next open: no new backup, no new audit event, unchanged', () => {
@@ -189,7 +190,7 @@ describe('successful v3→v4 upgrade preserves all M03 data (MIG4-1)', () => {
     makeEditedV3();
     const s = openV4();
     resetToFixture(s, { actor: 'operator' });
-    expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV4()));
+    expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV5())); // M05 baseline (OD-M5-13)
     expect(foreignKeyViolations(s.db)).toEqual([]);
   });
 });
@@ -207,7 +208,7 @@ describe('failure inside the v4 upgrade transaction leaves fixture-v3 untouched 
       expect(metaOf(dbFile(), 'fixture_version')).toBe('fixture-v3');
       expect(v3Backups()).toHaveLength(1);
       expect(fingerprintOf(join(backupsDir(), v3Backups()[0]!))).toBe(before);
-      expect(openV4().meta('fixture_version')).toBe('fixture-v4');
+      expect(openV4().meta('fixture_version')).toBe('fixture-v5'); // M05 baseline (OD-M5-13)
       expect(v3Backups()).toHaveLength(2);
     });
   }
@@ -295,16 +296,16 @@ describe('the v1→v2→v3→v4 chain (MIG4-4)', () => {
   it('writes three distinct verified backups (v1, v2, v3) and three audit events; keeps the edited bio', () => {
     createM01Database(dir, { personaId: 'p-wang', bio: '升级前编辑过的简介' });
     const s = openV4();
-    expect(s.meta('fixture_version')).toBe('fixture-v4');
+    expect(s.meta('fixture_version')).toBe('fixture-v5'); // M05 baseline (OD-M5-13)
     expect(s.getPersona('p-wang')?.bio).toBe('升级前编辑过的简介');
     for (const v of ['v1', 'v2', 'v3']) {
       const files = backups().filter((f) => f.startsWith(`demo-fixture-${v}-`));
       expect(files, v).toHaveLength(1);
       expect(metaOf(join(backupsDir(), files[0]!), 'fixture_version')).toBe(`fixture-${v}`);
     }
-    expect(s.auditEvents().map((e) => JSON.parse(e.detail).to)).toEqual(['fixture-v2', 'fixture-v3', 'fixture-v4']);
+    expect(s.auditEvents().map((e) => JSON.parse(e.detail).to)).toEqual(['fixture-v2', 'fixture-v3', 'fixture-v4', 'fixture-v5']); // M05 baseline (OD-M5-13)
     const dump = s.dumpFixtureTables();
-    expect(canonical({ ...dump, personas: [] })).toEqual(canonical({ ...fixtureV4(), personas: [] }));
+    expect(canonical({ ...dump, personas: [] })).toEqual(canonical({ ...fixtureV5(), personas: [] })); // M05 baseline (OD-M5-13)
     expect(foreignKeyViolations(s.db)).toEqual([]);
   });
 
@@ -314,7 +315,7 @@ describe('the v1→v2→v3→v4 chain (MIG4-4)', () => {
     open = undefined;
     expect(metaOf(dbFile(), 'fixture_version')).toBe('fixture-v3');
     expect(withRaw(dbFile(), (db) => foreignKeyViolations(db))).toEqual([]);
-    expect(openV4().meta('fixture_version')).toBe('fixture-v4');
+    expect(openV4().meta('fixture_version')).toBe('fixture-v5'); // M05 baseline (OD-M5-13)
   });
 
   it('a fixture-v4 database relabelled fixture-v2 (leftover M04 rows) re-upgrades consistently', () => {
@@ -322,8 +323,8 @@ describe('the v1→v2→v3→v4 chain (MIG4-4)', () => {
     open = undefined;
     withRaw(dbFile(), (db) => db.prepare("UPDATE meta SET value = 'fixture-v2' WHERE key = 'fixture_version'").run(), false);
     const s = openV4();
-    expect(s.meta('fixture_version')).toBe('fixture-v4');
-    expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV4()));
+    expect(s.meta('fixture_version')).toBe('fixture-v5'); // M05 baseline (OD-M5-13)
+    expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV5())); // M05 baseline (OD-M5-13)
     expect(foreignKeyViolations(s.db)).toEqual([]);
   });
 });
@@ -331,7 +332,7 @@ describe('the v1→v2→v3→v4 chain (MIG4-4)', () => {
 describe('refusals (MIG4-5)', () => {
   it('an unknown fixture version is refused with no backup and no change', () => {
     makeEditedV3();
-    withRaw(dbFile(), (db) => db.prepare("UPDATE meta SET value = 'fixture-v5' WHERE key = 'fixture_version'").run(), false);
+    withRaw(dbFile(), (db) => db.prepare("UPDATE meta SET value = 'fixture-v9' WHERE key = 'fixture_version'").run(), false); // M05 baseline (OD-M5-13): fixture-v5 is now known
     const before = fingerprintOf(dbFile());
     expect(() => openV4()).toThrow(/unknown fixture version/i);
     open = undefined;

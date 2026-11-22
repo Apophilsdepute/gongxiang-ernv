@@ -20,6 +20,7 @@ import {
 import { emptyOrderFields, type OrderFields, parseOrderPatch, validateFields, validateForSubmit } from '../domain/orders.ts';
 import { RULES_VERSION, type ScreeningOutcome, screenOrder, severityOf } from '../domain/screening.ts';
 import type { Store } from './db.ts';
+import { lapseLiveProposalsForOrder } from './proposals.ts';
 import { insertFixture, ORDER_COLUMNS } from './schema.ts';
 import { newListingRef } from './upgrade.ts';
 
@@ -189,6 +190,8 @@ export function editOrder(store: Store, p: { actorId: string | null; orderId: st
       next.submitted_at = iso(p.now);
       updateOrder(store, next);
       kase = s.kase;
+      // M05 (OD-M5-7): an edit of a submitted order lapses its live proposals in this transaction.
+      lapseLiveProposalsForOrder(store, next.id, 'order_changed', p.now);
       audit(store, l.actor.id, 'order_updated', { order_id: next.id, revision: next.revision });
       audit(store, l.actor.id, 'order_submitted', {
         order_id: next.id,
@@ -241,6 +244,8 @@ export function closeOrder(store: Store, p: { actorId: string | null; orderId: s
     const next: OrderRow = { ...l.order, status: 'closed', revision: l.order.revision + 1, updated_at: iso(p.now) };
     updateOrder(store, next);
     audit(store, l.actor.id, 'order_closed', { order_id: next.id, revision: next.revision, from: l.order.status });
+    // M05 (OD-M5-7): closing an order lapses its live proposals in this transaction.
+    lapseLiveProposalsForOrder(store, next.id, 'order_closed', p.now);
     return { ok: true, order: next, case: null };
   });
 }

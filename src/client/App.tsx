@@ -12,6 +12,8 @@ import { Family } from './screens/Family.tsx';
 import { MeScreen } from './screens/Me.tsx';
 import { ModCase, ModDesk } from './screens/Mod.tsx';
 import { Listing } from './screens/Listing.tsx';
+import { Negotiation } from './screens/Negotiation.tsx';
+import { Negotiations } from './screens/Negotiations.tsx';
 import { OPS } from './screens/OPS.tsx';
 import { OpsAccounts } from './screens/OpsAccounts.tsx';
 import { OrderDetail } from './screens/OrderDetail.tsx';
@@ -40,6 +42,9 @@ const TITLES: Record<Route, MessageKey> = {
   listing: 'title.listing',
   companion: 'title.companion',
   'companion-profile': 'title.companionProfile',
+  // M05 (Batch 3, B3-D1)
+  proposal: 'title.proposal',
+  negotiations: 'title.negotiations',
 };
 
 /** Back-button target for screens that are not tabs. */
@@ -58,6 +63,8 @@ const BACK: Partial<Record<Route, Route>> = {
   listing: 'discover',
   companion: 'discover',
   'companion-profile': 'discover',
+  proposal: 'negotiations',
+  negotiations: 'me',
 };
 
 function Screen({ route, param, ...props }: ScreenProps & { route: Route; param: string }) {
@@ -100,6 +107,10 @@ function Screen({ route, param, ...props }: ScreenProps & { route: Route; param:
       return <CompanionProfile {...props} profileId={param} />;
     case 'companion-profile':
       return <OwnCompanionProfile {...props} />;
+    case 'proposal':
+      return <Negotiation {...props} proposalId={param} />;
+    case 'negotiations':
+      return <Negotiations {...props} />;
   }
 }
 

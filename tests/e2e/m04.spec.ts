@@ -121,7 +121,7 @@ for (const lang of LANGS) {
       await expect(page.getByTestId('listing-empty')).toHaveText(T(lang, 'disc.empty'));
     });
 
-    test('@smoke C03 shows structured fields only, the privacy line, and a genuinely disabled apply button', async ({ page, baseURL }, info) => {
+    test('@smoke C03 shows structured fields only, the privacy line, and an apply button that only opens the C04 form', async ({ page, baseURL }, info) => { // M05 baseline (B3-D2): superseded disabled-M05-button expectation
       await actAs(page, baseURL!, 'p-chen');
       await page.goto(url(lang, 'discover'));
       await page.locator(`[data-ref="${REF['o-li-1']}"]`).first().click();
@@ -132,18 +132,19 @@ for (const lang of LANGS) {
       await expect(detail).toContainText(T(lang, 'area.bj-xicheng'));
       await expectNoPrivateText(page);
       const apply = page.getByTestId('listing-apply');
-      await expect(apply).toBeDisabled();
+      await expect(apply).toBeEnabled(); // M05 baseline (B3-D2): superseded disabled-M05-button expectation
       await expect(apply).toHaveText(T(lang, 'listing.apply'));
-      await expect(page.getByTestId('listing-apply-note')).toHaveText(T(lang, 'listing.applyNote'));
+      await shot(page, info, lang, 'm04-04-c03-detail');
       const writes: string[] = [];
       page.on('request', (r) => r.method() !== 'GET' && writes.push(`${r.method()} ${r.url()}`));
       // Dispatch the click on the button element itself (a coordinate click could land on the
-      // floating operator pill that overlays it on some layouts). A disabled button ignores it.
+      // floating operator pill that overlays it on some layouts). Opening C04 writes nothing.
       await apply.evaluate((b) => (b as HTMLButtonElement).click());
+      await expect(page.getByTestId('c04-form')).toBeVisible(); // M05 baseline (B3-D2): superseded disabled-M05-button expectation
       await page.waitForTimeout(300);
       expect(writes).toEqual([]);
       await expect(page).toHaveURL(new RegExp(`#/listing/${REF['o-li-1']}$`));
-      await shot(page, info, lang, 'm04-04-c03-detail');
+      await expectNoPrivateText(page);
     });
 
     test('an open C03 and the list drop an order as soon as its requester edits it into review', async ({ page, baseURL, browser }, info) => {
@@ -177,7 +178,7 @@ for (const lang of LANGS) {
       await op.dispose();
     });
 
-    test('@smoke requester browses C05 profiles by public alias; the booking request is disabled', async ({ page, baseURL }, info) => {
+    test('@smoke requester browses C05 profiles by public alias; the booking request only opens the form', async ({ page, baseURL }, info) => { // M05 baseline (B3-D2): superseded disabled-M05-button expectation
       await actAs(page, baseURL!, 'p-wang');
       await page.goto(url(lang, 'discover'));
       const list = page.getByTestId('profile-list');
@@ -199,9 +200,16 @@ for (const lang of LANGS) {
       await expect(detail.locator('[data-eligibility="simulated_verified"]')).toBeVisible();
       await expectNoPrivateText(page);
       const request = page.getByTestId('profile-request');
-      await expect(request).toBeDisabled();
-      await expect(page.getByTestId('profile-request-note')).toHaveText(T(lang, 'comp.requestNote'));
+      await expect(request).toBeEnabled(); // M05 baseline (B3-D2): superseded disabled-M05-button expectation
       await shot(page, info, lang, 'm04-07-c05-profile');
+      const writes: string[] = [];
+      page.on('request', (r) => r.method() !== 'GET' && writes.push(`${r.method()} ${r.url()}`));
+      await request.evaluate((b) => (b as HTMLButtonElement).click());
+      await expect(page.getByTestId('c05-form')).toBeVisible(); // M05 baseline (B3-D2): superseded disabled-M05-button expectation
+      await page.waitForTimeout(300);
+      expect(writes).toEqual([]);
+      // (The open form lists the requester's OWN recipients by name, which is the requester's own
+      // data; the profile-privacy scan above, taken before the form opened, is unchanged.)
     });
 
     test('the companion’s own profile is read-only', async ({ page, baseURL }, info) => {

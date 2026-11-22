@@ -30,7 +30,9 @@ import type { Store } from '../../store/db.ts';
 import { actingAccount } from '../acting.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { filterError, queryPairs } from './discover.ts';
-import { sendError } from './orders.ts';
+import { readObjectBody, sendError } from './orders.ts';
+import { createFromProfile } from '../../store/proposals.ts';
+import { respondProposal } from './proposals.ts';
 
 /** A stored row parsed and validated against its owner's persona name; invalid rows fail closed. */
 export function loadProfile(store: Store, row: CompanionProfileRow | undefined): CompanionProfile | undefined {
@@ -46,7 +48,7 @@ export function viewerCanBrowseCompanions(store: Store, actor: Actor): boolean {
   return canBrowseCompanions(actor, store.listRecipients(), store.listManagerAuths());
 }
 
-export function companionRoutes({ store }: AppServices) {
+export function companionRoutes({ store, now }: AppServices) {
   const routes = new Hono<AppEnv>();
 
   const actorOf = (c: Context<AppEnv>) => actingAccount(c.get('session'), store);
@@ -86,6 +88,16 @@ export function companionRoutes({ store }: AppServices) {
     const owner = store.getAccountState(p.persona_id);
     if (!isProfilePublic(p, owner)) return notFound();
     return c.json(profileView(p, owner));
+  });
+
+  // M05 Batch 2 (T3): Path B — an eligible requester sends a direct request from a public profile
+  // (C05). All checks run inside the store's single transaction (BC-1); refusals write nothing.
+  routes.post('/:profileId/proposals', async (c) => {
+    const body = await readObjectBody(c);
+    const actorId = actingAccount(c.get('session'), store)?.id ?? null;
+    if (!actorId) return sendError(c, { error: 'no_persona' });
+    const at = new Date(now());
+    return respondProposal(c, store, createFromProfile(store, { actorId, profileId: c.req.param('profileId'), input: body, now: at }), at, 201);
   });
 
   return routes;

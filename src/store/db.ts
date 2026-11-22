@@ -1,10 +1,11 @@
 // SQLite adapter (built-in node:sqlite). Holds fictional demo data only.
-// Opening rules (M02 plan §8.1; M03_PLAN.md §10.1; M04_PLAN.md §7):
-//   brand-new empty file   → seed fixture-v4 in one transaction (no backup needed)
-//   fixture-v4             → open as is (structure checked)
-//   fixture-v3             → verified backup + atomic, data-preserving upgrade to fixture-v4
-//   fixture-v2             → v2→v3, then v3→v4 (one verified backup per step)
-//   fixture-v1             → v1→v2→v3→v4 (one verified backup per step)
+// Opening rules (M02 plan §8.1; M03_PLAN.md §10.1; M04_PLAN.md §7; M05_PLAN.md §3.1, §9.1):
+//   brand-new empty file   → seed fixture-v5 in one transaction (no backup needed)
+//   fixture-v5             → open as is (structure checked; a held reset lock is refused)
+//   fixture-v4             → verified backup + atomic, data-preserving upgrade to fixture-v5
+//   fixture-v3             → v3→v4, then v4→v5 (one verified backup per step)
+//   fixture-v2             → v2→v3→v4→v5 (one verified backup per step)
+//   fixture-v1             → v1→v2→v3→v4→v5 (one verified backup per step)
 //   anything else          → refuse, unchanged
 // An existing database is never silently replaced with a fresh fixture.
 import { mkdirSync } from 'node:fs';
@@ -15,9 +16,10 @@ import {
   FIXTURE_V1_VERSION,
   FIXTURE_V2_VERSION,
   FIXTURE_V3_VERSION,
+  FIXTURE_V4_VERSION,
   FIXTURE_VERSION,
   type FixtureData,
-  fixtureV4,
+  fixtureV5,
   type OrderRefRow,
   type ManagerAuthorizationRow,
   type MockVerificationRow,
@@ -29,7 +31,9 @@ import {
   V2_TABLES,
   V3_TABLES,
   V4_TABLES,
+  V5_TABLES,
 } from '../domain/fixture.ts';
+import type { AcceptanceRow, ProposalRow, RevisionRow } from '../domain/negotiation.ts';
 import type { CompanionProfileRow } from '../domain/companions.ts';
 import type { Persona } from '../domain/personas.ts';
 import type { AuthStatus } from '../domain/recipients.ts';
@@ -45,13 +49,25 @@ import {
   V3_SCHEMA,
   V4_OBJECTS,
   V4_SCHEMA,
+  V5_OBJECTS,
+  V5_SCHEMA,
 } from './schema.ts';
-import { type UpgradeHooks, upgradeFixtureV1ToV2, upgradeFixtureV2ToV3, upgradeFixtureV3ToV4 } from './upgrade.ts';
+import {
+  type UpgradeHooks,
+  upgradeFixtureV1ToV2,
+  upgradeFixtureV2ToV3,
+  upgradeFixtureV3ToV4,
+  upgradeFixtureV4ToV5,
+  v5SchemaProblems,
+} from './upgrade.ts';
 
 export { appendAudit, type AuditInput, insertFixture } from './schema.ts';
 
-/** Tables deliberately NOT restored by reset. Anything else must be in FIXTURE_TABLES. */
-export const EXCLUDED_TABLES = ['meta', 'audit_events', 'sqlite_sequence'] as const;
+/**
+ * Tables deliberately NOT restored by reset. Anything else must be in FIXTURE_TABLES.
+ * maintenance_lock (M05 §9.1) is transaction-scoped and always empty outside a reset.
+ */
+export const EXCLUDED_TABLES = ['meta', 'audit_events', 'sqlite_sequence', 'maintenance_lock'] as const;
 
 export const DB_FILE_NAME = 'demo.sqlite';
 
@@ -61,9 +77,14 @@ export type AuditEvent = AuditInput & { seq: number; at: string };
 export type Store = ReturnType<typeof openStore>;
 /**
  * Test-only fault-injection hooks: `upgradeHooks` for v1→v2 (M02), `upgradeV3Hooks` for v2→v3,
- * `upgradeV4Hooks` for v3→v4 (M04).
+ * `upgradeV4Hooks` for v3→v4 (M04), `upgradeV5Hooks` for v4→v5 (M05).
  */
-export type OpenOptions = { upgradeHooks?: UpgradeHooks; upgradeV3Hooks?: UpgradeHooks; upgradeV4Hooks?: UpgradeHooks };
+export type OpenOptions = {
+  upgradeHooks?: UpgradeHooks;
+  upgradeV3Hooks?: UpgradeHooks;
+  upgradeV4Hooks?: UpgradeHooks;
+  upgradeV5Hooks?: UpgradeHooks;
+};
 
 /** Opens `<dataDir>/demo.sqlite`. The store never opens any other database path. */
 export function openStore(dataDir: string, opts: OpenOptions = {}) {
@@ -84,6 +105,7 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         version !== FIXTURE_V1_VERSION &&
         version !== FIXTURE_V2_VERSION &&
         version !== FIXTURE_V3_VERSION &&
+        version !== FIXTURE_V4_VERSION &&
         version !== FIXTURE_VERSION
       ) {
         throw new Error(`Refusing to open: unknown fixture version ${JSON.stringify(version ?? null)}`);
@@ -98,15 +120,23 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         assertV2Structure(db);
         upgradeFixtureV2ToV3(db, dataDir, opts.upgradeV3Hooks);
       }
-      if (version !== FIXTURE_VERSION) {
+      if (version !== FIXTURE_V4_VERSION && version !== FIXTURE_VERSION) {
         assertV2Structure(db);
         assertV3Structure(db);
         upgradeFixtureV3ToV4(db, dataDir, opts.upgradeV4Hooks);
       }
+      if (version !== FIXTURE_VERSION) {
+        assertV2Structure(db);
+        assertV3Structure(db);
+        assertV4Structure(db);
+        upgradeFixtureV4ToV5(db, dataDir, opts.upgradeV5Hooks);
+      }
       assertV2Structure(db);
       assertV3Structure(db);
       assertV4Structure(db);
+      assertV5Structure(db);
     }
+    assertNoMaintenanceLock(db);
   } catch (e) {
     db.close();
     throw e;
@@ -289,6 +319,35 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         | undefined;
     },
 
+    // ---- M05 negotiation reads (trusted state; authorization is the caller's job) ----
+    getProposal(id: string): ProposalRow | undefined {
+      return plain(db.prepare('SELECT * FROM proposals WHERE id = ?').get(id) as ProposalRow | undefined);
+    },
+    listProposalsForOrder(orderId: string): ProposalRow[] {
+      return db.prepare('SELECT * FROM proposals WHERE order_id = ? ORDER BY created_at, id').all(orderId).map(plain) as ProposalRow[];
+    },
+    listProposalsForAccount(accountId: string): ProposalRow[] {
+      return db
+        .prepare('SELECT * FROM proposals WHERE requester_account_id = ? OR companion_account_id = ? ORDER BY created_at, id')
+        .all(accountId, accountId)
+        .map(plain) as ProposalRow[];
+    },
+    listProposalsForProfileRecipient(profileId: string, recipientId: string): ProposalRow[] {
+      return db
+        .prepare("SELECT * FROM proposals WHERE origin = 'profile' AND profile_id = ? AND recipient_id = ? ORDER BY created_at, id")
+        .all(profileId, recipientId)
+        .map(plain) as ProposalRow[];
+    },
+    listRevisions(proposalId: string): RevisionRow[] {
+      return db.prepare('SELECT * FROM proposal_revisions WHERE proposal_id = ? ORDER BY revision_no').all(proposalId).map(plain) as RevisionRow[];
+    },
+    listAcceptances(proposalId: string): AcceptanceRow[] {
+      return db
+        .prepare('SELECT * FROM proposal_acceptances WHERE proposal_id = ? ORDER BY revision_no, party')
+        .all(proposalId)
+        .map(plain) as AcceptanceRow[];
+    },
+
     dumpFixtureTables(): FixtureData {
       const all = (sql: string) => db.prepare(sql).all().map(plain);
       return {
@@ -305,6 +364,11 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         moderation_cases: all('SELECT * FROM moderation_cases ORDER BY id') as ModerationCaseRow[],
         order_refs: all('SELECT * FROM order_refs ORDER BY order_id') as OrderRefRow[],
         companion_profiles: all('SELECT * FROM companion_profiles ORDER BY id') as CompanionProfileRow[],
+        proposals: all('SELECT * FROM proposals ORDER BY id') as ProposalRow[],
+        proposal_revisions: all('SELECT * FROM proposal_revisions ORDER BY proposal_id, revision_no') as RevisionRow[],
+        proposal_acceptances: all(
+          'SELECT * FROM proposal_acceptances ORDER BY proposal_id, revision_no, party',
+        ) as AcceptanceRow[],
       };
     },
 
@@ -394,7 +458,35 @@ function assertV4Structure(db: DatabaseSync): void {
   }
 }
 
-/** A brand-new empty database: create the full schema and seed fixture-v4 atomically. */
+/**
+ * A database labelled fixture-v5 must have every M05 table, index and trigger (including the
+ * maintenance_lock table). If not, refuse to start without creating or changing anything.
+ */
+function assertV5Structure(db: DatabaseSync): void {
+  const names = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')").all() as { name: string }[]).map(
+      (r) => r.name,
+    ),
+  );
+  const missing = [...V5_TABLES, ...V5_OBJECTS].filter((n) => !names.has(n));
+  if (missing.length > 0) {
+    throw new Error(`Refusing to open: fixture-v5 database is missing ${missing.join(', ')}`);
+  }  // Names alone are not enough (CR-006 review): every M05 object must match V5_SCHEMA exactly,
+  // and no extra trigger or index may sit on (or reach into) an M05 table.
+  const problems = v5SchemaProblems(db);
+  if (problems.length > 0) throw new Error(`Refusing to open: fixture-v5 schema mismatch (${problems.join('; ')})`);
+}
+
+/**
+ * M05 §9.1: the fixture-reset lock only ever exists inside the reset transaction. A committed
+ * lock row means a tampered or foreign file: refuse to start (never auto-cleared).
+ */
+function assertNoMaintenanceLock(db: DatabaseSync): void {
+  const n = (db.prepare('SELECT count(*) AS n FROM maintenance_lock').get() as { n: number }).n;
+  if (n !== 0) throw new Error('Refusing to open: unexpected maintenance lock');
+}
+
+/** A brand-new empty database: create the full schema and seed fixture-v5 atomically. */
 function seedFresh(db: DatabaseSync): void {
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -402,11 +494,12 @@ function seedFresh(db: DatabaseSync): void {
     db.exec(V2_SCHEMA);
     db.exec(V3_SCHEMA);
     db.exec(V4_SCHEMA);
+    db.exec(V5_SCHEMA);
     const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
     setMeta.run('environment', 'isolated-demo');
     setMeta.run('fixture_version', FIXTURE_VERSION);
     setMeta.run('reset_epoch', '0');
-    insertFixture(db, fixtureV4());
+    insertFixture(db, fixtureV5());
     if (foreignKeyViolations(db).length > 0) throw new Error('Seed aborted: foreign key check failed');
     db.exec('COMMIT');
   } catch (e) {

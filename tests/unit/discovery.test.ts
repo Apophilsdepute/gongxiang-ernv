@@ -78,6 +78,7 @@ const ctxOf = (o: DiscoverableOrder, over: Partial<ListingContext> = {}): Listin
   recipient: o.recipient_id === 'r-wang' ? rWang : rLi,
   auths: AUTHS,
   now: NOW,
+  reserved: false, // M05 baseline (OD-M5-6): the M04 truth table is for unreserved orders
   ...over,
 });
 
@@ -286,5 +287,23 @@ describe('list = map by construction (PR-020, AC1)', () => {
     for (const a of buildDiscoveryResult([discoveryCard(order(), ref(1))]).areas) {
       expect(Object.keys(a).sort()).toEqual(['area_code', 'count', 'refs']);
     }
+  });
+});
+
+describe('M05 T4 (OD-M5-6, B2-D2, B2-IC1): a reserved order is never listable', () => {
+  it('reserved=true hides an otherwise listable order from everyone, including C03 detail checks', () => {
+    const o = order({});
+    expect(isListable(ctxOf(o))).toBe(true);
+    expect(isListable(ctxOf(o, { reserved: true }))).toBe(false);
+    const chen: Actor = { id: 'p-chen', age: 21, status: 'active', checks: { phone: 'passed', identity: 'passed', student: 'passed', orientation: 'passed' } };
+    expect(isDiscoverableTo(chen, ctxOf(o))).toBe(true);
+    expect(isDiscoverableTo(chen, ctxOf(o, { reserved: true }))).toBe(false);
+  });
+  it('fails closed when the trusted field is missing or not a boolean (defence in depth)', () => {
+    const o = order({});
+    const missing = { ...ctxOf(o) } as Partial<ListingContext>;
+    delete missing.reserved;
+    expect(isListable(missing as ListingContext)).toBe(false);
+    expect(isListable({ ...ctxOf(o), reserved: 'false' as unknown as boolean })).toBe(false);
   });
 });
