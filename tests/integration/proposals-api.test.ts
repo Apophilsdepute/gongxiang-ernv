@@ -220,6 +220,12 @@ describe('HTTP authorization matrix (§3.3/§3.4; B2-IC3, B2-IC4)', () => {
       expect(await noWrite(async () => json(await c.get('/api/orders/o-li-1/proposals'))), who).toEqual({ status: 404, body: { error: 'not_found' } });
     }
     expect(await noWrite(async () => json(await li.get('/api/orders/o-nope/proposals')))).toEqual({ status: 404, body: { error: 'not_found' } });
+    expect(await noWrite(async () => json(await li.get('/api/orders/o-li-1/proposals?party=companion')))).toEqual({
+      status: 400,
+      body: { error: 'invalid_filter', field: 'query' },
+    });
+    const wangE = await actingAs('p-wang');
+    expect(await noWrite(async () => json(await wangE.get('/api/orders/o-li-1/proposals?party=companion')))).toEqual({ status: 404, body: { error: 'not_found' } });
     t.store.setManagerAuthStatus('ma-li-1', 'revoked', '2026-12-01T03:00:00.000Z');
     expect(await noWrite(async () => json(await li.get('/api/orders/o-li-1/proposals')))).toEqual({ status: 404, body: { error: 'not_found' } });
     const id = (await json(await chen.get('/api/proposals'))).body.items[0].proposal_id;
@@ -273,8 +279,8 @@ describe('HTTP authorization matrix (§3.3/§3.4; B2-IC3, B2-IC4)', () => {
   });
 });
 
-describe('repeated and concurrent HTTP requests keep the Batch 1 invariants', () => {
-  it('ten parallel applications: one 201, nine 409 duplicate_proposal (own id), one row', async () => {
+describe('repeated HTTP requests (issued together; serialized by the single store connection) keep the Batch 1 invariants — true contention is covered by proposals-concurrency (worker threads)', () => {
+  it('ten simultaneous applications: one 201, nine 409 duplicate_proposal (own id), one row', async () => {
     app();
     const zhou = await actingAs('p-zhou');
     const rs = await Promise.all(
@@ -286,7 +292,7 @@ describe('repeated and concurrent HTTP requests keep the Batch 1 invariants', ()
     expect(t.store.listProposalsForOrder('o-wang-1')).toHaveLength(1);
   });
 
-  it('parallel accepts of two competing proposals: exactly one agreement, the other lapsed', async () => {
+  it('simultaneous accepts of two competing proposals: exactly one agreement, the other lapsed', async () => {
     app();
     const zhou = await actingAs('p-zhou');
     const chen = await actingAs('p-chen');

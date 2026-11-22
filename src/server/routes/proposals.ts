@@ -95,9 +95,9 @@ export function respondProposal(c: Context<AppEnv>, store: Store, r: ProposalOpR
   const actor = actingAccount(c.get('session'), store);
   const p = store.getProposal(r.proposal.id);
   const view = actor && p ? proposalViewFor(store, actor, p, now) : undefined;
-  // The write succeeded; if the caller can no longer see it (cannot happen for a fresh write by a
-  // party), answer with the same not_found as any other unreadable proposal.
-  return view ? c.json(view, status) : sendError(c, { error: 'not_found' });
+  // The write committed. If the caller's view cannot be built (should be unreachable for a fresh
+  // write by a party), never pretend nothing happened: answer a generic server error, not 404.
+  return view ? c.json(view, status) : c.json({ error: 'server_error' }, 500);
 }
 
 export function proposalRoutes({ store, now }: AppServices) {
@@ -159,6 +159,9 @@ export function orderProposalsHandler(store: Store, now: () => number) {
     if (!order || !recipient || !canReadOrder(actor, order, recipient, store.listManagerAuths())) {
       return sendError(c, { error: 'not_found' });
     }
+    // Strict input, as on the other negotiation reads: no query parameters (decided after the gate,
+    // so non-owners still receive the identical 404).
+    if (new URL(c.req.url).searchParams.size > 0) return sendError(c, { error: 'invalid_filter', field: 'query' });
     const at = new Date(now());
     const items = store.listProposalsForOrder(order.id).flatMap((p) => {
       const v = proposalViewFor(store, actor, p, at);
