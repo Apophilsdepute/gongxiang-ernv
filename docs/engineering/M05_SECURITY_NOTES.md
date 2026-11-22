@@ -8,7 +8,7 @@ Scope: M05 as implemented in Batches 1–3 on branch `claude/wonderful-galileo-j
 | 2 | HTTP routes and reservation-aware discovery | Accepted (ACC-M05-B2) |
 | 3 | Client UI | **Not accepted** |
 
-Batch 3 tested code is `b85bba7`. These notes do **not** certify security and do **not** mean production readiness. The app is a local, fictional classroom demo: synthetic data only, no real users, no payments, no deployment.
+Batch 3 tested code is `7129ec0` (security review ran on `b85bba7`; the later commits change only an M03 test helper and reset-message texts). These notes do **not** certify security and do **not** mean production readiness. The app is a local, fictional classroom demo: synthetic data only, no real users, no payments, no deployment.
 
 ## 1. What M05 protects, and how
 

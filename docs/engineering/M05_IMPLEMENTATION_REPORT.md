@@ -9,12 +9,12 @@
 | Owner-operated Windows W1–W10 (§9) | Still required before final milestone acceptance; target 2026-12-16 (Beijing time) |
 | Branch | `claude/wonderful-galileo-jt7l4w` |
 | Starting HEAD | `334cb1b4807886f3d7d8b81bdc280c622c0bc1bc` (Batches 1 and 2 accepted) |
-| **Tested code** | **`b85bba75bef40464ef987ca57ff36dddc919ae9e`** |
+| **Tested code** | **`7129ec03cd727f31205c7d8a044d18553065be06`** (earlier tested head `b85bba7`; see §5 and §6.4) |
 | Accepted earlier batches | B1 at `b0247c5`, B2 at `856c230` |
 
 Not done and not authorized: PR, merge, deployment, changes to `main`, M06+, schema/fixture/server/store/domain/dependency/CI changes, and any access to the owner's original Windows M02 installation, database or external backups.
 
-## 1. Commits (`334cb1b..b85bba7`)
+## 1. Commits (`334cb1b..7129ec0`, plus the T7 documentation commits)
 
 | Commit | Task | Content |
 |---|---|---|
@@ -24,7 +24,10 @@ Not done and not authorized: PR, merge, deployment, changes to `main`, M06+, sch
 | `7bb5795` | T5 follow-up | i18n key rename `neg.m06.meetingPlace` (the old key name tripped a privacy source check; the label text is unchanged) |
 | `7c81b96` | **Review fixes** | F1–F7 (`/code-review`) and the CR-006 adversarial findings; client only |
 | `b85bba7` | T6 follow-up | Screenshots refreshed after the review fixes (`m05-10` renamed to `uncertain-reflected`) |
-| *(this commit)* | T7 | This report, `M05_SECURITY_NOTES.md`, the W1–W10 instructions |
+| `d821562` | T7 (draft) | This report, `M05_SECURITY_NOTES.md`, the W1–W10 instructions |
+| `401d80c` | **CI stabilization** (B3-DEC-M03-FLAKE, owner-authorized Option A) | `tests/e2e/m03.spec.ts` `actAs` goes to `about:blank` before the operator login; marked; no assertion changed |
+| `7129ec0` | **Text correction** (owner-authorized) | Reset notice and reset confirmation body (zh and en) say `fixture-v5`; the superseded assertion in `tests/unit/m04-client.test.ts` updated and marked |
+| *(final docs commit)* | T7 | CI evidence and the corrections recorded in this report and the security notes |
 
 ## 2. Files changed (`src`, `tests`)
 
@@ -112,6 +115,8 @@ Not done and not authorized: PR, merge, deployment, changes to `main`, M06+, sch
 
 ## 4. Tests and results (local, Node 24.22.3, Linux)
 
+Re-run on the corrected tested code `7129ec0`: the results below are unchanged. In addition, 80/80 consecutive runs of the two affected M03 tests passed (§6.4).
+
 | Check | Result |
 |---|---|
 | `npm run typecheck` | clean |
@@ -177,9 +182,12 @@ Not done and not authorized: PR, merge, deployment, changes to `main`, M06+, sch
 
 | Run | Commit | Event | Jobs |
 |---|---|---|---|
-| [45020990974](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45020990974) | `b85bba7` | push | linux: TBD · windows-unit: TBD · windows-e2e-smoke: skipped (push) |
-| TBD | `b85bba7` | workflow_dispatch | linux · windows-unit · windows-e2e-smoke: TBD |
-| TBD | this T7 commit | push (docs) | TBD |
+| [45020990974](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45020990974) | `b85bba7` | push | linux ✅ · windows-unit ✅ · windows-e2e-smoke skipped (push) |
+| [45024125517](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45024125517) attempt 1 | `b85bba7` | workflow_dispatch | windows-unit ✅ · windows-e2e-smoke ✅ · **linux ❌ 225/226**: M03 `@smoke 赵老师 approves…`, `/api/ops/switch` 403 in `actAs` (§6.4) |
+| [45024125517](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45024125517) attempt 2 (failed job re-run) | `b85bba7` | workflow_dispatch | **linux ❌ 223/226**: M03 `double clicks cannot duplicate…` ×3, same `/api/ops/switch` 403 in `actAs` (§6.4) |
+| [45029044584](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45029044584) | **`7129ec0`** | push | linux ✅ (incl. full Playwright) · windows-unit ✅ · windows-e2e-smoke skipped (push) |
+| DISPATCH_RUN | **`7129ec0`** | workflow_dispatch | DISPATCH_RESULT |
+| DOCS_RUN | final docs commit | push (docs) | DOCS_RESULT |
 
 ## 6. Reviews (AI-assisted; independent human review not performed, which CR-006 makes optional for M05)
 
@@ -220,6 +228,36 @@ Checklist items 3, 5, 7, 9 and 10 (projections, M06, router, i18n, scope) passed
 
 **No findings** at or above the reporting threshold. Two observations below the threshold (confidence ≤ 4) are not vulnerabilities; details are in `M05_SECURITY_NOTES.md` §2.
 
+### 6.4 CI stabilization: intermittent M03 `/api/ops/switch` 403 (B3-DEC-M03-FLAKE)
+
+**Evidence:**
+- In dispatch run `45024125517` at `b85bba7`, the Linux job failed twice, in two different M03 tests:
+  - attempt 1: `@smoke 赵老师 approves…`, at the second `actAs` (`m03.spec.ts:168`);
+  - attempt 2: `double clicks cannot duplicate…` ×3, at `actAs` (`m03.spec.ts:371`).
+- Every failure is the same assertion: `POST /api/ops/switch` returned **403** right after a successful `/api/ops/login`.
+- Both tests call `actAs` while the page is on 王阿姨's order detail, which now runs two polls: the order and the new M05 E03 section.
+
+**Measurement (local, repeated runs of the affected test):**
+
+| Code | Failures |
+|---|---|
+| Branch `b85bba7` | 1 / 40 (same 403) |
+| Batch 2 baseline `334cb1b` (throwaway worktree) | 0 / 80 |
+| After the fix (`401d80c`), both affected tests | **0 / 80** |
+
+**Probable mechanism (a race that already existed):**
+1. Login rotates the session id: the old session is deleted and a new operator cookie is set (session-fixation protection, `src/server/routes/ops.ts`).
+2. A poll that the page sent before the login, with the old cookie, is answered after it.
+3. The session middleware sees an unknown session, creates an anonymous one and sets its cookie (`src/server/app.ts`).
+4. That cookie overwrites the operator cookie in the shared browser cookie jar, so `/switch` gets 403.
+
+The E03 poll increases the number of requests in flight at that moment, which makes the race more likely.
+
+**Fix (owner-authorized Option A):**
+- The M03 helper now leaves the app (`about:blank`) before logging in. The M05 helper already did this.
+- Test-only and marked. No assertion, authentication code or production behaviour changed.
+- No user-facing or security impact: a real user's browser does not log in through a parallel API request while polling.
+
 ## 7. Limitations (Batch 3)
 
 - **B3-L1: no real-time messaging.** Screens refresh every ~3 s, so a counterparty change appears within one poll. The Messages tab is reserved for M08.
@@ -227,7 +265,7 @@ Checklist items 3, 5, 7, 9 and 10 (projections, M06, router, i18n, scope) passed
 - **B3-L3: an inconclusive outcome stays locked.** It stays locked until a manual refresh can fetch an authorized state, or until the user leaves the screen (a new screen shows the latest server state). Server guarantees make a later deliberate re-submission safe: `expectedRevision`, idempotent accept, frozen terminal rows, and the live-duplicate refusal.
 - **B3-L4: `not_applied` and `not_found` rely on the state fetched after the uncertain response.** In theory, a request still in flight could commit after that fetch. On a local single-process server this is improbable, and a re-submission is refused or deduplicated by the server.
 - **B3-L5: no request timeout.** The client `api` wrapper has no timeout (changes not authorized), so a hung request shows "submitting" until the browser gives up.
-- **B3-L6: the reset notice says "fixture-v4".** `notice.reset` still reads `fixture-v4`, although reset restores fixture-v5 (stale since Batch 1). The M04 unit test `m04-client.test.ts` asserts this text, and editing that test is not covered by B3-D2. **Owner decision requested.**
+- **B3-L6: RESOLVED** (owner-authorized text correction, `7129ec0`). The reset notice and the reset confirmation body (zh and en) now name `fixture-v5`.
 - **B3-L7: one browser check is simulated.** Uncertain writes and the empty or failed recipient list are simulated with Playwright route interception against the disposable e2e server (B3-D3). No fixture persona can browse companions without an actable recipient.
 - **B3-L8: fixture dates.** The fixture dates are 12-19 to 12-22. W1–W10 must run before Sat 2026-12-19 10:00 Beijing time, which the 2026-12-16 target satisfies; after that, `o-wang-1` is expired. Fixtures are unchanged (B3-D4).
 - **B3-L9: M01 AC8 still pending.** The physical projector check is outside M05.
@@ -243,6 +281,8 @@ Checklist items 3, 5, 7, 9 and 10 (projections, M06, router, i18n, scope) passed
 | D-B3-3 | The create-reconciliation outcomes are `found`/`not_found` instead of "confirmed" | Implements the owner's F1/F5 clarification: no claim about which request created a negotiation |
 | D-B3-4 | The F7 browser check uses a simulated `/api/me/recipients` answer | See B3-L7 |
 | D-B3-5 | The C05 post-open privacy scan is omitted in the bounded M04 edit | See §4 |
+| D-B3-6 | Bounded M03 browser-test helper edit (`401d80c`) | Owner-authorized B3-DEC-M03-FLAKE (Option A); §6.4 |
+| D-B3-7 | Reset texts and one M04 unit assertion changed from fixture-v4 to fixture-v5 (`7129ec0`) | Owner-authorized text correction (former B3-L6) |
 
 ## 9. Owner-operated Windows checks W1–W10 (isolated sandbox only; target 2026-12-16, Beijing time)
 
@@ -262,7 +302,7 @@ Checklist items 3, 5, 7, 9 and 10 (projections, M06, router, i18n, scope) passed
 
 | Check | Steps | Pass when |
 |---|---|---|
-| **W1 Migration preserves data** | 1. Run `git checkout main` (M04, `afd9299`), then `npm ci`, `npm run build`, `npm start`. A fresh **fixture-v4** sandbox database is created. 2. As 王阿姨, create and submit one request, and note its category. Stop the server (Ctrl+C). 3. Run `git checkout claude/wonderful-galileo-jt7l4w` (at or after `b85bba7`), then `npm ci`, `npm run build`, `npm start`. | `/api/health` shows `fixture-v5`. A new `data\backups\demo-fixture-v4-….sqlite` exists. 王阿姨's 我的陪伴需求 still shows the step-2 request unchanged. 我的 → 我的协商 shows 暂无协商. |
+| **W1 Migration preserves data** | 1. Run `git checkout main` (M04, `afd9299`), then `npm ci`, `npm run build`, `npm start`. A fresh **fixture-v4** sandbox database is created. 2. As 王阿姨, create and submit one request, and note its category. Stop the server (Ctrl+C). 3. Run `git checkout claude/wonderful-galileo-jt7l4w` (at or after `7129ec0`), then `npm ci`, `npm run build`, `npm start`. | `/api/health` shows `fixture-v5`. A new `data\backups\demo-fixture-v4-….sqlite` exists. 王阿姨's 我的陪伴需求 still shows the step-2 request unchanged. 我的 → 我的协商 shows 暂无协商. |
 | **W2 Path A (AT-07)** | 1. As 小周 → 发现 → the 麻将/棋牌 (海淀) card → 申请陪伴. 2. Check 固定时间：2026-12-19 10:00 and 报价 80, then tap 提交. 3. Tap 提出新条款, type **100** with the keyboard, and tap 提交. 4. Switch to 王阿姨 → 我的 → 我的陪伴需求 → open the 麻将 request → 申请与协商 → 星河同学 → 接受此版本 → confirm. | After step 3: 第 2 版, ¥100. After step 4, both sides show 意向已达成 · 尚未确认预约, 第 2 版, 2026-12-19 10:00, 120 分钟, ¥100. The four M06 buttons (长者本人同意 / 模拟支付 / 预约确认 / 见面地址) are greyed out and do nothing. 小周's screen shows no 王阿姨 name, no description and no order number. Switch to 小陈 → 发现: the 麻将 request is no longer listed. |
 | **W3 Path B convergence** | 1. As 王阿姨 → 发现 → 星河同学 → 发起预约请求. 2. Check that 区域 offers only 朝阳区附近 / 东城区附近, and that date 2026-12-21 (Mon) shows 该日期没有可选时间. 3. Choose 麻将/棋牌, 朝阳区附近, 公共场所, 2026-12-19, 120 分钟, 14:00. The price shows 100. Tap 提交. 4. Switch to 小周 → 我的 → 我的协商 → open it → 接受此版本. | Step 2 holds. After step 4, both sides show the same agreed layout and fields as W2, with 陪伴者参考价 ¥50/小时. |
 | **W4 Reopen (P-07)** | 1. As 小陈 → 发现 → 聊天陪伴 (西城) → 申请陪伴 → 2026-12-21, 14:30 → 提交. 2. As 李女士 → 我的陪伴需求 → the 西城 request → 申请与协商 → accept. 3. As 小陈 → 我的协商 → open it → 提出新条款 → 15:00 → 提交. | 条款修改中 · 需求已为本协商保留. In 条款记录, 第 1 版 shows 已被新版本取代. As 小周, 发现 does not list the 西城 聊天陪伴 request. |
@@ -271,14 +311,13 @@ Checklist items 3, 5, 7, 9 and 10 (projections, M06, router, i18n, scope) passed
 | **W7 Refused inputs** | On the W6 negotiation as 小周: 1. 提出新条款 → clear the price, type 5. 2. Fix the price to 80, choose date 2026-12-23 → 提交. | Step 1: 请输入 ¥20–¥500 之间的整数金额, and 提交 is greyed out. Step 2: 所选时间不在允许范围内, the form stays open, and the version number is unchanged. |
 | **W8 Restriction, revocation, closing** | 1. Operator → 模拟核验与风险限制 → 施加模拟风险限制 on 小周. Open the W6 negotiation as 小周, then as 李女士. Then 解除模拟限制. 2. With 李女士's W6 negotiation open in one window, revoke her authorization in another (受助老人确认（模拟）). 3. As 王阿姨 → 我的陪伴需求 → the 麻将 request (W2) → 关闭需求. Then open the W2 negotiation as 小周. | Step 1: 小周 sees only 退出协商. 李女士 sees 暂不可推进… with only 拒绝 / 退出协商. Step 2: within a few seconds 李女士's screen shows 无权限或不存在 and stays that way; 小周 sees 暂不可推进 with only 退出协商. Step 3: 小周 sees 已失效 · 需求已关闭. |
 | **W9 Privacy and non-parties** | Copy the address of an open negotiation from 小周's window (`#/proposal/ng-…`). Open it as 小林, as 赵老师, and as the operator with no persona. | Each gets 无权限或不存在, with no terms shown. Across W2–W8, 小周's and 小陈's screens never showed 王阿姨, 李奶奶, 李女士, an order description or an order number. |
-| **W10 Reset, language, viewport** | 1. Operator → 重置为初始测试数据 (type 重置). 2. Repeat W2 in **English** (language button), at phone width (375 px, or browser device mode) and at full desktop width. | After reset: 我的协商 shows 暂无协商 for 小周 and 王阿姨, and `/api/health` shows `fixture-v5`. The notice still says "fixture-v4" (known text limitation B3-L6). In English: "Terms agreed — not a confirmed booking", all interface text in English (fictional names and aliases are not translated), no sideways scrolling, readable buttons. |
+| **W10 Reset, language, viewport** | 1. Operator → 重置为初始测试数据 (type 重置). 2. Repeat W2 in **English** (language button), at phone width (375 px, or browser device mode) and at full desktop width. | After reset: 我的协商 shows 暂无协商 for 小周 and 王阿姨, and `/api/health` shows `fixture-v5`. The reset notice names fixture-v5. In English: "Terms agreed — not a confirmed booking", all interface text in English (fictional names and aliases are not translated), no sideways scrolling, readable buttons. |
 
 **After testing:** stop the server, then keep or delete the sandbox folder. Report the W1–W10 results for the record. Do not copy any sandbox file into your original installation.
 
 ## 10. Owner decisions requested
 
-1. Review Batch 3 for **ACC-M05-B3**, including deviations D-B3-1…D-B3-5 and limitations B3-L1…B3-L9.
-2. **B3-L6:** either approve a bounded edit to the reset notice text and the `m04-client` unit assertion that pins "fixture-v4", or accept the stale text as a known limitation.
-3. Run W1–W10 in an isolated sandbox by 2026-12-16 and report the results. These are required before any final **ACC-M05**.
+1. Review Batch 3 for **ACC-M05-B3**, including deviations D-B3-1…D-B3-7 and limitations B3-L1…B3-L9 (B3-L6 resolved).
+2. Run W1–W10 in an isolated sandbox by 2026-12-16 and report the results. These are required before any final **ACC-M05**.
 
 Nothing in this report records or implies ACC-M05-B3 or ACC-M05.
