@@ -328,6 +328,8 @@ The E03 poll increases the number of requests in flight at that moment, which ma
 
 ## 9. Owner-operated Windows checks W1–W10 (isolated sandbox only; target 2026-12-16, Beijing time)
 
+> **Practical runbook (after ACC-M05-B3):** `docs/engineering/M05_WINDOWS_RUNBOOK.md` gives the exact PowerShell setup (using `npm.cmd`), sandbox port 8797 and a results checklist. The steps and pass conditions are the same as below.
+
 **Before you start:**
 - **Isolated sandbox only.** Do **not** use or open your original M02 installation, its `data\` folder or its external backups.
 - Use a **new** folder, e.g. `C:\gx-m05-sandbox`, with its own `data\`. Node 24.15+.
