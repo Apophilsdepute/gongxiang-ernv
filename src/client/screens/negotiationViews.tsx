@@ -158,7 +158,7 @@ export function M06Steps() {
       <DisabledFutureAction label={t('neg.m06.consent')} note={t('neg.m06.note')} testId="m06-consent" />
       <DisabledFutureAction label={t('neg.m06.payment')} note={t('neg.m06.note')} testId="m06-payment" />
       <DisabledFutureAction label={t('neg.m06.confirm')} note={t('neg.m06.note')} testId="m06-confirm" />
-      <DisabledFutureAction label={t('neg.m06.address')} note={t('neg.m06.note')} testId="m06-address" />
+      <DisabledFutureAction label={t('neg.m06.meetingPlace')} note={t('neg.m06.note')} testId="m06-address" />
     </div>
   );
 }
