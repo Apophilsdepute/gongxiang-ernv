@@ -1,6 +1,6 @@
 # 共享儿女 — M05 Batch 3 (T0, T5, T6, T7) Implementation Report
 
-**Status (2026-11-22, Beijing time):** Batch 3 implemented under AUTH-M05-B3. **CI verification is incomplete:** the last manual dispatch has one open Windows unit-test timeout in an accepted Batch 1 test (§6.5), stopped for owner review. The work includes the owner's review-fix clarifications for F1–F7. It is **NOT accepted**.
+**Status (2026-11-22, Beijing time):** Batch 3 implemented and verified under AUTH-M05-B3 and the owner-authorized corrections (§6.4, §6.5). Final CI on the tested code is green: push run `45033488339` and manual dispatch `45034269924`, both attempts, all three jobs. The work includes the owner's review-fix clarifications for F1–F7. It is **NOT accepted**.
 
 | Item | Value |
 |---|---|
@@ -9,12 +9,12 @@
 | Owner-operated Windows W1–W10 (§9) | Still required before final milestone acceptance; target 2026-12-16 (Beijing time) |
 | Branch | `claude/wonderful-galileo-jt7l4w` |
 | Starting HEAD | `334cb1b4807886f3d7d8b81bdc280c622c0bc1bc` (Batches 1 and 2 accepted) |
-| **Tested code** | **`7129ec03cd727f31205c7d8a044d18553065be06`** (earlier tested head `b85bba7`; see §5 and §6.4) |
+| **Tested code** | **`a8fa1f552b5594ac10ebe938705c9771756dae84`** (earlier tested heads `b85bba7` and `7129ec0`; see §5, §6.4 and §6.5) |
 | Accepted earlier batches | B1 at `b0247c5`, B2 at `856c230` |
 
 Not done and not authorized: PR, merge, deployment, changes to `main`, M06+, schema/fixture/server/store/domain/dependency/CI changes, and any access to the owner's original Windows M02 installation, database or external backups.
 
-## 1. Commits (`334cb1b..7129ec0`, plus the T7 documentation commits)
+## 1. Commits (`334cb1b..a8fa1f5`, plus the T7 documentation commits)
 
 | Commit | Task | Content |
 |---|---|---|
@@ -27,7 +27,10 @@ Not done and not authorized: PR, merge, deployment, changes to `main`, M06+, sch
 | `d821562` | T7 (draft) | This report, `M05_SECURITY_NOTES.md`, the W1–W10 instructions |
 | `401d80c` | **CI stabilization** (B3-DEC-M03-FLAKE, owner-authorized Option A) | `tests/e2e/m03.spec.ts` `actAs` goes to `about:blank` before the operator login; marked; no assertion changed |
 | `7129ec0` | **Text correction** (owner-authorized) | Reset notice and reset confirmation body (zh and en) say `fixture-v5`; the superseded assertion in `tests/unit/m04-client.test.ts` updated and marked |
-| *(final docs commit)* | T7 | CI evidence and the corrections recorded in this report and the security notes |
+| `038812d`, `81de594` | T7 | Report updates: corrections, CI evidence, the open Windows timeout |
+| `90ead6d` | **Concurrency-test correction** (owner-authorized narrow exception, D-B3-8) | `tests/integration/proposals-concurrency.test.ts`: the accept-vs-counter race test only gets an explicit 30 s per-test timeout and `[race-timing]` per-iteration diagnostics |
+| `a8fa1f5` | Same authorization | The `[race-timing]` lines are written to stderr, because vitest's default reporter hides console output of passing tests in CI. Diagnostics only |
+| *(final docs commit)* | T7 | Final CI and timing evidence in this report and the security notes |
 
 ## 2. Files changed (`src`, `tests`)
 
@@ -115,7 +118,9 @@ Not done and not authorized: PR, merge, deployment, changes to `main`, M06+, sch
 
 ## 4. Tests and results (local, Node 24.22.3, Linux)
 
-Re-run on the corrected tested code `7129ec0`: the results below are unchanged. In addition, 80/80 consecutive runs of the two affected M03 tests passed (§6.4).
+Re-run on the final tested code `a8fa1f5`: the results below are unchanged. In addition:
+- 80/80 consecutive runs of the two affected M03 tests passed (§6.4).
+- 40/40 targeted runs of the accept-vs-counter race test passed, and so did 5/5 complete runs of the concurrency file (6/6 tests each, 2.3–2.6 s per file) (§6.5).
 
 | Check | Result |
 |---|---|
@@ -187,7 +192,10 @@ Re-run on the corrected tested code `7129ec0`: the results below are unchanged. 
 | [45024125517](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45024125517) attempt 2 (failed job re-run) | `b85bba7` | workflow_dispatch | **linux ❌ 223/226**: M03 `double clicks cannot duplicate…` ×3, same `/api/ops/switch` 403 in `actAs` (§6.4) |
 | [45029044584](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45029044584) | **`7129ec0`** | push | linux ✅ (incl. full Playwright) · windows-unit ✅ · windows-e2e-smoke skipped (push) |
 | [45029840249](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45029840249) | **`7129ec0`** | workflow_dispatch | linux ✅ (incl. full Playwright; M03 fix held) · windows-e2e-smoke ✅ · **windows-unit ❌ 1316/1317**: Batch 1 test `proposals-concurrency.test.ts:95` timed out at 5000 ms (§6.5) |
-| (push of this report) | docs only | push | see the final evidence summary; not a new code test |
+| [45033488339](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45033488339) | **`a8fa1f5`** | push | linux ✅ (incl. full Playwright 226) · windows-unit ✅ 1317/1317 (race test 1089 ms) · windows-e2e-smoke skipped (push) |
+| [45034269924](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45034269924) attempt 1 | **`a8fa1f5`** | workflow_dispatch | **linux ✅ · windows-unit ✅ 1317/1317 (race test 861 ms) · windows-e2e-smoke ✅** |
+| [45034269924](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45034269924) attempt 2 (full re-run, for extra Windows timing evidence) | **`a8fa1f5`** | workflow_dispatch | **linux ✅ · windows-unit ✅ 1317/1317 (race test 1358 ms) · windows-e2e-smoke ✅** |
+| (push of the final report) | docs only | push | see the final evidence summary; not a new code test |
 
 ## 6. Reviews (AI-assisted; independent human review not performed, which CR-006 makes optional for M05)
 
@@ -258,33 +266,35 @@ The E03 poll increases the number of requests in flight at that moment, which ma
 - Test-only and marked. No assertion, authentication code or production behaviour changed.
 - No user-facing or security impact: a real user's browser does not log in through a parallel API request while polling.
 
-### 6.5 OPEN: Windows unit-test timeout in an accepted Batch 1 concurrency test (stopped for targeted owner review)
+### 6.5 Windows unit-test timeout in an accepted Batch 1 concurrency test (owner-authorized narrow correction, D-B3-8)
 
-**What happened:**
-- Dispatch run `45029840249` at `7129ec0`, job windows-unit: 1 test failed out of 1317.
-- The test is `tests/integration/proposals-concurrency.test.ts:95`, "accept vs counter on the same revision never agrees on a revision the requester did not accept".
-- It failed with `Error: Test timed out in 5000ms`. No assertion failed.
+**Original failure:**
+- Dispatch run `45029840249` at `7129ec0`, job windows-unit: 1316/1317.
+- The test was `tests/integration/proposals-concurrency.test.ts` "accept vs counter on the same revision never agrees on a revision the requester did not accept".
+- It failed with `Error: Test timed out in 5000ms` (vitest's default per-test limit). No assertion failed.
+- Before that, the same Windows suite had passed 1317/1317 in runs `45020990974`, `45024125517` (attempt 1) and `45029044584`.
 
-**Facts:**
-- The test is accepted Batch 1 code, unchanged since `cbfc0c4`. Batch 3 changed nothing it exercises (no store, domain or schema change).
-- The same Windows unit suite passed **1317/1317** in runs `45020990974`, `45024125517` (attempt 1) and `45029044584`.
-- Locally on Linux the test takes about 0.5 s (3 runs: 474, 514 and 572 ms).
-- It is the slowest race test. Each of its 3 iterations starts 2 worker threads, each of which loads the TypeScript store and opens its own SQLite connection.
+**Change (owner-authorized exception to the AUTH-M05-B3 scope, limited to this one file):**
+- `90ead6d`: this test only gets an explicit **30 s** per-test timeout, and `[race-timing]` lines that print start and done (with elapsed time) for each of its three iterations, plus the test total.
+- `a8fa1f5`: the timing lines are written to stderr so the unchanged CI workflow shows them for passing runs.
+- **Unchanged:** the two worker threads, their separate SQLite connections, the shared barrier and the `BEGIN IMMEDIATE` contention; all three iterations; every assertion.
+- No global timeout, no other test, no production code, worker implementation, schema, fixture, dependency or CI change.
+
+**Timing evidence (no stall, no timeout, no assertion failure anywhere):**
+
+| Environment | Runs | Test total | Per iteration |
+|---|---|---|---|
+| Linux, local | 40 targeted runs | 527–675 ms (median 580) | 157–241 ms (median 194, n = 120) |
+| Linux, local | 5 complete file runs | 519–583 ms; file 2.3–2.6 s | — |
+| Windows CI, push `45033488339` | 1 | 1089 ms | 361 / 366 / 362 ms |
+| Windows CI, dispatch `45034269924` attempt 1 | 1 | 861 ms | 263 / 297 / 301 ms |
+| Windows CI, dispatch `45034269924` attempt 2 | 1 | 1358 ms | 408 / 470 / 479 ms |
 
 **Assessment:**
-- Most likely a slow Windows runner pushing it past vitest's default 5 s per-test limit.
-- A real hang between the two `BEGIN IMMEDIATE` workers cannot be ruled out from the CI log alone.
-- The Linux job and Windows browser smoke passed in the same run.
-
-**Not done:** the failed job was not re-run repeatedly, and the test was not changed. Both an explicit per-test timeout and instrumentation would change an accepted Batch 1 test, which is outside AUTH-M05-B3. Per the owner's instruction, this different issue is documented and work stops for targeted review.
-
-**Options for the owner:**
-
-| Option | Change | Effect |
-|---|---|---|
-| (a) | Bounded edit to this one Batch 1 test: an explicit timeout (e.g. 30 s) and per-iteration timing output | Keeps every assertion; distinguishes slowness from a hang in future runs |
-| (b) | Investigate further first, e.g. a repeated Windows-only run of this file via manual dispatch | No code change; costs CI time |
-| (c) | Accept as a documented intermittent limitation | No change |
+- On Windows CI the test normally takes about 0.9–1.4 s, roughly 2× Linux. That is well below the old 5 s limit and far below the new 30 s limit.
+- The measurements therefore **do not establish** why the single run in `45029840249` exceeded 5 s. It would have needed a roughly 4–6× slowdown of that runner, or a transient stall.
+- Runner slowness is **not** claimed as proven. A genuine hang between the two `BEGIN IMMEDIATE` workers was not observed in any run, but one isolated event cannot fully exclude it.
+- If it recurs, the timing lines will show which iteration stalled. Any run over 30 s must be reported rather than given a larger timeout.
 
 ## 7. Limitations (Batch 3)
 
@@ -296,7 +306,9 @@ The E03 poll increases the number of requests in flight at that moment, which ma
 - **B3-L6: RESOLVED** (owner-authorized text correction, `7129ec0`). The reset notice and the reset confirmation body (zh and en) now name `fixture-v5`.
 - **B3-L7: one browser check is simulated.** Uncertain writes and the empty or failed recipient list are simulated with Playwright route interception against the disposable e2e server (B3-D3). No fixture persona can browse companions without an actable recipient.
 - **B3-L8: fixture dates.** The fixture dates are 12-19 to 12-22. W1–W10 must run before Sat 2026-12-19 10:00 Beijing time, which the 2026-12-16 target satisfies; after that, `o-wang-1` is expired. Fixtures are unchanged (B3-D4).
-- **B3-L10: open Windows CI timeout (§6.5).** An intermittent 5 s timeout in the accepted Batch 1 test `proposals-concurrency.test.ts:95` on the Windows unit job. The cause is not established. Awaiting owner review.
+- **B3-L10: kept as a reduced residual risk (§6.5).**
+  - **Mitigated:** this test now has a 30 s limit and per-iteration timing. 40 local runs and 3 Windows CI runs passed in 0.5–1.4 s.
+  - **Still open:** the cause of the one earlier >5 s Windows run is not established. A recurrence over 30 s or a stalled iteration must be reported, and the limit must not be raised again without owner approval.
 - **B3-L9: M01 AC8 still pending.** The physical projector check is outside M05.
 
 **Inherited:** B1-L1–B1-L11 and B2-L1–B2-L8 remain as acknowledged.
@@ -312,6 +324,7 @@ The E03 poll increases the number of requests in flight at that moment, which ma
 | D-B3-5 | The C05 post-open privacy scan is omitted in the bounded M04 edit | See §4 |
 | D-B3-6 | Bounded M03 browser-test helper edit (`401d80c`) | Owner-authorized B3-DEC-M03-FLAKE (Option A); §6.4 |
 | D-B3-7 | Reset texts and one M04 unit assertion changed from fixture-v4 to fixture-v5 (`7129ec0`) | Owner-authorized text correction (former B3-L6) |
+| D-B3-8 | The Batch 1 accept-vs-counter race test gets a 30 s per-test timeout and `[race-timing]` diagnostics (`90ead6d`, `a8fa1f5`); assertions and race mechanism unchanged | Owner-authorized narrow exception after dispatch `45029840249`; §6.5 |
 
 ## 9. Owner-operated Windows checks W1–W10 (isolated sandbox only; target 2026-12-16, Beijing time)
 
@@ -331,7 +344,7 @@ The E03 poll increases the number of requests in flight at that moment, which ma
 
 | Check | Steps | Pass when |
 |---|---|---|
-| **W1 Migration preserves data** | 1. Run `git checkout main` (M04, `afd9299`), then `npm ci`, `npm run build`, `npm start`. A fresh **fixture-v4** sandbox database is created. 2. As 王阿姨, create and submit one request, and note its category. Stop the server (Ctrl+C). 3. Run `git checkout claude/wonderful-galileo-jt7l4w` (at or after `7129ec0`), then `npm ci`, `npm run build`, `npm start`. | `/api/health` shows `fixture-v5`. A new `data\backups\demo-fixture-v4-….sqlite` exists. 王阿姨's 我的陪伴需求 still shows the step-2 request unchanged. 我的 → 我的协商 shows 暂无协商. |
+| **W1 Migration preserves data** | 1. Run `git checkout main` (M04, `afd9299`), then `npm ci`, `npm run build`, `npm start`. A fresh **fixture-v4** sandbox database is created. 2. As 王阿姨, create and submit one request, and note its category. Stop the server (Ctrl+C). 3. Run `git checkout claude/wonderful-galileo-jt7l4w` (at or after `a8fa1f5`), then `npm ci`, `npm run build`, `npm start`. | `/api/health` shows `fixture-v5`. A new `data\backups\demo-fixture-v4-….sqlite` exists. 王阿姨's 我的陪伴需求 still shows the step-2 request unchanged. 我的 → 我的协商 shows 暂无协商. |
 | **W2 Path A (AT-07)** | 1. As 小周 → 发现 → the 麻将/棋牌 (海淀) card → 申请陪伴. 2. Check 固定时间：2026-12-19 10:00 and 报价 80, then tap 提交. 3. Tap 提出新条款, type **100** with the keyboard, and tap 提交. 4. Switch to 王阿姨 → 我的 → 我的陪伴需求 → open the 麻将 request → 申请与协商 → 星河同学 → 接受此版本 → confirm. | After step 3: 第 2 版, ¥100. After step 4, both sides show 意向已达成 · 尚未确认预约, 第 2 版, 2026-12-19 10:00, 120 分钟, ¥100. The four M06 buttons (长者本人同意 / 模拟支付 / 预约确认 / 见面地址) are greyed out and do nothing. 小周's screen shows no 王阿姨 name, no description and no order number. Switch to 小陈 → 发现: the 麻将 request is no longer listed. |
 | **W3 Path B convergence** | 1. As 王阿姨 → 发现 → 星河同学 → 发起预约请求. 2. Check that 区域 offers only 朝阳区附近 / 东城区附近, and that date 2026-12-21 (Mon) shows 该日期没有可选时间. 3. Choose 麻将/棋牌, 朝阳区附近, 公共场所, 2026-12-19, 120 分钟, 14:00. The price shows 100. Tap 提交. 4. Switch to 小周 → 我的 → 我的协商 → open it → 接受此版本. | Step 2 holds. After step 4, both sides show the same agreed layout and fields as W2, with 陪伴者参考价 ¥50/小时. |
 | **W4 Reopen (P-07)** | 1. As 小陈 → 发现 → 聊天陪伴 (西城) → 申请陪伴 → 2026-12-21, 14:30 → 提交. 2. As 李女士 → 我的陪伴需求 → the 西城 request → 申请与协商 → accept. 3. As 小陈 → 我的协商 → open it → 提出新条款 → 15:00 → 提交. | 条款修改中 · 需求已为本协商保留. In 条款记录, 第 1 版 shows 已被新版本取代. As 小周, 发现 does not list the 西城 聊天陪伴 request. |
@@ -346,7 +359,7 @@ The E03 poll increases the number of requests in flight at that moment, which ma
 
 ## 10. Owner decisions requested
 
-1. Review Batch 3 for **ACC-M05-B3**, including deviations D-B3-1…D-B3-7 and limitations B3-L1…B3-L9 (B3-L6 resolved).
+1. Review Batch 3 for **ACC-M05-B3**, including deviations D-B3-1…D-B3-8 and limitations B3-L1…B3-L10 (B3-L6 resolved; B3-L10 reduced residual risk).
 2. Run W1–W10 in an isolated sandbox by 2026-12-16 and report the results. These are required before any final **ACC-M05**.
 
 Nothing in this report records or implies ACC-M05-B3 or ACC-M05.

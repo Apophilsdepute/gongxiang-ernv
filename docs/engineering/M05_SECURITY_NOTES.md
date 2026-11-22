@@ -8,7 +8,12 @@ Scope: M05 as implemented in Batches 1–3 on branch `claude/wonderful-galileo-j
 | 2 | HTTP routes and reservation-aware discovery | Accepted (ACC-M05-B2) |
 | 3 | Client UI | **Not accepted** |
 
-Batch 3 tested code is `7129ec0` (security review ran on `b85bba7`; the later commits change only an M03 test helper and reset-message texts). These notes do **not** certify security and do **not** mean production readiness. The app is a local, fictional classroom demo: synthetic data only, no real users, no payments, no deployment.
+Batch 3 tested code is `a8fa1f5`. The security review ran on `b85bba7`; the later commits change only:
+- an M03 test helper;
+- the reset-message texts;
+- the timeout and diagnostics of one Batch 1 concurrency test.
+
+None of them touches production authorization, sessions or concurrency logic. These notes do **not** certify security and do **not** mean production readiness. The app is a local, fictional classroom demo: synthetic data only, no real users, no payments, no deployment.
 
 ## 1. What M05 protects, and how
 
@@ -119,3 +124,4 @@ Two observations were below the threshold (confidence ≤ 4) and are not vulnera
 - **The browser simulations are test-only.** Uncertain writes and empty or failed recipient answers are simulated with Playwright route interception against the disposable e2e server only (B3-D3); no production behaviour was changed.
 - **No real identity, payment, consent, address or notification exists.** The M06 steps are placeholders.
 - **No penetration test and no independent human review** (CR-006, M05 only).
+- **Concurrency guarantees are unchanged.** The invariants (one agreement per order, no agreement on a non-current revision) are still proven by the unchanged Batch 1 race tests with real `BEGIN IMMEDIATE` contention. The only change is a longer per-test limit and timing output for one of them (D-B3-8). One earlier Windows run exceeded the old 5 s limit for a reason not established (B3-L10).
