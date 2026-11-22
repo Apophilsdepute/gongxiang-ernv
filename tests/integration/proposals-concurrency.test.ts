@@ -100,7 +100,7 @@ describe('concurrent negotiation (separate connections, BEGIN IMMEDIATE contenti
     const t0 = performance.now();
     for (let i = 0; i < 3; i++) {
       const ti = performance.now();
-      console.log(`[race-timing] accept-vs-counter iteration ${i + 1}/3 start (+${Math.round(ti - t0)} ms)`);
+      process.stderr.write(`[race-timing] accept-vs-counter iteration ${i + 1}/3 start (+${Math.round(ti - t0)} ms)\n`);
       reread();
       store.db.exec('BEGIN');
       store.db.exec("INSERT INTO maintenance_lock VALUES (1, 'fixture_reset')");
@@ -120,9 +120,9 @@ describe('concurrent negotiation (separate connections, BEGIN IMMEDIATE contenti
       expect(reqOn2).toEqual([]);
       if (!results[0]!.ok) expect(results[0]).toMatchObject({ error: 'stale_revision' });
       invariantsHold();
-      console.log(`[race-timing] accept-vs-counter iteration ${i + 1}/3 done in ${Math.round(performance.now() - ti)} ms`);
+      process.stderr.write(`[race-timing] accept-vs-counter iteration ${i + 1}/3 done in ${Math.round(performance.now() - ti)} ms\n`);
     }
-    console.log(`[race-timing] accept-vs-counter total ${Math.round(performance.now() - t0)} ms`);
+    process.stderr.write(`[race-timing] accept-vs-counter total ${Math.round(performance.now() - t0)} ms\n`);
   }, 30_000);
 
   it('a reopened reservation races a competitor application: the competitor fails', async () => {
