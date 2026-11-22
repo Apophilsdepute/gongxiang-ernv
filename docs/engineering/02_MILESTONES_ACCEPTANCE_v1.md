@@ -146,6 +146,8 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M05 — Two entry paths, applications, structured counteroffers, final terms
 
+**Implementation outcome — ACC-M05 (2026-11-23): FORMALLY ACCEPTED** by the owner for the isolated fictional classroom demo. Final tested application code `a8fa1f5`, owner-tested documentation checkpoint `d3764c9`; 1317/1317 unit/integration, 226/226 browser, all 3 jobs of manual CI `45034269924` passed, owner-operated isolated Windows W1–W10 10/10 PASS (owner-reported). Previously accepted limitations remain and M01 AC8 projector check is pending; no PR, merge, deployment, M06+ code or original M02 Windows data operation authorized.
+
 **Goal:** posted-order application and direct-profile request converge into the same negotiated and agreed booking proposal.
 
 **Screen IDs:** C04/E03/C05 and common agreement summary.  
