@@ -30,7 +30,9 @@ import type { Actor } from '../../domain/recipients.ts';
 import type { Store } from '../../store/db.ts';
 import { actingAccount } from '../acting.ts';
 import type { AppEnv, AppServices } from '../app.ts';
-import { sendError } from './orders.ts';
+import { readObjectBody, sendError } from './orders.ts';
+import { createFromOrder } from '../../store/proposals.ts';
+import { respondProposal } from './proposals.ts';
 
 /** Query pairs of the request URL (decoded; repeated keys preserved so they can be refused). */
 export function queryPairs(c: Context): [string, string][] {
@@ -93,6 +95,17 @@ export function discoverRoutes({ store, now }: AppServices) {
     const order = orderId === undefined ? undefined : store.getOrder(orderId);
     if (!order || !isDiscoverableTo(v.actor, listingContext(store, order, clock()))) return notFound();
     return c.json(discoveryDetail(order, ref));
+  });
+
+  // M05 Batch 2 (T3): Path A — an eligible companion applies to a listing (C04). Every check,
+  // including eligibility, discoverability, reservation and terms, runs inside the store's
+  // single BEGIN IMMEDIATE transaction (BC-1); a refusal writes nothing (BC-2).
+  routes.post('/orders/:ref/proposals', async (c) => {
+    const body = await readObjectBody(c);
+    const actorId = actingAccount(c.get('session'), store)?.id ?? null;
+    if (!actorId) return sendError(c, { error: 'no_persona' });
+    const at = clock();
+    return respondProposal(c, store, createFromOrder(store, { actorId, ref: c.req.param('ref'), input: body, now: at }), at, 201);
   });
 
   return routes;

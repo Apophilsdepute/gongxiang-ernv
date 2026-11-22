@@ -36,12 +36,22 @@ const STATUS: Record<string, 400 | 401 | 403 | 404 | 409> = {
   // M04 (T3/T4): restricted discovery and read-only companion profiles.
   companion_not_eligible: 403,
   invalid_filter: 400,
+  // M05 (Batch 2 T3): negotiation.
+  companion_profile_required: 403,
+  duplicate_proposal: 409,
+  proposal_unavailable: 409,
+  revision_limit: 409,
 };
 
 /** Maps a domain/store error to the standard `{error[, field]}` response. Unknown codes → 500. */
-export function sendError(c: Context, e: { error: string; field?: string }) {
+export function sendError(c: Context, e: { error: string; field?: string; existingId?: string }) {
   const status = STATUS[e.error];
   if (status === undefined) return c.json({ error: 'server_error' }, 500);
+  // M05 B2-IC2: an existing proposal id is passed on ONLY for a duplicate refusal, and the store
+  // sets it only when that proposal belongs to the caller. Nothing else is ever echoed.
+  if (e.error === 'duplicate_proposal' && typeof e.existingId === 'string') {
+    return c.json({ error: e.error, existing_id: e.existingId }, status);
+  }
   return c.json(e.field === undefined ? { error: e.error } : { error: e.error, field: e.field }, status);
 }
 

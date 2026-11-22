@@ -137,7 +137,8 @@ function expiredLive(store: Store, proposals: readonly ProposalRow[], now: Date)
 // ---- Trusted context loading (read-only) ---------------------------------------------------
 
 /** A stored profile parsed against its owner's persona name; invalid rows fail closed. */
-function loadProfile(store: Store, id: string | null): CompanionProfile | undefined {
+/** Read-only (also used by the Batch 2 HTTP projections). */
+export function loadProfile(store: Store, id: string | null): CompanionProfile | undefined {
   if (id === null) return undefined;
   const row = store.getCompanionProfile(id);
   if (!row) return undefined;
@@ -177,7 +178,8 @@ function profileSourceAvailable(store: Store, p: ProposalRow): boolean {
  * recipient (a revoked manager gets not_found, as in M03); the companion party is the stored
  * companion account. Moderator and operator capabilities grant nothing here.
  */
-function partyOf(store: Store, actor: Actor, p: ProposalRow): Party | null {
+/** Read-only (also used by the Batch 2 HTTP projections). */
+export function partyOf(store: Store, actor: Actor, p: ProposalRow): Party | null {
   if (actor.id === p.requester_account_id) {
     const recipient = store.getRecipient(p.recipient_id);
     return recipient !== undefined && canReadRecipient(actor, recipient, store.listManagerAuths()) ? 'requester' : null;
@@ -186,7 +188,8 @@ function partyOf(store: Store, actor: Actor, p: ProposalRow): Party | null {
 }
 
 /** Everything checkAction needs, loaded inside the mutating transaction (BC-1). */
-function actionContext(store: Store, party: Party, p: ProposalRow, now: Date): ActionContext | undefined {
+/** Read-only (also used by the Batch 2 HTTP projections). */
+export function actionContext(store: Store, party: Party, p: ProposalRow, now: Date): ActionContext | undefined {
   const current = currentRevision(store, p);
   if (!current) return undefined;
   const recipient = store.getRecipient(p.recipient_id);
