@@ -1,6 +1,6 @@
 # 共享儿女 — M05 Batch 3 (T0, T5, T6, T7) Implementation Report
 
-**Status (2026-11-22, Beijing time):** Batch 3 implemented and verified under AUTH-M05-B3, including the owner's review-fix clarifications for F1–F7. It is **NOT accepted**.
+**Status (2026-11-22, Beijing time):** Batch 3 implemented under AUTH-M05-B3. **CI verification is incomplete:** the last manual dispatch has one open Windows unit-test timeout in an accepted Batch 1 test (§6.5), stopped for owner review. The work includes the owner's review-fix clarifications for F1–F7. It is **NOT accepted**.
 
 | Item | Value |
 |---|---|
@@ -186,8 +186,8 @@ Re-run on the corrected tested code `7129ec0`: the results below are unchanged. 
 | [45024125517](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45024125517) attempt 1 | `b85bba7` | workflow_dispatch | windows-unit ✅ · windows-e2e-smoke ✅ · **linux ❌ 225/226**: M03 `@smoke 赵老师 approves…`, `/api/ops/switch` 403 in `actAs` (§6.4) |
 | [45024125517](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45024125517) attempt 2 (failed job re-run) | `b85bba7` | workflow_dispatch | **linux ❌ 223/226**: M03 `double clicks cannot duplicate…` ×3, same `/api/ops/switch` 403 in `actAs` (§6.4) |
 | [45029044584](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45029044584) | **`7129ec0`** | push | linux ✅ (incl. full Playwright) · windows-unit ✅ · windows-e2e-smoke skipped (push) |
-| DISPATCH_RUN | **`7129ec0`** | workflow_dispatch | DISPATCH_RESULT |
-| DOCS_RUN | final docs commit | push (docs) | DOCS_RESULT |
+| [45029840249](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45029840249) | **`7129ec0`** | workflow_dispatch | linux ✅ (incl. full Playwright; M03 fix held) · windows-e2e-smoke ✅ · **windows-unit ❌ 1316/1317**: Batch 1 test `proposals-concurrency.test.ts:95` timed out at 5000 ms (§6.5) |
+| (push of this report) | docs only | push | see the final evidence summary; not a new code test |
 
 ## 6. Reviews (AI-assisted; independent human review not performed, which CR-006 makes optional for M05)
 
@@ -258,6 +258,34 @@ The E03 poll increases the number of requests in flight at that moment, which ma
 - Test-only and marked. No assertion, authentication code or production behaviour changed.
 - No user-facing or security impact: a real user's browser does not log in through a parallel API request while polling.
 
+### 6.5 OPEN: Windows unit-test timeout in an accepted Batch 1 concurrency test (stopped for targeted owner review)
+
+**What happened:**
+- Dispatch run `45029840249` at `7129ec0`, job windows-unit: 1 test failed out of 1317.
+- The test is `tests/integration/proposals-concurrency.test.ts:95`, "accept vs counter on the same revision never agrees on a revision the requester did not accept".
+- It failed with `Error: Test timed out in 5000ms`. No assertion failed.
+
+**Facts:**
+- The test is accepted Batch 1 code, unchanged since `cbfc0c4`. Batch 3 changed nothing it exercises (no store, domain or schema change).
+- The same Windows unit suite passed **1317/1317** in runs `45020990974`, `45024125517` (attempt 1) and `45029044584`.
+- Locally on Linux the test takes about 0.5 s (3 runs: 474, 514 and 572 ms).
+- It is the slowest race test. Each of its 3 iterations starts 2 worker threads, each of which loads the TypeScript store and opens its own SQLite connection.
+
+**Assessment:**
+- Most likely a slow Windows runner pushing it past vitest's default 5 s per-test limit.
+- A real hang between the two `BEGIN IMMEDIATE` workers cannot be ruled out from the CI log alone.
+- The Linux job and Windows browser smoke passed in the same run.
+
+**Not done:** the failed job was not re-run repeatedly, and the test was not changed. Both an explicit per-test timeout and instrumentation would change an accepted Batch 1 test, which is outside AUTH-M05-B3. Per the owner's instruction, this different issue is documented and work stops for targeted review.
+
+**Options for the owner:**
+
+| Option | Change | Effect |
+|---|---|---|
+| (a) | Bounded edit to this one Batch 1 test: an explicit timeout (e.g. 30 s) and per-iteration timing output | Keeps every assertion; distinguishes slowness from a hang in future runs |
+| (b) | Investigate further first, e.g. a repeated Windows-only run of this file via manual dispatch | No code change; costs CI time |
+| (c) | Accept as a documented intermittent limitation | No change |
+
 ## 7. Limitations (Batch 3)
 
 - **B3-L1: no real-time messaging.** Screens refresh every ~3 s, so a counterparty change appears within one poll. The Messages tab is reserved for M08.
@@ -268,6 +296,7 @@ The E03 poll increases the number of requests in flight at that moment, which ma
 - **B3-L6: RESOLVED** (owner-authorized text correction, `7129ec0`). The reset notice and the reset confirmation body (zh and en) now name `fixture-v5`.
 - **B3-L7: one browser check is simulated.** Uncertain writes and the empty or failed recipient list are simulated with Playwright route interception against the disposable e2e server (B3-D3). No fixture persona can browse companions without an actable recipient.
 - **B3-L8: fixture dates.** The fixture dates are 12-19 to 12-22. W1–W10 must run before Sat 2026-12-19 10:00 Beijing time, which the 2026-12-16 target satisfies; after that, `o-wang-1` is expired. Fixtures are unchanged (B3-D4).
+- **B3-L10: open Windows CI timeout (§6.5).** An intermittent 5 s timeout in the accepted Batch 1 test `proposals-concurrency.test.ts:95` on the Windows unit job. The cause is not established. Awaiting owner review.
 - **B3-L9: M01 AC8 still pending.** The physical projector check is outside M05.
 
 **Inherited:** B1-L1–B1-L11 and B2-L1–B2-L8 remain as acknowledged.
