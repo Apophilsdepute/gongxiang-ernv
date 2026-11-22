@@ -11,6 +11,10 @@ const shot = (page: Page, info: TestInfo, lang: string, name: string) =>
 
 /** Operator login + persona switch through the API in THIS page's session (same cookies). */
 async function actAs(page: Page, baseURL: string, personaId: string) {
+  // B3-DEC-M03-FLAKE (owner-authorized, 2026-11-22): leave the app first so no in-flight poll that
+  // was sent with the pre-login session cookie can answer after the login and replace the new
+  // operator cookie (login rotates the session id). Same pattern as the M05 helper; no assertion changed.
+  if (page.url() !== 'about:blank') await page.goto('about:blank');
   const headers = { origin: baseURL };
   expect((await page.request.post('/api/ops/login', { data: { passcode: PASSCODE }, headers })).status()).toBe(200);
   expect((await page.request.post('/api/ops/switch', { data: { personaId }, headers })).status()).toBe(200);
