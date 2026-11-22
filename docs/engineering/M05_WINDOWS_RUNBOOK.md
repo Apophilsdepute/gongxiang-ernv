@@ -44,7 +44,16 @@ ACC-M05-B3 is recorded. **ACC-M05 needs these W1–W10 results** plus your separ
    ```
 4. Create `.env.local`. Replace the passcode with your own sandbox-only value of **12 or more characters**:
    ```bash
-   Set-Content -Path .\.env.local -Encoding ascii -Value "DEMO_MODE=1`nOPERATOR_PASSCODE=choose-a-sandbox-passcode`nPORT=8797"
+   
+$passcode = Read-Host "Choose a sandbox-only passcode (12+ characters)"
+if ($passcode.Length -lt 12) { throw "Passcode must be at least 12 characters" }
+
+@(
+  "DEMO_MODE=1"
+  ("OPERATOR_PASSCODE" + "=" + $passcode)
+  "PORT=8797"
+) | Set-Content -Path .\.env.local -Encoding ascii
+
    ```
 5. Check it. It should show three lines: `DEMO_MODE=1`, your passcode and `PORT=8797`:
    ```bash
