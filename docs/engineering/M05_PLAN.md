@@ -22,6 +22,8 @@
 
 - **ACC-M05-B2 (2026-11-22):** Batch 2 FORMALLY ACCEPTED at tested code `856c230` (report `docs/engineering/M05_BATCH2_REPORT.md`); D-B2-1…3 approved; B2-L1–B2-L8 acknowledged. Batch 3 (T5–T7) NOT authorized until a separate AUTH-M05-B3.
 
+- **AUTH-M05-B3 (2026-11-22):** Batch 3 (T0, T5, T6, T7) AUTHORIZED, not accepted; B3-D1…D4 approved; B3-IC1–IC5 binding (decision log AUTH-M05-B3).
+
 **Document history:**
 - Revision 0 was proposed and then superseded by Revision 1, which the owner reviewed.
 - Revision 2 (§9) is the final addendum. **Where §9 conflicts with §0–§8, §9 governs**: I1 → §9.3; I9 → §9.1; the §3.3 prelude → §9.2; the §7 expiry test → §9.4. The superseded passages are marked inline.
