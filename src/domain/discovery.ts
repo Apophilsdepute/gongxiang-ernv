@@ -43,6 +43,13 @@ export type ListingContext = {
   recipient: RecipientRef | undefined;
   auths: readonly ManagerAuth[];
   now: Date;
+  /**
+   * M05 (OD-M5-6, B2-D2, B2-IC1): TRUSTED, server-computed — true while a live, unexpired
+   * negotiation holds this order's reservation. REQUIRED (no default), so every production call
+   * site must state it; a reserved order is not listed to anyone, the reserving companion
+   * included (the negotiation itself continues through the proposal endpoints).
+   */
+  reserved: boolean;
 };
 
 /** Viewer gate (PR-006, PR-022, PR-033): only a currently eligible companion may browse orders. */
@@ -89,11 +96,13 @@ export function scheduleStillOpen(f: Pick<OrderFields, 'schedule_kind' | 'fixed_
  *  1. published;
  *  2. the requester can STILL act for the recipient (M03 OD-9: an active, verified requester
  *     and, for a manager, an active authorization), re-checked from the database;
- *  3. the schedule still has availability (OD-M4-5).
+ *  3. the schedule still has availability (OD-M4-5);
+ *  4. (M05, OD-M5-6 / B2-D2) no live, unexpired negotiation holds the order's reservation.
  */
 export function isListable(ctx: ListingContext): boolean {
   const { order, requester, recipient, auths, now } = ctx;
   if (order.status !== 'published') return false;
+  if (ctx.reserved !== false) return false; // fail closed on anything but an explicit false
   if (!requester || !recipient) return false;
   if (requester.id !== order.requester_account_id || recipient.id !== order.recipient_id) return false;
   if (!canActForRecipient(requester, recipient, auths)) return false;

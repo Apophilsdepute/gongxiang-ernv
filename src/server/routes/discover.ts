@@ -31,7 +31,7 @@ import type { Store } from '../../store/db.ts';
 import { actingAccount } from '../acting.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { readObjectBody, sendError } from './orders.ts';
-import { createFromOrder } from '../../store/proposals.ts';
+import { createFromOrder, orderReservedLive } from '../../store/proposals.ts';
 import { respondProposal } from './proposals.ts';
 
 /** Query pairs of the request URL (decoded; repeated keys preserved so they can be refused). */
@@ -54,6 +54,9 @@ function listingContext(store: Store, order: OrderRow, now: Date): ListingContex
     recipient: store.getRecipient(order.recipient_id),
     auths: store.listManagerAuths(),
     now,
+    // M05 T4 (B2-D2/B2-IC1): a live, unexpired negotiation hides the order from list, map
+    // buckets and C03 alike (one context feeds all three).
+    reserved: orderReservedLive(store, order.id, now),
   };
 }
 

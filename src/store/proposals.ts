@@ -256,8 +256,9 @@ export function createFromOrder(store: Store, p: { actorId: string | null; ref: 
       recipient: store.getRecipient(order.recipient_id),
       auths: store.listManagerAuths(),
       now: p.now,
+      reserved: orderReservedLive(store, order.id, p.now),
     };
-    if (!isDiscoverableTo(actor, ctx) || orderReservedLive(store, order.id, p.now)) return fail('not_found');
+    if (!isDiscoverableTo(actor, ctx)) return fail('not_found');
     if (!companionHasProfile(store, actor.id)) return fail('companion_profile_required');
     const terms = validateOrderTerms(fieldsOfOrder(order), body.terms, p.now);
     if (!terms.ok) return terms;

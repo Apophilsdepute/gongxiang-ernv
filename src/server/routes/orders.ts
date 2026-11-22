@@ -14,6 +14,7 @@ import { isListable } from '../../domain/discovery.ts';
 import { canModifyOrder, canReadOrder } from '../../domain/order-rules.ts';
 import type { Store } from '../../store/db.ts';
 import { closeOrder, createOrderDraft, editOrder, type OrderOpResult, submitOrder } from '../../store/orders.ts';
+import { orderReservedLive } from '../../store/proposals.ts';
 import { actingAccount } from '../acting.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 
@@ -114,6 +115,8 @@ export function discoverableNow(store: Store, order: OrderRow, now: Date): boole
     recipient: store.getRecipient(order.recipient_id),
     auths: store.listManagerAuths(),
     now,
+    // M05 T4 (B2-D2/B2-IC1): the E01 indicator follows the same reservation rule as discovery.
+    reserved: orderReservedLive(store, order.id, now),
   });
 }
 

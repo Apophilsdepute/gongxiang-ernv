@@ -50,7 +50,7 @@ function discover(viewerId: string, now: Date) {
   const viewer = store.getAccountState(viewerId)!;
   const auths = store.listManagerAuths();
   const candidates: DiscoveryCandidate[] = store.listPublishedOrders().map((order) => ({
-    ctx: { order, requester: store.getAccountState(order.requester_account_id), recipient: store.getRecipient(order.recipient_id), auths, now },
+    ctx: { order, requester: store.getAccountState(order.requester_account_id), recipient: store.getRecipient(order.recipient_id), auths, now, reserved: false }, // M05 baseline (OD-M5-6): no proposals in the M04 fixture scenarios
     ref: store.getOrderRef(order.id),
   }));
   return discoverFor(viewer, candidates, {});
