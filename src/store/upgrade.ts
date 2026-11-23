@@ -524,7 +524,12 @@ export function upgradeFixtureV5ToV6(db: DatabaseSync, dataDir: string, hooks: U
     const existing = allTables(db).filter((t) => !v6.has(t) && t !== 'meta' && t !== 'sqlite_sequence');
     const before = Object.fromEntries(existing.map((t) => [t, db.prepare(`SELECT * FROM "${t}"`).all()]));
 
-    db.exec(V6_SCHEMA);
+    try {
+      db.exec(V6_SCHEMA);
+    } catch (err) {
+      // A same-name leftover object with a different shape makes the DDL itself fail.
+      abort(`fixture-v6 schema mismatch (leftover object: ${(err as Error).message})`, from);
+    }
     hooks.afterCreateTables?.(db);
     const places = v6MeetingPlaces();
     insertFixture(db, { meeting_places: places });

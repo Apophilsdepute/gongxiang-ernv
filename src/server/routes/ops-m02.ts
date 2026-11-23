@@ -16,6 +16,7 @@ import {
 import { CHECK_TYPES, capabilitiesOf, isAccountStatus, isCheckResult, isCheckType } from '../../domain/verification.ts';
 import { PERSONAS } from '../../domain/personas.ts';
 import type { AppEnv, AppServices } from '../app.ts';
+import { applyManagerRevocationInTx } from '../../store/bookings.ts';
 
 type Body = Record<string, unknown> | null;
 const readBody = async (c: { req: { json: () => Promise<unknown> } }): Promise<Body> =>
@@ -169,6 +170,12 @@ export function opsM02Routes({ config, store, now }: AppServices) {
           const state = store.getAccountState(auth.manager_account_id);
           const check = state ? canActivateManager(auth, state, auths) : { ok: false as const, error: 'manager_not_eligible' };
           if (!check.ok) return { ok: false as const, code: 409 as const, error: check.error };
+        }
+        // M06 (OD-M6-9 Option B; F1, F3): revoking an ACTIVE manager also ends that manager's
+        // bookings and live proposals for this recipient, phase-aware, inside THIS transaction
+        // (never a nested one). Any failure throws and the whole revocation rolls back.
+        if (next === 'revoked' && auth.status === 'active') {
+          applyManagerRevocationInTx(store, { managerId: auth.manager_account_id, recipientId: auth.recipient_id, now: new Date(now()) });
         }
         store.setManagerAuthStatus(auth.id, next, nowIso());
         audit(next === 'active' ? 'manager_authorization_activated' : 'manager_authorization_revoked', {
