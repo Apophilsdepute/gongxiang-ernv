@@ -231,3 +231,22 @@ All M01–M05 limitations stay in force, except B2-L4, which OD-M6-9 Option B am
 ## 12. Stop point
 
 Batch 1 is complete and waiting for independent review. Nothing further has been started. ACC-M06-B1, Batch 2, any PR or merge, and any operation on a Windows database all need separate owner decisions.
+
+## Addendum A: pre-acceptance correction (independent review, 2026-11-23)
+
+**Finding (independent Batch 1 review).** `createBooking` parsed the request body before it checked that the proposal exists and that the actor is its authorized requester. A non-party sending a malformed body therefore got `400 invalid_field` instead of the uniform `404 not_found`.
+
+**Correction (`23b84ad`, `src/store/bookings.ts` only).** The proposal lookup and the requester identity, relation (`not_found`) and capability (`403 requester_not_eligible`) checks now run before `parseCreateBookingBody`. Every later check, the apply phase, the booking transitions and all other entry points are unchanged. The refusal order is now: `no_persona` → `not_found` → `requester_not_eligible` → body `400` → `stale_revision` → …
+
+**Regression tests** (`tests/integration/bookings-store.test.ts`, +2):
+
+| Test | What it proves |
+|---|---|
+| "non-parties get the identical not_found…" | Five non-party personas, each sending a valid body and seven malformed ones, against an existing proposal, an unknown proposal id and a malformed id, get exactly `{ok:false, error:'not_found'}` every time. The same holds for the requester on an unknown proposal and for the requester after manager revocation. The database snapshot and audit count are unchanged after each call |
+| "the authorized requester still gets 400…" | The authorized requester still gets `invalid_field` with field `body`, `expectedRevision` or `meetingPlaceId` as before, with the snapshot unchanged. A restricted requester gets `403` before any body check |
+
+Both tests **fail on the previous ordering**: stashing the source fix makes both fail.
+
+**Results at `23b84ad`:** typecheck clean; unit/integration **1476/1476** (62 files; previously 1474 plus the 2 new tests). No client or browser-test code changed, so the Playwright result (226/226) carries over.
+
+**New tested SHA: `23b84ad6bb1609ea8147146256852bc0a97e7b4b`.** Its branch CI run is recorded in the commit that follows this addendum and in the completion message. No PR. `main` is unchanged. ACC-M06-B1 is still pending.
