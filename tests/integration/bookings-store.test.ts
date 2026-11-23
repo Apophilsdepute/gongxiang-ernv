@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import {
+  applyManagerRevocationInTx,
   createBooking,
   decideVenue,
   listConsents,
@@ -109,6 +110,51 @@ describe('create: refusals write nothing', () => {
     }
     store.setAccountStatus({ personaId: 'p-li-daughter', status: 'restricted', reasonCode: 'simulated_risk', since: 'x' });
     refusedUnchanged(() => createBooking(store, { actorId: 'p-li-daughter', proposalId: id, input, now: NOW }), 'requester_not_eligible');
+  });
+
+  it('pre-acceptance correction: non-parties get the identical not_found for malformed and valid bodies, existing or not', () => {
+    const id = agreedPathB(store);
+    const valid = { expectedRevision: 1, meetingPlaceId: PLACES.homeLi };
+    const malformed: unknown[] = [null, 'x', [], {}, { ...valid, extra: 1 }, { expectedRevision: 'one', meetingPlaceId: PLACES.homeLi }, { expectedRevision: 1, meetingPlaceId: 'not-a-venue' }];
+    const targets = [id, 'ng-ffffffffffffffff', 'not-a-proposal-id'];
+    for (const actorId of ['p-chen', 'p-zhou', 'p-wang', 'p-community', 'p-moderator']) {
+      for (const proposalId of targets) {
+        for (const input of [valid, ...malformed]) {
+          const before = snapshotOf(dir);
+          expect(createBooking(store, { actorId, proposalId, input, now: NOW })).toEqual({ ok: false, error: 'not_found' });
+          expect(snapshotOf(dir)).toEqual(before);
+        }
+      }
+    }
+    // The requester on an unknown proposal id: also not_found, never a body error.
+    for (const input of malformed) {
+      refusedUnchanged(() => createBooking(store, { actorId: 'p-li-daughter', proposalId: 'ng-ffffffffffffffff', input, now: NOW }), 'not_found');
+    }
+    // A requester who lost authority (revoked manager) is a non-party: not_found for any body.
+    store.transaction(() => {
+      applyManagerRevocationInTx(store, { managerId: 'p-li-daughter', recipientId: 'r-li', now: NOW });
+      store.setManagerAuthStatus('ma-li-1', 'revoked', NOW.toISOString());
+    });
+    for (const input of [valid, ...malformed]) {
+      refusedUnchanged(() => createBooking(store, { actorId: 'p-li-daughter', proposalId: id, input, now: NOW }), 'not_found');
+    }
+  });
+
+  it('pre-acceptance correction: the authorized requester still gets 400 invalid_field for each malformed body; a restricted one gets 403 first', () => {
+    const id = agreedPathB(store);
+    for (const [input, field] of [
+      [{ expectedRevision: 1, meetingPlaceId: PLACES.homeLi, extra: 1 }, 'body'],
+      [{ expectedRevision: 'one', meetingPlaceId: PLACES.homeLi }, 'expectedRevision'],
+      [{ expectedRevision: 1, meetingPlaceId: 'not-a-venue' }, 'meetingPlaceId'],
+      [null, 'body'],
+    ] as const) {
+      const before = snapshotOf(dir);
+      const r = createBooking(store, { actorId: 'p-li-daughter', proposalId: id, input, now: NOW });
+      expect(r).toEqual({ ok: false, error: 'invalid_field', field });
+      expect(snapshotOf(dir)).toEqual(before);
+    }
+    store.setAccountStatus({ personaId: 'p-li-daughter', status: 'restricted', reasonCode: 'simulated_risk', since: 'x' });
+    refusedUnchanged(() => createBooking(store, { actorId: 'p-li-daughter', proposalId: id, input: { extra: 1 }, now: NOW }), 'requester_not_eligible');
   });
 
   it('public venue must be in the proposal area; an open (not agreed) proposal cannot be booked; a live booking blocks a second', () => {

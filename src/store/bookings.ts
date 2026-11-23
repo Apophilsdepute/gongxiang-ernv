@@ -195,8 +195,8 @@ type Ctx = { actorId: string | null; now: Date; hooks?: BookingHooks };
 
 /**
  * Create a booking from an AGREED proposal at its agreed revision (requester only; OD-M6-1).
- * Refusals: 401 no_persona → 400 body → 404 not_found (unknown proposal, not the requester, or
- * no longer self/active manager) → 403 requester_not_eligible → 409 stale_revision →
+ * Refusals: 401 no_persona → 404 not_found (unknown or malformed proposal id, not the requester,
+ * or no longer self/active manager) → 403 requester_not_eligible → 400 body → 409 stale_revision →
  * 409 booking_unavailable (not agreed / expired / counterparty or source unavailable) →
  * 400 invalid_field meetingPlaceId → 409 booking_confirmed / booking_exists → 409 Option D
  * (recipient_declined / reschedule_required / reschedule_used). All before any write.
@@ -205,13 +205,15 @@ export function createBooking(store: Store, p: Ctx & { proposalId: string; input
   return store.transactionStrict<BookingOpResult>(() => {
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
-    const body = parseCreateBookingBody(p.input);
-    if (!body.ok) return body;
+    // Party and authority BEFORE the body (pre-acceptance review): a non-party gets the identical
+    // not_found whatever the body and whether or not the proposal exists.
     const proposal = PROPOSAL_ID_RE.test(p.proposalId) ? store.getProposal(p.proposalId) : undefined;
     if (!proposal || proposal.requester_account_id !== actor.id) return fail('not_found');
     const flags = progressFlags(store, proposal, p.now);
     if (!flags.requesterRelation) return fail('not_found');
     if (!flags.requesterCapable) return fail('requester_not_eligible');
+    const body = parseCreateBookingBody(p.input);
+    if (!body.ok) return body;
     if (body.expectedRevision !== proposal.current_revision) return fail('stale_revision');
     const rev = store.listRevisions(proposal.id).find((r) => r.revision_no === proposal.current_revision);
     if (!rev || proposal.status !== 'agreed' || proposal.agreed_revision !== proposal.current_revision) return fail('booking_unavailable');
