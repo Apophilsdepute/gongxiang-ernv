@@ -219,7 +219,9 @@ for (const lang of LANGS) {
       await li.ctx.close();
     });
 
-    test('revocation: a revoked manager loses the screen for good; the companion sees a blocked state with exit only', async ({ page, baseURL, browser }, info) => {
+    // M06 baseline (OD-M6-9 Option B; deviation D-M6B1-1): revocation now withdraws the manager's
+    // live proposals for that recipient, so the companion sees a terminal 'withdrawn' state (was 'blocked').
+    test('revocation: a revoked manager loses the screen for good; the companion sees the proposal withdrawn with exit only', async ({ page, baseURL, browser }, info) => {
       await actAs(page, baseURL!, 'p-chen');
       const id = await applyViaUi(page, lang, REF['o-li-1']!, { date: '2026-12-21', time: '14:30' });
       const li = await otherDevice(browser, baseURL!, 'p-li-daughter');
@@ -231,11 +233,14 @@ for (const lang of LANGS) {
       await expect(li.page.getByTestId('neg-denied')).toBeVisible({ timeout: 10_000 });
       await expect(li.page.getByTestId('neg-accept')).toHaveCount(0);
       await page.reload();
-      await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'blocked');
-      await expect(page.getByTestId('neg-banner')).toContainText(T(lang, 'neg.banner.blocked'));
+      await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'withdrawn');
+      await expect(page.getByTestId('neg-banner')).toContainText(T(lang, 'neg.banner.withdrawn'));
       await expect(page.getByTestId('neg-counter')).toHaveCount(0);
-      await expect(page.getByTestId('neg-withdraw')).toBeVisible();
-      await shot(page, info, lang, 'm05-09-blocked');
+      await expect(page.getByTestId('neg-withdraw')).toHaveCount(0);
+      await expect(page.getByTestId('neg-accept')).toHaveCount(0);
+      await li.page.reload();
+      await expect(li.page.getByTestId('neg-denied')).toBeVisible();
+      await shot(page, info, lang, 'm05-09-withdrawn-by-revocation');
       await op.dispose();
       await li.ctx.close();
     });
