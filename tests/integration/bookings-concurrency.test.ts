@@ -108,6 +108,28 @@ describe('one mock charge, whatever the races (B1-AC7)', () => {
     expect(store.listManagerAuths().find((a) => a.id === 'ma-li-1')!.status).toBe('revoked');
   });
 
+  it('create vs revocation (T10): never a pending booking left for a revoked manager; the proposal ends once', async () => {
+    const id = agreedPathB(store);
+    reopen();
+    const [create] = await race([
+      { op: 'create', actorId: 'p-li-daughter', target: id, input: { expectedRevision: 1, meetingPlaceId: PLACES.homeLi } },
+      { op: 'revoke', actorId: 'p-li-daughter', target: 'r-li', input: null },
+    ]);
+    reopen();
+    const rows = listBookingsForProposal(store, id);
+    if (create!.ok) {
+      // create ran first; the revocation then voided it in its own transaction.
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ status: 'void', end_reason: 'manager_authority_revoked' });
+    } else {
+      expect(create).toMatchObject({ ok: false, error: 'not_found' });
+      expect(rows).toEqual([]);
+    }
+    expect(store.getProposal(id)!.status).toBe('withdrawn');
+    expect(store.auditEvents().filter((e) => e.operation === 'proposal_withdrawn' && e.detail.includes(id))).toHaveLength(1);
+    expect(store.listManagerAuths().find((a) => a.id === 'ma-li-1')!.status).toBe('revoked');
+  });
+
   it('pay vs consent withdrawal: confirmed with one charge, or void with none; never a charge on a void booking', async () => {
     const { bookingId, version } = payable();
     await race([
