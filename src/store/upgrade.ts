@@ -20,7 +20,8 @@ import {
   FIXTURE_V2_VERSION,
   FIXTURE_V3_VERSION,
   FIXTURE_V4_VERSION,
-  FIXTURE_VERSION,
+  FIXTURE_V5_VERSION,
+  FIXTURE_V6_VERSION,
   fixtureV2,
   fixtureV3,
   type OrderRefRow,
@@ -28,7 +29,9 @@ import {
   V3_TABLES,
   V4_TABLES,
   V5_TABLES,
+  V6_TABLES,
   v4AddedOrderRows,
+  v6MeetingPlaces,
   v4CompanionProfiles,
 } from '../domain/fixture.ts';
 import {
@@ -40,6 +43,7 @@ import {
   V3_SCHEMA,
   V4_SCHEMA,
   V5_SCHEMA,
+  V6_SCHEMA,
 } from './schema.ts';
 
 /** Test-only fault/tamper injection points. Never set in production. */
@@ -427,14 +431,15 @@ export function upgradeFixtureV4ToV5(db: DatabaseSync, dataDir: string, hooks: U
       if ((db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n !== 0) abort(`new table ${t} is not empty`, from);
     }
 
-    db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_VERSION);
+    // Pinned to fixture-v5 (M06): this step's target never moves with the current baseline.
+    db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V5_VERSION);
     const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
     setMeta.run(V5_BACKUP_META.file, backup.backupFile);
     setMeta.run(V5_BACKUP_META.sha256, backup.backupSha256);
     appendAudit(db, {
       actor: 'system',
       operation: 'fixture_upgrade',
-      detail: JSON.stringify({ from, to: FIXTURE_VERSION, backup_file: backup.backupFile, backup_sha256: backup.backupSha256 }),
+      detail: JSON.stringify({ from, to: FIXTURE_V5_VERSION, backup_file: backup.backupFile, backup_sha256: backup.backupSha256 }),
     });
     db.exec('COMMIT');
     return backup;
@@ -463,6 +468,125 @@ export function v5SchemaProblems(db: DatabaseSync): string[] {
     type Obj = { type: string; name: string; tbl_name: string; sql: string | null };
     const relevant = (o: Obj) =>
       m05.has(o.tbl_name.toLowerCase()) || (o.type === 'trigger' && /proposal|maintenance_lock/i.test(o.sql ?? ''));
+    const expected = new Map(
+      (ref.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as Obj[]).filter(relevant).map((o) => [o.name.toLowerCase(), o]),
+    );
+    const live = (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as Obj[]).filter(relevant);
+    const problems: string[] = [];
+    const seen = new Set<string>();
+    for (const o of live) {
+      const key = o.name.toLowerCase();
+      const want = expected.get(key);
+      if (!want) problems.push(`unexpected ${o.type} ${o.name}`);
+      else if (want.name !== o.name || want.type !== o.type || want.sql !== o.sql) problems.push(`${o.type} ${o.name} differs`);
+      seen.add(key);
+    }
+    for (const k of expected.keys()) if (!seen.has(k)) problems.push(`missing ${k}`);
+    return problems;
+  } finally {
+    ref.close();
+  }
+}
+
+/** meta keys recording the fixture-v5 backup taken before the v6 upgrade (earlier keys are kept). */
+export const V6_BACKUP_META = { file: 'upgrade_v6_backup_file', sha256: 'upgrade_v6_backup_sha256' } as const;
+
+/**
+ * Upgrades an open fixture-v5 database to fixture-v6 in place (M06_PLAN.md §8; OD-M6-12).
+ * PRESERVES every existing row. The live M05 schema must first pass the UNCHANGED
+ * v5SchemaProblems check (a tampered v5 database is refused before any backup or DDL). It then
+ * creates the four M06 tables with their indexes and triggers, seeds only the vetted venue
+ * catalogue, and verifies the combined M05+M06 schema exactly with v6SchemaProblems. Any
+ * leftover M06 row aborts. Throws, with nothing changed, on any failure; the verified fixture-v5
+ * backup is kept.
+ */
+export function upgradeFixtureV5ToV6(db: DatabaseSync, dataDir: string, hooks: UpgradeHooks = {}): UpgradeResult {
+  const from = FIXTURE_V5_VERSION;
+  const before5 = v5SchemaProblems(db);
+  if (before5.length > 0) abort(`fixture-v5 schema mismatch (${before5.join('; ')})`, from);
+  const fingerprint = databaseFingerprint(db);
+  const backup = writeVerifiedBackup(db, dataDir, fingerprint, hooks, from);
+  hooks.beforeLock?.(db);
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const version = (db.prepare("SELECT value FROM meta WHERE key = 'fixture_version'").get() as { value: string } | undefined)?.value;
+    if (version !== from) abort('fixture version changed after the backup', from);
+    if (databaseFingerprint(db) !== fingerprint) abort('database changed after the backup', from);
+
+    const present = new Set(allTables(db).map((t) => t.toLowerCase()));
+    for (const t of V6_TABLES) {
+      if (present.has(t) && (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n > 0) {
+        abort(`unexpected rows in leftover table ${t}`, from);
+      }
+    }
+    const v6 = new Set<string>(V6_TABLES);
+    const existing = allTables(db).filter((t) => !v6.has(t) && t !== 'meta' && t !== 'sqlite_sequence');
+    const before = Object.fromEntries(existing.map((t) => [t, db.prepare(`SELECT * FROM "${t}"`).all()]));
+
+    db.exec(V6_SCHEMA);
+    hooks.afterCreateTables?.(db);
+    const places = v6MeetingPlaces();
+    insertFixture(db, { meeting_places: places });
+    hooks.afterSeedNewTables?.(db);
+    // CREATE ... IF NOT EXISTS keeps any same-name leftover definition, so the full M05+M06
+    // schema is verified HERE, before COMMIT: a tampered, extra or case-variant object aborts.
+    const problems = v6SchemaProblems(db);
+    if (problems.length > 0) abort(`fixture-v6 schema mismatch (${problems.join('; ')})`, from);
+
+    if (foreignKeyViolations(db).length > 0) abort('foreign key check failed', from);
+    for (const t of existing) {
+      const rows = db.prepare(`SELECT * FROM "${t}"`).all();
+      if (checksum({ [t]: rows }) !== checksum({ [t]: before[t]! })) abort(`existing ${t} rows changed`, from);
+    }
+    for (const t of ['bookings', 'visit_consents', 'mock_ledger_entries']) {
+      if ((db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n !== 0) abort(`new table ${t} is not empty`, from);
+    }
+    const seeded = db.prepare('SELECT * FROM meeting_places ORDER BY id').all().map((r) => ({ ...(r as object) }));
+    if (checksum({ meeting_places: seeded }) !== checksum({ meeting_places: [...places].sort((a, b) => a.id.localeCompare(b.id)) })) {
+      abort('seeded meeting places differ from the fixture', from);
+    }
+
+    db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V6_VERSION);
+    const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
+    setMeta.run(V6_BACKUP_META.file, backup.backupFile);
+    setMeta.run(V6_BACKUP_META.sha256, backup.backupSha256);
+    appendAudit(db, {
+      actor: 'system',
+      operation: 'fixture_upgrade',
+      detail: JSON.stringify({ from, to: FIXTURE_V6_VERSION, backup_file: backup.backupFile, backup_sha256: backup.backupSha256 }),
+    });
+    db.exec('COMMIT');
+    return backup;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+/**
+ * M06 §8 (Issue 6): the M05 AND M06 objects must be EXACTLY those of V5_SCHEMA + V6_SCHEMA.
+ * Same closed-world algorithm as the unchanged v5SchemaProblems, with a strictly larger
+ * reference and relevance set: every table, index and trigger on an M05/M06 table, plus every
+ * trigger whose SQL mentions an M05/M06 table (this covers bk_freeze_order on `orders`). The V5
+ * objects are therefore still compared byte-for-byte against the unchanged V5_SCHEMA text.
+ * Used on every open of a fixture-v6 database and inside the v5→v6 upgrade.
+ */
+export function v6SchemaProblems(db: DatabaseSync): string[] {
+  const owned = new Set<string>([...V5_TABLES, 'maintenance_lock', ...V6_TABLES]);
+  const ref = new DatabaseSync(':memory:');
+  try {
+    ref.exec('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    const deps = db
+      .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'recipient_profiles', 'orders', 'companion_profiles')")
+      .all() as { sql: string }[];
+    for (const d of deps) ref.exec(d.sql);
+    ref.exec(V5_SCHEMA);
+    ref.exec(V6_SCHEMA);
+    type Obj = { type: string; name: string; tbl_name: string; sql: string | null };
+    const relevant = (o: Obj) =>
+      owned.has(o.tbl_name.toLowerCase()) ||
+      (o.type === 'trigger' && /proposal|maintenance_lock|booking|visit_consent|mock_ledger|meeting_place/i.test(o.sql ?? ''));
     const expected = new Map(
       (ref.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as Obj[]).filter(relevant).map((o) => [o.name.toLowerCase(), o]),
     );

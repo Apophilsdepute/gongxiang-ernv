@@ -8,7 +8,11 @@
 // pass screenings), opaque listing refs for every seeded order and two read-only companion
 // profiles with vetted public aliases (M04_PLAN.md §7; OD-M4-2, 3, 8, 13). FROZEN.
 // fixture-v5 (M05) = fixture-v4 unchanged + three EMPTY negotiation tables (proposals,
-// proposal_revisions, proposal_acceptances). No accepted row and no date changes (OD-M5-13).
+// proposal_revisions, proposal_acceptances). No accepted row and no date changes (OD-M5-13). FROZEN.
+// fixture-v6 (M06) = fixture-v5 unchanged + vetted FICTIONAL meeting places (two homes, five public
+// venues) and three EMPTY tables (bookings, visit_consents, mock_ledger_entries). No date changes
+// (OD-M6-12). Every venue text is marked 虚构/Fictional; public labels never name a person (F2).
+import type { BookingRow, ConsentRow, LedgerRow, MeetingPlaceRow } from './booking.ts';
 import type { CompanionProfileRow } from './companions.ts';
 import type { AcceptanceRow, ProposalRow, RevisionRow } from './negotiation.ts';
 import type { CaseStatus, ModDecision, OrderStatus, ReasonCode, Role } from './order-rules.ts';
@@ -22,8 +26,10 @@ export const FIXTURE_V1_VERSION = 'fixture-v1';
 export const FIXTURE_V2_VERSION = 'fixture-v2';
 export const FIXTURE_V3_VERSION = 'fixture-v3';
 export const FIXTURE_V4_VERSION = 'fixture-v4';
+export const FIXTURE_V5_VERSION = 'fixture-v5';
+export const FIXTURE_V6_VERSION = 'fixture-v6';
 /** The current baseline that seeding and reset restore. */
-export const FIXTURE_VERSION = 'fixture-v5';
+export const FIXTURE_VERSION = FIXTURE_V6_VERSION;
 
 /**
  * Every table restored by reset, in insertion order (parents first).
@@ -45,6 +51,10 @@ export const FIXTURE_TABLES = [
   'proposals',
   'proposal_revisions',
   'proposal_acceptances',
+  'meeting_places',
+  'bookings',
+  'visit_consents',
+  'mock_ledger_entries',
 ] as const;
 export type FixtureTable = (typeof FIXTURE_TABLES)[number];
 
@@ -61,6 +71,8 @@ export const V3_TABLES = ['role_grants', 'orders', 'order_screenings', 'moderati
 export const V4_TABLES = ['order_refs', 'companion_profiles'] as const;
 /** Tables that fixture-v5 adds on top of fixture-v4 (M05), parents first. All empty in the fixture. */
 export const V5_TABLES = ['proposals', 'proposal_revisions', 'proposal_acceptances'] as const;
+/** Tables that fixture-v6 adds on top of fixture-v5 (M06), parents first. Only meeting_places is seeded. */
+export const V6_TABLES = ['meeting_places', 'bookings', 'visit_consents', 'mock_ledger_entries'] as const;
 
 export type AccountStatusRow = { persona_id: string; status: AccountStatus; reason_code: string | null; since: string };
 export type MockVerificationRow = {
@@ -137,11 +149,18 @@ export type FixtureV4Data = FixtureV3Data & {
   order_refs: OrderRefRow[];
   companion_profiles: CompanionProfileRow[];
 };
-/** The current fixture shape (fixture-v5). */
-export type FixtureData = FixtureV4Data & {
+/** The fixture-v5 shape (M05). */
+export type FixtureV5Data = FixtureV4Data & {
   proposals: ProposalRow[];
   proposal_revisions: RevisionRow[];
   proposal_acceptances: AcceptanceRow[];
+};
+/** The current fixture shape (fixture-v6). */
+export type FixtureData = FixtureV5Data & {
+  meeting_places: MeetingPlaceRow[];
+  bookings: BookingRow[];
+  visit_consents: ConsentRow[];
+  mock_ledger_entries: LedgerRow[];
 };
 
 /** FROZEN fixture-v1 baseline (M01). Fresh deep copy. */
@@ -470,7 +489,89 @@ export function fixtureV4(): FixtureV4Data {
   };
 }
 
-/** fixture-v5 baseline (M05): fixture-v4 unchanged plus three empty negotiation tables. */
-export function fixtureV5(): FixtureData {
+/** FROZEN fixture-v5 baseline (M05): fixture-v4 unchanged plus three empty negotiation tables. */
+export function fixtureV5(): FixtureV5Data {
   return { ...fixtureV4(), proposals: [], proposal_revisions: [], proposal_acceptances: [] };
+}
+
+const home = (id: string, recipient_id: string, code: string, area: [string, string], name: string): MeetingPlaceRow => ({
+  id,
+  kind: 'home',
+  recipient_id,
+  area_code: null,
+  label_public_zh: `【虚构】${area[0]} · 住宅地点 ${code}`,
+  label_public_en: `[Fictional] ${area[1]} · Residence ${code}`,
+  label_party_zh: `【虚构】${name}家中 · ${area[0]}（住宅地点 ${code}）`,
+  label_party_en: `[Fictional] ${name}'s home · ${area[1]} (Residence ${code})`,
+  detail_zh: `【虚构·演示】示例社区 · 住宅地点 ${code} · 非真实地址，仅供课堂演示 · 联系方式（虚构）：仅限应用内模拟消息`,
+  detail_en: `[Fictional demo] Example community · Residence ${code} · not a real address, classroom demo only · contact (fictional): simulated in-app messages only`,
+});
+const venue = (id: string, area_code: string, zh: string, en: string, detailZh: string, detailEn: string): MeetingPlaceRow => ({
+  id,
+  kind: 'public',
+  recipient_id: null,
+  area_code,
+  label_public_zh: zh,
+  label_public_en: en,
+  label_party_zh: zh,
+  label_party_en: en,
+  detail_zh: detailZh,
+  detail_en: detailEn,
+});
+
+/**
+ * The vetted fictional venue catalogue (OD-M6-12, OD-M6-14, F2). Home labels for the public
+ * (companion) audience carry only the district and a code; the party label adds the recipient's
+ * fictional name. D3 details are obviously fictional logistics, never a real-looking address.
+ */
+export function v6MeetingPlaces(): MeetingPlaceRow[] {
+  return [
+    home('mp-6a1f0c3d9b2e4801', 'r-wang', 'H1', ['海淀区', 'Haidian'], '王阿姨'),
+    home('mp-6a1f0c3d9b2e4802', 'r-li', 'H2', ['西城区', 'Xicheng'], '李奶奶'),
+    venue(
+      'mp-6a1f0c3d9b2e4811',
+      'bj-haidian',
+      '【虚构】海淀示例公园 · 南门广场 · 海淀区',
+      '[Fictional] Haidian Example Park · South Gate Plaza · Haidian',
+      '【虚构·演示】南门广场东侧长椅处见面 · 非真实地点，仅供课堂演示',
+      '[Fictional demo] Meet at the benches east of the South Gate Plaza · not a real place, classroom demo only',
+    ),
+    venue(
+      'mp-6a1f0c3d9b2e4812',
+      'bj-chaoyang',
+      '【虚构】朝阳示例社区活动中心 · 一层大厅 · 朝阳区',
+      '[Fictional] Chaoyang Example Community Centre · Ground-floor Hall · Chaoyang',
+      '【虚构·演示】一层大厅服务台旁见面 · 非真实地点，仅供课堂演示',
+      '[Fictional demo] Meet beside the ground-floor help desk · not a real place, classroom demo only',
+    ),
+    venue(
+      'mp-6a1f0c3d9b2e4813',
+      'bj-dongcheng',
+      '【虚构】东城示例公园 · 东门广场 · 东城区',
+      '[Fictional] Dongcheng Example Park · East Gate Plaza · Dongcheng',
+      '【虚构·演示】东门广场左侧长椅处见面 · 非真实地点，仅供课堂演示',
+      '[Fictional demo] Meet at the benches left of the East Gate Plaza · not a real place, classroom demo only',
+    ),
+    venue(
+      'mp-6a1f0c3d9b2e4814',
+      'bj-fengtai',
+      '【虚构】丰台示例图书馆 · 阅览区入口 · 丰台区',
+      '[Fictional] Fengtai Example Library · Reading Area Entrance · Fengtai',
+      '【虚构·演示】阅览区入口处见面 · 非真实地点，仅供课堂演示',
+      '[Fictional demo] Meet at the reading-area entrance · not a real place, classroom demo only',
+    ),
+    venue(
+      'mp-6a1f0c3d9b2e4815',
+      'bj-xicheng',
+      '【虚构】西城示例茶室 · 大堂 · 西城区',
+      '[Fictional] Xicheng Example Tea House · Lobby · Xicheng',
+      '【虚构·演示】大堂靠窗座位处见面 · 非真实地点，仅供课堂演示',
+      '[Fictional demo] Meet at the window seats in the lobby · not a real place, classroom demo only',
+    ),
+  ];
+}
+
+/** fixture-v6 baseline (M06): fixture-v5 unchanged plus the venue catalogue and three empty tables. */
+export function fixtureV6(): FixtureData {
+  return { ...fixtureV5(), meeting_places: v6MeetingPlaces(), bookings: [], visit_consents: [], mock_ledger_entries: [] };
 }
