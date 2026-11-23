@@ -39,7 +39,6 @@ import {
   parseCreateBookingBody,
   parseDecisionBody,
   parseOpsConsentBody,
-  parsePayBody,
   parseVersionBody,
   type ProgressFlags,
   type RevocationPlan,
@@ -392,7 +391,6 @@ export function payBooking(store: Store, p: Ctx & { bookingId: string; input: un
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     const l = load(store, p.bookingId, p.now);
-    const body = parsePayBody(p.input);
     const ledger = l ? listLedger(store, l.booking.id) : [];
     const decision = payDecision({
       actorId: actor.id,
@@ -400,7 +398,7 @@ export function payBooking(store: Store, p: Ctx & { bookingId: string; input: un
       payerRelation: l !== undefined && l.flags.requesterRelation,
       payerCapable: l !== undefined && l.flags.requesterCapable,
       input: p.input,
-      keyCharge: body.ok ? chargeByKey(store, body.idempotencyKey) : null,
+      keyCharge: (key) => chargeByKey(store, key), // lazy: only after P2–P5 (C1)
       bookingCharge: ledger.find((x) => x.kind === 'charge') ?? null,
       progressReady: l !== undefined && progressReady(l.booking, l.proposal, l.flags, p.now),
       latestDecision: l ? (latestConsent(l.consents)?.decision ?? null) : null,

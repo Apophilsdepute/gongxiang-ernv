@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { effectivelyLive } from '../../src/domain/booking.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { getBooking, listBookingsForProposal, listLedger } from '../../src/store/bookings.ts';
 import { acceptProposal, createFromProfile } from '../../src/store/proposals.ts';
@@ -171,17 +172,25 @@ describe('create and decline races', () => {
   it('create vs counter: never a booking at a non-agreed revision', async () => {
     const id = agreedPathB(store);
     reopen();
-    await race([
+    const [create, counter] = await race([
       { op: 'create', actorId: 'p-li-daughter', target: id, input: { expectedRevision: 1, meetingPlaceId: PLACES.homeLi } },
       { op: 'counter', actorId: 'p-chen', target: id, input: { expectedRevision: 1, priceFen: 9500 } },
     ]);
     reopen();
+    // A pending booking never blocks a counter, so the counter always lands (serialized by BEGIN IMMEDIATE).
+    expect(counter).toMatchObject({ ok: true });
     const p = store.getProposal(id)!;
-    for (const b of listBookingsForProposal(store, id)) {
-      expect(b.revision_no).toBe(1);
-      // A booking may exist at revision 1 only if it was created while revision 1 was agreed;
-      // after the counter it is stale (derived) and can never progress.
-      if (p.current_revision === 2) expect(p.status).toBe('open');
+    expect(p).toMatchObject({ status: 'open', current_revision: 2 });
+    const rows = listBookingsForProposal(store, id);
+    if (create!.ok) {
+      // create ran first, at the agreed revision 1; the counter then made it stale (derived).
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ revision_no: 1, status: 'pending' });
+      expect(effectivelyLive(rows[0]!, p, true, NOW)).toBe(false);
+    } else {
+      // counter ran first: create is refused at the stale revision and writes nothing.
+      expect(create).toMatchObject({ ok: false, error: 'stale_revision' });
+      expect(rows).toEqual([]);
     }
   });
 

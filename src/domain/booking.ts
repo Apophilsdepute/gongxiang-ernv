@@ -346,8 +346,11 @@ export type PayInput = {
   /** P4: payer has requester capability. */
   payerCapable: boolean;
   input: unknown;
-  /** The charge (on ANY booking, by ANY payer) carrying this key, if one exists. */
-  keyCharge: LedgerRow | null;
+  /**
+   * The charge (on ANY booking, by ANY payer) carrying this key, if one exists. A function is
+   * called LAZILY, only after P2–P5 pass (C1: no key lookup before authority).
+   */
+  keyCharge: LedgerRow | null | ((key: string) => LedgerRow | null);
   /** This booking's charge, if any. */
   bookingCharge: LedgerRow | null;
   progressReady: boolean;
@@ -368,7 +371,8 @@ export function payDecision(x: PayInput): PayDecision {
   const body = parsePayBody(x.input); // P5
   if (!body.ok) return { ok: false, error: 'invalid_field', field: body.field };
   // P6a: generic — never reveals whose booking/charge holds the key.
-  if (x.keyCharge !== null && x.keyCharge.booking_id !== b.id) return { ok: false, error: 'idempotency_key_reused' };
+  const keyCharge = typeof x.keyCharge === 'function' ? x.keyCharge(body.idempotencyKey) : x.keyCharge;
+  if (keyCharge !== null && keyCharge.booking_id !== b.id) return { ok: false, error: 'idempotency_key_reused' };
   if (b.status === 'cancelled') return { ok: false, error: 'booking_cancelled' }; // P6b
   if (b.status === 'void') return { ok: false, error: 'booking_unavailable' }; // P6c
   if (b.status === 'confirmed') {

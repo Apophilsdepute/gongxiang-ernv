@@ -339,6 +339,16 @@ describe('payDecision P1–P8 (C1; authority before the key)', () => {
   it('happy path charges', () => {
     expect(payDecision(base)).toEqual({ ok: true, action: 'charge', key: KEY });
   });
+  it('C1: a lazy key lookup is never called when P2–P5 refuse, and is called once otherwise', () => {
+    const calls: string[] = [];
+    const lookup = (k: string) => (calls.push(k), null);
+    for (const refused of [{ actorId: 'p-chen' }, { booking: undefined }, { payerRelation: false }, { payerCapable: false }, { input: { expectedVersion: 3 } }]) {
+      expect(payDecision({ ...base, ...refused, keyCharge: lookup }).ok).toBe(false);
+    }
+    expect(calls).toEqual([]);
+    expect(payDecision({ ...base, keyCharge: lookup })).toEqual({ ok: true, action: 'charge', key: KEY });
+    expect(calls).toEqual([KEY]);
+  });
   it('P2/P3: not the payer or no longer authorized → identical not_found, before any key handling', () => {
     expect(payDecision({ ...base, actorId: 'p-chen' })).toEqual({ ok: false, error: 'not_found' });
     expect(payDecision({ ...base, booking: undefined })).toEqual({ ok: false, error: 'not_found' });
