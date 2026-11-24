@@ -16,6 +16,7 @@ import { opsRoutes } from './routes/ops.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { orderProposalsHandler, proposalRoutes } from './routes/proposals.ts';
 import { recipientRoutes } from './routes/recipients.ts';
+import { bookingRoutes } from './routes/bookings.ts';
 import { type Session, SessionStore } from './session.ts';
 
 export type AppDeps = { config: Config; store: Store; now?: () => number };
@@ -100,6 +101,7 @@ export function createApp({ config, store, now = Date.now }: AppDeps) {
   app.route('/api/discover', discoverRoutes(services));
   app.route('/api/companions', companionRoutes(services));
   app.route('/api/proposals', proposalRoutes(services));
+  app.route('/api/bookings', bookingRoutes(services)); // M06 Batch 2
 
   // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
   if (config.demoMode) app.route('/api/ops', opsRoutes(services));

@@ -16,7 +16,8 @@ import {
 import { CHECK_TYPES, capabilitiesOf, isAccountStatus, isCheckResult, isCheckType } from '../../domain/verification.ts';
 import { PERSONAS } from '../../domain/personas.ts';
 import type { AppEnv, AppServices } from '../app.ts';
-import { applyManagerRevocationInTx } from '../../store/bookings.ts';
+import { applyManagerRevocationInTx, opsBookingViewFor, opsVisitConsentItems, recordConsentOps } from '../../store/bookings.ts';
+import { sendError } from './orders.ts';
 
 type Body = Record<string, unknown> | null;
 const readBody = async (c: { req: { json: () => Promise<unknown> } }): Promise<Body> =>
@@ -194,6 +195,26 @@ export function opsM02Routes({ config, store, now }: AppServices) {
     }
     if (!outcome.ok) return c.json({ error: outcome.error }, outcome.code);
     return c.json({ id: authorizationId, status: outcome.status });
+  });
+
+  // ---- M06 Batch 2 (R1, B2-Q2 Option C): OPS-simulated visit consent, accountless recipients only --
+  // Entering the neutral context: the operator stops acting as any persona. Lists only bookings
+  // with a currently actionable recipient decision (pending grant/refuse/withdraw, confirmed
+  // withdrawal before or during the window). No price, no D3, no decline count, no account ids.
+  r.post('/visit-consent/open', (c) => {
+    c.get('session').actingPersonaId = null;
+    const items = opsVisitConsentItems(store, new Date(now()));
+    return c.json({ items, total: items.length });
+  });
+
+  // F-A2: the accepted recordConsentOps order applies: context (409) → body (400) → not_found.
+  r.post('/visit-consent', async (c) => {
+    const b = await readBody(c);
+    const at = new Date(now());
+    const res = recordConsentOps(store, { session: c.get('session'), config, input: b, now: at });
+    if (!res.ok) return sendError(c, res);
+    const view = opsBookingViewFor(store, res.booking.id, at);
+    return view ? c.json(view) : c.json({ error: 'server_error' }, 500);
   });
 
   return r;

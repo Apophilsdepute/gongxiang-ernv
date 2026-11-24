@@ -49,7 +49,17 @@ import {
   startMinOf,
   venueCompatible,
   CONSENT_DECISIONS,
+  actionsFor,
+  type BookingRoles,
+  companionBookingView,
+  opsBookingView,
+  opsDecisionsFor,
+  partyBookingView,
+  rescheduleStateOf,
+  selectSummaryBooking,
+  subStage,
 } from '../domain/booking.ts';
+import type { AccountState } from '../domain/verification.ts';
 import { PROPOSAL_ID_RE, type ProposalRow } from '../domain/negotiation.ts';
 import { canUseConfirmationContext, relationTo } from '../domain/recipients.ts';
 import { capabilitiesOf } from '../domain/verification.ts';
@@ -189,6 +199,28 @@ function voidStaleBookings(store: Store, p: ProposalRow, flags: ProgressFlags, n
   }
 }
 
+// ---- Shared create checks (read-only; the exact Batch 1 order, also used by booking-options) --
+
+type Rev = { revision_no: number; start_local: string; duration_min: number; price_fen: number };
+
+/** Agreed revision, start in the future, counterparty and source available. */
+function createChecksBeforeVenue(store: Store, proposal: ProposalRow, flags: ProgressFlags, now: Date): { ok: true; rev: Rev } | BookingOpError {
+  const rev = store.listRevisions(proposal.id).find((r) => r.revision_no === proposal.current_revision);
+  if (!rev || proposal.status !== 'agreed' || proposal.agreed_revision !== proposal.current_revision) return fail('booking_unavailable');
+  if (startMinOf(rev.start_local) * 60000 <= now.getTime()) return fail('booking_unavailable');
+  if (!flags.companionCapable || !flags.sourceAvailable) return fail('booking_unavailable');
+  return { ok: true, rev };
+}
+
+/** No confirmed or live booking; Option D (rescheduleCheck). Null when creation may proceed. */
+function createChecksAfterVenue(existing: BookingRow[], proposal: ProposalRow, flags: ProgressFlags, rev: Rev, now: Date): BookingOpError | null {
+  if (existing.some((b) => b.status === 'confirmed')) return fail('booking_confirmed');
+  const live = existing.find((b) => effectivelyLive(b, proposal, flags.requesterRelation, now));
+  if (live) return { ok: false, error: 'booking_exists', existingId: live.id };
+  const d = rescheduleCheck(existing, { revision_no: rev.revision_no, start_local: rev.start_local, duration_min: rev.duration_min });
+  return d.ok ? null : fail(d.error);
+}
+
 // ---- Entry points --------------------------------------------------------------------------
 
 type Ctx = { actorId: string | null; now: Date; hooks?: BookingHooks };
@@ -215,19 +247,15 @@ export function createBooking(store: Store, p: Ctx & { proposalId: string; input
     const body = parseCreateBookingBody(p.input);
     if (!body.ok) return body;
     if (body.expectedRevision !== proposal.current_revision) return fail('stale_revision');
-    const rev = store.listRevisions(proposal.id).find((r) => r.revision_no === proposal.current_revision);
-    if (!rev || proposal.status !== 'agreed' || proposal.agreed_revision !== proposal.current_revision) return fail('booking_unavailable');
-    if (startMinOf(rev.start_local) * 60000 <= p.now.getTime()) return fail('booking_unavailable');
-    if (!flags.companionCapable || !flags.sourceAvailable) return fail('booking_unavailable');
+    const pre = createChecksBeforeVenue(store, proposal, flags, p.now);
+    if (!pre.ok) return pre;
+    const rev = pre.rev;
     const place = getMeetingPlace(store, body.meetingPlaceId);
     if (!place || !venueCompatible(place, proposal)) return fail('invalid_field', 'meetingPlaceId');
 
     const existing = listBookingsForProposal(store, proposal.id);
-    if (existing.some((b) => b.status === 'confirmed')) return fail('booking_confirmed');
-    const live = existing.find((b) => effectivelyLive(b, proposal, flags.requesterRelation, p.now));
-    if (live) return { ok: false, error: 'booking_exists', existingId: live.id };
-    const d = rescheduleCheck(existing, { revision_no: rev.revision_no, start_local: rev.start_local, duration_min: rev.duration_min });
-    if (!d.ok) return fail(d.error);
+    const post = createChecksAfterVenue(existing, proposal, flags, rev, p.now);
+    if (post) return post;
 
     // apply
     voidStaleBookings(store, proposal, flags, p.now);
@@ -529,4 +557,155 @@ export function applyManagerRevocationInTx(
   for (const x of plan.proposals) endProposalBySystemInTx(store, x.proposalId, 'manager_authority_revoked', p.now);
   p.hooks?.afterStep?.('proposals');
   return plan;
+}
+
+// ---- M06 Batch 2 read helpers (T4; R2, R3, R5, R1). READ-ONLY: no write, no lazy void. ---------
+
+type Account = AccountState & { id: string };
+
+/** Everything a projection needs, loaded read-only; undefined if any piece is missing (fail closed). */
+function viewContext(store: Store, bookingId: string, now: Date) {
+  const l = load(store, bookingId, now);
+  if (!l) return undefined;
+  const place = getMeetingPlace(store, l.booking.meeting_place_id);
+  const recipient = store.getRecipient(l.booking.recipient_id);
+  const recipientName = recipient ? store.getPersona(recipient.persona_id)?.display_name : undefined;
+  const companionAlias = store.getCompanionProfileByPersona(l.booking.companion_account_id)?.public_alias;
+  if (!place || !recipient || recipientName === undefined || companionAlias === undefined) return undefined;
+  const ledger = listLedger(store, l.booking.id);
+  return {
+    ...l,
+    place,
+    recipient,
+    recipientName,
+    companionAlias,
+    channel: consentChannel(recipient),
+    bookingCharge: ledger.find((x) => x.kind === 'charge') ?? null,
+    hasRelease: ledger.some((x) => x.kind === 'release'),
+  };
+}
+type ViewCtx = NonNullable<ReturnType<typeof viewContext>>;
+
+/**
+ * R2: the caller's roles. Requester only while still self or an ACTIVE manager (a revoked manager
+ * loses read access at once; a restricted requester keeps it). The recipient's own account and the
+ * selected companion keep read access in every status. Null = not a party (404).
+ */
+function rolesOf(actor: Account, v: ViewCtx): BookingRoles | null {
+  const roles: BookingRoles = {
+    requester: v.booking.requester_account_id === actor.id && v.flags.requesterRelation,
+    selfRecipient: v.recipient.self_account_id !== null && v.recipient.self_account_id === actor.id,
+    companion: v.booking.companion_account_id === actor.id,
+    selfRecipientActive: actor.status === 'active',
+  };
+  return roles.requester || roles.selfRecipient || roles.companion ? roles : null;
+}
+
+/** The caller's projection of one booking (party or companion), or undefined → identical 404. */
+export function bookingViewFor(store: Store, actor: Account, bookingId: string, now: Date) {
+  const v = viewContext(store, bookingId, now);
+  if (!v) return undefined;
+  const roles = rolesOf(actor, v);
+  if (!roles) return undefined;
+  const actions = actionsFor({ ...v, now, roles, overlap: v.booking.status === 'pending' && overlapsConfirmed(store, v.booking) });
+  const extra = {
+    place: v.place,
+    proposal: v.proposal,
+    consents: v.consents,
+    hasCharge: v.bookingCharge !== null,
+    hasRelease: v.hasRelease,
+    now,
+    requesterRelation: v.flags.requesterRelation,
+    actionsAllowed: actions,
+  };
+  if (roles.companion) {
+    // D3 is a separate gate: available only when meetingDetail itself would succeed.
+    const detailAvailable = meetingDetail(store, { actorId: actor.id, bookingId, now }).ok;
+    return companionBookingView(v.booking, { ...extra, detailAvailable });
+  }
+  return partyBookingView(v.booking, {
+    ...extra,
+    recipientName: v.recipientName,
+    companionAlias: v.companionAlias,
+    rescheduleState: rescheduleStateOf(listBookingsForProposal(store, v.booking.proposal_id)),
+  });
+}
+
+/** Every booking the caller may read, newest first. */
+export function listBookingViewsFor(store: Store, actor: Account, now: Date) {
+  const ids = store.db.prepare('SELECT id FROM bookings ORDER BY created_at DESC, id DESC').all() as { id: string }[];
+  return ids.flatMap(({ id }) => {
+    const view = bookingViewFor(store, actor, id, now);
+    return view ? [view] : [];
+  });
+}
+
+/** R5: the requester-only F02 summary for a proposal ({id, status, sub_stage}, or null). */
+export function bookingSummaryFor(store: Store, p: ProposalRow, now: Date): { id: string; status: string; sub_stage: string | null } | null {
+  const relation = progressFlags(store, p, now).requesterRelation;
+  const b = selectSummaryBooking(listBookingsForProposal(store, p.id), p, relation, now);
+  if (!b) return null;
+  return { id: b.id, status: b.status, sub_stage: subStage(b, p, listConsents(store, b.id), relation, now) };
+}
+
+/** R1: the OPS projection with the decisions OPS may record now (accountless recipients only). */
+export function opsBookingViewFor(store: Store, bookingId: string, now: Date) {
+  const v = viewContext(store, bookingId, now);
+  if (!v || v.channel !== 'operator_simulation') return undefined;
+  return opsBookingView(v.booking, {
+    place: v.place,
+    proposal: v.proposal,
+    consents: v.consents,
+    requesterRelation: v.flags.requesterRelation,
+    now,
+    recipientName: v.recipientName,
+    companionAlias: v.companionAlias,
+    decisions: opsDecisionsFor({ ...v, now }),
+  });
+}
+
+/** R1 (B2-Q2 Option C): accountless recipients' bookings with at least one actionable decision. */
+export function opsVisitConsentItems(store: Store, now: Date) {
+  const ids = store.db
+    .prepare("SELECT id FROM bookings WHERE status IN ('pending', 'confirmed') ORDER BY start_min, id")
+    .all() as { id: string }[];
+  return ids.flatMap(({ id }) => {
+    const view = opsBookingViewFor(store, id, now);
+    return view && view.decisions_allowed.length > 0 ? [view] : [];
+  });
+}
+
+/**
+ * Requester-only booking options for an agreed proposal: compatible venues (PARTY labels),
+ * Option D state and whether a booking can be created now. The same gates as createBooking, in
+ * the same order: not_found (non-requester, unknown, revoked) → 403 → (no body here).
+ */
+export function bookingOptionsFor(store: Store, p: { actorId: string | null; proposalId: string; now: Date }) {
+  const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
+  if (!actor) return fail('no_persona');
+  const proposal = PROPOSAL_ID_RE.test(p.proposalId) ? store.getProposal(p.proposalId) : undefined;
+  if (!proposal || proposal.requester_account_id !== actor.id) return fail('not_found');
+  const flags = progressFlags(store, proposal, p.now);
+  if (!flags.requesterRelation) return fail('not_found');
+  if (!flags.requesterCapable) return fail('requester_not_eligible');
+  const existing = listBookingsForProposal(store, proposal.id);
+  const pre = createChecksBeforeVenue(store, proposal, flags, p.now);
+  const blocked = pre.ok ? createChecksAfterVenue(existing, proposal, flags, pre.rev, p.now) : pre;
+  const venues = listMeetingPlaces(store)
+    .filter((m) => venueCompatible(m, proposal))
+    .map((m) => ({ meeting_place_id: m.id, kind: m.kind, label_zh: m.label_party_zh, label_en: m.label_party_en }));
+  const live = existing.find((b) => effectivelyLive(b, proposal, flags.requesterRelation, p.now));
+  const unavailable = blocked ? blocked.error : venues.length === 0 ? 'booking_unavailable' : null;
+  return {
+    ok: true as const,
+    options: {
+      proposal_id: proposal.id,
+      expected_revision: proposal.current_revision,
+      can_create: unavailable === null,
+      unavailable_reason: unavailable,
+      live_booking_id: live?.id ?? null,
+      reschedule_state: rescheduleStateOf(existing),
+      venues,
+    },
+  };
 }

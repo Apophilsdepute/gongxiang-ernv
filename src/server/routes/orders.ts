@@ -42,6 +42,26 @@ const STATUS: Record<string, 400 | 401 | 403 | 404 | 409> = {
   duplicate_proposal: 409,
   proposal_unavailable: 409,
   revision_limit: 409,
+  // M06 (Batch 2 T3): booking, consent, mock payment (OD-M6-*; B2-Q4: mock decline → 409).
+  recipient_not_eligible: 403,
+  booking_unavailable: 409,
+  booking_exists: 409,
+  booking_confirmed: 409,
+  order_booked: 409,
+  recipient_declined: 409,
+  reschedule_required: 409,
+  reschedule_used: 409,
+  stale_version: 409,
+  venue_not_agreed: 409,
+  visit_window_ended: 409,
+  visit_started: 409,
+  consent_required: 409,
+  schedule_conflict: 409,
+  already_confirmed: 409,
+  booking_cancelled: 409,
+  idempotency_key_reused: 409,
+  mock_payment_declined: 409,
+  confirmation_context_required: 409,
 };
 
 /** Maps a domain/store error to the standard `{error[, field]}` response. Unknown codes → 500. */
@@ -50,7 +70,8 @@ export function sendError(c: Context, e: { error: string; field?: string; existi
   if (status === undefined) return c.json({ error: 'server_error' }, 500);
   // M05 B2-IC2: an existing proposal id is passed on ONLY for a duplicate refusal, and the store
   // sets it only when that proposal belongs to the caller. Nothing else is ever echoed.
-  if (e.error === 'duplicate_proposal' && typeof e.existingId === 'string') {
+  // M06: likewise for booking_exists, which the store returns only after requester authorization.
+  if ((e.error === 'duplicate_proposal' || e.error === 'booking_exists') && typeof e.existingId === 'string') {
     return c.json({ error: e.error, existing_id: e.existingId }, status);
   }
   return c.json(e.field === undefined ? { error: e.error } : { error: e.error, field: e.field }, status);

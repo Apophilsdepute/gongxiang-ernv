@@ -593,3 +593,152 @@ export function rescheduleStateOf(bookings: readonly BookingRow[]): RescheduleSt
   const n = bookings.filter(isRecipientDecline).length;
   return n === 0 ? 'none' : n === 1 ? 'one_used' : 'ended';
 }
+
+// ---- M06 Batch 2 (T4; R3, R5, R1): role-aware actions, F02 selection, OPS projection ---------
+
+/** Every action a party view can advertise, in a fixed order. */
+export const BOOKING_ACTIONS = ['venue_accept', 'venue_decline', 'consent_grant', 'consent_refuse', 'consent_withdraw', 'pay', 'cancel'] as const;
+export type BookingActionName = (typeof BOOKING_ACTIONS)[number];
+
+/** The caller's roles on one booking, derived server-side (never from the request). */
+export type BookingRoles = {
+  /** The booking's requester, still self or an ACTIVE manager (revoked → false). */
+  requester: boolean;
+  /** The recipient's own account (own-account consent channel only). */
+  selfRecipient: boolean;
+  /** The selected companion. */
+  companion: boolean;
+  /** The self-recipient's account is active (a restricted recipient may refuse/withdraw, never grant). */
+  selfRecipientActive: boolean;
+};
+
+export type ActionsCtx = ActionabilityCtx & {
+  roles: BookingRoles;
+  channel: ConsentMethod;
+  /** This booking's charge, if any (payment rules). */
+  bookingCharge: LedgerRow | null;
+  /** The booking would overlap another confirmed booking of its companion or recipient. */
+  overlap: boolean;
+};
+
+/** A syntactically valid key used ONLY to evaluate the payment preconditions; never stored. */
+const PROBE_KEY = '00000000-0000-4000-8000-000000000000';
+
+/**
+ * R3: the actions this caller may START now, as the intersection of role, consent channel,
+ * eligibility/authority, lifecycle/version, venue/consent prerequisites and payment rules. Every
+ * entry is decided by the same functions the store uses (bookingActionability, payDecision), so an
+ * advertised action is never refused under unchanged state. OPS decisions never appear here.
+ * The C1 idempotent replay of a confirmed payment is not a new action and is not advertised.
+ */
+export function actionsFor(c: ActionsCtx): BookingActionName[] {
+  const out = new Set<BookingActionName>();
+  const ok = (a: BookingAction) => bookingActionability(c, a).ok;
+  if (c.roles.companion && ok('venue')) {
+    out.add('venue_accept');
+    out.add('venue_decline');
+  }
+  if (c.roles.selfRecipient && c.channel === 'self_account') {
+    if (c.roles.selfRecipientActive && ok('grant')) out.add('consent_grant');
+    if (ok('refuse')) out.add('consent_refuse');
+    if (ok('withdraw')) out.add('consent_withdraw');
+  }
+  if (c.roles.requester && c.booking.status === 'pending') {
+    const d = payDecision({
+      actorId: c.booking.requester_account_id,
+      booking: c.booking,
+      payerRelation: c.flags.requesterRelation,
+      payerCapable: c.flags.requesterCapable,
+      input: { expectedVersion: c.booking.version, idempotencyKey: PROBE_KEY },
+      keyCharge: null,
+      bookingCharge: c.bookingCharge,
+      progressReady: progressReady(c.booking, c.proposal, c.flags, c.now),
+      latestDecision: latestConsent(c.consents)?.decision ?? null,
+      overlap: c.overlap,
+    });
+    if (d.ok && d.action === 'charge') out.add('pay');
+  }
+  if ((c.roles.requester || c.roles.companion) && ok('cancel')) out.add('cancel');
+  return BOOKING_ACTIONS.filter((a) => out.has(a));
+}
+
+/** R1: the OPS-simulated decisions currently permitted (accountless recipients only). */
+export function opsDecisionsFor(c: ActionabilityCtx & { channel: ConsentMethod }): ConsentDecision[] {
+  if (c.channel !== 'operator_simulation') return [];
+  return CONSENT_DECISIONS.filter((d) => bookingActionability(c, d).ok);
+}
+
+/**
+ * R5: the one booking the requester's F02 summary shows for a proposal, deterministically: the
+ * confirmed booking; else the effectively live pending one; else the latest by
+ * (updated_at DESC, created_at DESC, id DESC); undefined if there is none.
+ */
+export function selectSummaryBooking(
+  bookings: readonly BookingRow[],
+  p: ProposalRow,
+  requesterRelation: boolean,
+  now: Date,
+): BookingRow | undefined {
+  const confirmed = bookings.find((b) => b.status === 'confirmed');
+  if (confirmed) return confirmed;
+  const live = bookings.find((b) => effectivelyLive(b, p, requesterRelation, now));
+  if (live) return live;
+  const cmp = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
+  return [...bookings].sort((a, b) => cmp(a.updated_at, b.updated_at) || cmp(a.created_at, b.created_at) || cmp(a.id, b.id))[0];
+}
+
+export const BOOKING_SUMMARY_KEYS = ['id', 'status', 'sub_stage'] as const;
+
+export const OPS_BOOKING_VIEW_KEYS = [
+  'booking_id',
+  'version',
+  'status',
+  'sub_stage',
+  'phase',
+  'start_local',
+  'duration_min',
+  'category',
+  'place_type',
+  'area_code',
+  'venue_label_zh',
+  'venue_label_en',
+  'recipient_display_name',
+  'companion_alias',
+  'decisions_allowed',
+] as const;
+
+/**
+ * R1: the neutral OPS projection for an accountless recipient's booking. Explicit allowlist: NO
+ * amount or price, NO D3 detail, NO decline count, NO account ids.
+ */
+export function opsBookingView(
+  b: BookingRow,
+  x: {
+    place: MeetingPlaceRow;
+    proposal: ProposalRow;
+    consents: readonly ConsentRow[];
+    requesterRelation: boolean;
+    now: Date;
+    recipientName: string;
+    companionAlias: string;
+    decisions: readonly ConsentDecision[];
+  },
+) {
+  return {
+    booking_id: b.id,
+    version: b.version,
+    status: b.status,
+    sub_stage: subStage(b, x.proposal, x.consents, x.requesterRelation, x.now),
+    phase: b.status === 'confirmed' ? confirmedPhase(b, x.now) : null,
+    start_local: b.start_local,
+    duration_min: b.duration_min,
+    category: x.proposal.category,
+    place_type: x.proposal.place_type,
+    area_code: x.proposal.area_code,
+    venue_label_zh: x.place.label_party_zh,
+    venue_label_en: x.place.label_party_en,
+    recipient_display_name: x.recipientName,
+    companion_alias: x.companionAlias,
+    decisions_allowed: [...x.decisions],
+  };
+}
