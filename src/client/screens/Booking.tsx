@@ -52,7 +52,17 @@ const ENDPOINT: Record<Simple, { path: 'venue' | 'consent' | 'cancel'; decision?
 const DANGER: ReadonlySet<BookingAction> = new Set(['venue_decline', 'consent_refuse', 'consent_withdraw', 'cancel']);
 type PayState = 'idle' | 'pending' | 'checking' | 'retry_allowed' | 'inconclusive' | 'no_secure_key';
 let epochCounter = 0;
-api.onEpochChange(() => void epochCounter++);
+/**
+ * FC-B3-3 (adversarial review): unresolved payment attempts survive leaving and reopening the
+ * screen, so a later Pay can never mint a second key for the same unresolved attempt. In memory
+ * only (never storage or the URL), keyed by persona and booking; holds only the key, the version
+ * and the booking id; cleared on a reset (epoch change).
+ */
+const unresolved = new Map<string, PayAttempt>();
+api.onEpochChange(() => {
+  epochCounter++;
+  unresolved.clear();
+});
 
 function Denied() {
   const { t } = useI18n();
@@ -79,8 +89,15 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   // FC-B3-3: the unresolved payment attempt (its key never changes while unresolved).
-  const attempt = useRef<PayAttempt | null>(null);
-  const [payState, setPayState] = useState<PayState>('idle');
+  const attemptKey = `${session.actingPersonaId ?? ''}|${bookingId}`;
+  const attempt = useRef<PayAttempt | null>(unresolved.get(attemptKey) ?? null);
+  const setAttempt = (a: PayAttempt | null) => {
+    attempt.current = a;
+    if (a) unresolved.set(attemptKey, a);
+    else unresolved.delete(attemptKey);
+  };
+  // A restored unresolved attempt starts locked: only "Check payment status" (a GET) is offered.
+  const [payState, setPayState] = useState<PayState>(attempt.current ? 'inconclusive' : 'idle');
   // B3-R5: the D3 sheet and its access token.
   const [d3, setD3] = useState<MeetingDetail | null>(null);
   const [d3Token, setD3Token] = useState<D3Token | null>(null);
@@ -124,7 +141,7 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
     const a = attempt.current;
     if (!a || !polled || polled.booking_id !== a.bookingId || polled.status === 'pending') return;
     if (payState === 'inconclusive' || payState === 'retry_allowed') {
-      attempt.current = null;
+      setAttempt(null);
       setPayState('idle');
     }
   }, [polled?.status, polled?.version, payState]);
@@ -174,14 +191,14 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
     const res = await api.post<BookingView>(`/api/bookings/${a.bookingId}/pay`, { expectedVersion: a.expectedVersion, idempotencyKey: a.key });
     const o = payPostOutcome(res.status, res.data, a);
     if (o.kind === 'paid') {
-      attempt.current = null;
+      setAttempt(null);
       setOwn(res.data as BookingView);
       setPayState('idle');
     } else if (o.kind === 'lost_access') {
-      attempt.current = null;
+      setAttempt(null);
       setLost(true);
     } else if (o.kind === 'refused') {
-      attempt.current = null; // a definitive refusal ends the attempt
+      setAttempt(null); // a definitive refusal ends the attempt
       setPayState('idle');
       setError(bookingError(t, res.status, res.data));
       await refresh();
@@ -195,11 +212,11 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
     const res = await api.get<BookingView>(`/api/bookings/${a.bookingId}`);
     const r: PayReconcile = reconcilePay(a, res.status, res.data);
     if (r === 'paid') {
-      attempt.current = null;
+      setAttempt(null);
       setOwn(res.data as BookingView);
       setPayState('idle');
     } else if (r === 'lost_access') {
-      attempt.current = null;
+      setAttempt(null);
       setLost(true);
     } else {
       if (res.status === 200 && isBookingView(res.data, a.bookingId)) setOwn(res.data);
@@ -217,8 +234,9 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
     }
     busy.current = true;
     try {
-      attempt.current = { key, expectedVersion: b.version, bookingId: b.booking_id };
-      await sendPay(attempt.current);
+      const a = { key, expectedVersion: b.version, bookingId: b.booking_id };
+      setAttempt(a);
+      await sendPay(a);
     } finally {
       busy.current = false;
     }

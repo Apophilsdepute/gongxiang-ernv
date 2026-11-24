@@ -320,6 +320,34 @@ for (const lang of LANGS) {
       }
     });
 
+    test('an unresolved payment attempt survives leaving and reopening the screen: Check first, then the SAME key', async ({ page, baseURL }) => {
+      const b = await payableB(baseURL!);
+      await actAs(page, baseURL!, 'p-li-daughter');
+      const keys: string[] = [];
+      let drop = true;
+      await page.route(`**/api/bookings/${b.bookingId}/pay`, async (r) => {
+        keys.push(JSON.parse(r.request().postData() ?? '{}').idempotencyKey);
+        return drop ? r.abort('failed') : r.continue();
+      });
+      await page.goto(url(lang, `booking/${b.bookingId}`));
+      await page.getByTestId('bk-pay').click();
+      await dialogButton(page, T(lang, 'bk.action.pay')).click();
+      await expect(page.getByTestId('bk-pay-state')).toHaveAttribute('data-state', 'retry_allowed');
+      await page.goto(url(lang, 'bookings'));
+      await page.goto(url(lang, `booking/${b.bookingId}`));
+      // Restored: locked, only a read-only check is offered; no new attempt can start.
+      await expect(page.getByTestId('bk-pay-state')).toHaveAttribute('data-state', 'inconclusive');
+      await expect(page.getByTestId('bk-pay')).toBeDisabled();
+      await page.getByTestId('bk-pay-check').click();
+      await expect(page.getByTestId('bk-pay-state')).toHaveAttribute('data-state', 'retry_allowed');
+      drop = false;
+      await page.getByTestId('bk-pay-retry').click();
+      await expect(page.getByTestId('bk-banner')).toHaveAttribute('data-badge', 'confirmed');
+      expect(keys).toHaveLength(2);
+      expect(keys[1]).toBe(keys[0]);
+      await b.dispose();
+    });
+
     test('no secure UUID available: mock payment fails closed and sends nothing', async ({ page, baseURL }) => {
       const b = await payableB(baseURL!);
       await page.addInitScript(() => {
