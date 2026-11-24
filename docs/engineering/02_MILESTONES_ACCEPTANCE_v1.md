@@ -1,5 +1,10 @@
 # 共享儿女 | Independently Testable Development Milestones
 
+**CURRENT STATUS — M06 / CR-008 (2026-11-24, Beijing time):** M06 Batch 1 (T0–T2) **FORMALLY ACCEPTED** (ACC-M06-B1, tested code `23b84ad`, report `f7cd1e5`, CI `45237319681`). Batch 2 (T3–T4) **AUTHORIZED** (AUTH-M06-B2) and implemented/tested at `640d966`; Batch 2 report `03f1e43` and CI runs `45336297559` (code) and `45338060284` (report) passed (Linux including Playwright, Windows unit; Windows smoke skipped on push). **ACC-M06-B2 remains PENDING separate owner approval. Batch 3 NOT AUTHORIZED.** CR-008 supersedes OD-M6-13's mandatory human-review gate **only for M06 fictional, isolated, local-only classroom acceptance**; automated tests, CI, AI code/security reviews, all approved authorization/consent/privacy/SQL/transaction safeguards and explicit owner gates remain mandatory. CR-007 was NOT triggered. Before genuine public operations, onboarding real users, processing real payments, or holding genuine sensitive participant data, an independent human security and privacy review of the actual release candidate is mandatory. This is not production/security certification. No PR, merge, deployment, `main` modification, M07+, or access to the original Windows M02 installation/database/backups is authorized. Older status paragraphs below are preserved as historical snapshots and superseded where inconsistent.
+
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR CLASSROOM PROTOTYPE UNDER CR-008 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
+
 **Planning revision:** v1.0 — 17 November 2026  
 **Purpose:** Break the functional classroom demonstration into small, reviewable, reversible implementation slices, with acceptance evidence.  
 **Status:** PROPOSED ROADMAP. Coding is authorized only per named milestone by the owner.

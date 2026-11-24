@@ -111,6 +111,8 @@ Every refused, stale, revoked or cancelled path fails closed on the server.
 | 11 | No overlapping confirmed bookings for the same companion or the same recipient. Enforced in SQL at U4. |
 | 12 | fixture-v6 = v5 plus vetted `meeting_places`. V5 objects and `v5SchemaProblems` stay byte-identical. `v6SchemaProblems` is a superset. The v4→v5 label is pinned. |
 | 13 | Mandatory independent human review after Batch 2 (§14). CR-007 only by a later, explicit owner decision. |
+
+**Decision 13 status pointer (2026-11-24):** The above is the original approved OD-M6-13 requirement; CR-008 supersedes its *classroom-only mandatory review gate* (see the §14 amendment and `docs/master/09_DECISION_LOG.md`). Public-release review remains mandatory.
 | 14 | Venue: the requester proposes one from the catalogue and the companion accepts it. One immutable `meeting_place_id`, with labels specific to each audience. D3 contains logistics only. |
 | 15 | The payer is the proposal's requester account. Authority is checked before idempotency (§5). A replay returns only the current projection. A new manager cannot take over an existing booking. |
 | 16 | A confirmed booking keeps its order hidden (derived) and frozen (domain check and SQL). No new order status. |
@@ -625,6 +627,16 @@ CI changes, M07+, or the original Windows data.
 2026-12-04.
 
 None of the above is a security certification.
+
+### CR-008 amendment — 2026-11-24 (owner-approved; supersedes OD-M6-13 for classroom gates only)
+
+For the fictional, isolated, **local-only** university classroom prototype, an independent human security review is **recommended, not mandatory**, for ACC-M06-B2, ACC-M06-B3 and whole-milestone ACC-M06. The original OD-M6-13 review policy above remains preserved as historical context. **CR-007 was not triggered or retroactively satisfied.** No human review took place and AI-assisted reviews are not human reviews.
+
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR CLASSROOM PROTOTYPE UNDER CR-008 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
+All unit/integration, authorization, privacy, concurrency, rollback and Playwright tests; passing Linux and Windows CI; AI code, security and adversarial reviews with documented findings; current permission/consent/SQL/transaction/audit invariants; and explicit owner authorization/acceptance gates remain required. No implementation invariant, PR-001–PR-049 product requirement, fictional-data boundary or local-only restriction is weakened.
+
+**Future release gate (mandatory):** Before any real public operation, real-user onboarding, real payments or storing real sensitive participant information, a qualified independent person who did not implement the code must conduct a security and privacy review of the **actual release candidate**, including all changes since M06 and real verification/consent/payment/storage integrations. Resolve Critical/High findings and fix or explicitly owner-accept Medium findings before release. This review is necessary but not itself proof of production readiness. No public launch, deployment or real-data collection is authorized by CR-008. Batch 3 and ACC-M06-B2 still require separate owner decisions.
 
 ---
 

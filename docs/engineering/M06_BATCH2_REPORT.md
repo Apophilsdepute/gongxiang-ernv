@@ -178,7 +178,7 @@ It was asked to write throwaway probe tests, but its session was in read-only pl
 
 **About the Windows failure at `8ee5375`.** The test `bookings-actions › role boundaries` builds about 35 scratch apps in one test. It exceeded Vitest's default 5 s on the Windows runner; on Linux it takes 999 ms. All 1577 other tests passed. The fix in `a180244` is test-only: explicit timeouts on the heavy app-per-case tests, with no assertion or CI change.
 
-## 9. Mandatory independent human review (OD-M6-13): NOT YET PERFORMED (blocker)
+## 9. Mandatory independent human review (OD-M6-13): NOT YET PERFORMED (historical; superseded by Addendum B / CR-008 for classroom only)
 
 The review must be done by a person who did not implement the code, takes about 1–2 hours, and must happen before ACC-M06-B2. CR-007 has not been granted. An AI agent cannot satisfy it, so it is a **blocker** for ACC-M06-B2 until the owner arranges it.
 
@@ -212,3 +212,19 @@ The review must be done by a person who did not implement the code, takes about 
 ## 11. Stop point
 
 Batch 2 is implemented and tested, and the AI reviews have run (the adversarial result is in §7a). The independent human review has **not** taken place yet. ACC-M06-B2, Batch 3, any PR or merge, and any operation on a Windows database each need a separate owner decision.
+
+## Addendum B — CR-008 owner decision and current acceptance gate (2026-11-24)
+
+**Owner-approved process amendment:** CR-008 supersedes OD-M6-13's mandatory independent human security-review gate **for the fictional, isolated, local-only classroom prototype only**, covering ACC-M06-B2, ACC-M06-B3 and ACC-M06. Human review is recommended but not required for those classroom acceptances. **No independent human review was performed.** The earlier §9 and §11 statements above are preserved as historical snapshots, not the current M06 classroom gate. The AI code, security and fresh-session adversarial reviews are **AI-assisted evidence, not an independent human review, security certification or production-readiness finding**. CR-007 was not triggered, granted or retrospectively satisfied.
+
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR CLASSROOM PROTOTYPE UNDER CR-008 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
+**Mandatory safeguards retained:** all existing automated/authorization/privacy/concurrency/rollback/Playwright tests, Linux and Windows CI, AI code/security reviews, server-side permissions, independent recipient-consent channels, mock-ledger idempotency, SQL constraints, transactions and audit controls, and the owner's explicit authorization and acceptance gates. Neither product requirements nor application behavior changes under CR-008.
+
+**Mandatory future public-release review:** Before any genuine public operation, real-user onboarding, real payments or real sensitive information, a qualified independent human reviewer who did not implement the code must review the actual release candidate (including all later changes), real data processing and integrations. Critical/High findings must be resolved; Medium findings need documented disposition and explicit owner approval. CR-008 does not authorize deployment or a public launch.
+
+**CI evidence:** final tested application code `640d966cbee150657c23a3755be42459a4897991`, run [45336297559](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45336297559) PASSED (Linux including full Playwright, Windows unit); documentation report checkpoint `03f1e438e85694ba9512bf5aaf7410542c9fa87b`, run [45338060284](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45338060284) PASSED (Linux including full Playwright, Windows unit). Windows browser smoke was skipped by the push workflow. Test evidence: 1579/1579 Vitest and 226/226 Playwright. This addendum introduces no code changes.
+
+**B2-L1 RESOLVED by the documentation-only CR-008 commit:** `CLAUDE.md`, `START_HERE.md`, `docs/master/09_DECISION_LOG.md` and the relevant roadmap/acceptance documents now record ACC-M06-B1 and AUTH-M06-B2. Historical entries are retained as originally written. The outstanding B2 limitations other than B2-L1 remain documented; CR-008 does not waive them.
+
+**Updated stop point:** Batch 2 remains **IMPLEMENTED AND TESTED, NOT FORMALLY ACCEPTED**. The former independent-human-review blocker is waived for classroom acceptance under CR-008; there is no remaining *review-process* blocker. **ACC-M06-B2 still requires the owner's separate explicit approval**. Batch 3 is not authorized; no PR, merge, deployment, `main` change, M07+ or access to original Windows M02 installation/database/backups is authorized.
