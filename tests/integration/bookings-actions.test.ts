@@ -120,7 +120,7 @@ describe('R3 / F-A1: every advertised action is valid; no unauthorized new trans
             expect(snap(t)).toEqual(before);
           }
         }
-      });
+      }, 120_000); // builds 8 scratch apps; Windows CI is several times slower
     }
   }
 
@@ -144,7 +144,7 @@ describe('R3 / F-A1: every advertised action is valid; no unauthorized new trans
     expect(await roleOf(SCENARIOS[2]!, 'p-li-daughter')).toEqual(['pay', 'cancel']);
     expect(await roleOf(SCENARIOS[9]!, 'p-wang')).toEqual(['consent_grant', 'consent_refuse', 'cancel']);
     expect(await roleOf(SCENARIOS[12]!, 'p-wang')).toEqual(['consent_refuse', 'cancel']);
-  });
+  }, 240_000); // ~35 scratch apps
 });
 
 describe('F-A1 (c)/(d), FC-B2-2: the idempotent replay of a confirmed payment', () => {
@@ -189,7 +189,7 @@ describe('F-A1 (c)/(d), FC-B2-2: the idempotent replay of a confirmed payment', 
       const li = await actingAs(t, 'p-li-daughter');
       expect(await noWrite(t, async () => json(await li.post(`/api/bookings/${bookingId}/pay`, body)))).toEqual({ status: 409, body: { error: 'booking_cancelled' } });
     }
-  });
+  }, 60_000);
 });
 
 describe('R1: OPS decisions are advertised only in the neutral OPS list, and each advertised one is valid', () => {
@@ -215,7 +215,7 @@ describe('R1: OPS decisions are advertised only in the neutral OPS list, and eac
           expect(snap(t)).toEqual(before);
         }
       }
-    });
+    }, 120_000);
   }
 
   it('party views never carry OPS decisions; Path A (own account) never appears in the OPS list', async () => {

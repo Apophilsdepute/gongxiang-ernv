@@ -123,7 +123,7 @@ describe('R4: authorization before body errors; identical 404 for non-parties, u
         }
       }
     }
-  });
+  }, 120_000); // ~400 requests, each with two snapshots
 
   it('the companion gets 404 from the requester-only booking-options and booking create', async () => {
     app();
@@ -203,7 +203,7 @@ describe('§9.2 authorization matrix over HTTP (every refusal writes nothing)', 
       const res = method === 'GET' ? await c.get(path) : await c.post(path, body);
       expect(res.status).toBe(k.expect);
       if (k.expect >= 400 || method === 'GET') expect(snap(t)).toEqual(before);
-    });
+    }, 30_000);
   }
 });
 
