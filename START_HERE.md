@@ -1,5 +1,38 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M06 MERGED; M07 DESIGN APPROVED (2026-11-24, Beijing time; MERGE-M06, OD-M7-ALL, CR-009, AUTH-M07-PLAN-DOC).**
+
+- **MERGE-M06:** M06 (ACC-M06) was merged into `main` via PR #9 with a normal merge commit, so `main` = `0d49d62`. PR CI run `45443395524` passed all three jobs on the first attempt.
+- **OD-M7-ALL:** the M07 design (visit lifecycle, cancellation, dispute and simulated settlement) is **formally approved**:
+  - decisions OD-M7-1…32;
+  - deviations DV-1, DV-2 and DV-4…DV-8, each within its limits; DV-3 is withdrawn;
+  - limitations L-M7-1…12, accepted for the classroom prototype only.
+  - The authoritative design is `docs/engineering/M07_PLAN.md`.
+- **CR-009:** for the isolated, fictional M07 classroom prototype only, independent human security and privacy review is recommended but not mandatory.
+  - All automated, CI, AI-review, adversarial, owner-Windows and explicit-approval gates stay mandatory.
+  - Independent human review of the actual release candidate remains **mandatory before any real public operation, real users, real payments or genuine sensitive data**.
+  - CR-008 remains M06-only.
+- **Still binding:** the M06 D3 scheduled-end cutoff, A1 (a Medium limitation for the classroom only), and all inherited limitations and deviations.
+- **Still open or pending:**
+  - O-05 and O-06 remain OPEN: the M07 timing and cancellation values are illustrative only.
+  - M01 AC8 (the physical projector check) remains PENDING.
+- **Visual design:** deferred until the functional milestones are stable, and not authorized.
+- **Authorized:** only the documentation checkpoint AUTH-M07-PLAN-DOC.
+- **NOT authorized:**
+  - M07 Batch 1 or any other implementation;
+  - application, test, schema, fixture or migration changes;
+  - dependency or CI changes;
+  - a PR, a merge, or any change to `main`;
+  - deployment;
+  - M08 or later;
+  - visual-design implementation;
+  - any access to the original Windows M02 installation, database or backups.
+- **Next:** ACC-M07-PLAN-DOC, then a separate AUTH-M07-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
 **CURRENT STATUS — M06 MILESTONE FORMALLY ACCEPTED (ACC-M06, 2026-11-24, Beijing time; AUTH-M06-CLOSEOUT-DOC).** ACC-M06-B1 (tested `23b84ad`), ACC-M06-B2 (tested `640d966`) and ACC-M06-B3 (tested `a2ae6c7`) were granted, and then overall **ACC-M06**. **Final accepted application code: `a2ae6c7`.** Branch `claude/m06-b2-booking-api` (head before this record: `1f87f00`; base `main` `92d2d7b`). Owner-operated isolated Windows **W1–W10 all PASSED** (`C:\gx-m06-sandbox`, `docs/engineering/M06_WINDOWS_RUNBOOK.md`). The original Windows M02 installation, database and backups were **untouched**. Automated evidence at `a2ae6c7`: **1594/1594 Vitest and 266/266 Playwright**. CI: push `45359269389` (Linux and Windows unit) passed; manual dispatch `45360864698` passed 3/3 (Linux including Playwright, Windows browser smoke, and Windows unit on its **second attempt**, after a known intermittent Windows timeout in the accepted Batch 1 `bookings-concurrency` test; that flake is tracked and unfixed). Documentation pushes `45364496395` and `45366609167` passed. All approved deviations remain binding (D-M6B1-1, D-M6B3-1, D-M6B3-2), as do the limitations (R1–R10, B1/B2/B3 limitations including B3-L1–L4) and all inherited restrictions. **A1 remains a Medium limitation accepted for the classroom prototype only**: re-authorizing a revoked manager can restore read and in-window D3 access. It is not approved for real public operation. **CR-008 remains in force. M01 AC8 (physical projector check) remains PENDING.** This is a fictional, local-only classroom acceptance, not production readiness or security certification. **NOT authorized:** a PR, a merge, deployment, changes to `main`, M07+ implementation, visual-design implementation, and any access to the original Windows M02 installation, database or backups. Paragraphs below are historical snapshots, superseded where inconsistent.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR CLASSROOM PROTOTYPE UNDER CR-008 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**

@@ -1,5 +1,38 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M06 MERGED; M07 DESIGN APPROVED (2026-11-24, Beijing time; MERGE-M06, OD-M7-ALL, CR-009, AUTH-M07-PLAN-DOC).**
+
+- **MERGE-M06:** M06 (ACC-M06) was merged into `main` via PR #9 with a normal merge commit, so `main` = `0d49d62`. PR CI run `45443395524` passed all three jobs on the first attempt.
+- **OD-M7-ALL:** the M07 design (visit lifecycle, cancellation, dispute and simulated settlement) is **formally approved**:
+  - decisions OD-M7-1…32;
+  - deviations DV-1, DV-2 and DV-4…DV-8, each within its limits; DV-3 is withdrawn;
+  - limitations L-M7-1…12, accepted for the classroom prototype only.
+  - The authoritative design is `docs/engineering/M07_PLAN.md`.
+- **CR-009:** for the isolated, fictional M07 classroom prototype only, independent human security and privacy review is recommended but not mandatory.
+  - All automated, CI, AI-review, adversarial, owner-Windows and explicit-approval gates stay mandatory.
+  - Independent human review of the actual release candidate remains **mandatory before any real public operation, real users, real payments or genuine sensitive data**.
+  - CR-008 remains M06-only.
+- **Still binding:** the M06 D3 scheduled-end cutoff, A1 (a Medium limitation for the classroom only), and all inherited limitations and deviations.
+- **Still open or pending:**
+  - O-05 and O-06 remain OPEN: the M07 timing and cancellation values are illustrative only.
+  - M01 AC8 (the physical projector check) remains PENDING.
+- **Visual design:** deferred until the functional milestones are stable, and not authorized.
+- **Authorized:** only the documentation checkpoint AUTH-M07-PLAN-DOC.
+- **NOT authorized:**
+  - M07 Batch 1 or any other implementation;
+  - application, test, schema, fixture or migration changes;
+  - dependency or CI changes;
+  - a PR, a merge, or any change to `main`;
+  - deployment;
+  - M08 or later;
+  - visual-design implementation;
+  - any access to the original Windows M02 installation, database or backups.
+- **Next:** ACC-M07-PLAN-DOC, then a separate AUTH-M07-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
 **CURRENT STATUS — M06 MILESTONE FORMALLY ACCEPTED (ACC-M06, 2026-11-24, Beijing time; AUTH-M06-CLOSEOUT-DOC).** ACC-M06-B1 (tested `23b84ad`), ACC-M06-B2 (tested `640d966`) and ACC-M06-B3 (tested `a2ae6c7`) were granted, and then overall **ACC-M06**. **Final accepted application code: `a2ae6c7`.** Owner-operated isolated Windows **W1–W10 all PASSED**. The original Windows M02 installation, database and backups were **untouched**. Evidence: **1594/1594 Vitest and 266/266 Playwright**. CI push `45359269389` passed; manual dispatch `45360864698` passed 3/3, with Windows unit passing on a re-run after the known, tracked Windows `bookings-concurrency` timeout flake. Approved deviations, limitations and inherited restrictions remain binding. **A1 remains a Medium, classroom-only limitation. CR-008 remains in force. M01 AC8 remains PENDING.** **NOT authorized:** a PR, a merge, deployment, `main`, M07+, and the original Windows M02 data. Paragraphs below are historical snapshots.
 
 **Roadmap note (owner, 2026-11-24): visual design is deferred.** Dedicated visual-design work, including distinct desktop and laptop adaptations while preserving mobile support, is **deferred until the functional milestones are stable**. This note records a sequencing intent only. It does **not** authorize any design implementation.
@@ -73,8 +106,8 @@ Phase numbering is a proposed engineering order, not a promise of completion dat
 | O-02 | Primary demand-side segment (PR-047) | Marketing | Decide after interviews/surveys and literature review |
 | O-03 | Exact scope of allowable “light assistance” (e.g., cleaning, cooking, appointment accompaniment) | Safety | Define a permitted/prohibited activity catalogue before forms |
 | O-04 | How accountless recipient authorizes manager, consent evidence, revocation and accessibility | Product/safety | Design simulated demo method now; real protocol only after legal/operational review **M06 (OD-M6-ALL):** demo method approved — own-account consent or labelled OPS simulation (mutually exclusive per recipient); refusal/rescheduling per OD-M6-4 Option D. A real protocol remains open. |
-| O-05 | Precise cancellation notice, emergency exceptions and no-show consequences | Business | Pick mock demo defaults and flag them illustrative |
-| O-06 | Mock dispute window, settlement timing, real provider suitability | Transaction | Choose reversible demo defaults; later financial/provider review |
+| O-05 | Precise cancellation notice, emergency exceptions and no-show consequences | Business | Pick mock demo defaults and flag them illustrative **M07 (OD-M7-ALL, OD-M7-7):** illustrative classroom defaults are set in one `DEMO_POLICY` constant: late cancellation means less than 24 h before the start; no-show and recipient-unavailable apply after 30 min; the close-out grace is 60 min after the scheduled end. Late-cancellation and no-show counts are recorded only, and enforcement belongs to M10. These are not validated real-world policies, so **the decision remains OPEN.** |
+| O-06 | Mock dispute window, settlement timing, real provider suitability | Transaction | Choose reversible demo defaults; later financial/provider review **M07 (OD-M7-ALL, OD-M7-7/12):** the illustrative classroom review window runs to check-out plus 24 h on the demo clock. Settlement happens through an explicit OPS sweep or the requester's confirmation; a dispute blocks payout. These are not validated settlement policy or a provider choice, so **the decision remains OPEN.** |
 | O-07 | Companion profile visibility, review indicators and what limited client reputation means | Privacy | Define per-field permissions and copy |
 | O-08 | Role eligibility of minors for social use, if any | Legal/safety | Decide demo age assumption; real deployment requires policy review |
 | O-09 | Photo authorization scope, record form, expiration, withdrawal/takedown details | Privacy/legal | Design explicit mock consent; legal review before real people |
@@ -84,7 +117,7 @@ Phase numbering is a proposed engineering order, not a promise of completion dat
 | O-13 | Simple recurring-booking UI, companion availability controls and rebooking interactions | UX | Draw minimal flows and test with personas |
 | O-14 | Design language, prototype name/logo, typography scale, UI patterns | Branding | Agree on a coherent China-appropriate design system |
 | O-15 | Survey sample, recruiting channels, interview consent script and marketing report deadline | Research | Set practical class deliverable plan |
-| O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate. **For M02: owner decision CR-003 (2026-11-19)** — independent human review recommended but not mandatory; acceptance rests on owner tests, automated tests, CI, AI-assisted reviews and explicit owner acceptance. **For M03: CR-004** — same basis, M03 only. Later milestones: decide per milestone. **M06: OD-M6-13 — mandatory independent human review after Batch 2; CR-006 not inherited.** |
+| O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate. **For M02: owner decision CR-003 (2026-11-19)** — independent human review recommended but not mandatory; acceptance rests on owner tests, automated tests, CI, AI-assisted reviews and explicit owner acceptance. **For M03: CR-004** — same basis, M03 only. Later milestones: decide per milestone. **M06: OD-M6-13 — mandatory independent human review after Batch 2; CR-006 not inherited.** **For M07: CR-009 (2026-11-24)** makes independent human review recommended but not mandatory for the isolated, fictional classroom prototype. All other gates remain mandatory. Independent human review of the actual release candidate is mandatory before any real public operation, real users, real payments or genuine sensitive data. |
 | O-17 | Cloud-hosted testing vs local-only demo, backups, and device availability | Technical | **Resolved by M00 D2:** local-only on owner's Windows laptop; LAN phone access only with owner approval |
 | O-18 | Intended time/date zone formatting and localized location granularity | UX | Set China time/¥ defaults without exposing exact coordinates |
 

@@ -1,5 +1,38 @@
 # 共享儿女 | Independently Testable Development Milestones
 
+**CURRENT STATUS — M06 MERGED; M07 DESIGN APPROVED (2026-11-24, Beijing time; MERGE-M06, OD-M7-ALL, CR-009, AUTH-M07-PLAN-DOC).**
+
+- **MERGE-M06:** M06 (ACC-M06) was merged into `main` via PR #9 with a normal merge commit, so `main` = `0d49d62`. PR CI run `45443395524` passed all three jobs on the first attempt.
+- **OD-M7-ALL:** the M07 design (visit lifecycle, cancellation, dispute and simulated settlement) is **formally approved**:
+  - decisions OD-M7-1…32;
+  - deviations DV-1, DV-2 and DV-4…DV-8, each within its limits; DV-3 is withdrawn;
+  - limitations L-M7-1…12, accepted for the classroom prototype only.
+  - The authoritative design is `docs/engineering/M07_PLAN.md`.
+- **CR-009:** for the isolated, fictional M07 classroom prototype only, independent human security and privacy review is recommended but not mandatory.
+  - All automated, CI, AI-review, adversarial, owner-Windows and explicit-approval gates stay mandatory.
+  - Independent human review of the actual release candidate remains **mandatory before any real public operation, real users, real payments or genuine sensitive data**.
+  - CR-008 remains M06-only.
+- **Still binding:** the M06 D3 scheduled-end cutoff, A1 (a Medium limitation for the classroom only), and all inherited limitations and deviations.
+- **Still open or pending:**
+  - O-05 and O-06 remain OPEN: the M07 timing and cancellation values are illustrative only.
+  - M01 AC8 (the physical projector check) remains PENDING.
+- **Visual design:** deferred until the functional milestones are stable, and not authorized.
+- **Authorized:** only the documentation checkpoint AUTH-M07-PLAN-DOC.
+- **NOT authorized:**
+  - M07 Batch 1 or any other implementation;
+  - application, test, schema, fixture or migration changes;
+  - dependency or CI changes;
+  - a PR, a merge, or any change to `main`;
+  - deployment;
+  - M08 or later;
+  - visual-design implementation;
+  - any access to the original Windows M02 installation, database or backups.
+- **Next:** ACC-M07-PLAN-DOC, then a separate AUTH-M07-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
 **CURRENT STATUS — M06 MILESTONE FORMALLY ACCEPTED (ACC-M06, 2026-11-24, Beijing time; AUTH-M06-CLOSEOUT-DOC).** M06 (booking, recipient consent, simulated payment, restricted meeting details) is accepted for the fictional, local-only classroom prototype. ACC-M06-B1 (`23b84ad`), ACC-M06-B2 (`640d966`), ACC-M06-B3 (`a2ae6c7`), then **ACC-M06**. **Final accepted application code: `a2ae6c7`.** Owner Windows **W1–W10 all PASSED** in the isolated `C:\gx-m06-sandbox`. The original Windows M02 installation, database and backups were **untouched**. **1594/1594 Vitest and 266/266 Playwright**. CI push `45359269389` passed; dispatch `45360864698` passed 3/3, with Windows unit passing on a re-run after the known, tracked Windows `bookings-concurrency` timeout flake. All approved deviations and limitations remain binding. **A1 is a Medium, classroom-only limitation. CR-008 remains in force. M01 AC8 remains PENDING.** No PR, merge, deployment, `main` change or M07+ is authorized. Paragraphs below are historical snapshots.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR CLASSROOM PROTOTYPE UNDER CR-008 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
@@ -194,6 +227,8 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 **Rollback point:** agreed-terms/consent/mock-ledger/secret fixture checkpoint.
 
 ### Milestone M07 — Visit lifecycle, cancellation, dispute and simulated settlement
+
+**Approved design (OD-M7-ALL, 2026-11-24, Beijing time):** `docs/engineering/M07_PLAN.md` is authoritative for the M07 design. The milestone text below is unchanged. No M07 batch is authorized; each batch needs a separate `AUTH-M07-Bx` and `ACC-M07-Bx`.
 
 **Goal:** complete the booking journey without assuming a companion's checkout alone proves service delivery.
 
