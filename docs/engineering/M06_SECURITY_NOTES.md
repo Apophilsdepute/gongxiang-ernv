@@ -61,6 +61,13 @@
   The plan does not say whether re-authorization should restore these. This needs an **owner decision**. Any change would be a server change, outside the Batch 3 scope.
 - **A full page reload** loses an unresolved payment attempt, because it is kept in memory only. The server still prevents a second charge (C1).
 
+### 4a. Owner status (2026-11-24)
+
+- **A1** (re-authorization restoring access): **accepted as a known Medium limitation for classroom use only.** No server correction is authorized in Batch 3, and it is not approved as public-product behaviour. Before any real-user deployment: an explicit review of authorization-generation binding, revoked booking access and renewed recipient consent, together with the mandatory independent human review (CR-008).
+- **D-M6B3-2** (the fresh-session adversarial agents could not run probes): accepted **for classroom acceptance only**, with the implementer-run probes, AI reviews and regression evidence as the substitute. It is not a claim that the original requirement was met. B3-L4 remains.
+- **D-M6B3-1** (bounded `m04-client` fixture-v6 assertion update): approved.
+- **ACC-M06-B3 is not yet granted.**
+
 ## 5. Before any real public launch (mandatory, CR-008)
 
 - An independent human security and privacy review of the actual release candidate.

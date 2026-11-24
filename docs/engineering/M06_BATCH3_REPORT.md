@@ -194,3 +194,21 @@ Batch 3 is implemented, tested and reviewed. Still to come:
 - ACC-M06-B3 and ACC-M06.
 
 There is no PR, no merge and no deployment.
+
+## Addendum B: owner decisions before acceptance (2026-11-24)
+
+The owner recorded these limited dispositions for the fictional, isolated, local-only classroom prototype. Sections 1–10 above are unchanged and remain the review history.
+
+- **D-M6B3-1: APPROVED.** The bounded change to `tests/unit/m04-client.test.ts` is accepted. It updates the two fixture-version assertions and their comment from fixture-v5 to fixture-v6, following the authorized B1-L1 UI correction. All other M04 tests are unchanged.
+- **A1: ACCEPTED AS A KNOWN MEDIUM LIMITATION, FOR CLASSROOM USE ONLY.**
+  - **What is accepted:** the existing derived-authorization behaviour. If the same manager receives a new valid authorization after a revocation, it may restore that manager's read access and, during an in-window confirmed visit, the companion's D3 access.
+  - **What is not authorized:** a server-side correction in Batch 3. This is **not** approved as public-product behaviour.
+  - **Before any real-user deployment:** authorization-generation binding, revoked booking access and renewed recipient consent must be reviewed explicitly, together with the mandatory independent human security and privacy review (CR-008). This acceptance does not waive that future gate.
+- **D-M6B3-2: APPROVED FOR CLASSROOM ACCEPTANCE ONLY.**
+  - **The deviation:** the fresh-session adversarial AI agents could not run their probes because of the planning-mode restriction.
+  - **The accepted substitute:** the implementer-run probes on disposable data, the completed AI code and security reviews, and the passing automated regression evidence.
+  - **Its status:** an explicitly accepted review-procedure deviation. It is **not** a claim that the original fresh-session executable requirement was met. B3-L4 remains documented.
+- **Limitations:** B3-L1–B3-L4 and the applicable inherited limitations are acknowledged. The intermittent Windows timeout in `bookings-concurrency` (CI 45360864698, attempt 1) is still tracked. No change to that accepted test is authorized.
+- **Still pending:** ACC-M06-B3 is **not** granted. The owner's Windows W1–W10 and ACC-M06 remain separate decisions.
+
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR CLASSROOM PROTOTYPE UNDER CR-008 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
