@@ -21,6 +21,9 @@ import { OrderForm } from './screens/OrderForm.tsx';
 import { Orders } from './screens/Orders.tsx';
 import { Placeholder } from './screens/Placeholder.tsx';
 import { RecipientConfirm } from './screens/RecipientConfirm.tsx';
+import { Booking } from './screens/Booking.tsx';
+import { Bookings } from './screens/Bookings.tsx';
+import { OpsVisitConsent } from './screens/OpsVisitConsent.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
 
 const TITLES: Record<Route, MessageKey> = {
@@ -45,6 +48,10 @@ const TITLES: Record<Route, MessageKey> = {
   // M05 (Batch 3, B3-D1)
   proposal: 'title.proposal',
   negotiations: 'title.negotiations',
+  // M06 (Batch 3, B3-Q1)
+  booking: 'title.booking',
+  bookings: 'title.bookings',
+  'ops-visit-consent': 'title.opsVisitConsent',
 };
 
 /** Back-button target for screens that are not tabs. */
@@ -65,6 +72,9 @@ const BACK: Partial<Record<Route, Route>> = {
   'companion-profile': 'discover',
   proposal: 'negotiations',
   negotiations: 'me',
+  booking: 'bookings',
+  bookings: 'me',
+  'ops-visit-consent': 'ops',
 };
 
 function Screen({ route, param, ...props }: ScreenProps & { route: Route; param: string }) {
@@ -111,6 +121,12 @@ function Screen({ route, param, ...props }: ScreenProps & { route: Route; param:
       return <Negotiation {...props} proposalId={param} />;
     case 'negotiations':
       return <Negotiations {...props} />;
+    case 'booking':
+      return <Booking {...props} bookingId={param} />;
+    case 'bookings':
+      return <Bookings {...props} />;
+    case 'ops-visit-consent':
+      return <OpsVisitConsent {...props} />;
   }
 }
 
@@ -170,7 +186,7 @@ export function App() {
     if (route !== 'ops') setResetNotice(false);
   }, [route]);
 
-  const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm';
+  const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm' || route === 'ops-visit-consent';
   return (
     <I18nContext.Provider value={i18n}>
       <div class="app">

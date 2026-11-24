@@ -163,6 +163,14 @@ function NegotiationsEntry() {
         </span>
         <span class="chevron">›</span>
       </a>
+      {/* M06 (B3-Q1): 我的预约; the list itself is server-scoped to the caller's own bookings. */}
+      <a class="list-item" href="#/bookings" data-testid="entry-bookings">
+        <span>
+          <strong>{t('me.entry.bookings')}</strong>
+          <small>{t('me.entry.bookingsHint')}</small>
+        </span>
+        <span class="chevron">›</span>
+      </a>
     </div>
   );
 }

@@ -94,6 +94,10 @@ function Console({ refreshSession }: ScreenProps) {
       <a class="btn secondary" href="#/ops-confirm">
         {t('ops.confirmLink')}
       </a>
+      {/* M06 (B3-Q1): simulated recipient visit consent for accountless recipients only. */}
+      <a class="btn secondary" href="#/ops-visit-consent" data-testid="ops-visit-consent-link">
+        {t('ops.visitConsentLink')}
+      </a>
       <div class="card">
         <p>{t('ops.persist')}</p>
       </div>

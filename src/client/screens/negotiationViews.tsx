@@ -26,7 +26,6 @@ import {
   reconcileCreate,
 } from '../negotiation.ts';
 import { hrefFor } from '../router.ts';
-import { DisabledFutureAction } from './discoverViews.tsx';
 import { useOrderText } from './orderViews.tsx';
 
 type T = ReturnType<typeof useI18n>['t'];
@@ -154,20 +153,8 @@ export function Timeline({ p }: { p: ProposalView }) {
   );
 }
 
-/** B3-IC4: the M06 steps, always visible and genuinely disabled. */
-export function M06Steps() {
-  const { t } = useI18n();
-  return (
-    <div class="card" data-testid="neg-m06">
-      <h2>{t('neg.m06.title')}</h2>
-      <p class="muted">{t('neg.notBooking')}</p>
-      <DisabledFutureAction label={t('neg.m06.consent')} note={t('neg.m06.note')} testId="m06-consent" />
-      <DisabledFutureAction label={t('neg.m06.payment')} note={t('neg.m06.note')} testId="m06-payment" />
-      <DisabledFutureAction label={t('neg.m06.confirm')} note={t('neg.m06.note')} testId="m06-confirm" />
-      <DisabledFutureAction label={t('neg.m06.meetingPlace')} note={t('neg.m06.note')} testId="m06-address" />
-    </div>
-  );
-}
+// M06 Batch 3: the former disabled M06 placeholders (M06Steps) are replaced by the requester-only
+// BookingPanel and the companion's CompanionBookingsLink in bookingViews.tsx (M06_PLAN.md §10).
 
 /** One proposal in 我的协商 / E03. */
 export function ProposalCard({ p }: { p: ProposalView }) {
