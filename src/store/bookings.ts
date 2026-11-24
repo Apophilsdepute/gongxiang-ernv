@@ -13,7 +13,8 @@
 // the whole revocation rolls back (F3).
 //
 // Nothing here performs a real payment, consent, address lookup or notification (PR-039, PR-042).
-// No HTTP here: the Batch 2 routes (not yet authorized) will call these functions.
+// No HTTP here. Since M06 Batch 2 (AUTH-M06-B2) these functions are called by routes/bookings.ts,
+// routes/proposals.ts (booking-options, booking create, F02 summary) and routes/ops-m02.ts (OPS visit consent).
 import { randomBytes } from 'node:crypto';
 import {
   alwaysApprove,
@@ -493,7 +494,8 @@ export function cancelBooking(store: Store, p: Ctx & { bookingId: string; input:
  * D3 gate (OD-M6-7): the fictional meeting detail, ONLY for the booking's companion, while the
  * booking is confirmed, the companion is eligible, the requester's authority is valid (a lapsed
  * or restricted requester suspends it) and before the scheduled end. Every refusal is the same
- * not_found. Read-only (Batch 2 will expose it; it is never part of another projection).
+ * not_found. Read-only; exposed only by GET /api/bookings/:id/meeting-detail (routes/bookings.ts)
+ * and never part of another projection.
  */
 export function meetingDetail(
   store: Store,
@@ -633,7 +635,15 @@ export function bookingViewFor(store: Store, actor: Account, bookingId: string, 
 
 /** Every booking the caller may read, newest first. */
 export function listBookingViewsFor(store: Store, actor: Account, now: Date) {
-  const ids = store.db.prepare('SELECT id FROM bookings ORDER BY created_at DESC, id DESC').all() as { id: string }[];
+  // Pre-filter to rows where the caller could be a party; bookingViewFor still decides (R2).
+  const ids = store.db
+    .prepare(
+      `SELECT id FROM bookings
+       WHERE requester_account_id = ? OR companion_account_id = ?
+          OR recipient_id IN (SELECT id FROM recipient_profiles WHERE self_account_id = ?)
+       ORDER BY created_at DESC, id DESC`,
+    )
+    .all(actor.id, actor.id, actor.id) as { id: string }[];
   return ids.flatMap(({ id }) => {
     const view = bookingViewFor(store, actor, id, now);
     return view ? [view] : [];

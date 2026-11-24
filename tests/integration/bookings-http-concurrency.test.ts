@@ -19,7 +19,7 @@ afterEach(() => {
 type R = { status: number; body: Record<string, unknown> };
 const WORKER = new URL('../support/booking-http-worker.ts', import.meta.url);
 
-/** Fires every request together, each through its own app + connection. The parent's store is closed meanwhile. */
+/** Fires every request together, each through its own app + connection (the parent's connection stays open, idle). */
 async function race(t: T, jobs: { personaId: string; path: string; body: unknown }[]): Promise<R[]> {
   const barrier = new SharedArrayBuffer(8);
   const flag = new Int32Array(barrier);
@@ -80,18 +80,19 @@ describe('FC-B2-1: double payment ×10 (Path B, granted, version 3)', () => {
     expect(foreignKeyViolations(t.store.db)).toEqual([]);
   };
 
-  it('SAME key: one charge; every answer is 200 (the replay) or 409 stale_version', async () => {
+  it('SAME key: one charge; EVERY racer answers 200 (one charge, the others the idempotent replay)', async () => {
     for (let run = 0; run < RUNS; run++) {
       const t = fresh();
       const { bookingId } = pathB.granted(t);
       const [c0, k0] = [audits(t, 'mock_payment_charged'), audits(t, 'booking_confirmed')];
       const rs = await race(t, Array.from({ length: 6 }, () => ({ personaId: 'p-li-daughter', path: `/api/bookings/${bookingId}/pay`, body: { expectedVersion: 3, idempotencyKey: KEY } })));
-      expect(rs.filter((r) => r.status === 200).length, `run ${run}`).toBeGreaterThanOrEqual(1);
+      // P6d (replay) precedes P7 (version): a same-key loser can only see the replay, never stale_version.
       for (const r of rs) {
-        if (r.status === 200) expect(r.body).toMatchObject({ booking_id: bookingId, status: 'confirmed', version: 4 });
-        else expect(r).toEqual({ status: 409, body: { error: 'stale_version' } });
+        expect(r.status, `run ${run}: ${JSON.stringify(r.body)}`).toBe(200);
+        expect(r.body).toMatchObject({ booking_id: bookingId, status: 'confirmed', version: 4 });
         expect(r.body).not.toHaveProperty('replay'); // FC-B2-2
       }
+      expect(new Set(rs.map((r) => JSON.stringify(r.body))).size).toBe(1); // identical projections
       after(t, bookingId, c0, k0);
     }
   }, 180_000);
