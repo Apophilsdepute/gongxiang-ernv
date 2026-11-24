@@ -170,7 +170,16 @@ All of these pass in the 1594 above.
 
 ## 8. CI
 
-The final-checkpoint CI evidence, including the one manual `workflow_dispatch` (B3-Q4) for Linux, Windows unit and Windows browser smoke, is recorded in an addendum after the runs complete.
+| Run | Head | Linux (typecheck, tests, build, audit, full Playwright) | Windows unit | Windows browser smoke |
+|---|---|---|---|---|
+| push [45359269389](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45359269389) | `a2ae6c7` (final code) | ✅ | ✅ | skipped (push) |
+| **manual dispatch (B3-Q4)** [45360864698](https://github.com/Apophilsdepute/gongxiang-ernv/actions/runs/45360864698) | `09fe096` (final code + documents) | ✅ | attempt 1 ❌ (see below), **attempt 2 ✅** | ✅ |
+
+**CI 3/3 at the final checkpoint:** Linux, Windows unit and Windows browser smoke all passed in run 45360864698, with Windows unit passing on its second attempt.
+
+**Attempt 1 failure.** The first test of the accepted Batch 1 suite `bookings-concurrency` ("6 parallel pays with the SAME key") hit Vitest's default 5 s timeout on the Windows runner. The `afterEach` cleanup then failed with `EPERM`, because a worker thread still held the scratch database. Batch 3 does not touch this suite, and it passed in every other CI run (for example 45359269389 at `a2ae6c7`). Only the failed job was re-run, within the same dispatched run (the M05 "both attempts" precedent). No test or CI file was changed.
+
+**Recommendation for the owner (not done):** give `bookings-concurrency` explicit timeouts, the same way Batch 2 did for its app-per-case tests. It is a Batch 1 test file outside the Batch 3 scope, so this needs approval.
 
 ## 9. Owner Windows W1–W10
 
