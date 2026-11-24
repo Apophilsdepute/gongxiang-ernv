@@ -531,10 +531,24 @@ export const COMPANION_BOOKING_VIEW_KEYS = [
   'meeting_detail_available',
 ] as const;
 
+/**
+ * The end reason as the COMPANION may see it (M06 Batch 2 adversarial review; §9.3): reasons that
+ * would reveal the requester side's identity type (manager revocation) or the recipient's own
+ * decision (refusal/withdrawal), or the requester's choice, collapse to one neutral value.
+ */
+export const COMPANION_END_REASONS = ['venue_declined', 'companion_cancelled', 'terms_changed', 'proposal_closed', 'expired', 'ended_by_requester_side'] as const;
+export function companionEndReason(r: BookingRow['end_reason']): (typeof COMPANION_END_REASONS)[number] | null {
+  if (r === null) return null;
+  return r === 'venue_declined' || r === 'companion_cancelled' || r === 'terms_changed' || r === 'proposal_closed' || r === 'expired'
+    ? r
+    : 'ended_by_requester_side';
+}
+
 /** Companion: PUBLIC (non-identifying) venue label only; no requester/recipient identity, no D3. */
 export function companionBookingView(b: BookingRow, x: ViewExtra & { detailAvailable: boolean }) {
   return {
     ...commonBookingView(b, x),
+    end_reason: companionEndReason(b.end_reason),
     venue_label_zh: x.place.label_public_zh,
     venue_label_en: x.place.label_public_en,
     meeting_detail_available: x.detailAvailable,

@@ -122,6 +122,35 @@ describe('R2: booking read access is separate from D3', () => {
     expect((await json(await chen.get(`/api/bookings/${bookingId}/meeting-detail`))).status).toBe(404);
   });
 
+  it('the companion never learns WHY the requester side ended a booking: revocation, refusal, withdrawal and requester cancellation look identical', async () => {
+    const seen = new Set<unknown>();
+    for (const end of ['revoke', 'refuse', 'withdraw', 'requester'] as const) {
+      app();
+      const { bookingId } = end === 'refuse' ? pathB.venueAccepted(t) : pathB.confirmed(t);
+      if (end === 'revoke') await revokeLi(t);
+      if (end === 'refuse') consent(t.store, bookingId, 'refuse');
+      if (end === 'withdraw') consent(t.store, bookingId, 'withdraw');
+      if (end === 'requester') cancel(t.store, bookingId, 'p-li-daughter');
+      const chen = await actingAs(t, 'p-chen');
+      const body = (await json(await chen.get(`/api/bookings/${bookingId}`))).body;
+      expect(body.end_reason, end).toBe('ended_by_requester_side');
+      seen.add(body.end_reason);
+      // The parties still see the true reason.
+      if (end !== 'revoke') {
+        const li = await actingAs(t, 'p-li-daughter');
+        expect((await json(await li.get(`/api/bookings/${bookingId}`))).body.end_reason).not.toBe('ended_by_requester_side');
+      }
+      t.cleanup();
+      t = undefined as unknown as T;
+    }
+    expect(seen.size).toBe(1);
+    app();
+    const { bookingId } = pathB.confirmed(t);
+    cancel(t.store, bookingId, 'p-chen');
+    const chen = await actingAs(t, 'p-chen');
+    expect((await json(await chen.get(`/api/bookings/${bookingId}`))).body.end_reason).toBe('companion_cancelled'); // its own action
+  });
+
   it('a revoked manager loses read access at once (404, absent from the list); the companion keeps the cancelled history', async () => {
     app();
     const { bookingId } = pathB.confirmed(t);
@@ -130,7 +159,7 @@ describe('R2: booking read access is separate from D3', () => {
     expect(await json(await li.get(`/api/bookings/${bookingId}`))).toEqual({ status: 404, body: { error: 'not_found' } });
     expect((await json(await li.get('/api/bookings'))).body.total).toBe(0);
     const chen = await actingAs(t, 'p-chen');
-    expect((await json(await chen.get(`/api/bookings/${bookingId}`))).body).toMatchObject({ status: 'cancelled', end_reason: 'manager_authority_revoked' });
+    expect((await json(await chen.get(`/api/bookings/${bookingId}`))).body).toMatchObject({ status: 'cancelled', end_reason: 'ended_by_requester_side' });
     expect((await chen.get(`/api/bookings/${bookingId}/meeting-detail`)).status).toBe(404);
   });
 
