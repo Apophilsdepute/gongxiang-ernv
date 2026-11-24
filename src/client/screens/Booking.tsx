@@ -110,7 +110,24 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
     const detailAvailable = view && isCompanion(view) ? view.meeting_detail_available : view ? false : null;
     if (d3MustClose({ token: tokenRef.current, current, viewStatus: lost ? 404 : live.status, detailAvailable })) closeD3();
   });
-  useEffect(() => closeD3, []); // navigation away: the state is dropped with the component
+  // Navigation away: the state is dropped with the component; only invalidate the token so a
+  // late D3 response can never be applied.
+  useEffect(
+    () => () => {
+      tokenRef.current = null;
+    },
+    [],
+  );
+  // FC-B3-3: an unresolved attempt also ends when the authorized live projection shows the
+  // booking is no longer pending (paid elsewhere, cancelled, void). Read-only; never a write.
+  useEffect(() => {
+    const a = attempt.current;
+    if (!a || !polled || polled.booking_id !== a.bookingId || polled.status === 'pending') return;
+    if (payState === 'inconclusive' || payState === 'retry_allowed') {
+      attempt.current = null;
+      setPayState('idle');
+    }
+  }, [polled?.status, polled?.version, payState]);
 
   if (lost || live.status === 404 || live.status === 401 || live.status === 403) return <Denied />;
   if (live.status === null && !view) return <p class="muted">{t('common.loading')}</p>;

@@ -140,6 +140,7 @@ export function BookingPanel({ p }: { p: RequesterProposal & { booking?: Booking
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
+  const [existingId, setExistingId] = useState<string | null>(null);
   const busy = useRef(false);
   const summary = p.booking ?? null;
 
@@ -161,6 +162,7 @@ export function BookingPanel({ p }: { p: RequesterProposal & { booking?: Booking
     setPending(true);
     setError(null);
     setUncertain(false);
+    setExistingId(null);
     try {
       const res = await api.post<BookingView>(`/api/proposals/${p.proposal_id}/booking`, {
         expectedRevision: options.expected_revision,
@@ -172,7 +174,12 @@ export function BookingPanel({ p }: { p: RequesterProposal & { booking?: Booking
       }
       setConfirming(false);
       if (isUncertain(res.status) || res.status === 201) setUncertain(true); // never retried automatically
-      else setError(bookingError(t, res.status, res.data));
+      else {
+        setError(bookingError(t, res.status, res.data));
+        // existing_id is sent only to the authorized requester for its own live booking.
+        const ex = (res.data as { existing_id?: unknown } | null)?.existing_id;
+        setExistingId(typeof ex === 'string' ? ex : null);
+      }
       await loadOptions();
     } finally {
       busy.current = false;
@@ -208,6 +215,11 @@ export function BookingPanel({ p }: { p: RequesterProposal & { booking?: Booking
         <p class="error" role="alert" data-testid="bk-panel-error">
           {error}
         </p>
+      )}
+      {existingId && (
+        <a class="btn secondary" href={hrefFor('booking', existingId)} data-testid="bk-existing-link">
+          {t('bk.panel.current')}
+        </a>
       )}
       {offer && options ? (
         <div data-testid="bk-book-form">

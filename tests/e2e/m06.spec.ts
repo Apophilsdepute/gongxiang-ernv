@@ -320,6 +320,24 @@ for (const lang of LANGS) {
       }
     });
 
+    test('no secure UUID available: mock payment fails closed and sends nothing', async ({ page, baseURL }) => {
+      const b = await payableB(baseURL!);
+      await page.addInitScript(() => {
+        Object.defineProperty(globalThis.crypto, 'randomUUID', { value: undefined, configurable: true });
+      });
+      await actAs(page, baseURL!, 'p-li-daughter');
+      const pays: string[] = [];
+      page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/pay') && pays.push(r.url()));
+      await page.goto(url(lang, `booking/${b.bookingId}`));
+      await page.getByTestId('bk-pay').click();
+      await dialogButton(page, T(lang, 'bk.action.pay')).click();
+      await expect(page.getByTestId('bk-pay-state')).toHaveAttribute('data-state', 'no_secure_key');
+      await expect(page.getByTestId('bk-pay')).toBeDisabled();
+      await page.waitForTimeout(300);
+      expect(pays).toEqual([]);
+      await b.dispose();
+    });
+
     test('D3 lifetime: the sheet closes when availability ends (intercepted after-end projection); a late or refused detail never shows', async ({ page, baseURL }, info) => {
       const b = await confirmedB(baseURL!);
       await actAs(page, baseURL!, 'p-chen');

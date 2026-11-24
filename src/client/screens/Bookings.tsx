@@ -16,8 +16,10 @@ export function Bookings({ refreshSession }: ScreenProps) {
   if (live.status === null) return <p class="muted">{t('common.loading')}</p>;
   if (live.status === 401) return <p class="muted">{t('orders.noPersona')}</p>;
   if (live.status !== 200 || !live.data) return <p class="error">{t(live.status === 0 ? 'error.offline' : 'common.loadError')}</p>;
-  const active = live.data.items.filter((b) => b.status === 'pending' || b.status === 'confirmed');
-  const closed = live.data.items.filter((b) => b.status !== 'pending' && b.status !== 'confirmed');
+  // A confirmed visit whose scheduled time has ended is closed for this list.
+  const isActive = (b: (typeof live.data.items)[number]) => b.status === 'pending' || (b.status === 'confirmed' && b.phase !== 'after_end');
+  const active = live.data.items.filter(isActive);
+  const closed = live.data.items.filter((b) => !isActive(b));
   return (
     <>
       {live.failing && (
