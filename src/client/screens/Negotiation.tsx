@@ -6,7 +6,9 @@
 //   failure. Every action is blocked while the outcome is reconciled from a fresh authorized
 //   fetch; nothing is retried automatically, and an inconclusive result says so neutrally.
 // - B3-IC2: there is no link to C03 from here (a reserved listing is not reachable there).
-// - B3-IC4: agreement is "terms agreed — not a confirmed booking"; the M06 steps stay disabled.
+// - B3-IC4: agreement is "terms agreed — not a confirmed booking".
+// - M06 Batch 3: the requester sees the F02 booking panel (server summary + server booking
+//   options); the companion sees only a link to its own bookings. No booking data is derived here.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { ActionConfirm } from '../components/ActionConfirm.tsx';
@@ -28,7 +30,6 @@ import {
 import type { ScreenProps } from '../session.ts';
 import {
   DurationPrice,
-  M06Steps,
   negError,
   StateBanner,
   TermsCard,
@@ -38,6 +39,7 @@ import {
   type UncertainState,
   yuan,
 } from './negotiationViews.tsx';
+import { BookingPanel, CompanionBookingsLink } from './bookingViews.tsx';
 
 /** What the user opened a dialog or form on: the action is sent for exactly this revision (F2). */
 type Opened = { revision: number; status: ProposalView['status'] };
@@ -220,7 +222,7 @@ export function Negotiation({ proposalId, refreshSession }: ScreenProps & { prop
         </div>
       )}
       <Timeline p={p} />
-      <M06Steps />
+      {p.my_party === 'requester' ? <BookingPanel p={p} /> : <CompanionBookingsLink />}
       <a class="btn secondary" href="#/negotiations">
         {t('neg.back')}
       </a>

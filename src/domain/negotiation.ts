@@ -373,6 +373,11 @@ export type ActionContext = {
   requesterAuthority: boolean;
   sourceAvailable: boolean;
   now: Date;
+  /**
+   * M06 (OD-M6-5, B15): a confirmed booking freezes the agreement. Counter, reject and withdraw
+   * are refused with 409 booking_confirmed (cancel the booking first). Optional: absent = false.
+   */
+  bookingConfirmed?: boolean;
 };
 
 export type ActionError =
@@ -380,7 +385,8 @@ export type ActionError =
   | 'proposal_unavailable'
   | 'requester_not_eligible'
   | 'companion_not_eligible'
-  | 'revision_limit';
+  | 'revision_limit'
+  | 'booking_confirmed';
 export type ActionCheck = { ok: true; noop: boolean } | { ok: false; error: ActionError };
 
 /**
@@ -393,6 +399,7 @@ export type ActionCheck = { ok: true; noop: boolean } | { ok: false; error: Acti
 export function checkAction(c: ActionContext, action: ProposalAction): ActionCheck {
   const p = c.proposal;
   if (!isLive(p)) return { ok: false, error: 'invalid_transition' };
+  if (c.bookingConfirmed === true && action !== 'accept') return { ok: false, error: 'booking_confirmed' };
   const expired = isExpired(c.current.start_local, c.now);
   if (action === 'accept' && currentAcceptors(p, c.acceptances).includes(c.actorParty)) {
     return expired ? { ok: false, error: 'proposal_unavailable' } : { ok: true, noop: true };

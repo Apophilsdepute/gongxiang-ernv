@@ -318,3 +318,10 @@ body { min-height: 100dvh; }
 .timeline-item small { color: var(--muted); font-size: 15px; }
 .timeline-item[data-superseded='true'] { opacity: 0.75; }
 .field input[type='number'] { min-height: var(--tap); padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+
+/* M06 Batch 3 (T5): booking screens. */
+fieldset.field { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; min-width: 0; }
+fieldset.field legend { padding: 0 4px; color: var(--muted); }
+.radio { display: flex; align-items: center; gap: 10px; min-height: var(--tap); }
+.radio input { width: 20px; height: 20px; flex: none; }
+[data-testid='bk-d3-sheet'] [data-testid='bk-d3-detail'] { white-space: pre-wrap; overflow-wrap: anywhere; }

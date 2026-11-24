@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { FIXTURE_TABLES, fixtureV1, fixtureV5 } from '../../src/domain/fixture.ts';
+import { FIXTURE_TABLES, fixtureV1, fixtureV6 } from '../../src/domain/fixture.ts';
 import { DB_FILE_NAME, EXCLUDED_TABLES, openStore, type Store } from '../../src/store/db.ts';
 
 let dataDir: string;
@@ -22,9 +22,9 @@ afterEach(() => {
 
 describe('store', () => {
   it('seeds an empty database with the current fixture and the isolated-demo marker', () => {
-    expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV5())); // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13)
+    expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV6())); // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
     expect(store.meta('environment')).toBe('isolated-demo');
-    expect(store.meta('fixture_version')).toBe('fixture-v5'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13)
+    expect(store.meta('fixture_version')).toBe('fixture-v6'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
     expect(store.meta('reset_epoch')).toBe('0');
   });
 

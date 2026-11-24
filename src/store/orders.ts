@@ -20,7 +20,7 @@ import {
 import { emptyOrderFields, type OrderFields, parseOrderPatch, validateFields, validateForSubmit } from '../domain/orders.ts';
 import { RULES_VERSION, type ScreeningOutcome, screenOrder, severityOf } from '../domain/screening.ts';
 import type { Store } from './db.ts';
-import { lapseLiveProposalsForOrder } from './proposals.ts';
+import { lapseLiveProposalsForOrder, orderHasConfirmedBooking } from './proposals.ts';
 import { insertFixture, ORDER_COLUMNS } from './schema.ts';
 import { newListingRef } from './upgrade.ts';
 
@@ -169,6 +169,9 @@ export function editOrder(store: Store, p: { actorId: string | null; orderId: st
     const input = asRecord(p.input);
     const access = checkRequesterAction({ ...l, action: 'edit', expectedRevision: input.expectedRevision });
     if (!access.ok) return access;
+    // M06 (B16, OD-M6-16): a booked order is frozen. Refused here, BEFORE any write (BC-2);
+    // the bk_freeze_order trigger is the database backstop.
+    if (orderHasConfirmedBooking(store, l.order.id)) return { ok: false, error: 'order_booked' };
 
     const parsed = parseOrderPatch(p.input);
     if (!parsed.ok) return parsed;
@@ -240,6 +243,7 @@ export function closeOrder(store: Store, p: { actorId: string | null; orderId: s
     if ('error' in l) return l.error!;
     const access = checkRequesterAction({ ...l, action: 'close', expectedRevision: asRecord(p.input).expectedRevision });
     if (!access.ok) return access;
+    if (orderHasConfirmedBooking(store, l.order.id)) return { ok: false, error: 'order_booked' }; // M06 (B16)
     supersedeOpenCase(store, l.order.id);
     const next: OrderRow = { ...l.order, status: 'closed', revision: l.order.revision + 1, updated_at: iso(p.now) };
     updateOrder(store, next);

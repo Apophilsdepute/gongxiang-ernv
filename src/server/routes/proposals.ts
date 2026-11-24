@@ -37,7 +37,9 @@ import {
   rejectProposal,
   withdrawProposal,
 } from '../../store/proposals.ts';
+import { bookingOptionsFor, bookingSummaryFor, createBooking } from '../../store/bookings.ts';
 import { actingAccount } from '../acting.ts';
+import { respondBooking } from './bookings.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { readObjectBody, sendError } from './orders.ts';
 
@@ -72,7 +74,7 @@ export function proposalViewFor(store: Store, actor: Actor, p: ProposalRow, now:
   const profile = profileRow ? loadProfile(store, profileRow.id) : undefined;
   if (!recipient || !recipientPersona || !profile) return undefined;
   const companionState = store.getAccountState(p.companion_account_id);
-  return requesterProposalView(
+  const view = requesterProposalView(
     p,
     revisions,
     acceptances,
@@ -87,6 +89,8 @@ export function proposalViewFor(store: Store, actor: Actor, p: ProposalRow, now:
     },
     derived,
   );
+  // M06 B2-Q1 (R5): requester-only F02 booking summary {id, status, sub_stage} or null.
+  return { ...view, booking: bookingSummaryFor(store, p, now) };
 }
 
 /** Maps a store result to the HTTP response: the caller's fresh projection, or the error. */
@@ -141,6 +145,23 @@ export function proposalRoutes({ store, now }: AppServices) {
   routes.post('/:id/accept', action(acceptProposal));
   routes.post('/:id/reject', action(rejectProposal));
   routes.post('/:id/withdraw', action(withdrawProposal));
+
+  // ---- M06 Batch 2 (T3): booking from an agreed proposal (requester with authority only) ----
+  routes.get('/:id/booking-options', (c) => {
+    const actorId = actingAccount(c.get('session'), store)?.id ?? null;
+    if (!actorId) return sendError(c, { error: 'no_persona' });
+    if (new URL(c.req.url).searchParams.size > 0) return sendError(c, { error: 'not_found' });
+    const r = bookingOptionsFor(store, { actorId, proposalId: c.req.param('id'), now: clock() });
+    return r.ok ? c.json(r.options) : sendError(c, r);
+  });
+  routes.post('/:id/booking', async (c) => {
+    const body = await readObjectBody(c);
+    const actorId = actingAccount(c.get('session'), store)?.id ?? null;
+    if (!actorId) return sendError(c, { error: 'no_persona' });
+    const at = clock();
+    // R4: a null body is passed on; createBooking checks party and authority first (23b84ad).
+    return respondBooking(c, store, createBooking(store, { actorId, proposalId: c.req.param('id'), input: body, now: at }), at, 201);
+  });
 
   return routes;
 }

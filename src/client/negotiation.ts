@@ -56,6 +56,12 @@ export type RequesterProposal = Common & {
   order_id: string | null;
   recipient: { id: string; display_name: string };
   companion: { profile_id: string; display_name: string; eligibility: string };
+  /** M06 (B2-Q1, R5): requester-only F02 booking summary; absent on the companion projection. */
+  booking?: {
+    id: string;
+    status: 'pending' | 'confirmed' | 'void' | 'cancelled';
+    sub_stage: 'awaiting_venue' | 'awaiting_consent' | 'awaiting_payment' | 'stale' | null;
+  } | null;
 };
 export type ProposalView = CompanionProposal | RequesterProposal;
 export type ProposalList = { items: ProposalView[]; total: number };

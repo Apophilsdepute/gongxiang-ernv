@@ -41,6 +41,23 @@ import {
   type RevisionRow,
   TERMINAL_STATUSES,
 } from '../domain/negotiation.ts';
+import {
+  type BookingRow,
+  BOOKING_STATUSES,
+  CANCEL_REASONS,
+  CONSENT_DECISIONS,
+  CONSENT_METHODS,
+  CONSENT_STAGES,
+  type ConsentRow,
+  END_REASONS,
+  LEDGER_KINDS,
+  type LedgerRow,
+  type MeetingPlaceRow,
+  OPERATOR_ACTOR,
+  PLACE_KINDS,
+  RECIPIENT_DECLINE_REASONS,
+  VOID_REASONS,
+} from '../domain/booking.ts';
 
 /** SQL list literal from trusted compile-time constants, e.g. ('a', 'b'). */
 const sqlIn = (values: readonly (string | number)[]) =>
@@ -438,11 +455,272 @@ export const V5_OBJECTS = [
   'maintenance_lock_no_update',
 ] as const;
 
+const DECLINES = sqlIn(RECIPIENT_DECLINE_REASONS);
+/** SQL: the latest consent decision of booking alias `b` (its row with seq = consent_seq). */
+const latestDecision = (b: string) => `(SELECT decision FROM visit_consents WHERE booking_id = ${b}.id AND seq = ${b}.consent_seq)`;
+/** SQL: the booking's proposal is still agreed at exactly its revision (B3, B11). */
+const AGREED_AT_REVISION = `EXISTS (SELECT 1 FROM proposals p WHERE p.id = NEW.proposal_id AND p.status = 'agreed'
+       AND p.agreed_revision = NEW.revision_no AND p.current_revision = NEW.revision_no)`;
+const VENUE_UNCHANGED = 'NEW.venue_accepted_at IS OLD.venue_accepted_at AND NEW.venue_accepted_by IS OLD.venue_accepted_by';
+const SEQ_SAME = 'NEW.consent_seq = OLD.consent_seq';
+const SEQ_NEXT = 'NEW.consent_seq = OLD.consent_seq + 1';
+const NEW_LATEST = '(SELECT decision FROM visit_consents WHERE booking_id = NEW.id AND seq = NEW.consent_seq)';
+
+/**
+ * M06 tables (M06_PLAN.md §3, §4.2, §6, §8.1; OD-M6-ALL; C4). STRICT tables. Defence in depth
+ * beneath the domain rules; invariant ids match the plan:
+ *  B1  booking identity immutable                     (bk_identity_immutable)
+ *  B2–B5 parties, agreed revision/terms, venue, initial state (bk_insert_guard)
+ *  B6, B10–B12, B14 the ONLY permitted updates are U1–U5 (bk_update_guard)
+ *  B7, B8 consent channel/actor and sequence           (vc_insert_guard)
+ *  B9  charge/release payer, amount, uniqueness         (ml_insert_guard + partial unique indexes)
+ *  B13 one live booking per proposal                    (bk_one_live_per_proposal)
+ *  B15 a booked proposal is frozen except expiry lapse  (bk_freeze_proposal)
+ *  B16 a booked order is frozen                         (bk_freeze_order)
+ *  B18 deletes only under the reset lock                (*_delete_guard)
+ *  B20 layer (a): no further booking after declines     (bk_reschedule_guard). Layer (b), the
+ *      termination of the proposal on the second decline, is store-level (no trigger forces it).
+ * Every insert guard also rejects an existing key (REPLACE conflict resolution, as in M05 I9b).
+ */
+export const V6_SCHEMA = `
+CREATE TABLE IF NOT EXISTS meeting_places (
+  id              TEXT PRIMARY KEY CHECK (id GLOB 'mp-${HEX16}'),
+  kind            TEXT NOT NULL CHECK (kind IN ${sqlIn(PLACE_KINDS)}),
+  recipient_id    TEXT REFERENCES recipient_profiles(id),
+  area_code       TEXT CHECK (area_code IS NULL OR area_code IN ${sqlIn(AREA_CODES)}),
+  label_public_zh TEXT NOT NULL UNIQUE CHECK (instr(label_public_zh, '虚构') > 0 AND length(label_public_zh) <= 60),
+  label_public_en TEXT NOT NULL UNIQUE CHECK (instr(label_public_en, 'Fictional') > 0 AND length(label_public_en) <= 120),
+  label_party_zh  TEXT NOT NULL UNIQUE CHECK (instr(label_party_zh, '虚构') > 0 AND length(label_party_zh) <= 60),
+  label_party_en  TEXT NOT NULL UNIQUE CHECK (instr(label_party_en, 'Fictional') > 0 AND length(label_party_en) <= 120),
+  detail_zh       TEXT NOT NULL CHECK (instr(detail_zh, '虚构') > 0 AND length(detail_zh) <= 200),
+  detail_en       TEXT NOT NULL CHECK (instr(detail_en, 'Fictional') > 0 AND length(detail_en) <= 400),
+  CHECK ((kind = 'home' AND recipient_id IS NOT NULL AND area_code IS NULL)
+      OR (kind = 'public' AND recipient_id IS NULL AND area_code IS NOT NULL)),
+  CHECK (kind = 'home' OR (label_party_zh = label_public_zh AND label_party_en = label_public_en))
+) STRICT;
+CREATE TABLE IF NOT EXISTS bookings (
+  id                   TEXT PRIMARY KEY CHECK (id GLOB 'bk-${HEX16}'),
+  proposal_id          TEXT NOT NULL REFERENCES proposals(id),
+  revision_no          INTEGER NOT NULL CHECK (revision_no >= 1),
+  recipient_id         TEXT NOT NULL REFERENCES recipient_profiles(id),
+  requester_account_id TEXT NOT NULL REFERENCES personas(id),
+  companion_account_id TEXT NOT NULL REFERENCES personas(id),
+  meeting_place_id     TEXT NOT NULL REFERENCES meeting_places(id),
+  start_local          TEXT NOT NULL CHECK (start_local GLOB ${LOCAL_DT_GLOB}),
+  start_min            INTEGER NOT NULL,
+  end_min              INTEGER NOT NULL,
+  duration_min         INTEGER NOT NULL CHECK (duration_min IN ${sqlIn(DURATIONS)}),
+  amount_fen           INTEGER NOT NULL CHECK (amount_fen BETWEEN ${PRICE_MIN_FEN} AND ${PRICE_MAX_FEN} AND amount_fen % 100 = 0),
+  status               TEXT NOT NULL CHECK (status IN ${sqlIn(BOOKING_STATUSES)}),
+  end_reason           TEXT CHECK (end_reason IS NULL OR end_reason IN ${sqlIn(END_REASONS)}),
+  version              INTEGER NOT NULL CHECK (version >= 1),
+  consent_seq          INTEGER NOT NULL CHECK (consent_seq >= 0),
+  venue_accepted_at    TEXT,
+  venue_accepted_by    TEXT REFERENCES personas(id),
+  created_at           TEXT NOT NULL,
+  updated_at           TEXT NOT NULL,
+  confirmed_at         TEXT,
+  ended_at             TEXT,
+  CHECK (start_min = (CAST(strftime('%s', start_local) AS INTEGER) - 28800) / 60),
+  CHECK (end_min = start_min + duration_min),
+  CHECK ((venue_accepted_at IS NULL) = (venue_accepted_by IS NULL)),
+  CHECK ((status IN ('void', 'cancelled')) = (end_reason IS NOT NULL AND ended_at IS NOT NULL)),
+  CHECK (status <> 'void' OR end_reason IN ${sqlIn(VOID_REASONS)}),
+  CHECK (status <> 'cancelled' OR end_reason IN ${sqlIn(CANCEL_REASONS)}),
+  CHECK ((status IN ('confirmed', 'cancelled')) = (confirmed_at IS NOT NULL)),
+  CHECK (requester_account_id <> companion_account_id),
+  FOREIGN KEY (proposal_id, revision_no) REFERENCES proposal_revisions(proposal_id, revision_no)
+) STRICT;
+CREATE TABLE IF NOT EXISTS visit_consents (
+  id               TEXT PRIMARY KEY CHECK (id GLOB 'vc-${HEX16}'),
+  booking_id       TEXT NOT NULL REFERENCES bookings(id),
+  seq              INTEGER NOT NULL CHECK (seq >= 1),
+  revision_no      INTEGER NOT NULL,
+  meeting_place_id TEXT NOT NULL REFERENCES meeting_places(id),
+  stage            TEXT NOT NULL CHECK (stage IN ${sqlIn(CONSENT_STAGES)}),
+  decision         TEXT NOT NULL CHECK (decision IN ${sqlIn(CONSENT_DECISIONS)}),
+  method           TEXT NOT NULL CHECK (method IN ${sqlIn(CONSENT_METHODS)}),
+  actor            TEXT NOT NULL,
+  at               TEXT NOT NULL,
+  UNIQUE (booking_id, seq)
+) STRICT;
+CREATE TABLE IF NOT EXISTS mock_ledger_entries (
+  id               TEXT PRIMARY KEY CHECK (id GLOB 'ml-${HEX16}'),
+  booking_id       TEXT NOT NULL REFERENCES bookings(id),
+  kind             TEXT NOT NULL CHECK (kind IN ${sqlIn(LEDGER_KINDS)}),
+  amount_fen       INTEGER NOT NULL CHECK (amount_fen > 0),
+  payer_account_id TEXT NOT NULL REFERENCES personas(id),
+  idempotency_key  TEXT,
+  at               TEXT NOT NULL,
+  CHECK ((kind = 'charge') = (idempotency_key IS NOT NULL))
+) STRICT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS bk_one_live_per_proposal ON bookings (proposal_id) WHERE status IN ('pending', 'confirmed');
+CREATE UNIQUE INDEX IF NOT EXISTS ml_one_charge ON mock_ledger_entries (booking_id) WHERE kind = 'charge';
+CREATE UNIQUE INDEX IF NOT EXISTS ml_one_release ON mock_ledger_entries (booking_id) WHERE kind = 'release';
+CREATE UNIQUE INDEX IF NOT EXISTS ml_charge_key ON mock_ledger_entries (idempotency_key) WHERE kind = 'charge';
+
+CREATE TRIGGER IF NOT EXISTS mp_insert_guard BEFORE INSERT ON meeting_places
+  WHEN EXISTS (SELECT 1 FROM meeting_places WHERE id = NEW.id OR label_public_zh = NEW.label_public_zh
+               OR label_public_en = NEW.label_public_en OR label_party_zh = NEW.label_party_zh OR label_party_en = NEW.label_party_en)
+  BEGIN SELECT RAISE(ABORT, 'meeting place already exists'); END;
+CREATE TRIGGER IF NOT EXISTS mp_public_label_anonymous BEFORE INSERT ON meeting_places
+  WHEN EXISTS (SELECT 1 FROM personas WHERE instr(NEW.label_public_zh, display_name) > 0 OR instr(NEW.label_public_en, display_name) > 0)
+  BEGIN SELECT RAISE(ABORT, 'a public venue label must not identify a person'); END;
+CREATE TRIGGER IF NOT EXISTS mp_read_only BEFORE UPDATE ON meeting_places
+  BEGIN SELECT RAISE(ABORT, 'meeting_places is read-only'); END;
+CREATE TRIGGER IF NOT EXISTS mp_delete_guard BEFORE DELETE ON meeting_places
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'meeting_places is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS bk_insert_guard BEFORE INSERT ON bookings
+  WHEN NEW.status IS NOT 'pending' OR NEW.version IS NOT 1 OR NEW.consent_seq IS NOT 0
+    OR NEW.venue_accepted_at IS NOT NULL OR NEW.venue_accepted_by IS NOT NULL OR NEW.end_reason IS NOT NULL
+    OR NEW.confirmed_at IS NOT NULL OR NEW.ended_at IS NOT NULL
+    OR EXISTS (SELECT 1 FROM bookings WHERE id = NEW.id)
+    OR NOT EXISTS (
+      SELECT 1 FROM proposals p JOIN proposal_revisions r ON r.proposal_id = p.id AND r.revision_no = NEW.revision_no
+      WHERE p.id = NEW.proposal_id AND p.status = 'agreed' AND p.agreed_revision = NEW.revision_no
+        AND p.current_revision = NEW.revision_no AND p.recipient_id = NEW.recipient_id
+        AND p.requester_account_id = NEW.requester_account_id AND p.companion_account_id = NEW.companion_account_id
+        AND r.start_local = NEW.start_local AND r.duration_min = NEW.duration_min AND r.price_fen = NEW.amount_fen)
+    OR NOT EXISTS (
+      SELECT 1 FROM meeting_places m JOIN proposals p ON p.id = NEW.proposal_id
+      WHERE m.id = NEW.meeting_place_id AND m.kind = p.place_type
+        AND ((m.kind = 'home' AND m.recipient_id = NEW.recipient_id) OR (m.kind = 'public' AND m.area_code = p.area_code)))
+  BEGIN SELECT RAISE(ABORT, 'invalid new booking'); END;
+CREATE TRIGGER IF NOT EXISTS bk_reschedule_guard BEFORE INSERT ON bookings
+  WHEN (SELECT count(*) FROM bookings WHERE proposal_id = NEW.proposal_id AND end_reason IN ${DECLINES}) >= 2
+    OR EXISTS (SELECT 1 FROM bookings WHERE proposal_id = NEW.proposal_id AND end_reason IN ${DECLINES}
+               AND (revision_no = NEW.revision_no OR (start_local = NEW.start_local AND duration_min = NEW.duration_min)))
+    OR EXISTS (SELECT 1 FROM bookings d JOIN bookings b ON b.proposal_id = d.proposal_id
+               WHERE d.proposal_id = NEW.proposal_id AND d.end_reason IN ${DECLINES}
+                 AND b.revision_no > d.revision_no AND b.revision_no <> NEW.revision_no)
+  BEGIN SELECT RAISE(ABORT, 'the recipient declined: no further booking on these terms'); END;
+CREATE TRIGGER IF NOT EXISTS bk_identity_immutable BEFORE UPDATE OF
+    id, proposal_id, revision_no, recipient_id, requester_account_id, companion_account_id, meeting_place_id,
+    start_local, start_min, end_min, duration_min, amount_fen, created_at ON bookings
+  BEGIN SELECT RAISE(ABORT, 'booking identity is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS bk_update_guard BEFORE UPDATE ON bookings
+  WHEN NOT (
+    NEW.version = OLD.version + 1 AND NEW.updated_at >= OLD.updated_at AND OLD.status IN ('pending', 'confirmed')
+    AND (${SEQ_SAME} OR (${SEQ_NEXT} AND ${NEW_LATEST} IS NOT NULL))
+    AND (
+      -- U1 venue accept
+      (OLD.status = 'pending' AND NEW.status = 'pending' AND OLD.venue_accepted_at IS NULL
+        AND NEW.venue_accepted_at IS NOT NULL AND NEW.venue_accepted_by IS OLD.companion_account_id
+        AND ${SEQ_SAME} AND NEW.end_reason IS NULL AND NEW.ended_at IS NULL AND NEW.confirmed_at IS NULL
+        AND ${AGREED_AT_REVISION})
+      -- U2 consent grant
+      OR (OLD.status = 'pending' AND NEW.status = 'pending' AND OLD.venue_accepted_at IS NOT NULL AND ${VENUE_UNCHANGED}
+        AND ${SEQ_NEXT} AND ${NEW_LATEST} = 'grant'
+        AND NEW.end_reason IS NULL AND NEW.ended_at IS NULL AND NEW.confirmed_at IS NULL
+        AND ${AGREED_AT_REVISION})
+      -- U3 void
+      OR (OLD.status = 'pending' AND NEW.status = 'void' AND ${VENUE_UNCHANGED} AND NEW.confirmed_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = NEW.id)
+        AND ((NEW.end_reason = 'consent_refused' AND ${SEQ_NEXT} AND ${NEW_LATEST} = 'refuse')
+          OR (NEW.end_reason = 'consent_withdrawn' AND ${SEQ_NEXT} AND ${NEW_LATEST} = 'withdraw')
+          OR (NEW.end_reason NOT IN ${DECLINES} AND ${SEQ_SAME})))
+      -- U4 confirm
+      OR (OLD.status = 'pending' AND NEW.status = 'confirmed' AND OLD.venue_accepted_at IS NOT NULL AND ${VENUE_UNCHANGED}
+        AND NEW.confirmed_at IS NOT NULL AND NEW.end_reason IS NULL AND NEW.ended_at IS NULL
+        AND ${SEQ_SAME} AND ${NEW_LATEST} = 'grant' AND ${AGREED_AT_REVISION}
+        AND (SELECT count(*) FROM mock_ledger_entries WHERE booking_id = NEW.id AND kind = 'charge') = 1
+        AND NOT EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = NEW.id AND kind = 'release')
+        AND NOT EXISTS (SELECT 1 FROM bookings o WHERE o.id <> NEW.id AND o.status = 'confirmed'
+          AND (o.companion_account_id = NEW.companion_account_id OR o.recipient_id = NEW.recipient_id)
+          AND o.start_min < NEW.end_min AND NEW.start_min < o.end_min))
+      -- U5 cancel
+      OR (OLD.status = 'confirmed' AND NEW.status = 'cancelled' AND ${VENUE_UNCHANGED} AND NEW.confirmed_at IS OLD.confirmed_at
+        AND EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = NEW.id AND kind = 'release')
+        AND ((NEW.end_reason = 'consent_withdrawn' AND ${SEQ_NEXT} AND ${NEW_LATEST} = 'withdraw')
+          OR (NEW.end_reason <> 'consent_withdrawn' AND ${SEQ_SAME})))
+    ))
+  BEGIN SELECT RAISE(ABORT, 'booking update is not a permitted write pattern'); END;
+CREATE TRIGGER IF NOT EXISTS bk_delete_guard BEFORE DELETE ON bookings
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'bookings are deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS vc_insert_guard BEFORE INSERT ON visit_consents
+  WHEN EXISTS (SELECT 1 FROM visit_consents WHERE id = NEW.id)
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id
+      WHERE b.id = NEW.booking_id AND NEW.seq = b.consent_seq + 1 AND NEW.revision_no = b.revision_no
+        AND NEW.meeting_place_id = b.meeting_place_id AND b.venue_accepted_at IS NOT NULL
+        AND NEW.actor <> b.companion_account_id
+        AND ((NEW.method = 'self_account' AND r.self_account_id IS NOT NULL AND NEW.actor = r.self_account_id)
+          OR (NEW.method = 'operator_simulation' AND r.self_account_id IS NULL AND NEW.actor = '${OPERATOR_ACTOR}'))
+        AND ((NEW.decision IN ('grant', 'refuse') AND b.status = 'pending' AND ${latestDecision('b')} IS NOT 'grant')
+          OR (NEW.decision = 'withdraw' AND b.status IN ('pending', 'confirmed') AND ${latestDecision('b')} IS 'grant')))
+  BEGIN SELECT RAISE(ABORT, 'consent must come from the recipient channel, in sequence, for the current booking'); END;
+CREATE TRIGGER IF NOT EXISTS vc_no_update BEFORE UPDATE ON visit_consents
+  BEGIN SELECT RAISE(ABORT, 'visit_consents is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS vc_delete_guard BEFORE DELETE ON visit_consents
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'visit_consents is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS ml_insert_guard BEFORE INSERT ON mock_ledger_entries
+  WHEN EXISTS (SELECT 1 FROM mock_ledger_entries WHERE id = NEW.id)
+    OR (NEW.kind = 'charge' AND EXISTS (SELECT 1 FROM mock_ledger_entries WHERE kind = 'charge' AND idempotency_key = NEW.idempotency_key))
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b
+      WHERE b.id = NEW.booking_id AND NEW.payer_account_id = b.requester_account_id AND NEW.amount_fen = b.amount_fen
+        AND ((NEW.kind = 'charge' AND b.status = 'pending' AND ${latestDecision('b')} IS 'grant'
+              AND NOT EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = b.id))
+          OR (NEW.kind = 'release' AND b.status = 'confirmed'
+              AND EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = b.id AND kind = 'charge')
+              AND NOT EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = b.id AND kind = 'release'))))
+  BEGIN SELECT RAISE(ABORT, 'invalid mock ledger entry'); END;
+CREATE TRIGGER IF NOT EXISTS ml_no_update BEFORE UPDATE ON mock_ledger_entries
+  BEGIN SELECT RAISE(ABORT, 'mock_ledger_entries is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS ml_delete_guard BEFORE DELETE ON mock_ledger_entries
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'mock_ledger_entries is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS bk_freeze_proposal BEFORE UPDATE ON proposals
+  WHEN EXISTS (SELECT 1 FROM bookings WHERE proposal_id = OLD.id AND status = 'confirmed')
+   AND NOT (NEW.status = 'lapsed' AND NEW.close_reason = 'expired' AND NEW.current_revision = OLD.current_revision)
+  BEGIN SELECT RAISE(ABORT, 'a proposal with a confirmed booking is frozen'); END;
+CREATE TRIGGER IF NOT EXISTS bk_freeze_order BEFORE UPDATE ON orders
+  WHEN EXISTS (SELECT 1 FROM bookings b JOIN proposals p ON p.id = b.proposal_id WHERE p.order_id = OLD.id AND b.status = 'confirmed')
+  BEGIN SELECT RAISE(ABORT, 'an order with a confirmed booking is frozen'); END;
+`;
+
+/** Names of every M06 index and trigger (structure check on open). */
+export const V6_OBJECTS = [
+  'bk_one_live_per_proposal',
+  'ml_one_charge',
+  'ml_one_release',
+  'ml_charge_key',
+  'mp_insert_guard',
+  'mp_public_label_anonymous',
+  'mp_read_only',
+  'mp_delete_guard',
+  'bk_insert_guard',
+  'bk_reschedule_guard',
+  'bk_identity_immutable',
+  'bk_update_guard',
+  'bk_delete_guard',
+  'vc_insert_guard',
+  'vc_no_update',
+  'vc_delete_guard',
+  'ml_insert_guard',
+  'ml_no_update',
+  'ml_delete_guard',
+  'bk_freeze_proposal',
+  'bk_freeze_order',
+] as const;
+
 /** Rows of these tables are deleted children-first; insertion is the reverse. */
 const DELETE_ORDER = [
+  'mock_ledger_entries',
+  'visit_consents',
+  'bookings',
   'proposal_acceptances',
   'proposal_revisions',
   'proposals',
+  'meeting_places',
   'companion_profiles',
   'order_refs',
   'moderation_cases',
@@ -570,7 +848,69 @@ export function insertFixture(db: DatabaseSync, data: Partial<FixtureData>): voi
     `INSERT INTO proposal_acceptances (${ACCEPTANCE_COLUMNS.join(', ')}) VALUES (${ACCEPTANCE_COLUMNS.map(() => '?').join(', ')})`,
     (data.proposal_acceptances ?? []).map((r) => ACCEPTANCE_COLUMNS.map((c) => r[c])),
   );
+  // M06: venues (seeded), then bookings, consents and ledger entries (fixture-v6 seeds none).
+  const ins = <K extends string>(table: string, cols: readonly K[], rows: readonly Record<K, unknown>[] | undefined) =>
+    run(
+      `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+      (rows ?? []).map((r) => cols.map((c) => r[c])),
+    );
+  ins('meeting_places', MEETING_PLACE_COLUMNS, data.meeting_places);
+  ins('bookings', BOOKING_COLUMNS, data.bookings);
+  ins('visit_consents', CONSENT_COLUMNS, data.visit_consents);
+  ins('mock_ledger_entries', LEDGER_COLUMNS, data.mock_ledger_entries);
 }
+
+/** Column orders of the M06 tables. */
+export const MEETING_PLACE_COLUMNS = [
+  'id',
+  'kind',
+  'recipient_id',
+  'area_code',
+  'label_public_zh',
+  'label_public_en',
+  'label_party_zh',
+  'label_party_en',
+  'detail_zh',
+  'detail_en',
+] as const satisfies readonly (keyof MeetingPlaceRow)[];
+export const BOOKING_COLUMNS = [
+  'id',
+  'proposal_id',
+  'revision_no',
+  'recipient_id',
+  'requester_account_id',
+  'companion_account_id',
+  'meeting_place_id',
+  'start_local',
+  'start_min',
+  'end_min',
+  'duration_min',
+  'amount_fen',
+  'status',
+  'end_reason',
+  'version',
+  'consent_seq',
+  'venue_accepted_at',
+  'venue_accepted_by',
+  'created_at',
+  'updated_at',
+  'confirmed_at',
+  'ended_at',
+] as const satisfies readonly (keyof BookingRow)[];
+/** The only columns an UPDATE of a booking may name (identity columns never appear: B1). */
+export const BOOKING_MUTABLE_COLUMNS = [
+  'status',
+  'end_reason',
+  'version',
+  'consent_seq',
+  'venue_accepted_at',
+  'venue_accepted_by',
+  'updated_at',
+  'confirmed_at',
+  'ended_at',
+] as const satisfies readonly (keyof BookingRow)[];
+export const CONSENT_COLUMNS = ['id', 'booking_id', 'seq', 'revision_no', 'meeting_place_id', 'stage', 'decision', 'method', 'actor', 'at'] as const satisfies readonly (keyof ConsentRow)[];
+export const LEDGER_COLUMNS = ['id', 'booking_id', 'kind', 'amount_fen', 'payer_account_id', 'idempotency_key', 'at'] as const satisfies readonly (keyof LedgerRow)[];
 
 /** Column orders of the M05 tables. */
 export const PROPOSAL_COLUMNS = [
@@ -635,11 +975,12 @@ export function foreignKeyViolations(db: DatabaseSync): unknown[] {
   return db.prepare('PRAGMA foreign_key_check').all();
 }
 
-export type AuditInput = { actor: string; operation: string; detail: string };
+/** `at` (M06): an explicit timestamp from the injected clock; older callers keep the wall clock. */
+export type AuditInput = { actor: string; operation: string; detail: string; at?: string };
 
 export function appendAudit(db: DatabaseSync, e: AuditInput): void {
   db.prepare('INSERT INTO audit_events (at, actor, operation, detail) VALUES (?, ?, ?, ?)').run(
-    new Date().toISOString(),
+    e.at ?? new Date().toISOString(),
     e.actor,
     e.operation,
     e.detail,

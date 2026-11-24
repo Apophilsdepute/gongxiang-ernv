@@ -111,8 +111,10 @@ for (const lang of LANGS) {
       await expect(page.getByTestId('neg-price')).toHaveText(T(lang, 'price.yuan', { yuan: 100 }));
       await expect(page.locator('[data-testid="neg-rev"][data-rev="2"] [data-testid="neg-rev-accepted"]')).toContainText(T(lang, 'neg.party.requester'));
       await expect(page.locator('[data-testid="neg-rev"][data-rev="1"] [data-testid="neg-rev-accepted"]')).not.toContainText(T(lang, 'neg.party.requester'));
-      // B3-IC4: agreement is not a booking; the M06 steps are genuinely disabled.
-      for (const s of ['m06-consent', 'm06-payment', 'm06-confirm', 'm06-address']) await expect(page.getByTestId(s)).toBeDisabled();
+      // B3-IC4: agreement is not a booking. M06 baseline (B3-Q2): the companion sees no booking
+      // panel, only a link to its own bookings.
+      await expect(page.getByTestId('bk-panel')).toHaveCount(0);
+      await expect(page.getByTestId('bk-companion-link')).toContainText(T(lang, 'neg.notBooking'));
       await expectCompanionPrivacy(page);
       await shot(page, info, lang, 'm05-04-agreed-companion');
       await wang.ctx.close();
@@ -144,7 +146,9 @@ for (const lang of LANGS) {
       await expectCompanionPrivacy(zhou.page);
       await page.reload();
       await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'agreed');
-      for (const s of ['m06-consent', 'm06-payment', 'm06-confirm', 'm06-address']) await expect(page.getByTestId(s)).toBeDisabled();
+      // M06 baseline (B3-Q2): the requester's booking panel is server-driven (booking-options).
+      await expect(page.getByTestId('bk-panel')).toContainText(T(lang, 'neg.notBooking'));
+      await expect(page.getByTestId('bk-book')).toBeVisible();
       await zhou.ctx.close();
     });
 
@@ -219,7 +223,9 @@ for (const lang of LANGS) {
       await li.ctx.close();
     });
 
-    test('revocation: a revoked manager loses the screen for good; the companion sees a blocked state with exit only', async ({ page, baseURL, browser }, info) => {
+    // M06 baseline (OD-M6-9 Option B; deviation D-M6B1-1): revocation now withdraws the manager's
+    // live proposals for that recipient, so the companion sees a terminal 'withdrawn' state (was 'blocked').
+    test('revocation: a revoked manager loses the screen for good; the companion sees the proposal withdrawn with exit only', async ({ page, baseURL, browser }, info) => {
       await actAs(page, baseURL!, 'p-chen');
       const id = await applyViaUi(page, lang, REF['o-li-1']!, { date: '2026-12-21', time: '14:30' });
       const li = await otherDevice(browser, baseURL!, 'p-li-daughter');
@@ -231,11 +237,14 @@ for (const lang of LANGS) {
       await expect(li.page.getByTestId('neg-denied')).toBeVisible({ timeout: 10_000 });
       await expect(li.page.getByTestId('neg-accept')).toHaveCount(0);
       await page.reload();
-      await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'blocked');
-      await expect(page.getByTestId('neg-banner')).toContainText(T(lang, 'neg.banner.blocked'));
+      await expect(page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'withdrawn');
+      await expect(page.getByTestId('neg-banner')).toContainText(T(lang, 'neg.banner.withdrawn'));
       await expect(page.getByTestId('neg-counter')).toHaveCount(0);
-      await expect(page.getByTestId('neg-withdraw')).toBeVisible();
-      await shot(page, info, lang, 'm05-09-blocked');
+      await expect(page.getByTestId('neg-withdraw')).toHaveCount(0);
+      await expect(page.getByTestId('neg-accept')).toHaveCount(0);
+      await li.page.reload();
+      await expect(li.page.getByTestId('neg-denied')).toBeVisible();
+      await shot(page, info, lang, 'm05-09-withdrawn-by-revocation');
       await op.dispose();
       await li.ctx.close();
     });
@@ -507,18 +516,16 @@ for (const lang of LANGS) {
       await expect(page.getByTestId('c05-form-submit')).toBeDisabled();
     });
 
-    test('M06 steps are genuinely disabled and inert; reset clears 我的协商', async ({ page, baseURL }) => {
+    // M06 baseline (B3-Q2): the former disabled M06 placeholders are gone. The companion side shows
+    // no booking panel, viewing it writes nothing, and reset still clears 我的协商.
+    test('the companion proposal screen has no booking panel and writes nothing; reset clears 我的协商', async ({ page, baseURL }) => {
       await actAs(page, baseURL!, 'p-zhou');
       await applyViaUi(page, lang, REF['o-wang-1']!);
-      await expect(page.getByTestId('neg-m06')).toContainText(T(lang, 'neg.notBooking'));
       const writes: string[] = [];
       page.on('request', (r) => r.method() !== 'GET' && writes.push(r.url()));
-      for (const s of ['m06-consent', 'm06-payment', 'm06-confirm', 'm06-address']) {
-        const b = page.getByTestId(s);
-        await expect(b).toBeDisabled();
-        await expect(page.getByTestId(`${s}-note`)).toHaveText(T(lang, 'neg.m06.note'));
-        await b.evaluate((el) => (el as HTMLButtonElement).click());
-      }
+      await page.reload();
+      await expect(page.getByTestId('bk-companion-link')).toContainText(T(lang, 'neg.notBooking'));
+      await expect(page.getByTestId('bk-panel')).toHaveCount(0);
       await page.waitForTimeout(300);
       expect(writes).toEqual([]);
       const op = await operatorApi(baseURL!);

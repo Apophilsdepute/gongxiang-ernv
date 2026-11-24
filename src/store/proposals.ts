@@ -153,12 +153,32 @@ function companionHasProfile(store: Store, personaId: string): boolean {
   return row !== undefined && loadProfile(store, row.id) !== undefined;
 }
 
-/** True while a live, unexpired proposal holds this order's reservation (§9.4, derived). */
+/**
+ * True while a live, unexpired proposal holds this order's reservation (§9.4, derived), OR (M06,
+ * OD-M6-16) while any proposal on the order has a CONFIRMED booking: a booked order stays hidden
+ * from discovery even after its proposal lapses at the start time. holdsLiveReservation itself
+ * is unchanged.
+ */
 export function orderReservedLive(store: Store, orderId: string, now: Date): boolean {
+  if (orderHasConfirmedBooking(store, orderId)) return true;
   return store.listProposalsForOrder(orderId).some((p) => {
     const cur = currentRevision(store, p);
     return cur !== undefined && holdsLiveReservation(p, cur.start_local, now);
   });
+}
+
+/** M06 (B16): an order with a confirmed booking on any of its proposals. */
+export function orderHasConfirmedBooking(store: Store, orderId: string): boolean {
+  return (
+    store.db
+      .prepare("SELECT 1 FROM bookings b JOIN proposals p ON p.id = b.proposal_id WHERE p.order_id = ? AND b.status = 'confirmed' LIMIT 1")
+      .get(orderId) !== undefined
+  );
+}
+
+/** M06 (B15): this proposal has a confirmed booking. */
+export function proposalHasConfirmedBooking(store: Store, proposalId: string): boolean {
+  return store.db.prepare("SELECT 1 FROM bookings WHERE proposal_id = ? AND status = 'confirmed' LIMIT 1").get(proposalId) !== undefined;
 }
 
 /** Path A source: the order still exists, is published and has not changed since the proposal. */
@@ -210,6 +230,7 @@ export function actionContext(store: Store, party: Party, p: ProposalRow, now: D
     requesterAuthority: requesterOk,
     sourceAvailable: p.origin === 'order' ? orderSourceAvailable(store, p) : profileSourceAvailable(store, p),
     now,
+    bookingConfirmed: proposalHasConfirmedBooking(store, p.id),
   };
 }
 
@@ -498,6 +519,34 @@ export const rejectProposal = (store: Store, p: { actorId: string | null; propos
   exitProposal(store, 'reject', p);
 export const withdrawProposal = (store: Store, p: { actorId: string | null; proposalId: string; input: unknown; now: Date }) =>
   exitProposal(store, 'withdraw', p);
+
+// ---- M06 hook (OD-M6-9 Option B, OD-M6-4 Option D, §6, §7) --------------------------------
+
+/**
+ * Ends a live proposal on behalf of the SYSTEM, inside the caller's transaction (never opens one):
+ * withdrawn if its current start is still in the future (releases any reservation), lapsed
+ * `expired` if it has passed, and NO write at all if it is already terminal (no second
+ * transition). Throws on any failure so the caller's transaction rolls back as a whole.
+ */
+export function endProposalBySystemInTx(
+  store: Store,
+  proposalId: string,
+  reason: 'manager_authority_revoked' | 'recipient_declined_twice' | 'booking_cancelled',
+  now: Date,
+): 'withdraw' | 'lapse_expired' | 'none' {
+  if (!store.db.isTransaction) throw new Error("endProposalBySystemInTx must run inside the caller's transaction");
+  const p = store.getProposal(proposalId);
+  if (!p) throw new Error('endProposalBySystemInTx: unknown proposal');
+  if (!isLive(p)) return 'none';
+  const cur = currentRevision(store, p);
+  if (cur === undefined || isExpired(cur.start_local, now)) {
+    lapse(store, p, 'expired', now);
+    return 'lapse_expired';
+  }
+  const next = updateProposal(store, p, nextAfterExit('withdraw'), now);
+  audit(store, SYSTEM, 'proposal_withdrawn', { proposal_id: next.id, revision: next.current_revision, by: 'system', from: p.status, reason });
+  return 'withdraw';
+}
 
 // ---- M03 hook (OD-M5-7) ---------------------------------------------------------------------
 

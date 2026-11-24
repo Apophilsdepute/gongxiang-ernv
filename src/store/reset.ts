@@ -6,8 +6,10 @@
 // guards allow deletion only while the transaction-scoped maintenance_lock row exists; it is
 // inserted and removed inside THIS transaction, so any failure rolls it back with everything
 // else. UPDATE protection is never relaxed. Only this file takes the lock.
+// M06: the four booking tables follow the same rule (children deleted first; the venue
+// catalogue is re-seeded; bookings, consents and ledger entries are restored empty).
 import { checksum } from '../domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV5 } from '../domain/fixture.ts';
+import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV6 } from '../domain/fixture.ts';
 import type { Store } from './db.ts';
 import { appendAudit, deleteFixtureRows, foreignKeyViolations, insertFixture } from './schema.ts';
 
@@ -21,7 +23,7 @@ export type ResetResult = { fixtureVersion: string; resetEpoch: number };
 
 export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
   const { db } = store;
-  const fixture = fixtureV5();
+  const fixture = fixtureV6();
   const expected = checksum(fixture);
 
   db.exec('BEGIN IMMEDIATE');

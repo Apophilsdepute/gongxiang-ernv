@@ -341,11 +341,13 @@ describe('privacy and M06 boundary of the negotiation screens (source checks)', 
       expect(src).not.toMatch(/#\/listing\//);
     }
   });
-  it('the M06 steps are rendered with the genuinely disabled component only', () => {
-    const views = neg[2]!;
-    const m06 = views.slice(views.indexOf('export function M06Steps'), views.indexOf('export function ProposalCard'));
-    expect(m06.match(/<DisabledFutureAction/g)).toHaveLength(4);
-    expect(m06).not.toMatch(/onClick|href=/);
+  // M06 baseline (B3-Q2): the superseded disabled-M06 placeholders became the requester-only booking
+  // panel; the companion's proposal screen renders only a link to its own bookings.
+  it('the M06 booking panel is requester-only; the companion side renders no booking data', () => {
+    const detail = neg[0]!;
+    expect(detail).toMatch(/p\.my_party === 'requester' \? <BookingPanel p=\{p\} \/> : <CompanionBookingsLink \/>/);
+    const code = neg[2]!.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toMatch(/M06Steps|DisabledFutureAction/);
   });
   it('no automatic retry: a write is only issued from an explicit user action handler', () => {
     const detail = neg[0]!;

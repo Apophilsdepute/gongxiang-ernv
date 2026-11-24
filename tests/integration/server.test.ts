@@ -34,7 +34,7 @@ describe('app skeleton', () => {
     expect(await res.json()).toEqual({
       ok: true,
       environment: 'isolated-demo',
-      fixtureVersion: 'fixture-v5', // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13)
+      fixtureVersion: 'fixture-v6', // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
     });
   });
 

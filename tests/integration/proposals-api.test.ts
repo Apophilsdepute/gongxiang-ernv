@@ -55,6 +55,7 @@ const REQUESTER_KEYS = [
   'proposal_id', 'origin', 'category', 'place_type', 'city_code', 'area_code', 'reference_price_fen', 'reference_price_kind',
   'reference_price_unit', 'status', 'close_reason', 'current_revision', 'agreed_revision', 'awaiting', 'expired', 'blocked',
   'my_party', 'revisions', 'actions_allowed', 'order_id', 'recipient', 'companion',
+  'booking', // M06 baseline (B2-Q1, R5): requester-only F02 booking summary
 ].sort();
 
 describe('AT-07 / AT-14 over HTTP: ¥80 → ¥100, identical revision accepted by both', () => {
