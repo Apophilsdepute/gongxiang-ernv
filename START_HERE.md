@@ -1,5 +1,31 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M07 BATCH 1 AUTHORIZED (AUTH-M07-B1, 2026-11-26, Beijing time); NOT ACCEPTED.**
+
+- **Accepted:** ACC-M07-PLAN-DOC (docs checkpoint `5474b9f`, CI `45457400971`). C-1 and the separate `emergency_prestart` / `emergency_pre_checkin` bases are ratified.
+- **Authorized:** M07 Batch 1 (T0–T2) only, on `claude/upbeat-allen-6d3vq4` from `5474b9f`:
+  - T0 governance record;
+  - T1 pure domain logic (`src/domain/visits.ts`);
+  - T2 fixture-v7 schema, hybrid settlement SQL, v6→v7 migration and the IC-M7-1 M06 write-path compatibility;
+  - B1-D1: four reset strings in `src/client/i18n.ts` (fixture-v6 → fixture-v7);
+  - the exact DV-5 test allowlist.
+  - `M07_PLAN.md` remains the authoritative design.
+- **NOT authorized:**
+  - Batch 2 or later;
+  - visit routes or APIs;
+  - clock wiring or OPS clock controls;
+  - live visit actions, moderator interfaces or UI (beyond B1-D1);
+  - dependency or CI changes;
+  - a PR, a merge, or any change to `main`;
+  - deployment;
+  - M08+;
+  - visual-design implementation;
+  - any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009, A1, the M06 D3 scheduled-end cutoff, every approved deviation and limitation, O-05/O-06 OPEN, and M01 AC8 PENDING.
+- **Next:** ACC-M07-B1 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M06 MERGED; M07 DESIGN APPROVED (2026-11-24, Beijing time; MERGE-M06, OD-M7-ALL, CR-009, AUTH-M07-PLAN-DOC).**
 
 - **MERGE-M06:** M06 (ACC-M06) was merged into `main` via PR #9 with a normal merge commit, so `main` = `0d49d62`. PR CI run `45443395524` passed all three jobs on the first attempt.
