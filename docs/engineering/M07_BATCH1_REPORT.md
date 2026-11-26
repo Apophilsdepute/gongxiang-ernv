@@ -14,7 +14,11 @@ Scope: fictional, isolated, local-only classroom prototype. No real payment, not
 | `ed26192` | `cbaf7e5` | **T1**: `src/domain/visits.ts` pure rules plus 39 unit tests |
 | `e90eee0` | `ed26192` | **T2**: fixture-v7 schema, hybrid settlement SQL, v6→v7 migration, IC-M7-1 compatibility, DV-5, DV-9, B1-D1, new tests |
 | `5a7d644` | `e90eee0` | **T2 fixes**: findings from the fresh code and security reviews, and the Windows CI slowdown |
-| (this report) | `5a7d644` | T3 report and the DV-9 governance record |
+| `68169ec` | `5a7d644` | T3 docs: this report (first version) and the DV-9 governance record |
+| `8078334` | `68169ec` | AUTH-M07-B1-CI-1: explicit 20 s timeouts for two new compat tests, plus its decision-log record |
+| (final report update) | `8078334` | docs only: CI evidence finalized |
+
+**Tested code:** `8078334`. Application code is unchanged since `5a7d644`. `68169ec` and the final report update are documentation-only. `8078334` changes only two test timeouts and the decision log.
 
 - `5474b9f` descends from `main` `0d49d62`.
 - `main` is unchanged.
@@ -277,14 +281,31 @@ Independence caveat (as M06 B3-L4 / D-M6B3-2): the reviewers were fresh agents s
 | `45804241556` | `cbaf7e5` (T0) | push | cancelled (superseded by the next push) | cancelled | skipped |
 | `45804740429` | `ed26192` (T1) | push | success | success | skipped (push) |
 | `45810124806` | `e90eee0` (T2) | push | **success** (incl. Playwright) | **failure**: four 5 s timeouts (see below) | skipped (push) |
-| `45851460130` | `5a7d644` | push | pending | pending | skipped (push) |
-| (manual dispatch, after push CI) | `5a7d644` | workflow_dispatch | pending | pending | pending |
+| `45851460130` | `5a7d644` | push | **cancelled**: my own docs push of `68169ec` superseded it (`cancel-in-progress: true`) | cancelled | skipped (push) |
+| `45851973490` | `68169ec` (docs-only on `5a7d644`) | push, attempt 1 | **success** (incl. Playwright) | **failure**: 3 tests (see below) | skipped (push) |
+| `45865104696` | `8078334` | push, attempt 1 (the single AUTH-M07-B1-CI-1 diagnostic attempt) | **success** (incl. Playwright) | **success** (`npm test` 4.5 min) | skipped (push) |
+| `45867663920` | `8078334` | workflow_dispatch, attempt 1 | **success** (incl. Playwright) | **success** (`npm test` 4.0 min) | **success** |
+
+No authorized no-edit retry (the known-flake exception) was used in any run.
 
 `45810124806` Windows unit had four failures:
 - one with the known tracked signature (`bookings-concurrency` "6 parallel pays with the SAME key", 5 s timeout + EPERM cleanup);
 - three **new** 5 s timeouts (`migration-v3` fault hook; two `store-v3` reset tests).
 
 The suite took 544 s against about 384 s on T1. The cause was found and fixed in `5a7d644`: every open rebuilt the in-memory v7 reference schema (≈5 ms of ≈8 ms). It is now cached per dependency DDL (reopen ≈3.9 ms locally). No accepted test was changed and no timeout was added.
+
+**`45851973490` (Windows unit, attempt 1; 509 s) had three failures:**
+- **`bookings-http-concurrency` (accepted M06 test, unchanged), "create vs create ×10".** In repetition 4 the statuses were `[201, 500]` instead of `[201, 409]`. This is not the known-flake signature, so no retry was used.
+- **Two new `m07-m06-compat` tests** (the sub-second 24 h regression and the in/after-window revocation regression) hit the 5 s default timeout.
+
+**AUTH-M07-B1-CI-1 (owner, Option A):**
+- **Change:** explicit 20 s per-test timeouts for exactly those two new tests in `8078334`, with no logic, setup or assertion change.
+- **Diagnostic attempt:** one push-CI attempt. In `45865104696`, Windows unit passed on attempt 1 and **the HTTP-concurrency 500 did not recur.**
+- **Cause:** remains **unconfirmed**. Lock contention (`SQLITE_BUSY` after the unchanged 2,000 ms busy timeout) is a hypothesis, not a diagnosis.
+- **Local diagnostics** (scratch databases and uncommitted test files, deleted afterwards; nothing committed):
+  - The same create-vs-create race, run directly against the store with the accepted `booking-race-worker.ts` unchanged, gave **80/80 clean outcomes** (one `ok` plus one `booking_exists`, no exception) under heavy CPU load (12 busy processes on 4 cores). That is no sign of a deterministic M07 binding or transaction error on this path.
+  - With another connection holding the write lock for more than 2 s, `createBooking` throws `database is locked`, which the unchanged M06 error handler maps to its generic 500. Lock contention can therefore produce exactly `[201, 500]`, but this proves only that the mechanism exists, not that it caused the CI failure.
+- **What was not changed:** the busy timeout, M06 error handling, booking API contracts, `bookings-http-concurrency.test.ts` and `booking-http-worker.ts`. The original failure is **not claimed fixed** (B1-L10).
 
 ## 11. Limitations
 
@@ -300,6 +321,9 @@ The suite took 544 s against about 384 s on T1. The cause was found and fixed in
 - **B1-L7:** after DV-5, several older tamper tests exercise the v7 closed-world check instead of the v6 one. The v6 check is still exercised in `migration-v6` (v5→v6 path) and `m07-migration` (tampered v6 refused before backup).
 - **B1-L8:** `PRAGMA integrity_check` runs on every open (≈0.5 ms locally on the fixture database). Cost grows with database size; acceptable for the classroom database.
 - **B1-L9:** the reset-time and coherence checks rely on trusted code; temp triggers and views are not part of the closed-world check (no persistent effect).
+- **B1-L10:** the `bookings-http-concurrency` `[201, 500]` failure (Windows unit, `45851973490` attempt 1) did not recur in the single authorized diagnostic run (`45865104696`). Its cause is unconfirmed (lock-contention hypothesis, §10), so it may be an intermittent Windows timing issue. No M06 behaviour was changed to mask it.
+
+**Owner-disposition items still open at the acceptance gate:** **B1-L3** (direct SQL can re-activate a revoked manager authorization) and **B1-L4** (direct-SQL use of the inherited M05 reset lock). No authorization trigger was added and the M02 reset-lock semantics were not modified (AUTH-M07-B1; AUTH-M07-B1-CI-1).
 
 ## 12. Stop conditions
 
