@@ -1,6 +1,8 @@
 # M07 Batch 1 Report — domain, fixture-v7, settlement SQL and M06 compatibility (AUTH-M07-B1)
 
-**Status (2026-11-26, Beijing time): IMPLEMENTED AND VERIFIED; NOT ACCEPTED.** This report presents Batch 1 for the separate owner decision **ACC-M07-B1**. It is not an acceptance. Batch 2 and later stay **not authorized**, as do a PR, a merge, `main`, deployment, M08+ and any access to the original Windows M02 installation, database or backups.
+**Status (2026-11-26, Beijing time): FORMALLY ACCEPTED (ACC-M07-B1, conditional owner acceptance; see §11a).** M07 as a whole is not accepted. Batch 2 needs a separate AUTH-M07-B2.
+
+*Status when this report was presented:* **Status (2026-11-26, Beijing time): IMPLEMENTED AND VERIFIED; NOT ACCEPTED.** This report presents Batch 1 for the separate owner decision **ACC-M07-B1**. It is not an acceptance. Batch 2 and later stay **not authorized**, as do a PR, a merge, `main`, deployment, M08+ and any access to the original Windows M02 installation, database or backups.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 
@@ -324,6 +326,17 @@ The suite took 544 s against about 384 s on T1. The cause was found and fixed in
 - **B1-L10:** the `bookings-http-concurrency` `[201, 500]` failure (Windows unit, `45851973490` attempt 1) did not recur in the single authorized diagnostic run (`45865104696`). Its cause is unconfirmed (lock-contention hypothesis, §10), so it may be an intermittent Windows timing issue. No M06 behaviour was changed to mask it.
 
 **Owner-disposition items still open at the acceptance gate:** **B1-L3** (direct SQL can re-activate a revoked manager authorization) and **B1-L4** (direct-SQL use of the inherited M05 reset lock). No authorization trigger was added and the M02 reset-lock semantics were not modified (AUTH-M07-B1; AUTH-M07-B1-CI-1).
+
+## 11a. Owner dispositions (ACC-M07-B1, 2026-11-26, Beijing time)
+
+- **B1-L3: ACCEPTED AS A CLASSROOM-ONLY RESIDUAL LIMITATION.** No new M02 authorization trigger is authorized. The finding stays documented. Remediation and verification are mandatory before any real public launch.
+- **B1-L4: ACCEPTED AS A CLASSROOM-ONLY RESIDUAL LIMITATION.** The inherited M05 reset-lock architecture is not modified. The finding stays documented. Remediation and verification are mandatory before a public launch or real financial operations.
+- **B1-L10: ACKNOWLEDGED AS AN UNRESOLVED RELIABILITY FINDING.**
+  - Its cause is unconfirmed; lock contention is a hypothesis, not a diagnosis. It is not classified as fixed or resolved.
+  - Any recurrence must be reported and investigated without weakening tests or silently changing timeouts, API contracts or database settings.
+- These dispositions are **not** production security acceptance.
+- **Owner Windows W1–W10** is not a Batch 1 gate: the runbook is a B4 deliverable, and the scenarios need B2–B4 routes and UI. It stays mandatory for final ACC-M07 (CR-009).
+- **Independent human review was not performed** (CR-009).
 
 ## 12. Stop conditions
 
