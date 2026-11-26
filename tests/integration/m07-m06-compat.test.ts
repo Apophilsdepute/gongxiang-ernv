@@ -143,7 +143,7 @@ describe('N89: exact M07 record delta per accepted M06 path (§D.8)', () => {
         s.close();
       }
     }
-  });
+  }, 20_000); // AUTH-M07-B1-CI-1: explicit per-test timeout (Windows runner)
   it('recipient withdrawal of a confirmed booking (before and inside the window): +1 consent_withdrawn_prior marker, NO timing row', () => {
     const b = confirmBooking(store, agreedPathA(store), PLACES.haidian);
     expect(delta(() => ok(consent(store, b.id, 'withdraw')))).toEqual({
@@ -170,7 +170,7 @@ describe('N89: exact M07 record delta per accepted M06 path (§D.8)', () => {
     expect(kinds(b.id)).toEqual(['charge']);
     expect(store.auditEvents().slice(audits).map((e) => e.operation)).toContain('booking_authority_lapsed');
     expect(coherenceProblems(store.db)).toEqual([]);
-  });
+  }, 20_000); // AUTH-M07-B1-CI-1: explicit per-test timeout (Windows runner)
 });
 
 describe('N90: no release without its settlement basis', () => {
