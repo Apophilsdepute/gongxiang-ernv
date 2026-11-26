@@ -9,6 +9,8 @@
   - T2 fixture-v7 schema, hybrid settlement SQL, v6→v7 migration and the IC-M7-1 M06 write-path compatibility;
   - B1-D1: four reset strings in `src/client/i18n.ts` (fixture-v6 → fixture-v7);
   - the exact DV-5 test allowlist.
+  - DV-9 (AUTH-M07-B1-DV-9): three setup-only corrections in `bookings-sql-guards.test.ts`.
+- **Batch 1 state:** implemented and verified; report `docs/engineering/M07_BATCH1_REPORT.md`. **Awaiting ACC-M07-B1** (not accepted).
   - `M07_PLAN.md` remains the authoritative design.
 - **NOT authorized:**
   - Batch 2 or later;
