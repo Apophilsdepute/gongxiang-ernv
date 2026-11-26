@@ -18,9 +18,11 @@ Scope: fictional, isolated, local-only classroom prototype. No real payment, not
 | `5a7d644` | `e90eee0` | **T2 fixes**: findings from the fresh code and security reviews, and the Windows CI slowdown |
 | `68169ec` | `5a7d644` | T3 docs: this report (first version) and the DV-9 governance record |
 | `8078334` | `68169ec` | AUTH-M07-B1-CI-1: explicit 20 s timeouts for two new compat tests, plus its decision-log record |
-| (final report update) | `8078334` | docs only: CI evidence finalized |
+| `a24769d` | `8078334` | docs only: CI evidence finalized |
+| `7020a8c` | `a24769d` | docs only: ACC-M07-B1 acceptance record and owner dispositions |
+| (AUTH-M07-B1-CI-2 commit) | `7020a8c` | AUTH-M07-B1-CI-2: explicit 20 s timeout for the parameterized `m07-migration` fault-hook test, plus its records |
 
-**Tested code:** `8078334`. Application code is unchanged since `5a7d644`. `68169ec` and the final report update are documentation-only. `8078334` changes only two test timeouts and the decision log.
+**Tested code at acceptance:** `8078334`. Application code is unchanged since `5a7d644`. `68169ec`, `a24769d` and `7020a8c` are documentation-only. `8078334` and the AUTH-M07-B1-CI-2 commit change only test timeouts and documentation.
 
 - `5474b9f` descends from `main` `0d49d62`.
 - `main` is unchanged.
@@ -287,6 +289,8 @@ Independence caveat (as M06 B3-L4 / D-M6B3-2): the reviewers were fresh agents s
 | `45851973490` | `68169ec` (docs-only on `5a7d644`) | push, attempt 1 | **success** (incl. Playwright) | **failure**: 3 tests (see below) | skipped (push) |
 | `45865104696` | `8078334` | push, attempt 1 (the single AUTH-M07-B1-CI-1 diagnostic attempt) | **success** (incl. Playwright) | **success** (`npm test` 4.5 min) | skipped (push) |
 | `45867663920` | `8078334` | workflow_dispatch, attempt 1 | **success** (incl. Playwright) | **success** (`npm test` 4.0 min) | **success** |
+| `45869426742` | `a24769d` (docs-only) | push, attempt 1 | **success** (incl. Playwright) | **success** | skipped (push) |
+| `45873119619` | `7020a8c` (docs-only; ACC-M07-B1 record) | push, attempt 1 | **success** (incl. Playwright) | **failure**: 1726/1727 (see below) | skipped (push) |
 
 No authorized no-edit retry (the known-flake exception) was used in any run.
 
@@ -309,6 +313,18 @@ The suite took 544 s against about 384 s on T1. The cause was found and fixed in
   - With another connection holding the write lock for more than 2 s, `createBooking` throws `database is locked`, which the unchanged M06 error handler maps to its generic 500. Lock contention can therefore produce exactly `[201, 500]`, but this proves only that the mechanism exists, not that it caused the CI failure.
 - **What was not changed:** the busy timeout, M06 error handling, booking API contracts, `bookings-http-concurrency.test.ts` and `booking-http-worker.ts`. The original failure is **not claimed fixed** (B1-L10).
 
+**`45873119619` (Windows unit, attempt 1; Vitest duration 334.64 s) had one failure:**
+- **The failing test:** `tests/integration/m07-migration.test.ts` › "faults and refusals leave fixture-v6 untouched" › "fault at afterCreateTables: live database identical, verified backup kept, next start upgrades". It timed out at the 5 s default.
+- **Observed durations:** **6,848 ms** for `afterCreateTables` (failed) and **3,945 ms** for `afterSeedNewTables` (passed, and close to the limit). The file took 21,070 ms in that run.
+- **Same code passed before:** the code is identical to `8078334`, which passed Windows unit in `45865104696`, `45867663920` and `45869426742`.
+- **Not the B1-L10 issue:** the HTTP-concurrency 500 did not recur. This is not the known-flake signature, so no retry was used.
+
+**AUTH-M07-B1-CI-2 (owner):**
+- **Change:** one explicit 20,000 ms per-test timeout on the parameterized `fault at ${hook}` test body, so it covers both generated instances (`afterCreateTables` and `afterSeedNewTables`).
+- **Why both instances:** both run the same costly sequence of v6 fixture build, fingerprint, faulted upgrade with rollback, backup check and recovery upgrade. One of them failed and the other came within about 1 s of the limit.
+- **Unchanged:** every assertion, setup step, fault-injection point and cleanup step. No other timeout, global setting, busy timeout or runner-concurrency setting was changed.
+- **Cause:** the cause of the longer duration is **unconfirmed**. Windows runner resource contention is not an established diagnosis. No migration defect was found or fixed (B1-L11).
+
 ## 11. Limitations
 
 **Inherited and unchanged:** L-M7-1 … L-M7-12; R1–R10; the M06 B1/B2/B3 limitations; A1 (classroom-only Medium); D-M6B1-1, D-M6B3-1, D-M6B3-2; CR-009; M01 AC8 PENDING; O-05/O-06 OPEN.
@@ -324,6 +340,11 @@ The suite took 544 s against about 384 s on T1. The cause was found and fixed in
 - **B1-L8:** `PRAGMA integrity_check` runs on every open (≈0.5 ms locally on the fixture database). Cost grows with database size; acceptable for the classroom database.
 - **B1-L9:** the reset-time and coherence checks rely on trusted code; temp triggers and views are not part of the closed-world check (no persistent effect).
 - **B1-L10:** the `bookings-http-concurrency` `[201, 500]` failure (Windows unit, `45851973490` attempt 1) did not recur in the single authorized diagnostic run (`45865104696`). Its cause is unconfirmed (lock-contention hypothesis, §10), so it may be an intermittent Windows timing issue. No M06 behaviour was changed to mask it.
+- **B1-L11 (Windows migration-test timing limitation; distinct from B1-L10):**
+  - **What happened:** in `45873119619` (Windows unit, attempt 1), the `m07-migration` parameterized fault-hook test took 6,848 ms (`afterCreateTables`, timed out at the 5 s default) and 3,945 ms (`afterSeedNewTables`). The same code passed earlier Windows runs.
+  - **What was done:** AUTH-M07-B1-CI-2 gave both instances an explicit 20 s per-test timeout, with no logic, assertion or setup change.
+  - **Cause:** unconfirmed. Neither a migration defect nor runner resource contention is established.
+  - **Any recurrence** must be reported and investigated without weakening tests or silently changing timeouts, API contracts or database settings.
 
 **Owner-disposition items still open at the acceptance gate:** **B1-L3** (direct SQL can re-activate a revoked manager authorization) and **B1-L4** (direct-SQL use of the inherited M05 reset lock). No authorization trigger was added and the M02 reset-lock semantics were not modified (AUTH-M07-B1; AUTH-M07-B1-CI-1).
 

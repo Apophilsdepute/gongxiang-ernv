@@ -202,7 +202,7 @@ describe('faults and refusals leave fixture-v6 untouched', () => {
       expect(v6Backups()).toHaveLength(1);
       expect(openV7().meta('fixture_version')).toBe('fixture-v7');
       expect(v6Backups()).toHaveLength(2);
-    });
+    }, 20_000); // AUTH-M07-B1-CI-2: explicit per-test timeout (Windows runner)
   }
   it('a tampered v6 database (weakened M06 trigger) is refused by the UNCHANGED v6 check, before any backup', () => {
     makeV6();
