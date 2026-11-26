@@ -24,7 +24,7 @@ describe('store', () => {
   it('seeds an empty database with the current fixture and the isolated-demo marker', () => {
     expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV6())); // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
     expect(store.meta('environment')).toBe('isolated-demo');
-    expect(store.meta('fixture_version')).toBe('fixture-v6'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
+    expect(store.meta('fixture_version')).toBe('fixture-v7'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(store.meta('reset_epoch')).toBe('0');
   });
 

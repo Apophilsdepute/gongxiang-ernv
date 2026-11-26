@@ -58,6 +58,44 @@ import {
   RECIPIENT_DECLINE_REASONS,
   VOID_REASONS,
 } from '../domain/booking.ts';
+import {
+  ARRIVAL_DECISIONS,
+  BASIS_CLOSE_REASON,
+  BINDING_RELATIONS,
+  BINDING_SOURCES,
+  CLOSURE_ROLES,
+  CLOSURE_TIMINGS,
+  DEMO_POLICY,
+  DISPUTE_REASONS,
+  DISPUTE_RESOLUTIONS,
+  DISPUTE_STATUSES,
+  INCIDENT_CATEGORIES,
+  INCIDENT_REPORTER_ROLES,
+  INCIDENT_SEVERITIES,
+  INCIDENT_STATUSES,
+  LATE_RECORD_KINDS,
+  LEGACY_BASIS,
+  NOTIFICATION_TYPES,
+  PAYOUT_BASES,
+  PRE_VISIT_BASES,
+  REVIEW_REASONS,
+  SETTLEMENT_BASES,
+  SETTLEMENT_OUTCOMES,
+  VISIT_BOUND_BASES,
+  VISIT_CLOSE_REASONS,
+  VISIT_STATES,
+  type ArrivalConsentRow,
+  type BookingAuthorityRow,
+  type BookingClosureRow,
+  type DemoClockRow,
+  type DisputeRow,
+  type IncidentRow,
+  type LateRecordRow,
+  type NotificationRow,
+  type PayoutRow,
+  type SettlementRow,
+  type VisitRow,
+} from '../domain/visits.ts';
 
 /** SQL list literal from trusted compile-time constants, e.g. ('a', 'b'). */
 const sqlIn = (values: readonly (string | number)[]) =>
@@ -714,6 +752,17 @@ export const V6_OBJECTS = [
 
 /** Rows of these tables are deleted children-first; insertion is the reverse. */
 const DELETE_ORDER = [
+  'mock_notifications',
+  'visit_late_records',
+  'incidents',
+  'disputes',
+  'booking_closures',
+  'mock_payouts',
+  'visit_settlements',
+  'arrival_consents',
+  'visits',
+  'booking_authority',
+  'demo_clock',
   'mock_ledger_entries',
   'visit_consents',
   'bookings',
@@ -858,7 +907,60 @@ export function insertFixture(db: DatabaseSync, data: Partial<FixtureData>): voi
   ins('bookings', BOOKING_COLUMNS, data.bookings);
   ins('visit_consents', CONSENT_COLUMNS, data.visit_consents);
   ins('mock_ledger_entries', LEDGER_COLUMNS, data.mock_ledger_entries);
+  // M07 (fixture-v7 seeds only the demo_clock row). NOTE: inserting a visit-bound settlement fires
+  // vst_cascade, so a restore of non-empty M07 data is not a plain row copy (fixture-v7 has none).
+  ins('booking_authority', BINDING_COLUMNS, data.booking_authority);
+  ins('visits', VISIT_COLUMNS, data.visits);
+  ins('arrival_consents', ARRIVAL_CONSENT_COLUMNS, data.arrival_consents);
+  ins('visit_settlements', SETTLEMENT_COLUMNS, data.visit_settlements);
+  ins('mock_payouts', PAYOUT_COLUMNS, data.mock_payouts);
+  ins('booking_closures', CLOSURE_COLUMNS, data.booking_closures);
+  ins('disputes', DISPUTE_COLUMNS, data.disputes);
+  ins('incidents', INCIDENT_COLUMNS, data.incidents);
+  ins('visit_late_records', LATE_RECORD_COLUMNS, data.visit_late_records);
+  ins('mock_notifications', NOTIFICATION_COLUMNS, data.mock_notifications);
+  ins('demo_clock', DEMO_CLOCK_COLUMNS, data.demo_clock);
 }
+
+/** Column orders of the M07 tables. */
+export const BINDING_COLUMNS = ['booking_id', 'relation', 'manager_auth_id', 'source', 'bound_at'] as const satisfies readonly (keyof BookingAuthorityRow)[];
+export const VISIT_COLUMNS = [
+  'booking_id',
+  'state',
+  'version',
+  'last_action',
+  'last_actor',
+  'arrived_at',
+  'checked_in_at',
+  'checked_out_at',
+  'review_deadline',
+  'review_reason',
+  'closed_at',
+  'close_reason',
+  'created_at',
+  'updated_at',
+] as const satisfies readonly (keyof VisitRow)[];
+export const ARRIVAL_CONSENT_COLUMNS = ['id', 'booking_id', 'seq', 'decision', 'method', 'actor', 'at'] as const satisfies readonly (keyof ArrivalConsentRow)[];
+export const SETTLEMENT_COLUMNS = ['booking_id', 'outcome', 'basis', 'decided_by', 'at'] as const satisfies readonly (keyof SettlementRow)[];
+export const PAYOUT_COLUMNS = ['booking_id', 'id', 'payee_account_id', 'amount_fen', 'basis', 'at'] as const satisfies readonly (keyof PayoutRow)[];
+export const CLOSURE_COLUMNS = ['booking_id', 'timing', 'emergency', 'by_role', 'at'] as const satisfies readonly (keyof BookingClosureRow)[];
+export const DISPUTE_COLUMNS = ['booking_id', 'reason_code', 'status', 'resolution', 'opened_by', 'opened_at', 'resolved_by', 'resolved_at'] as const satisfies readonly (keyof DisputeRow)[];
+export const INCIDENT_COLUMNS = [
+  'id',
+  'booking_id',
+  'reporter_account_id',
+  'reporter_role',
+  'category',
+  'severity',
+  'status',
+  'blocking',
+  'post_settlement',
+  'created_at',
+  'updated_at',
+] as const satisfies readonly (keyof IncidentRow)[];
+export const LATE_RECORD_COLUMNS = ['id', 'booking_id', 'kind', 'actor', 'at'] as const satisfies readonly (keyof LateRecordRow)[];
+export const NOTIFICATION_COLUMNS = ['id', 'account_id', 'booking_id', 'type', 'at'] as const satisfies readonly (keyof NotificationRow)[];
+export const DEMO_CLOCK_COLUMNS = ['id', 'offset_ms', 'high_water_ms'] as const satisfies readonly (keyof DemoClockRow)[];
 
 /** Column orders of the M06 tables. */
 export const MEETING_PLACE_COLUMNS = [
@@ -985,4 +1087,551 @@ export function appendAudit(db: DatabaseSync, e: AuditInput): void {
     e.operation,
     e.detail,
   );
+}
+
+// ---- M07 fixture-v7 (M07_PLAN.md §C–§D; OD-M7-ALL; AUTH-M07-B1 T2) ----------------------------
+
+const PRE_BASES = sqlIn(PRE_VISIT_BASES);
+const BOUND_BASES = sqlIn(VISIT_BOUND_BASES);
+/** SQL: the close_reason a settlement basis maps to (§D.2). */
+const closeReasonOf = (basis: string) =>
+  `(CASE ${basis} ${Object.entries(BASIS_CLOSE_REASON)
+    .map(([k, v]) => `WHEN '${k}' THEN '${v}'`)
+    .join(' ')} END)`;
+/** SQL: epoch seconds of an ISO timestamp (UTC 'Z' strings; minute precision is all that matters). */
+const SECS = (x: string) => `CAST(strftime('%s', ${x}) AS INTEGER)`;
+const HAS_VISIT = (bk: string) => `EXISTS (SELECT 1 FROM visits WHERE booking_id = ${bk})`;
+const VISIT_STATE = (bk: string) => `(SELECT state FROM visits WHERE booking_id = ${bk})`;
+const LATEST_ARRIVAL = (bk: string) => `(SELECT decision FROM arrival_consents WHERE booking_id = ${bk} ORDER BY seq DESC LIMIT 1)`;
+const HAS_KIND = (bk: string, kind: string) => `EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = ${bk} AND kind = '${kind}')`;
+const HAS_PAYOUT = (bk: string) => `EXISTS (SELECT 1 FROM mock_payouts WHERE booking_id = ${bk})`;
+const ACTIVE = (persona: string) => `(SELECT status FROM account_status WHERE persona_id = ${persona}) IS 'active'`;
+/** SQL REL(b) (§C.3): self, or a manager binding whose BOUND authorization is still active. */
+const REL_SQL = (bk: string) =>
+  `EXISTS (SELECT 1 FROM booking_authority ba WHERE ba.booking_id = ${bk} AND (ba.relation = 'self'
+     OR (ba.relation = 'manager' AND EXISTS (SELECT 1 FROM manager_authorizations m WHERE m.id = ba.manager_auth_id AND m.status = 'active'))))`;
+const BLOCKING = (bk: string, statuses: readonly string[]) =>
+  `EXISTS (SELECT 1 FROM incidents i WHERE i.booking_id = ${bk} AND i.blocking = 1 AND i.status IN ${sqlIn(statuses)})`;
+/** SQL: the matching money row of the settlement aliased `s` exists. */
+const MONEY_OF = (bk: string) =>
+  `((s.outcome = 'release' AND ${HAS_KIND(bk, 'release')}) OR (s.outcome = 'payout' AND ${HAS_PAYOUT(bk)}))`;
+const UNCHANGED_ORDER_COLS = ORDER_COLUMNS.filter((c) => c !== 'status' && c !== 'revision' && c !== 'updated_at')
+  .map((c) => `NEW.${c} IS OLD.${c}`)
+  .join(' AND ');
+/** Pre-visit bases a U5 cancellation reason may carry (§D.5; emergency_prestart per ACC-M07-PLAN-DOC). */
+const U5_BASIS_OK = `EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = NEW.id AND (
+       (NEW.end_reason IN ('requester_cancelled', 'companion_cancelled') AND s.basis IN ('party_cancel_early', 'party_cancel_late', 'emergency_prestart'))
+    OR (NEW.end_reason = 'consent_withdrawn' AND s.basis IN ('consent_withdrawn_prior', 'emergency_prestart'))
+    OR (NEW.end_reason = 'manager_authority_revoked' AND s.basis = 'authority_revoked_prestart')))`;
+
+/** The four accepted M06 triggers that fixture-v7 replaces (DV-1). Same names, v7 bodies. */
+export const V7_REPLACED_TRIGGERS = ['bk_update_guard', 'ml_insert_guard', 'vc_insert_guard', 'bk_freeze_order'] as const;
+
+/**
+ * M07 fixture-v7 schema. Applied AFTER V6_SCHEMA with the four V7_REPLACED_TRIGGERS dropped first
+ * (`applyV7Schema`). Defence in depth beneath the domain rules (§D.4 tier 1); invariant ids I1–I14:
+ *  - a settlement row (PK booking_id: one disposition, I3) needs its PRE-terminal state (vst_insert_guard);
+ *  - every money row needs its matching settlement; release XOR payout (ml_insert_guard v7, mpo_insert_guard; I4);
+ *  - visit-bound settlements are statement-atomic with their money row and terminal visit (vst_cascade; I6);
+ *  - a closed visit needs its settlement and money; after a settlement only the matching close (vs_*_guard);
+ *  - check-in needs the latest arrival decision = grant (I1); arrival consent only via the recipient channel (I8);
+ *  - incident `blocking` only for current, generation-bound reporters; `post_settlement` exact (IC-M7-2);
+ *  - the only update of a booked order is the system close after every visit closed (I11);
+ *  - the demo clock never decreases (I12); bindings are immutable and generation-checked (I13);
+ *  - every M07 table is append-only or guarded and deletable only under the reset lock (I14).
+ * Every insert guard also rejects an existing key (REPLACE is refused, as in M05 I9b / M06).
+ */
+export const V7_SCHEMA = `
+CREATE TABLE IF NOT EXISTS booking_authority (
+  booking_id      TEXT PRIMARY KEY REFERENCES bookings(id),
+  relation        TEXT NOT NULL CHECK (relation IN ${sqlIn(BINDING_RELATIONS)}),
+  manager_auth_id TEXT REFERENCES manager_authorizations(id),
+  source          TEXT NOT NULL CHECK (source IN ${sqlIn(BINDING_SOURCES)}),
+  bound_at        TEXT NOT NULL,
+  CHECK ((relation = 'manager') = (manager_auth_id IS NOT NULL)),
+  CHECK (relation <> 'unbound' OR source = 'v7_backfill')
+) STRICT;
+CREATE TABLE IF NOT EXISTS visits (
+  booking_id      TEXT PRIMARY KEY REFERENCES bookings(id),
+  state           TEXT NOT NULL CHECK (state IN ${sqlIn(VISIT_STATES)}),
+  version         INTEGER NOT NULL CHECK (version >= 1),
+  last_action     TEXT NOT NULL,
+  last_actor      TEXT NOT NULL,
+  arrived_at      TEXT,
+  checked_in_at   TEXT,
+  checked_out_at  TEXT,
+  review_deadline TEXT,
+  review_reason   TEXT CHECK (review_reason IS NULL OR review_reason IN ${sqlIn(REVIEW_REASONS)}),
+  closed_at       TEXT,
+  close_reason    TEXT CHECK (close_reason IS NULL OR close_reason IN ${sqlIn(VISIT_CLOSE_REASONS)}),
+  created_at      TEXT NOT NULL,
+  updated_at      TEXT NOT NULL,
+  CHECK ((state = 'closed') = (closed_at IS NOT NULL AND close_reason IS NOT NULL)),
+  CHECK (state <> 'needs_review' OR review_reason IS NOT NULL),
+  CHECK (state NOT IN ('awaiting_review', 'disputed') OR (checked_out_at IS NOT NULL AND review_deadline IS NOT NULL)),
+  CHECK (state <> 'in_progress' OR checked_in_at IS NOT NULL),
+  CHECK (state NOT IN ('arrived', 'arrival_confirmed') OR arrived_at IS NOT NULL),
+  CHECK (checked_in_at IS NULL OR arrived_at IS NOT NULL),
+  CHECK (checked_out_at IS NULL OR checked_in_at IS NOT NULL)
+) STRICT;
+CREATE TABLE IF NOT EXISTS arrival_consents (
+  id         TEXT PRIMARY KEY CHECK (id GLOB 'ac-${HEX16}'),
+  booking_id TEXT NOT NULL REFERENCES bookings(id),
+  seq        INTEGER NOT NULL CHECK (seq >= 1),
+  decision   TEXT NOT NULL CHECK (decision IN ${sqlIn(ARRIVAL_DECISIONS)}),
+  method     TEXT NOT NULL CHECK (method IN ${sqlIn(CONSENT_METHODS)}),
+  actor      TEXT NOT NULL,
+  at         TEXT NOT NULL,
+  UNIQUE (booking_id, seq)
+) STRICT;
+CREATE TABLE IF NOT EXISTS visit_settlements (
+  booking_id TEXT PRIMARY KEY REFERENCES bookings(id),
+  outcome    TEXT NOT NULL CHECK (outcome IN ${sqlIn(SETTLEMENT_OUTCOMES)}),
+  basis      TEXT NOT NULL CHECK (basis IN ${sqlIn(SETTLEMENT_BASES)}),
+  decided_by TEXT NOT NULL,
+  at         TEXT NOT NULL,
+  CHECK (outcome = CASE WHEN basis IN ${sqlIn(PAYOUT_BASES)} THEN 'payout' ELSE 'release' END)
+) STRICT;
+CREATE TABLE IF NOT EXISTS mock_payouts (
+  booking_id       TEXT PRIMARY KEY REFERENCES bookings(id),
+  id               TEXT NOT NULL UNIQUE CHECK (id GLOB 'po-${HEX16}'),
+  payee_account_id TEXT NOT NULL REFERENCES personas(id),
+  amount_fen       INTEGER NOT NULL CHECK (amount_fen > 0),
+  basis            TEXT NOT NULL CHECK (basis IN ${sqlIn(PAYOUT_BASES)}),
+  at               TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS booking_closures (
+  booking_id TEXT PRIMARY KEY REFERENCES bookings(id),
+  timing     TEXT NOT NULL CHECK (timing IN ${sqlIn(CLOSURE_TIMINGS)}),
+  emergency  INTEGER NOT NULL CHECK (emergency IN (0, 1)),
+  by_role    TEXT NOT NULL CHECK (by_role IN ${sqlIn(CLOSURE_ROLES)}),
+  at         TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS disputes (
+  booking_id  TEXT PRIMARY KEY REFERENCES bookings(id),
+  reason_code TEXT NOT NULL CHECK (reason_code IN ${sqlIn(DISPUTE_REASONS)}),
+  status      TEXT NOT NULL CHECK (status IN ${sqlIn(DISPUTE_STATUSES)}),
+  resolution  TEXT CHECK (resolution IS NULL OR resolution IN ${sqlIn(DISPUTE_RESOLUTIONS)}),
+  opened_by   TEXT NOT NULL,
+  opened_at   TEXT NOT NULL,
+  resolved_by TEXT,
+  resolved_at TEXT,
+  CHECK ((status = 'resolved') = (resolution IS NOT NULL AND resolved_by IS NOT NULL AND resolved_at IS NOT NULL))
+) STRICT;
+CREATE TABLE IF NOT EXISTS incidents (
+  id                  TEXT PRIMARY KEY CHECK (id GLOB 'in-${HEX16}'),
+  booking_id          TEXT NOT NULL REFERENCES bookings(id),
+  reporter_account_id TEXT NOT NULL,
+  reporter_role       TEXT NOT NULL CHECK (reporter_role IN ${sqlIn(INCIDENT_REPORTER_ROLES)}),
+  category            TEXT NOT NULL CHECK (category IN ${sqlIn(INCIDENT_CATEGORIES)}),
+  severity            TEXT NOT NULL CHECK (severity IN ${sqlIn(INCIDENT_SEVERITIES)}),
+  status              TEXT NOT NULL CHECK (status IN ${sqlIn(INCIDENT_STATUSES)}),
+  blocking            INTEGER NOT NULL CHECK (blocking IN (0, 1)),
+  post_settlement     INTEGER NOT NULL CHECK (post_settlement IN (0, 1)),
+  created_at          TEXT NOT NULL,
+  updated_at          TEXT NOT NULL,
+  CHECK (NOT (blocking = 1 AND post_settlement = 1))
+) STRICT;
+CREATE TABLE IF NOT EXISTS visit_late_records (
+  id         TEXT PRIMARY KEY CHECK (id GLOB 'lr-${HEX16}'),
+  booking_id TEXT NOT NULL REFERENCES bookings(id),
+  kind       TEXT NOT NULL CHECK (kind IN ${sqlIn(LATE_RECORD_KINDS)}),
+  actor      TEXT NOT NULL,
+  at         TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS mock_notifications (
+  id         TEXT PRIMARY KEY CHECK (id GLOB 'nt-${HEX16}'),
+  account_id TEXT NOT NULL REFERENCES personas(id),
+  booking_id TEXT NOT NULL REFERENCES bookings(id),
+  type       TEXT NOT NULL CHECK (type IN ${sqlIn(NOTIFICATION_TYPES)}),
+  at         TEXT NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS demo_clock (
+  id            INTEGER PRIMARY KEY CHECK (id = 1),
+  offset_ms     INTEGER NOT NULL CHECK (offset_ms >= 0),
+  high_water_ms INTEGER NOT NULL CHECK (high_water_ms >= 0)
+) STRICT;
+
+CREATE TRIGGER IF NOT EXISTS bk_update_guard BEFORE UPDATE ON bookings
+  WHEN NOT (
+    NEW.version = OLD.version + 1 AND NEW.updated_at >= OLD.updated_at AND OLD.status IN ('pending', 'confirmed')
+    AND (${SEQ_SAME} OR (${SEQ_NEXT} AND ${NEW_LATEST} IS NOT NULL))
+    AND (
+      -- U1 venue accept
+      (OLD.status = 'pending' AND NEW.status = 'pending' AND OLD.venue_accepted_at IS NULL
+        AND NEW.venue_accepted_at IS NOT NULL AND NEW.venue_accepted_by IS OLD.companion_account_id
+        AND ${SEQ_SAME} AND NEW.end_reason IS NULL AND NEW.ended_at IS NULL AND NEW.confirmed_at IS NULL
+        AND ${AGREED_AT_REVISION})
+      -- U2 consent grant
+      OR (OLD.status = 'pending' AND NEW.status = 'pending' AND OLD.venue_accepted_at IS NOT NULL AND ${VENUE_UNCHANGED}
+        AND ${SEQ_NEXT} AND ${NEW_LATEST} = 'grant'
+        AND NEW.end_reason IS NULL AND NEW.ended_at IS NULL AND NEW.confirmed_at IS NULL
+        AND ${AGREED_AT_REVISION})
+      -- U3 void
+      OR (OLD.status = 'pending' AND NEW.status = 'void' AND ${VENUE_UNCHANGED} AND NEW.confirmed_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = NEW.id)
+        AND ((NEW.end_reason = 'consent_refused' AND ${SEQ_NEXT} AND ${NEW_LATEST} = 'refuse')
+          OR (NEW.end_reason = 'consent_withdrawn' AND ${SEQ_NEXT} AND ${NEW_LATEST} = 'withdraw')
+          OR (NEW.end_reason NOT IN ${DECLINES} AND ${SEQ_SAME})))
+      -- U4 confirm
+      OR (OLD.status = 'pending' AND NEW.status = 'confirmed' AND OLD.venue_accepted_at IS NOT NULL AND ${VENUE_UNCHANGED}
+        AND NEW.confirmed_at IS NOT NULL AND NEW.end_reason IS NULL AND NEW.ended_at IS NULL
+        AND ${SEQ_SAME} AND ${NEW_LATEST} = 'grant' AND ${AGREED_AT_REVISION}
+        AND (SELECT count(*) FROM mock_ledger_entries WHERE booking_id = NEW.id AND kind = 'charge') = 1
+        AND NOT EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = NEW.id AND kind = 'release')
+        AND NOT EXISTS (SELECT 1 FROM bookings o WHERE o.id <> NEW.id AND o.status = 'confirmed'
+          AND (o.companion_account_id = NEW.companion_account_id OR o.recipient_id = NEW.recipient_id)
+          AND o.start_min < NEW.end_min AND NEW.start_min < o.end_min))
+      -- U5 cancel (v7: only before any visit, with its pre-visit settlement marker; DV-1, DV-2)
+      OR (OLD.status = 'confirmed' AND NEW.status = 'cancelled' AND ${VENUE_UNCHANGED} AND NEW.confirmed_at IS OLD.confirmed_at
+        AND EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = NEW.id AND kind = 'release')
+        AND NOT ${HAS_VISIT('NEW.id')} AND ${U5_BASIS_OK}
+        AND ((NEW.end_reason = 'consent_withdrawn' AND ${SEQ_NEXT} AND ${NEW_LATEST} = 'withdraw')
+          OR (NEW.end_reason <> 'consent_withdrawn' AND ${SEQ_SAME})))
+    ))
+  BEGIN SELECT RAISE(ABORT, 'booking update is not a permitted write pattern'); END;
+CREATE TRIGGER IF NOT EXISTS vc_insert_guard BEFORE INSERT ON visit_consents
+  WHEN EXISTS (SELECT 1 FROM visit_consents WHERE id = NEW.id)
+    OR ${HAS_VISIT('NEW.booking_id')}
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id
+      WHERE b.id = NEW.booking_id AND NEW.seq = b.consent_seq + 1 AND NEW.revision_no = b.revision_no
+        AND NEW.meeting_place_id = b.meeting_place_id AND b.venue_accepted_at IS NOT NULL
+        AND NEW.actor <> b.companion_account_id
+        AND ((NEW.method = 'self_account' AND r.self_account_id IS NOT NULL AND NEW.actor = r.self_account_id)
+          OR (NEW.method = 'operator_simulation' AND r.self_account_id IS NULL AND NEW.actor = '${OPERATOR_ACTOR}'))
+        AND ((NEW.decision IN ('grant', 'refuse') AND b.status = 'pending' AND ${latestDecision('b')} IS NOT 'grant')
+          OR (NEW.decision = 'withdraw' AND b.status IN ('pending', 'confirmed') AND ${latestDecision('b')} IS 'grant')))
+  BEGIN SELECT RAISE(ABORT, 'consent must come from the recipient channel, in sequence, for the current booking'); END;
+CREATE TRIGGER IF NOT EXISTS ml_insert_guard BEFORE INSERT ON mock_ledger_entries
+  WHEN EXISTS (SELECT 1 FROM mock_ledger_entries WHERE id = NEW.id)
+    OR (NEW.kind = 'charge' AND EXISTS (SELECT 1 FROM mock_ledger_entries WHERE kind = 'charge' AND idempotency_key = NEW.idempotency_key))
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b
+      WHERE b.id = NEW.booking_id AND NEW.payer_account_id = b.requester_account_id AND NEW.amount_fen = b.amount_fen
+        AND ((NEW.kind = 'charge' AND b.status = 'pending' AND ${latestDecision('b')} IS 'grant'
+              AND NOT EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = b.id))
+          OR (NEW.kind = 'release' AND b.status = 'confirmed'
+              AND EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = b.id AND kind = 'charge')
+              AND NOT EXISTS (SELECT 1 FROM mock_ledger_entries WHERE booking_id = b.id AND kind = 'release')
+              AND NOT ${HAS_PAYOUT('b.id')}
+              AND EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = b.id AND s.outcome = 'release'
+                AND ((s.basis IN ${PRE_BASES} AND NOT ${HAS_VISIT('b.id')})
+                  OR (s.basis IN ${BOUND_BASES} AND NOT EXISTS (SELECT 1 FROM visits WHERE booking_id = b.id AND state = 'closed')))))))
+  BEGIN SELECT RAISE(ABORT, 'invalid mock ledger entry'); END;
+CREATE TRIGGER IF NOT EXISTS bk_freeze_order BEFORE UPDATE ON orders
+  WHEN EXISTS (SELECT 1 FROM bookings b JOIN proposals p ON p.id = b.proposal_id WHERE p.order_id = OLD.id AND b.status = 'confirmed')
+   AND NOT (
+         OLD.status IN ('published', 'held') AND NEW.status = 'closed'
+     AND NEW.revision = OLD.revision + 1 AND NEW.updated_at >= OLD.updated_at
+     AND ${UNCHANGED_ORDER_COLS}
+     AND NOT EXISTS (SELECT 1 FROM bookings b JOIN proposals p ON p.id = b.proposal_id
+                     WHERE p.order_id = OLD.id AND b.status = 'confirmed'
+                       AND NOT EXISTS (SELECT 1 FROM visits v WHERE v.booking_id = b.id AND v.state = 'closed')))
+  BEGIN SELECT RAISE(ABORT, 'an order with a confirmed booking is frozen'); END;
+
+CREATE TRIGGER IF NOT EXISTS ba_insert_guard BEFORE INSERT ON booking_authority
+  WHEN EXISTS (SELECT 1 FROM booking_authority WHERE booking_id = NEW.booking_id)
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id
+      WHERE b.id = NEW.booking_id
+        AND ((NEW.relation = 'self' AND r.self_account_id IS NOT NULL AND r.self_account_id = b.requester_account_id)
+          OR (NEW.relation = 'manager' AND EXISTS (SELECT 1 FROM manager_authorizations m WHERE m.id = NEW.manager_auth_id
+                AND m.recipient_id = b.recipient_id AND m.manager_account_id = b.requester_account_id
+                AND (NEW.source = 'v7_backfill' OR m.status = 'active')))
+          OR (NEW.relation = 'unbound' AND NEW.source = 'v7_backfill'))
+        AND (NEW.source = 'v7_backfill' OR (b.status = 'pending' AND b.version = 1)))
+  BEGIN SELECT RAISE(ABORT, 'invalid booking authority binding'); END;
+CREATE TRIGGER IF NOT EXISTS ba_no_update BEFORE UPDATE ON booking_authority
+  BEGIN SELECT RAISE(ABORT, 'booking_authority is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS ba_delete_guard BEFORE DELETE ON booking_authority
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'booking_authority is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS vs_insert_guard BEFORE INSERT ON visits
+  WHEN ${HAS_VISIT('NEW.booking_id')} OR NEW.version IS NOT 1 OR NEW.created_at IS NOT NEW.updated_at
+    OR NOT EXISTS (SELECT 1 FROM bookings b WHERE b.id = NEW.booking_id AND b.status = 'confirmed')
+    OR NOT EXISTS (SELECT 1 FROM booking_authority WHERE booking_id = NEW.booking_id)
+    OR NOT (
+      (NEW.state = 'arrived' AND NEW.arrived_at IS NOT NULL AND NEW.checked_in_at IS NULL AND NEW.review_reason IS NULL
+        AND NOT EXISTS (SELECT 1 FROM visit_settlements WHERE booking_id = NEW.booking_id))
+      OR (NEW.state = 'closed' AND NEW.arrived_at IS NULL AND EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = NEW.booking_id
+            AND s.basis IN ('companion_no_show', 'no_visit', 'recipient_stopped', 'emergency_pre_checkin', 'authority_revoked')
+            AND ${closeReasonOf('s.basis')} = NEW.close_reason AND ${MONEY_OF('NEW.booking_id')})))
+  BEGIN SELECT RAISE(ABORT, 'invalid new visit'); END;
+CREATE TRIGGER IF NOT EXISTS vs_update_guard BEFORE UPDATE ON visits
+  WHEN NOT (
+    OLD.state <> 'closed' AND NEW.booking_id = OLD.booking_id AND NEW.created_at = OLD.created_at
+    AND NEW.version = OLD.version + 1 AND NEW.updated_at >= OLD.updated_at
+    AND (OLD.arrived_at IS NULL OR NEW.arrived_at IS OLD.arrived_at)
+    AND (OLD.checked_in_at IS NULL OR NEW.checked_in_at IS OLD.checked_in_at)
+    AND (OLD.checked_out_at IS NULL OR NEW.checked_out_at IS OLD.checked_out_at)
+    AND (OLD.review_deadline IS NULL OR NEW.review_deadline IS OLD.review_deadline)
+    AND (
+      (NEW.state = 'closed' AND EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = NEW.booking_id
+         AND s.basis IN ${BOUND_BASES} AND ${closeReasonOf('s.basis')} = NEW.close_reason AND ${MONEY_OF('NEW.booking_id')}))
+      OR (NEW.state <> 'closed' AND NOT EXISTS (SELECT 1 FROM visit_settlements WHERE booking_id = NEW.booking_id)
+        AND NEW.close_reason IS NULL AND NEW.closed_at IS NULL
+        AND ((OLD.state = 'arrived' AND NEW.state = 'arrival_confirmed' AND ${LATEST_ARRIVAL('NEW.booking_id')} IS 'grant')
+          OR (OLD.state = 'arrival_confirmed' AND NEW.state = 'in_progress' AND ${LATEST_ARRIVAL('NEW.booking_id')} IS 'grant')
+          OR (OLD.state = 'in_progress' AND NEW.state IN ('awaiting_review', 'needs_review'))
+          OR (OLD.state = 'awaiting_review' AND NEW.state IN ('disputed', 'needs_review'))))))
+  BEGIN SELECT RAISE(ABORT, 'visit update is not a permitted write pattern'); END;
+CREATE TRIGGER IF NOT EXISTS vs_delete_guard BEFORE DELETE ON visits
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'visits are deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS ac_insert_guard BEFORE INSERT ON arrival_consents
+  WHEN EXISTS (SELECT 1 FROM arrival_consents WHERE id = NEW.id)
+    OR NEW.seq IS NOT (SELECT count(*) + 1 FROM arrival_consents WHERE booking_id = NEW.booking_id)
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id JOIN visits v ON v.booking_id = b.id
+      WHERE b.id = NEW.booking_id AND v.state <> 'closed' AND NEW.actor <> b.companion_account_id
+        AND ((NEW.method = 'self_account' AND r.self_account_id IS NOT NULL AND NEW.actor = r.self_account_id)
+          OR (NEW.method = 'operator_simulation' AND r.self_account_id IS NULL AND NEW.actor = '${OPERATOR_ACTOR}'))
+        AND ((NEW.decision IN ('grant', 'refuse') AND v.state = 'arrived') OR NEW.decision = 'withdraw'))
+  BEGIN SELECT RAISE(ABORT, 'arrival consent must come from the recipient channel, in sequence, for an open visit'); END;
+CREATE TRIGGER IF NOT EXISTS ac_no_update BEFORE UPDATE ON arrival_consents
+  BEGIN SELECT RAISE(ABORT, 'arrival_consents is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS ac_delete_guard BEFORE DELETE ON arrival_consents
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'arrival_consents is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS vst_insert_guard BEFORE INSERT ON visit_settlements
+  WHEN EXISTS (SELECT 1 FROM visit_settlements WHERE booking_id = NEW.booking_id)
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b WHERE b.id = NEW.booking_id AND (
+        (NEW.basis = '${LEGACY_BASIS}' AND b.status = 'cancelled' AND ${HAS_KIND('b.id', 'release')} AND NOT ${HAS_PAYOUT('b.id')})
+        OR (NEW.basis <> '${LEGACY_BASIS}' AND b.status = 'confirmed' AND ${HAS_KIND('b.id', 'charge')}
+          AND NOT ${HAS_KIND('b.id', 'release')} AND NOT ${HAS_PAYOUT('b.id')}
+          AND (
+            (NEW.basis IN ${PRE_BASES} AND NOT ${HAS_VISIT('b.id')} AND (
+                 (NEW.basis = 'party_cancel_early' AND ${SECS('NEW.at')} < b.start_min * 60
+                   AND b.start_min * 60 - ${SECS('NEW.at')} >= ${DEMO_POLICY.lateCancelThresholdMin * 60})
+              OR (NEW.basis = 'party_cancel_late' AND ${SECS('NEW.at')} < b.start_min * 60
+                   AND b.start_min * 60 - ${SECS('NEW.at')} < ${DEMO_POLICY.lateCancelThresholdMin * 60})
+              OR (NEW.basis IN ('authority_revoked_prestart', 'emergency_prestart') AND ${SECS('NEW.at')} < b.start_min * 60)
+              OR (NEW.basis = 'consent_withdrawn_prior' AND ${SECS('NEW.at')} < b.end_min * 60)))
+            OR (NEW.basis IN ('requester_confirmed', 'auto_window') AND ${VISIT_STATE('b.id')} IS 'awaiting_review'
+              AND NOT EXISTS (SELECT 1 FROM disputes WHERE booking_id = b.id)
+              AND NOT ${BLOCKING('b.id', ['open', 'triaged'])}
+              AND ${ACTIVE('b.companion_account_id')} AND ${REL_SQL('b.id')}
+              AND (NEW.basis <> 'requester_confirmed' OR ${ACTIVE('b.requester_account_id')})
+              AND (NEW.basis <> 'auto_window' OR ${SECS('NEW.at')} >= ${SECS(`(SELECT review_deadline FROM visits WHERE booking_id = b.id)`)}))
+            OR (NEW.basis = 'moderator_payout' AND ${VISIT_STATE('b.id')} IN ('disputed', 'needs_review') AND NOT ${BLOCKING('b.id', ['open'])})
+            OR (NEW.basis = 'moderator_release' AND ${VISIT_STATE('b.id')} IN ('disputed', 'needs_review'))
+            OR (NEW.basis = 'arrival_refused' AND ${VISIT_STATE('b.id')} IS 'arrived' AND ${LATEST_ARRIVAL('b.id')} IS 'refuse')
+            OR (NEW.basis = 'recipient_stopped' AND ((${VISIT_STATE('b.id')} IN ('arrived', 'arrival_confirmed') AND ${LATEST_ARRIVAL('b.id')} IS 'withdraw')
+                  OR (NOT ${HAS_VISIT('b.id')} AND ${SECS('NEW.at')} >= b.end_min * 60)))
+            OR (NEW.basis = 'recipient_unavailable' AND ${VISIT_STATE('b.id')} IS 'arrived'
+              AND ${SECS('NEW.at')} >= ${SECS(`(SELECT arrived_at FROM visits WHERE booking_id = b.id)`)} + ${DEMO_POLICY.unavailableAfterArrivalMin * 60})
+            OR (NEW.basis = 'companion_no_show' AND NOT ${HAS_VISIT('b.id')} AND ${SECS('NEW.at')} >= b.start_min * 60 + ${DEMO_POLICY.noShowAfterStartMin * 60})
+            OR (NEW.basis = 'no_visit' AND NOT ${HAS_VISIT('b.id')} AND ${SECS('NEW.at')} >= b.end_min * 60 + ${DEMO_POLICY.closeoutGraceAfterEndMin * 60})
+            OR (NEW.basis = 'not_checked_in' AND ${VISIT_STATE('b.id')} IS 'arrival_confirmed'
+              AND ${SECS('NEW.at')} >= b.end_min * 60 + ${DEMO_POLICY.closeoutGraceAfterEndMin * 60})
+            OR (NEW.basis = 'emergency_pre_checkin' AND ((NOT ${HAS_VISIT('b.id')} AND ${SECS('NEW.at')} >= b.start_min * 60)
+                  OR ${VISIT_STATE('b.id')} IN ('arrived', 'arrival_confirmed')))
+            OR (NEW.basis = 'authority_revoked' AND EXISTS (SELECT 1 FROM booking_authority WHERE booking_id = b.id AND relation = 'manager')
+              AND ((NOT ${HAS_VISIT('b.id')} AND ${SECS('NEW.at')} >= b.start_min * 60) OR ${VISIT_STATE('b.id')} IN ('arrived', 'arrival_confirmed')))
+          ))))
+  BEGIN SELECT RAISE(ABORT, 'invalid visit settlement'); END;
+CREATE TRIGGER IF NOT EXISTS vst_cascade AFTER INSERT ON visit_settlements
+  WHEN NEW.basis IN ${BOUND_BASES}
+BEGIN
+  INSERT INTO mock_payouts (booking_id, id, payee_account_id, amount_fen, basis, at)
+    SELECT b.id, 'po-' || lower(hex(randomblob(8))), b.companion_account_id, b.amount_fen, NEW.basis, NEW.at
+    FROM bookings b WHERE b.id = NEW.booking_id AND NEW.outcome = 'payout';
+  INSERT INTO mock_ledger_entries (id, booking_id, kind, amount_fen, payer_account_id, idempotency_key, at)
+    SELECT 'ml-' || lower(hex(randomblob(8))), b.id, 'release', b.amount_fen, b.requester_account_id, NULL, NEW.at
+    FROM bookings b WHERE b.id = NEW.booking_id AND NEW.outcome = 'release';
+  UPDATE visits SET state = 'closed', close_reason = ${closeReasonOf('NEW.basis')}, closed_at = NEW.at,
+         version = version + 1, last_action = 'settle', last_actor = NEW.decided_by, updated_at = NEW.at
+   WHERE booking_id = NEW.booking_id;
+  INSERT INTO visits (booking_id, state, version, last_action, last_actor, closed_at, close_reason, created_at, updated_at)
+    SELECT NEW.booking_id, 'closed', 1, 'settle', NEW.decided_by, NEW.at, ${closeReasonOf('NEW.basis')}, NEW.at, NEW.at
+    WHERE NOT EXISTS (SELECT 1 FROM visits WHERE booking_id = NEW.booking_id);
+END;
+CREATE TRIGGER IF NOT EXISTS vst_no_update BEFORE UPDATE ON visit_settlements
+  BEGIN SELECT RAISE(ABORT, 'visit_settlements is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS vst_delete_guard BEFORE DELETE ON visit_settlements
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'visit_settlements is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS mpo_insert_guard BEFORE INSERT ON mock_payouts
+  WHEN EXISTS (SELECT 1 FROM mock_payouts WHERE booking_id = NEW.booking_id OR id = NEW.id)
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b JOIN visit_settlements s ON s.booking_id = b.id
+      WHERE b.id = NEW.booking_id AND b.status = 'confirmed' AND s.outcome = 'payout' AND s.basis = NEW.basis
+        AND NEW.payee_account_id = b.companion_account_id AND NEW.amount_fen = b.amount_fen
+        AND ${HAS_KIND('b.id', 'charge')} AND NOT ${HAS_KIND('b.id', 'release')}
+        AND NOT EXISTS (SELECT 1 FROM visits WHERE booking_id = b.id AND state = 'closed'))
+  BEGIN SELECT RAISE(ABORT, 'invalid mock payout'); END;
+CREATE TRIGGER IF NOT EXISTS mpo_no_update BEFORE UPDATE ON mock_payouts
+  BEGIN SELECT RAISE(ABORT, 'mock_payouts is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS mpo_delete_guard BEFORE DELETE ON mock_payouts
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'mock_payouts is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS bc_insert_guard BEFORE INSERT ON booking_closures
+  WHEN EXISTS (SELECT 1 FROM booking_closures WHERE booking_id = NEW.booking_id)
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b JOIN visit_settlements s ON s.booking_id = b.id
+      WHERE b.id = NEW.booking_id AND b.status = 'cancelled'
+        AND ((s.basis = 'party_cancel_early' AND NEW.timing = 'early' AND NEW.emergency = 0 AND NEW.by_role IN ('requester', 'companion'))
+          OR (s.basis = 'party_cancel_late' AND NEW.timing = 'late' AND NEW.emergency = 0 AND NEW.by_role IN ('requester', 'companion'))
+          OR (s.basis = 'emergency_prestart' AND NEW.emergency = 1)))
+  BEGIN SELECT RAISE(ABORT, 'invalid booking closure'); END;
+CREATE TRIGGER IF NOT EXISTS bc_no_update BEFORE UPDATE ON booking_closures
+  BEGIN SELECT RAISE(ABORT, 'booking_closures is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS bc_delete_guard BEFORE DELETE ON booking_closures
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'booking_closures is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS dp_insert_guard BEFORE INSERT ON disputes
+  WHEN EXISTS (SELECT 1 FROM disputes WHERE booking_id = NEW.booking_id)
+    OR NEW.status IS NOT 'open' OR NEW.resolution IS NOT NULL
+    OR EXISTS (SELECT 1 FROM visit_settlements WHERE booking_id = NEW.booking_id)
+    OR ${VISIT_STATE('NEW.booking_id')} IS NOT 'disputed'
+  BEGIN SELECT RAISE(ABORT, 'invalid dispute'); END;
+CREATE TRIGGER IF NOT EXISTS dp_update_guard BEFORE UPDATE ON disputes
+  WHEN NOT (
+    OLD.status = 'open' AND NEW.status = 'resolved' AND NEW.booking_id = OLD.booking_id AND NEW.reason_code = OLD.reason_code
+    AND NEW.opened_by = OLD.opened_by AND NEW.opened_at = OLD.opened_at
+    AND EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = NEW.booking_id
+                AND s.basis IN ('moderator_payout', 'moderator_release') AND s.outcome = NEW.resolution))
+  BEGIN SELECT RAISE(ABORT, 'a dispute is resolved only by its moderator settlement'); END;
+CREATE TRIGGER IF NOT EXISTS dp_delete_guard BEFORE DELETE ON disputes
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'disputes are deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS inc_insert_guard BEFORE INSERT ON incidents
+  WHEN EXISTS (SELECT 1 FROM incidents WHERE id = NEW.id)
+    OR NEW.status IS NOT 'open' OR NEW.created_at IS NOT NEW.updated_at
+    OR NEW.post_settlement IS NOT (EXISTS (SELECT 1 FROM visit_settlements WHERE booking_id = NEW.booking_id))
+    OR NOT EXISTS (
+      SELECT 1 FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id
+      WHERE b.id = NEW.booking_id AND b.status IN ('confirmed', 'cancelled')
+        AND ((NEW.reporter_role = 'recipient' AND r.self_account_id IS NOT NULL AND NEW.reporter_account_id = r.self_account_id)
+          OR (NEW.reporter_role = 'operator_for_recipient' AND r.self_account_id IS NULL AND NEW.reporter_account_id = '${OPERATOR_ACTOR}')
+          OR (NEW.reporter_role = 'companion' AND NEW.reporter_account_id = b.companion_account_id)
+          OR (NEW.reporter_role = 'requester' AND NEW.reporter_account_id = b.requester_account_id AND ${REL_SQL('b.id')})
+          OR (NEW.reporter_role = 'requester_history' AND NEW.reporter_account_id = b.requester_account_id AND NEW.blocking = 0)))
+  BEGIN SELECT RAISE(ABORT, 'invalid incident'); END;
+CREATE TRIGGER IF NOT EXISTS inc_update_guard BEFORE UPDATE ON incidents
+  WHEN NOT (
+    NEW.id = OLD.id AND NEW.booking_id = OLD.booking_id AND NEW.reporter_account_id = OLD.reporter_account_id
+    AND NEW.reporter_role = OLD.reporter_role AND NEW.category = OLD.category AND NEW.severity = OLD.severity
+    AND NEW.blocking = OLD.blocking AND NEW.post_settlement = OLD.post_settlement
+    AND NEW.created_at = OLD.created_at AND NEW.updated_at >= OLD.updated_at
+    AND ((OLD.status = 'open' AND NEW.status IN ('triaged', 'closed')) OR (OLD.status = 'triaged' AND NEW.status = 'closed')))
+  BEGIN SELECT RAISE(ABORT, 'incident status only moves forward; identity is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS inc_delete_guard BEFORE DELETE ON incidents
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'incidents are deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS lr_insert_guard BEFORE INSERT ON visit_late_records
+  WHEN EXISTS (SELECT 1 FROM visit_late_records WHERE id = NEW.id)
+    OR NOT EXISTS (SELECT 1 FROM bookings b JOIN visits v ON v.booking_id = b.id WHERE b.id = NEW.booking_id AND NEW.actor = b.companion_account_id)
+  BEGIN SELECT RAISE(ABORT, 'invalid late record'); END;
+CREATE TRIGGER IF NOT EXISTS lr_no_update BEFORE UPDATE ON visit_late_records
+  BEGIN SELECT RAISE(ABORT, 'visit_late_records is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS lr_delete_guard BEFORE DELETE ON visit_late_records
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'visit_late_records is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS nt_insert_guard BEFORE INSERT ON mock_notifications
+  WHEN EXISTS (SELECT 1 FROM mock_notifications WHERE id = NEW.id)
+    OR (SELECT kind FROM personas WHERE id = NEW.account_id) IS NOT 'account'
+    OR NOT EXISTS (SELECT 1 FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id WHERE b.id = NEW.booking_id
+      AND (NEW.account_id IN (b.requester_account_id, b.companion_account_id) OR NEW.account_id IS r.self_account_id))
+  BEGIN SELECT RAISE(ABORT, 'a notification goes only to a party account'); END;
+CREATE TRIGGER IF NOT EXISTS nt_no_update BEFORE UPDATE ON mock_notifications
+  BEGIN SELECT RAISE(ABORT, 'mock_notifications is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS nt_delete_guard BEFORE DELETE ON mock_notifications
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'mock_notifications is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS dc_insert_guard BEFORE INSERT ON demo_clock
+  WHEN EXISTS (SELECT 1 FROM demo_clock)
+  BEGIN SELECT RAISE(ABORT, 'demo_clock has exactly one row'); END;
+CREATE TRIGGER IF NOT EXISTS dc_forward_only BEFORE UPDATE ON demo_clock
+  WHEN NEW.id IS NOT OLD.id OR NEW.offset_ms < OLD.offset_ms OR NEW.high_water_ms < OLD.high_water_ms
+  BEGIN SELECT RAISE(ABORT, 'the demo clock only moves forward'); END;
+CREATE TRIGGER IF NOT EXISTS dc_delete_guard BEFORE DELETE ON demo_clock
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'demo_clock is deleted only by the fixture reset'); END;
+`;
+
+/** Names of every M07 trigger (the four replaced V6 names are already in V6_OBJECTS). */
+export const V7_OBJECTS = [
+  'ba_insert_guard',
+  'ba_no_update',
+  'ba_delete_guard',
+  'vs_insert_guard',
+  'vs_update_guard',
+  'vs_delete_guard',
+  'ac_insert_guard',
+  'ac_no_update',
+  'ac_delete_guard',
+  'vst_insert_guard',
+  'vst_cascade',
+  'vst_no_update',
+  'vst_delete_guard',
+  'mpo_insert_guard',
+  'mpo_no_update',
+  'mpo_delete_guard',
+  'bc_insert_guard',
+  'bc_no_update',
+  'bc_delete_guard',
+  'dp_insert_guard',
+  'dp_update_guard',
+  'dp_delete_guard',
+  'inc_insert_guard',
+  'inc_update_guard',
+  'inc_delete_guard',
+  'lr_insert_guard',
+  'lr_no_update',
+  'lr_delete_guard',
+  'nt_insert_guard',
+  'nt_no_update',
+  'nt_delete_guard',
+  'dc_insert_guard',
+  'dc_forward_only',
+  'dc_delete_guard',
+] as const;
+
+/** Applies the fixture-v7 layer on top of an exact V5+V6 schema: drop the four replaced triggers, then V7_SCHEMA. */
+export function applyV7Schema(db: DatabaseSync): void {
+  for (const t of V7_REPLACED_TRIGGERS) db.exec(`DROP TRIGGER IF EXISTS ${t}`);
+  db.exec(V7_SCHEMA);
+}
+
+/**
+ * M07_COHERENCE_SQL (§D.4 tier 3; OD-M7-26): cross-table invariants SQLite cannot check at COMMIT.
+ * Each query returns the booking ids that violate it; empty everywhere = coherent.
+ */
+export const M07_COHERENCE_SQL: Readonly<Record<string, string>> = {
+  settlement_without_money: `SELECT s.booking_id AS id FROM visit_settlements s WHERE NOT ${MONEY_OF('s.booking_id')}`,
+  visit_bound_settlement_not_closed: `SELECT s.booking_id AS id FROM visit_settlements s WHERE s.basis IN ${BOUND_BASES}
+     AND NOT EXISTS (SELECT 1 FROM visits v WHERE v.booking_id = s.booking_id AND v.state = 'closed' AND v.close_reason = ${closeReasonOf('s.basis')})`,
+  pre_visit_settlement_not_cancelled: `SELECT s.booking_id AS id FROM visit_settlements s WHERE (s.basis IN ${PRE_BASES} OR s.basis = '${LEGACY_BASIS}')
+     AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.id = s.booking_id AND b.status = 'cancelled')`,
+  release_without_settlement: `SELECT l.booking_id AS id FROM mock_ledger_entries l WHERE l.kind = 'release'
+     AND NOT EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = l.booking_id AND s.outcome = 'release')`,
+  payout_without_settlement: `SELECT p.booking_id AS id FROM mock_payouts p
+     WHERE NOT EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = p.booking_id AND s.outcome = 'payout')`,
+  release_and_payout: `SELECT p.booking_id AS id FROM mock_payouts p WHERE ${HAS_KIND('p.booking_id', 'release')}`,
+  closed_visit_without_settlement: `SELECT v.booking_id AS id FROM visits v WHERE v.state = 'closed'
+     AND NOT EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = v.booking_id)`,
+  booking_without_binding: `SELECT b.id AS id FROM bookings b WHERE NOT EXISTS (SELECT 1 FROM booking_authority ba WHERE ba.booking_id = b.id)`,
+  demo_clock_rows: `SELECT 'demo_clock' AS id WHERE (SELECT count(*) FROM demo_clock) <> 1`,
+};
+
+/** Every coherence violation, as `rule:booking_id` strings (empty = coherent). */
+export function coherenceProblems(db: DatabaseSync): string[] {
+  const out: string[] = [];
+  for (const [rule, sql] of Object.entries(M07_COHERENCE_SQL)) {
+    for (const r of db.prepare(sql).all() as { id: string }[]) out.push(`${rule}:${r.id}`);
+  }
+  return out;
 }

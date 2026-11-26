@@ -8,10 +8,13 @@
 // else. UPDATE protection is never relaxed. Only this file takes the lock.
 // M06: the four booking tables follow the same rule (children deleted first; the venue
 // catalogue is re-seeded; bookings, consents and ledger entries are restored empty).
+// M07 (fixture-v7): the eleven visit-lifecycle tables are restored empty except the single demo-clock
+// row (offset 0, high-water 0: reset is the only operation that moves demo time backwards, by design,
+// because every time-stamped domain row is deleted and re-seeded). The M07 coherence rules must hold.
 import { checksum } from '../domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV6 } from '../domain/fixture.ts';
+import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV7, V7_TABLES } from '../domain/fixture.ts';
 import type { Store } from './db.ts';
-import { appendAudit, deleteFixtureRows, foreignKeyViolations, insertFixture } from './schema.ts';
+import { appendAudit, coherenceProblems, deleteFixtureRows, foreignKeyViolations, insertFixture } from './schema.ts';
 
 export type ResetOptions = {
   actor: string;
@@ -23,8 +26,13 @@ export type ResetResult = { fixtureVersion: string; resetEpoch: number };
 
 export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
   const { db } = store;
-  const fixture = fixtureV6();
-  const expected = checksum(fixture);
+  const fixture = fixtureV7();
+  // The audited checksums keep their accepted meaning (the fixture-v6 table set of dumpFixtureTables);
+  // the eleven M07 tables are verified separately against fixture-v7 (M07, AUTH-M07-B1).
+  const m07Keys = new Set<string>(V7_TABLES);
+  const part = (m07: boolean) => Object.fromEntries(Object.entries(fixture).filter(([k]) => m07Keys.has(k) === m07));
+  const expected = checksum(part(false));
+  const expectedM07 = checksum(part(true));
 
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -43,8 +51,10 @@ export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
     opts.afterRestore?.();
 
     if (foreignKeyViolations(db).length > 0) throw new Error('Reset aborted: foreign key check failed');
+    if (coherenceProblems(db).length > 0) throw new Error('Reset aborted: M07 coherence check failed');
     const after = checksum(store.dumpFixtureTables());
     if (after !== expected) throw new Error('Reset aborted: checksum mismatch after restore');
+    if (checksum(store.dumpM07Tables()) !== expectedM07) throw new Error('Reset aborted: M07 checksum mismatch after restore');
 
     const resetEpoch = Number(store.meta('reset_epoch') ?? '0') + 1;
     db.prepare("UPDATE meta SET value = ? WHERE key = 'reset_epoch'").run(String(resetEpoch));

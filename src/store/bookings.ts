@@ -12,6 +12,11 @@
 // INSIDE the existing M02 revocation transaction, never opens one, and throws on any failure so
 // the whole revocation rolls back (F3).
 //
+// M07 Batch 1 (IC-M7-1, DV-8; AUTH-M07-B1): every release is preceded IN THE SAME TRANSACTION by its
+// pre-visit `visit_settlements` marker (the fixture-v7 ml_insert_guard and U5 require it); a party
+// cancellation of a confirmed booking also records its `booking_closures` timing row; createBooking
+// writes the immutable `booking_authority` binding. API contracts and visible behaviour are unchanged;
+// in-window and post-window revocation keeps the accepted M06 behaviour (audit only).
 // Nothing here performs a real payment, consent, address lookup or notification (PR-039, PR-042).
 // No HTTP here. Since M06 Batch 2 (AUTH-M06-B2) these functions are called by routes/bookings.ts,
 // routes/proposals.ts (booking-options, booking create, F02 summary) and routes/ops-m02.ts (OPS visit consent).
@@ -64,9 +69,10 @@ import type { AccountState } from '../domain/verification.ts';
 import { PROPOSAL_ID_RE, type ProposalRow } from '../domain/negotiation.ts';
 import { canUseConfirmationContext, relationTo } from '../domain/recipients.ts';
 import { capabilitiesOf } from '../domain/verification.ts';
+import { cancelTiming, type ClosureRole, type PreVisitBasis, preVisitBasisFor } from '../domain/visits.ts';
 import type { Store } from './db.ts';
 import { actionContext, endProposalBySystemInTx } from './proposals.ts';
-import { BOOKING_COLUMNS, BOOKING_MUTABLE_COLUMNS, CONSENT_COLUMNS, LEDGER_COLUMNS } from './schema.ts';
+import { BINDING_COLUMNS, BOOKING_COLUMNS, BOOKING_MUTABLE_COLUMNS, CLOSURE_COLUMNS, CONSENT_COLUMNS, LEDGER_COLUMNS, SETTLEMENT_COLUMNS } from './schema.ts';
 
 export type BookingOpError = { ok: false; error: string; field?: string; existingId?: string };
 export type BookingOpResult = { ok: true; booking: BookingRow; noop?: boolean; replay?: boolean } | BookingOpError;
@@ -177,7 +183,31 @@ function insertConsent(store: Store, b: BookingRow, decision: ConsentDecision, m
   insertRow(store, 'visit_consents', CONSENT_COLUMNS, row);
 }
 
-function insertLedger(store: Store, b: BookingRow, kind: 'charge' | 'release', key: string | null, now: Date): void {
+/**
+ * The ONLY writer of mock_ledger_entries. A charge carries its idempotency key; a release REQUIRES its
+ * pre-visit settlement basis (IC-M7-1) and writes the `visit_settlements` marker first, as the
+ * fixture-v7 triggers demand (settlement → release → booking U5).
+ */
+function insertLedger(store: Store, b: BookingRow, kind: 'charge', key: string, now: Date): void;
+function insertLedger(store: Store, b: BookingRow, kind: 'release', key: null, now: Date, settlement: { basis: PreVisitBasis; decidedBy: string }): void;
+function insertLedger(
+  store: Store,
+  b: BookingRow,
+  kind: 'charge' | 'release',
+  key: string | null,
+  now: Date,
+  settlement?: { basis: PreVisitBasis; decidedBy: string },
+): void {
+  if (kind === 'release') {
+    if (!settlement) throw new Error('insertLedger: a release requires its settlement basis');
+    insertRow(store, 'visit_settlements', SETTLEMENT_COLUMNS, {
+      booking_id: b.id,
+      outcome: 'release',
+      basis: settlement.basis,
+      decided_by: settlement.decidedBy,
+      at: iso(now),
+    });
+  }
   const row: LedgerRow = {
     id: newId('ml'),
     booking_id: b.id,
@@ -288,6 +318,20 @@ export function createBooking(store: Store, p: Ctx & { proposalId: string; input
       ended_at: null,
     };
     insertRow(store, 'bookings', BOOKING_COLUMNS, row);
+    // M07 (§C.5, OD-M7-8): bind the booking to the authority that permits it NOW (immutable).
+    const recipient = store.getRecipient(proposal.recipient_id)!;
+    const bound =
+      recipient.self_account_id === actor.id
+        ? null
+        : store.listManagerAuths().find((m) => m.status === 'active' && m.recipient_id === recipient.id && m.manager_account_id === actor.id);
+    if (recipient.self_account_id !== actor.id && !bound) throw new Error('createBooking: no active authorization to bind');
+    insertRow(store, 'booking_authority', BINDING_COLUMNS, {
+      booking_id: row.id,
+      relation: bound ? 'manager' : 'self',
+      manager_auth_id: bound?.id ?? null,
+      source: 'at_creation',
+      bound_at: at,
+    });
     audit(store, actor.id, 'booking_created', { booking_id: row.id, proposal_id: proposal.id, revision: row.revision_no, meeting_place_id: place.id }, p.now);
     return { ok: true, booking: row };
   });
@@ -347,7 +391,7 @@ function applyConsentDecision(
   if (decision === 'grant') {
     next = writeBooking(store, b, { kind: 'grant' }, now);
   } else if (b.status === 'confirmed') {
-    insertLedger(store, b, 'release', null, now);
+    insertLedger(store, b, 'release', null, now, { basis: preVisitBasisFor('consent_withdrawn', b, now), decidedBy: actor });
     hooks?.afterReleaseInsert?.();
     next = writeBooking(store, b, { kind: 'cancel', reason: 'consent_withdrawn' }, now);
     endProposal = 'booking_cancelled';
@@ -477,9 +521,11 @@ export function cancelBooking(store: Store, p: Ctx & { bookingId: string; input:
     const reason = party === 'requester' ? 'requester_cancelled' : 'companion_cancelled';
     let next: BookingRow;
     if (l.booking.status === 'confirmed') {
-      insertLedger(store, l.booking, 'release', null, p.now);
+      insertLedger(store, l.booking, 'release', null, p.now, { basis: preVisitBasisFor(reason, l.booking, p.now), decidedBy: actor.id });
       p.hooks?.afterReleaseInsert?.();
       next = writeBooking(store, l.booking, { kind: 'cancel', reason }, p.now);
+      const role: ClosureRole = party;
+      insertRow(store, 'booking_closures', CLOSURE_COLUMNS, { booking_id: next.id, timing: cancelTiming(l.booking, p.now), emergency: 0, by_role: role, at: iso(p.now) });
       audit(store, actor.id, 'booking_cancelled', { booking_id: next.id, reason }, p.now);
       endProposalBySystemInTx(store, l.booking.proposal_id, 'booking_cancelled', p.now);
     } else {
@@ -549,7 +595,7 @@ export function applyManagerRevocationInTx(
   p.hooks?.afterStep?.('voids');
   for (const id of plan.cancels) {
     const b = byId.get(id)!;
-    insertLedger(store, b, 'release', null, p.now);
+    insertLedger(store, b, 'release', null, p.now, { basis: preVisitBasisFor('manager_authority_revoked', b, p.now), decidedBy: 'system' });
     writeBooking(store, b, { kind: 'cancel', reason: 'manager_authority_revoked' }, p.now);
     audit(store, 'system', 'booking_cancelled', { booking_id: id, reason: 'manager_authority_revoked' }, p.now);
   }

@@ -219,6 +219,8 @@ describe('B10/B11: U1–U5 are the only permitted updates (23 direct-SQL negativ
     run("UPDATE bookings SET status = 'void', end_reason = 'requester_cancelled', ended_at = ?, version = 3, updated_at = ? WHERE id = ?", T, T, v.id);
     refused(() => run("UPDATE bookings SET version = 4, updated_at = ?, status = 'confirmed', confirmed_at = ?, end_reason = NULL, ended_at = NULL WHERE id = ?", T, T, v.id), PATTERN);
     refused(() => run("UPDATE bookings SET version = 4, updated_at = ?, end_reason = 'companion_cancelled' WHERE id = ?", T, v.id), PATTERN);
+    // DV-9 (M07 B1): the approved fixture-v7 invariant needs the pre-visit settlement marker before a release.
+    run("INSERT INTO visit_settlements (booking_id, outcome, basis, decided_by, at) VALUES (?, 'release', 'party_cancel_early', ?, ?)", b.id, fresh(store, b.id).requester_account_id, T);
     insertLedger(b.id, 'release');
     run("UPDATE bookings SET version = version + 1, updated_at = ?, status = 'cancelled', end_reason = 'requester_cancelled', ended_at = ? WHERE id = ?", T, T, b.id);
     refused(() => run("UPDATE bookings SET version = version + 1, updated_at = ?, status = 'confirmed', end_reason = NULL, ended_at = NULL WHERE id = ?", T, b.id), PATTERN);
@@ -265,7 +267,11 @@ describe('B9: mock ledger', () => {
     refused(() => insertLedger(b.id, 'charge', { idempotency_key: '7d9f8e6a-1b2c-4d3e-9f4a-5b6c7d8e9f0a' }), /invalid mock ledger entry|UNIQUE/);
     refused(() => insertLedger(conf.id, 'charge'), /invalid mock ledger entry/); // second charge
     refused(() => {
+      // DV-9 (M07 B1): the approved fixture-v7 invariant needs the pre-visit settlement marker before a release.
+      run("INSERT INTO visit_settlements (booking_id, outcome, basis, decided_by, at) VALUES (?, 'release', 'party_cancel_early', ?, ?)", conf.id, fresh(store, conf.id).requester_account_id, T);
       insertLedger(conf.id, 'release');
+      // DV-9: the first release really succeeded, so the database refusal below is the SECOND release.
+      expect((store.db.prepare("SELECT count(*) AS n FROM mock_ledger_entries WHERE booking_id = ? AND kind = 'release'").get(conf.id) as { n: number }).n).toBe(1);
       insertLedger(conf.id, 'release');
     }, /invalid mock ledger entry/);
     refused(() => run('UPDATE mock_ledger_entries SET amount_fen = 1 WHERE booking_id = ?', conf.id), /append-only/);
@@ -290,6 +296,8 @@ describe('B15/B16: a confirmed booking freezes its proposal (expiry lapse allowe
     for (const set of ["status = 'closed'", 'price_fen = 9000', 'revision = revision + 1', "description = 'x'"]) {
       refused(() => run(`UPDATE orders SET ${set} WHERE id = 'o-wang-1'`), /order with a confirmed booking is frozen/);
     }
+    // DV-9 (M07 B1): the approved fixture-v7 invariant needs the pre-visit settlement marker before a release.
+    run("INSERT INTO visit_settlements (booking_id, outcome, basis, decided_by, at) VALUES (?, 'release', 'party_cancel_early', ?, ?)", b.id, fresh(store, b.id).requester_account_id, T);
     insertLedger(b.id, 'release');
     run("UPDATE bookings SET version = version + 1, updated_at = ?, status = 'cancelled', end_reason = 'requester_cancelled', ended_at = ? WHERE id = ?", T, T, b.id);
     run("UPDATE orders SET description = description WHERE id = 'o-wang-1'");
