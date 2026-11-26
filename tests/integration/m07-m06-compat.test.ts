@@ -130,6 +130,20 @@ describe('N89: exact M07 record delta per accepted M06 path (§D.8)', () => {
     });
     expect(fresh(store, b.id).end_reason).toBe('companion_cancelled');
   });
+  it('code review 1: a party cancellation inside the sub-second window at exactly 24 h succeeds (domain and SQL agree)', () => {
+    for (const ms of [1, 500, 999, 1000]) {
+      const s = openStore(mkdtempSync(join(tmpdir(), 'gx-m07-edge-')));
+      try {
+        const b = confirmBooking(s, agreedPathA(s), PLACES.haidian);
+        const t = new Date(b.start_min * 60_000 - 24 * 3600_000 + ms);
+        const r = cancelBooking(s, { actorId: 'p-wang', bookingId: b.id, input: { expectedVersion: fresh(s, b.id).version }, now: t });
+        expect(r.ok, String(ms)).toBe(true);
+        expect((s.db.prepare('SELECT basis FROM visit_settlements WHERE booking_id = ?').get(b.id) as { basis: string }).basis).toBe(ms < 1000 ? 'party_cancel_early' : 'party_cancel_late');
+      } finally {
+        s.close();
+      }
+    }
+  });
   it('recipient withdrawal of a confirmed booking (before and inside the window): +1 consent_withdrawn_prior marker, NO timing row', () => {
     const b = confirmBooking(store, agreedPathA(store), PLACES.haidian);
     expect(delta(() => ok(consent(store, b.id, 'withdraw')))).toEqual({

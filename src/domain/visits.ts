@@ -245,9 +245,14 @@ export function timePoints(b: Pick<BookingRow, 'start_min' | 'end_min'>, v?: Pic
 /** The review deadline D for a check-out at `checkedOutAt`. */
 export const reviewDeadlineFor = (checkedOutAt: Date): Date => new Date(checkedOutAt.getTime() + DEMO_POLICY.reviewWindowMin * MIN);
 
-/** Party-cancellation timing (§B): early when at least 24 h before the start, else late. */
+/**
+ * Party-cancellation timing (§B): early when at least 24 h before the start, else late. Compared at
+ * WHOLE-SECOND precision, exactly as the SQL guard does (strftime('%s') truncates milliseconds), so the
+ * domain and vst_insert_guard can never disagree inside the sub-second window at the boundary.
+ */
 export function cancelTiming(b: Pick<BookingRow, 'start_min'>, now: Date): ClosureTiming {
-  return b.start_min * MIN - now.getTime() >= DEMO_POLICY.lateCancelThresholdMin * MIN ? 'early' : 'late';
+  const t = Math.floor(now.getTime() / 1000) * 1000;
+  return b.start_min * MIN - t >= DEMO_POLICY.lateCancelThresholdMin * MIN ? 'early' : 'late';
 }
 
 // ---- Actions, time gates and transitions (§C.4, §C.7) ----------------------------------------

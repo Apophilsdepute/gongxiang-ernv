@@ -616,6 +616,10 @@ function assertV7Structure(db: DatabaseSync): void {
  * shows the reason and changes nothing (never auto-repaired).
  */
 function assertCoherent(db: DatabaseSync): void {
+  // PRAGMA integrity_check also verifies every CHECK constraint, so rows committed by a connection that
+  // bypassed them (PRAGMA ignore_check_constraints) are refused here, not trusted (M07 adversarial review).
+  const integrity = (db.prepare('PRAGMA integrity_check').all() as { integrity_check: string }[]).map((r) => r.integrity_check);
+  if (integrity.length !== 1 || integrity[0] !== 'ok') throw new Error(`Refusing to open: integrity check failed (${integrity.slice(0, 5).join('; ')})`);
   const problems = coherenceProblems(db);
   if (problems.length > 0) throw new Error(`Refusing to open: M07 coherence check failed (${problems.join('; ')})`);
 }

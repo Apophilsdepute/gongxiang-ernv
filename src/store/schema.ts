@@ -1340,7 +1340,8 @@ CREATE TRIGGER IF NOT EXISTS ba_insert_guard BEFORE INSERT ON booking_authority
                 AND m.recipient_id = b.recipient_id AND m.manager_account_id = b.requester_account_id
                 AND (NEW.source = 'v7_backfill' OR m.status = 'active')))
           OR (NEW.relation = 'unbound' AND NEW.source = 'v7_backfill'))
-        AND (NEW.source = 'v7_backfill' OR (b.status = 'pending' AND b.version = 1)))
+        AND ((NEW.source = 'v7_backfill' AND (SELECT value FROM meta WHERE key = 'fixture_version') IS 'fixture-v6')
+          OR (NEW.source = 'at_creation' AND b.status = 'pending' AND b.version = 1)))
   BEGIN SELECT RAISE(ABORT, 'invalid booking authority binding'); END;
 CREATE TRIGGER IF NOT EXISTS ba_no_update BEFORE UPDATE ON booking_authority
   BEGIN SELECT RAISE(ABORT, 'booking_authority is immutable'); END;
@@ -1399,6 +1400,10 @@ CREATE TRIGGER IF NOT EXISTS ac_delete_guard BEFORE DELETE ON arrival_consents
 
 CREATE TRIGGER IF NOT EXISTS vst_insert_guard BEFORE INSERT ON visit_settlements
   WHEN EXISTS (SELECT 1 FROM visit_settlements WHERE booking_id = NEW.booking_id)
+    -- the outcome↔basis mapping is re-checked here, not only by the table CHECK: a connection with
+    -- PRAGMA ignore_check_constraints must not be able to book a release basis as a payout
+    OR NEW.basis NOT IN ${sqlIn(SETTLEMENT_BASES)}
+    OR NEW.outcome IS NOT (CASE WHEN NEW.basis IN ${sqlIn(PAYOUT_BASES)} THEN 'payout' ELSE 'release' END)
     OR NOT EXISTS (
       SELECT 1 FROM bookings b WHERE b.id = NEW.booking_id AND (
         (NEW.basis = '${LEGACY_BASIS}' AND b.status = 'cancelled' AND ${HAS_KIND('b.id', 'release')} AND NOT ${HAS_PAYOUT('b.id')})
@@ -1462,6 +1467,7 @@ CREATE TRIGGER IF NOT EXISTS mpo_insert_guard BEFORE INSERT ON mock_payouts
     OR NOT EXISTS (
       SELECT 1 FROM bookings b JOIN visit_settlements s ON s.booking_id = b.id
       WHERE b.id = NEW.booking_id AND b.status = 'confirmed' AND s.outcome = 'payout' AND s.basis = NEW.basis
+        AND NEW.basis IN ${sqlIn(PAYOUT_BASES)} AND NEW.id GLOB 'po-${HEX16}' AND NEW.amount_fen > 0
         AND NEW.payee_account_id = b.companion_account_id AND NEW.amount_fen = b.amount_fen
         AND ${HAS_KIND('b.id', 'charge')} AND NOT ${HAS_KIND('b.id', 'release')}
         AND NOT EXISTS (SELECT 1 FROM visits WHERE booking_id = b.id AND state = 'closed'))
@@ -1621,6 +1627,14 @@ export const M07_COHERENCE_SQL: Readonly<Record<string, string>> = {
   payout_without_settlement: `SELECT p.booking_id AS id FROM mock_payouts p
      WHERE NOT EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = p.booking_id AND s.outcome = 'payout')`,
   release_and_payout: `SELECT p.booking_id AS id FROM mock_payouts p WHERE ${HAS_KIND('p.booking_id', 'release')}`,
+  settlement_outcome_mismatch: `SELECT s.booking_id AS id FROM visit_settlements s WHERE s.basis NOT IN ${sqlIn(SETTLEMENT_BASES)}
+     OR s.outcome IS NOT (CASE WHEN s.basis IN ${sqlIn(PAYOUT_BASES)} THEN 'payout' ELSE 'release' END)`,
+  payout_mismatch: `SELECT p.booking_id AS id FROM mock_payouts p JOIN bookings b ON b.id = p.booking_id
+     LEFT JOIN visit_settlements s ON s.booking_id = p.booking_id
+     WHERE p.payee_account_id IS NOT b.companion_account_id OR p.amount_fen IS NOT b.amount_fen
+        OR p.basis IS NOT s.basis OR p.basis NOT IN ${sqlIn(PAYOUT_BASES)}`,
+  release_mismatch: `SELECT l.booking_id AS id FROM mock_ledger_entries l JOIN bookings b ON b.id = l.booking_id
+     WHERE l.kind = 'release' AND (l.payer_account_id IS NOT b.requester_account_id OR l.amount_fen IS NOT b.amount_fen)`,
   closed_visit_without_settlement: `SELECT v.booking_id AS id FROM visits v WHERE v.state = 'closed'
      AND NOT EXISTS (SELECT 1 FROM visit_settlements s WHERE s.booking_id = v.booking_id)`,
   booking_without_binding: `SELECT b.id AS id FROM bookings b WHERE NOT EXISTS (SELECT 1 FROM booking_authority ba WHERE ba.booking_id = b.id)`,

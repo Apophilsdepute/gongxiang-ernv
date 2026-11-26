@@ -624,6 +624,12 @@ export function v6SchemaProblems(db: DatabaseSync): string[] {
 /** meta keys recording the fixture-v6 backup taken before the v7 upgrade (earlier keys are kept). */
 export const V7_BACKUP_META = { file: 'upgrade_v7_backup_file', sha256: 'upgrade_v7_backup_sha256' } as const;
 
+/**
+ * Earlier-milestone tables whose TRIGGERS the v7 check also watches, because the M07 guards read them
+ * (REL, ACTIVE, the recipient channel, the order freeze): an unexpected trigger there could silently
+ * neutralise a revocation or a restriction (M07 adversarial review F2). Expected: only bk_freeze_order.
+ */
+const V7_WATCHED_TRIGGER_TABLES = new Set(['account_status', 'manager_authorizations', 'recipient_profiles', 'personas', 'orders', 'mock_verifications']);
 /** Every table, index and trigger the closed-world v7 check owns or watches (M05 + M06 + M07). */
 const V7_RELEVANT_SQL =
   /proposal|maintenance_lock|booking|visit|mock_ledger|meeting_place|settlement|payout|arrival_consent|incident|dispute|notification|late_record|demo_clock/i;
@@ -634,41 +640,58 @@ const V7_RELEVANT_SQL =
  * strictly larger reference and relevance set. Used on every open of a fixture-v7 database and
  * inside the v6→v7 upgrade (before COMMIT).
  */
+type SchemaObj = { type: string; name: string; tbl_name: string; sql: string | null };
+/**
+ * The expected v7 objects depend only on the (fixed) dependency-table DDL, so the in-memory reference
+ * is built once per distinct DDL and cached: every open runs this check, and rebuilding the reference
+ * each time made opens measurably slower (M07 B1 Windows CI timing).
+ */
+const v7ExpectedCache = new Map<string, Map<string, SchemaObj>>();
+const v7Relevant = (owned: Set<string>) => (o: SchemaObj) =>
+  owned.has(o.tbl_name.toLowerCase()) ||
+  (o.type === 'trigger' && (V7_RELEVANT_SQL.test(o.sql ?? '') || V7_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase())));
+
 export function v7SchemaProblems(db: DatabaseSync): string[] {
   const owned = new Set<string>([...V5_TABLES, 'maintenance_lock', ...V6_TABLES, ...V7_TABLES]);
-  const ref = new DatabaseSync(':memory:');
-  try {
-    ref.exec('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-    const deps = db
-      .prepare(
-        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'recipient_profiles', 'orders', 'companion_profiles', 'manager_authorizations', 'account_status')",
-      )
-      .all() as { sql: string }[];
-    for (const d of deps) ref.exec(d.sql);
-    ref.exec(V5_SCHEMA);
-    ref.exec(V6_SCHEMA);
-    for (const tr of V7_REPLACED_TRIGGERS) ref.exec(`DROP TRIGGER ${tr}`);
-    ref.exec(V7_SCHEMA);
-    type Obj = { type: string; name: string; tbl_name: string; sql: string | null };
-    const relevant = (o: Obj) => owned.has(o.tbl_name.toLowerCase()) || (o.type === 'trigger' && V7_RELEVANT_SQL.test(o.sql ?? ''));
-    const expected = new Map(
-      (ref.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as Obj[]).filter(relevant).map((o) => [o.name.toLowerCase(), o]),
-    );
-    const live = (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as Obj[]).filter(relevant);
-    const problems: string[] = [];
-    const seen = new Set<string>();
-    for (const o of live) {
-      const key = o.name.toLowerCase();
-      const want = expected.get(key);
-      if (!want) problems.push(`unexpected ${o.type} ${o.name}`);
-      else if (want.name !== o.name || want.type !== o.type || want.sql !== o.sql) problems.push(`${o.type} ${o.name} differs`);
-      seen.add(key);
+  const relevant = v7Relevant(owned);
+  const deps = db
+    .prepare(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'recipient_profiles', 'orders', 'companion_profiles', 'manager_authorizations', 'account_status', 'mock_verifications') ORDER BY name",
+    )
+    .all() as { sql: string }[];
+  const key = deps.map((d) => d.sql).join('\u0000');
+  let expected = v7ExpectedCache.get(key);
+  if (!expected) {
+    const ref = new DatabaseSync(':memory:');
+    try {
+      ref.exec('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+      for (const d of deps) ref.exec(d.sql);
+      ref.exec(V5_SCHEMA);
+      ref.exec(V6_SCHEMA);
+      for (const tr of V7_REPLACED_TRIGGERS) ref.exec(`DROP TRIGGER ${tr}`);
+      ref.exec(V7_SCHEMA);
+      expected = new Map(
+        (ref.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[])
+          .filter(relevant)
+          .map((o) => [o.name.toLowerCase(), { ...o }]),
+      );
+    } finally {
+      ref.close();
     }
-    for (const k of expected.keys()) if (!seen.has(k)) problems.push(`missing ${k}`);
-    return problems;
-  } finally {
-    ref.close();
+    v7ExpectedCache.set(key, expected);
   }
+  const live = (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[]).filter(relevant);
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const o of live) {
+    const k = o.name.toLowerCase();
+    const want = expected.get(k);
+    if (!want) problems.push(`unexpected ${o.type} ${o.name}`);
+    else if (want.name !== o.name || want.type !== o.type || want.sql !== o.sql) problems.push(`${o.type} ${o.name} differs`);
+    seen.add(k);
+  }
+  for (const k of expected.keys()) if (!seen.has(k)) problems.push(`missing ${k}`);
+  return problems;
 }
 
 /**

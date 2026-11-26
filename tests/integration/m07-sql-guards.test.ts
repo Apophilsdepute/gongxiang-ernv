@@ -305,12 +305,22 @@ describe('I13: bindings (N15, N16)', () => {
     );
     const bind = (relation: string, auth: string | null, source = 'at_creation') =>
       run(store, 'INSERT INTO booking_authority (booking_id, relation, manager_auth_id, source, bound_at) VALUES (?, ?, ?, ?, ?)', raw.id, relation, auth, source, T0);
-    refused(store, () => bind('manager', 'ma-li-other'), /invalid booking authority binding/); // other recipient, pending
-    refused(store, () => bind('self', null), /invalid booking authority binding/); // manager is not the recipient
+    refused(store, () => bind('manager', 'ma-li-other'), /invalid booking authority binding/); // other recipient (pending)
+    // isolate "another recipient": an ACTIVE authorization of the same manager, but for r-wang
+    store.insertManagerAuth({ id: 'ma-li-wang', recipient_id: 'r-wang', manager_account_id: 'p-li-daughter', status: 'active', origin: 'demo_simulation', created_at: T0, effective_at: T0, revoked_at: null });
+    refused(store, () => bind('manager', 'ma-li-wang'), /invalid booking authority binding/);
+    refused(store, () => bind('self', null), /invalid booking authority binding/); // the manager is not the recipient
     refused(store, () => bind('unbound', null), /CHECK|invalid booking authority binding/); // unbound only by back-fill
+    // adversarial review F4: the back-fill source is usable only during the v6→v7 upgrade, never at runtime
+    refused(store, () => bind('unbound', null, 'v7_backfill'), /invalid booking authority binding/);
+    refused(store, () => bind('manager', 'ma-li-1', 'v7_backfill'), /invalid booking authority binding/);
+    // positive control (rolled back): the active ma-li-1 of THIS manager and recipient is accepted
+    store.db.exec('BEGIN');
+    bind('manager', 'ma-li-1');
+    expect(count(store, 'booking_authority', 'booking_id = ?', raw.id)).toBe(1);
+    store.db.exec('ROLLBACK');
     store.setManagerAuthStatus('ma-li-1', 'revoked', T0);
     refused(store, () => bind('manager', 'ma-li-1'), /invalid booking authority binding/); // inactive at creation
-    bind('unbound', null, 'v7_backfill'); // the fail-safe back-fill form is accepted (it grants nothing)
   });
 });
 
@@ -330,12 +340,18 @@ describe('I12: the demo clock (N17)', () => {
 
 describe('I14: deletes only by the reset (N18)', () => {
   it('every M07 table refuses DELETE outside the reset lock; reset clears them and stays coherent', () => {
-    const b = confirmedA(store);
+    const d = confirmedA(store);
+    cancel(store, d.id, 'p-wang'); // a booking_closures row (party cancellation through the M06 path)
+    const b = confirmBooking(store, agreedPathA(store, 'p-zhou'), PLACES.haidian, KEY3); // same order, new proposal
     toAwaitingReview(store, b);
     settle(store, b, 'requester_confirmed', 300);
     incident(store, b, { blocking: 0, post: 1, atMin: 400 });
+    run(store, "INSERT INTO visit_late_records VALUES ('lr-00000000000000a1', ?, 'checkout_late', ?, ?)", b.id, b.companion_account_id, tAt(b, 400));
+    run(store, "INSERT INTO mock_notifications VALUES ('nt-00000000000000a1', 'p-wang', ?, 'visit_completed', ?)", b.id, tAt(b, 400));
+    const c = confirmedB(store);
+    toDisputed(store, c); // a disputes row
     for (const t of ['booking_authority', 'visits', 'arrival_consents', 'visit_settlements', 'mock_payouts', 'incidents', 'demo_clock', 'disputes', 'booking_closures', 'visit_late_records', 'mock_notifications']) {
-      if (count(store, t) === 0) continue;
+      expect(count(store, t), `${t} must hold a row so its delete guard really fires`).toBeGreaterThan(0);
       refused(store, () => run(store, `DELETE FROM ${t}`), /deleted only by the fixture reset/);
     }
     for (const [t, set] of [['mock_payouts', 'amount_fen = 1'], ['visit_settlements', "decided_by = 'x'"], ['incidents', "category = 'other'"]] as const) {
@@ -489,4 +505,56 @@ it('fixture-v7 seeds only the demo-clock row and every new database is coherent'
   // The confirmed booking path still works under the stricter guards (IC-M7-1).
   const b = confirmBooking(store, agreedPathB(store), PLACES.homeLi);
   expect(b.status).toBe('confirmed');
+});
+
+describe('fresh-review regressions (M07 B1 AI code and security reviews)', () => {
+  it('security F1: PRAGMA ignore_check_constraints cannot book a release basis as a payout (guards re-check the mapping)', () => {
+    const b = confirmedA(store);
+    toAwaitingReview(store, b);
+    store.close();
+    const db = new DatabaseSync(join(dir, 'demo.sqlite'), { enableForeignKeyConstraints: true });
+    db.exec('PRAGMA ignore_check_constraints = ON');
+    try {
+      expect(() => db.prepare("INSERT INTO visit_settlements VALUES (?, 'payout', 'companion_no_show', 'x', ?)").run(b.id, tAt(b, 300))).toThrow(/invalid visit settlement/);
+      expect(() => db.prepare("INSERT INTO visit_settlements VALUES (?, 'payout', 'moderator_release', 'x', ?)").run(b.id, tAt(b, 300))).toThrow(/invalid visit settlement/);
+      expect(() => db.prepare("INSERT INTO visit_settlements VALUES (?, 'release', 'bogus_basis', 'x', ?)").run(b.id, tAt(b, 300))).toThrow(/invalid visit settlement/);
+      expect((db.prepare('SELECT count(*) AS n FROM visit_settlements').get() as { n: number }).n).toBe(0);
+    } finally {
+      db.close();
+    }
+    store = openStore(dir);
+  });
+  it('security F1: any row that bypassed a CHECK constraint makes the next open refuse (integrity_check)', () => {
+    const b = confirmedA(store);
+    toAwaitingReview(store, b);
+    settle(store, b, 'requester_confirmed', 300);
+    store.close();
+    const db = new DatabaseSync(join(dir, 'demo.sqlite'), { enableForeignKeyConstraints: true });
+    db.exec('PRAGMA ignore_check_constraints = ON');
+    // blocking AND post-settlement violates the table CHECK only (adversarial probe P11): it commits …
+    db.prepare(
+      "INSERT INTO incidents VALUES ('in-00000000000000c1', ?, ?, 'companion', 'other', 'urgent', 'open', 1, 1, ?, ?)",
+    ).run(b.id, b.companion_account_id, tAt(b, 400), tAt(b, 400));
+    db.close();
+    // … and the next open refuses the database instead of trusting it.
+    expect(() => (store = openStore(dir))).toThrow(/integrity check failed/);
+    store = openStore(mkdtempSync(join(tmpdir(), 'gx-m07-sql-x-')));
+  });
+  it('security F2 / code review 2: an unexpected trigger on a table the M07 guards read makes open refuse', () => {
+    for (const [tbl, sql] of [
+      ['account_status', "CREATE TRIGGER sticky BEFORE UPDATE ON account_status WHEN NEW.status = 'restricted' BEGIN SELECT RAISE(IGNORE); END"],
+      ['manager_authorizations', "CREATE TRIGGER sticky BEFORE UPDATE ON manager_authorizations WHEN NEW.status = 'revoked' BEGIN SELECT RAISE(IGNORE); END"],
+      ['recipient_profiles', 'CREATE TRIGGER sticky AFTER UPDATE ON recipient_profiles BEGIN SELECT 1; END'],
+    ] as const) {
+      if (store.db.isOpen) store.close();
+      const db = new DatabaseSync(join(dir, 'demo.sqlite'));
+      db.exec(sql);
+      db.close();
+      expect(() => openStore(dir), tbl).toThrow(/fixture-v7 schema mismatch.*unexpected trigger sticky/);
+      const db2 = new DatabaseSync(join(dir, 'demo.sqlite'));
+      db2.exec('DROP TRIGGER sticky');
+      db2.close();
+      store = openStore(dir); // clean again
+    }
+  });
 });

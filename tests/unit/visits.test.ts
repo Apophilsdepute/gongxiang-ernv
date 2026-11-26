@@ -72,6 +72,12 @@ describe('DEMO_POLICY (OD-M7-7, illustrative only)', () => {
     expect(cancelTiming(b, at(-1439))).toBe('late');
     expect(cancelTiming(b, at(-1))).toBe('late');
   });
+  it('compares at whole-second precision, exactly like the SQL guard (code review 1)', () => {
+    const boundary = at(-1440).getTime();
+    for (const ms of [1, 500, 999]) expect(cancelTiming(b, new Date(boundary + ms))).toBe('early');
+    expect(cancelTiming(b, new Date(boundary + 1000))).toBe('late');
+    expect(cancelTiming(b, new Date(boundary - 1))).toBe('early');
+  });
 });
 
 describe('time gates (§C.7, half-open windows, ±1 min)', () => {
