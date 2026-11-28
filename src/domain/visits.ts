@@ -570,3 +570,78 @@ export function backfillBinding(
   );
   return covering.length === 1 ? { relation: 'manager', manager_auth_id: covering[0]!.id } : { relation: 'unbound', manager_auth_id: null };
 }
+
+// ---- Batch 2 additions (AUTH-M07-B2; additive only — the Batch 1 exports above are unchanged) ----
+
+/** Strict visit-action bodies (400 invalid_field). `expectedVersion` is the VISIT version (0 = no visit row). */
+export type VisitBodyFail = { ok: false; error: 'invalid_field'; field: string };
+const vfail = (field: string): VisitBodyFail => ({ ok: false, error: 'invalid_field', field });
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const exactly = (o: Record<string, unknown>, keys: readonly string[]) =>
+  Object.keys(o).length === keys.length && keys.every((k) => Object.prototype.hasOwnProperty.call(o, k));
+export const isVersion = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
+
+export type VisitBodyField = { name: string; allowed: readonly string[] };
+/**
+ * Parses `{expectedVersion, ...fields}` exactly (no other key). Each field must be one of its allowed
+ * enum values. A client can never supply `blocking`, `post_settlement`, an actor or a time.
+ */
+export function parseVisitBody(
+  input: unknown,
+  fields: readonly VisitBodyField[] = [],
+  o: { version?: boolean; bookingId?: boolean } = {},
+): ({ ok: true; expectedVersion: number; bookingId: string | null; values: Record<string, string> }) | VisitBodyFail {
+  const withVersion = o.version !== false;
+  const keys = [...(o.bookingId ? ['bookingId'] : []), ...(withVersion ? ['expectedVersion'] : []), ...fields.map((f) => f.name)];
+  if (!isObj(input)) return vfail('body');
+  for (const k of Object.keys(input)) if (!keys.includes(k)) return vfail(k === 'blocking' || k === 'post_settlement' ? k : 'body');
+  if (!exactly(input, keys)) return vfail('body');
+  let bookingId: string | null = null;
+  if (o.bookingId) {
+    if (typeof input.bookingId !== 'string' || !/^bk-[0-9a-f]{16}$/.test(input.bookingId)) return vfail('bookingId');
+    bookingId = input.bookingId;
+  }
+  if (withVersion && !isVersion(input.expectedVersion)) return vfail('expectedVersion');
+  const values: Record<string, string> = {};
+  for (const f of fields) {
+    const v = input[f.name];
+    if (typeof v !== 'string' || !f.allowed.includes(v)) return vfail(f.name);
+    values[f.name] = v;
+  }
+  return { ok: true, expectedVersion: withVersion ? (input.expectedVersion as number) : 0, bookingId, values };
+}
+
+/**
+ * D-2 (AUTH-M07-B2): the visit-bound settlement bases that each CLOSING participant/OPS action can
+ * produce. vst_cascade writes `last_action = 'settle'`, so a closing action's exact replay is
+ * recognised through the immutable settlement record instead. Automatic (auto_window), moderator
+ * and sweep-only bases are deliberately absent: they are never a participant replay.
+ */
+export const CLOSING_ACTION_BASES: Readonly<Partial<Record<VisitAction, readonly VisitBoundBasis[]>>> = {
+  arrival_refuse: ['arrival_refused'],
+  confirm: ['requester_confirmed'],
+  stop: ['recipient_stopped'],
+  emergency: ['emergency_pre_checkin'],
+  no_show: ['companion_no_show'],
+  recipient_unavailable: ['recipient_unavailable'],
+};
+
+/**
+ * D-2 exact replay of a closing action: the visit is closed by a settlement whose basis belongs to
+ * THIS action and maps to the visit's close_reason, decided by THIS server-derived actor, and the
+ * caller's expectedVersion is exactly the predecessor version. (The caller must already have passed
+ * the action's current authorization check.)
+ */
+export function isClosingReplay(
+  v: Pick<VisitRow, 'state' | 'version' | 'close_reason'> | null,
+  s: Pick<SettlementRow, 'basis' | 'decided_by'> | null,
+  expectedVersion: number,
+  action: VisitAction,
+  actor: string,
+): boolean {
+  const bases = CLOSING_ACTION_BASES[action];
+  if (!v || !s || !bases || v.state !== 'closed') return false;
+  if (!(bases as readonly string[]).includes(s.basis)) return false;
+  const basis = s.basis as VisitBoundBasis;
+  return BASIS_CLOSE_REASON[basis] === v.close_reason && s.decided_by === actor && expectedVersion === v.version - 1;
+}
