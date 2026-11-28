@@ -291,6 +291,9 @@ Independence caveat (as M06 B3-L4 / D-M6B3-2): the reviewers were fresh agents s
 | `45867663920` | `8078334` | workflow_dispatch, attempt 1 | **success** (incl. Playwright) | **success** (`npm test` 4.0 min) | **success** |
 | `45869426742` | `a24769d` (docs-only) | push, attempt 1 | **success** (incl. Playwright) | **success** | skipped (push) |
 | `45873119619` | `7020a8c` (docs-only; ACC-M07-B1 record) | push, attempt 1 | **success** (incl. Playwright) | **failure**: 1726/1727 (see below) | skipped (push) |
+| `45877137172` | `a63319f` (AUTH-M07-B1-CI-2) | push, attempt 1 | **success** (incl. Playwright) | **success**: 1727/1727, Vitest 314.88 s (`afterCreateTables` 784 ms, `afterSeedNewTables` 857 ms) | skipped (push) |
+
+*Row added at Batch 2 CP-0 (AUTH-M07-B2), as the owner directed; no other part of this report was changed.*
 
 No authorized no-edit retry (the known-flake exception) was used in any run.
 

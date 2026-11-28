@@ -1,5 +1,28 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M07 BATCH 2 AUTHORIZED (AUTH-M07-B2, 2026-11-28, Beijing time); NOT ACCEPTED. ACC-M07-B1 remains valid.**
+
+- **Baseline:** `a63319f` (ACC-M07-B1 plus AUTH-M07-B1-CI-2, push CI `45877137172` passed); `main` = `0d49d62` (unchanged).
+- **Authorized:** M07 Batch 2 checkpoints CP-0 to CP-7 (Execution plan Revision 2 plus the AUTH-M07-B2 corrections):
+  - visit lifecycle V1–V7, V5L, V10–V14, STOP and RV;
+  - the settlement engine, arrival consent, dispute and incident filing;
+  - state-dependent revocation, generation binding, DV-2, the D3 narrowing and projections;
+  - the demo clock (G1-D, G2, G3) and the OPS clock and sweep;
+  - mock notifications and HTTP routes.
+- **Exactly six accepted-test edits:** three setup-only (`bookings-api.test.ts` ×2, `bookings-privacy.test.ts` ×1) and three superseded expectations (`bookings-revocation.test.ts` T9, T9b; one `m07-m06-compat.test.ts` test).
+- **NOT authorized:**
+  - Batch 3 (V8p, V8r, V15, moderator queue) and Batch 4 (UI);
+  - visual redesign; M08+;
+  - schema, fixture, migration, dependency or CI changes;
+  - any other accepted-test or timeout change;
+  - real-world effects;
+  - a PR, a merge, any change to `main`, deployment;
+  - any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009 (independent human review not performed), A1, the D3 scheduled-end cutoff, every approved deviation and limitation (including B1-L3/L4/L10/L11 and L-M7-1…12), O-05/O-06 OPEN, M01 AC8 PENDING. W1–W10 remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B2 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 BATCH 1 FORMALLY ACCEPTED (ACC-M07-B1, 2026-11-26, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED.**
 
 - **Accepted:** M07 Batch 1 (T0–T2) on `claude/upbeat-allen-6d3vq4`.
