@@ -69,7 +69,18 @@ import type { AccountState } from '../domain/verification.ts';
 import { PROPOSAL_ID_RE, type ProposalRow } from '../domain/negotiation.ts';
 import { canUseConfirmationContext, relationTo } from '../domain/recipients.ts';
 import { capabilitiesOf } from '../domain/verification.ts';
-import { cancelTiming, type ClosureRole, type PreVisitBasis, preVisitBasisFor } from '../domain/visits.ts';
+import {
+  cancelTiming,
+  type ClosureRole,
+  d3StateAllows,
+  effectiveStatus,
+  m07ViewFields,
+  type PreVisitBasis,
+  preVisitBasisFor,
+  REL,
+  REL_ACTOR,
+  type VisitRow,
+} from '../domain/visits.ts';
 import type { Store } from './db.ts';
 import { withWriteTime } from './clock.ts';
 import { actionContext, endProposalBySystemInTx } from './proposals.ts';
@@ -436,6 +447,7 @@ export function recordConsentSelf(store: Store, p: Ctx & { bookingId: string; in
     if (body.expectedVersion !== l.booking.version) return fail('stale_version');
     const a = bookingActionability({ ...l, now: p.now }, CONSENT_RANK[body.decision]);
     if (!a.ok) return fail(a.error);
+    if (hasVisit(store, l.booking.id)) return fail('visit_started'); // DV-2 (after every accepted M06 check)
     return { ok: true, booking: applyConsentDecision(store, l, body.decision, 'self_account', actor.id, p.now, p.hooks) };
   });
 }
@@ -460,6 +472,7 @@ export function recordConsentOps(
     if (body.expectedVersion !== l.booking.version) return fail('stale_version');
     const a = bookingActionability({ ...l, now: p.now }, CONSENT_RANK[body.decision]);
     if (!a.ok) return fail(a.error);
+    if (hasVisit(store, l.booking.id)) return fail('visit_started'); // DV-2 (after every accepted M06 check)
     return { ok: true, booking: applyConsentDecision(store, l, body.decision, 'operator_simulation', OPERATOR_ACTOR, p.now, p.hooks) };
   });
 }
@@ -527,6 +540,7 @@ export function cancelBooking(store: Store, p: Ctx & { bookingId: string; input:
     if (body.expectedVersion !== l.booking.version) return fail('stale_version');
     const a = bookingActionability({ ...l, now: p.now }, 'cancel');
     if (!a.ok) return fail(a.error);
+    if (hasVisit(store, l.booking.id)) return fail('visit_started'); // DV-2 (after every accepted M06 check)
 
     const reason = party === 'requester' ? 'requester_cancelled' : 'companion_cancelled';
     let next: BookingRow;
@@ -614,7 +628,9 @@ export function meetingDetail(
     confirmedPhase(b, p.now) !== 'after_end' &&
     l.flags.companionCapable &&
     l.flags.requesterRelation &&
-    l.flags.requesterCapable;
+    l.flags.requesterCapable &&
+    // M07 §C.9 (AUTH-M07-B2): the M06 gate is only NARROWED — D3 also needs scheduled / visit_active.
+    d3StateAllows(effectiveStatus(b, m07Facts(store, b).visit));
   if (!ok) return fail('not_found');
   const place = getMeetingPlace(store, b.meeting_place_id);
   const recipient = store.getRecipient(b.recipient_id);
@@ -643,7 +659,18 @@ export function applyManagerRevocationInTx(
   ).map((r) => plain<ProposalRow>(r));
   const withStart = proposals.map((proposal) => ({ proposal, currentStart: currentStart(store, proposal) ?? '0000-01-01T00:00' }));
   const bookings = proposals.flatMap((x) => listBookingsForProposal(store, x.id));
-  const plan = bookingRevocationPlan({ managerId: p.managerId, recipientId: p.recipientId, now: p.now }, withStart, bookings);
+  const planned = bookingRevocationPlan({ managerId: p.managerId, recipientId: p.recipientId, now: p.now }, withStart, bookings);
+  // M07 dispatch (AUTH-M07-B2 §9): a confirmed booking that already has a visit row (arrival opens at
+  // S − 30 min) follows the M07 revocation matrix (applyVisitRevocationInTx), never the M06 U5 path.
+  // Its booked proposal then stays frozen as history (bk_freeze_proposal), so the M06 proposal step for
+  // it is dropped too; every other planned step is unchanged.
+  const toM07 = new Set(planned.cancels.filter((id) => hasVisit(store, id)));
+  const m07Proposals = new Set(bookings.filter((b) => toM07.has(b.id)).map((b) => b.proposal_id));
+  const plan: RevocationPlan = {
+    ...planned,
+    cancels: planned.cancels.filter((id) => !toM07.has(id)),
+    proposals: planned.proposals.filter((x) => !m07Proposals.has(x.proposalId)),
+  };
   const byId = new Map(bookings.map((b) => [b.id, b]));
 
   for (const v of plan.voids) {
@@ -664,6 +691,35 @@ export function applyManagerRevocationInTx(
   p.hooks?.afterStep?.('proposals');
   return plan;
 }
+
+// ---- M07 read facts (AUTH-M07-B2; read-only, inline SQL so this module never imports visits.ts) -----
+
+function m07Facts(store: Store, b: BookingRow) {
+  const visit = (store.db.prepare('SELECT * FROM visits WHERE booking_id = ?').get(b.id) as VisitRow | undefined) ?? null;
+  const binding = store.db.prepare('SELECT relation, manager_auth_id FROM booking_authority WHERE booking_id = ?').get(b.id) as
+    | { relation: 'self' | 'manager' | 'unbound'; manager_auth_id: string | null }
+    | undefined;
+  const auth = binding?.manager_auth_id ? store.listManagerAuths().find((m) => m.id === binding.manager_auth_id) : undefined;
+  const recipient = store.getRecipient(b.recipient_id);
+  const facts = {
+    binding: binding ?? null,
+    boundAuthStatus: auth ? auth.status : null,
+    boundManagerAccountId: auth ? auth.manager_account_id : null,
+    recipientSelfAccountId: recipient?.self_account_id ?? null,
+  };
+  const count = (sql: string) => (store.db.prepare(sql).get(b.id) as { n: number }).n;
+  return {
+    visit: visit ? plain<VisitRow>(visit) : null,
+    facts,
+    settled: count('SELECT count(*) AS n FROM visit_settlements WHERE booking_id = ?') > 0,
+    hasPayout: count('SELECT count(*) AS n FROM mock_payouts WHERE booking_id = ?') > 0,
+    disputed: count('SELECT count(*) AS n FROM disputes WHERE booking_id = ?') > 0,
+    blocking: count("SELECT count(*) AS n FROM incidents WHERE booking_id = ? AND blocking = 1 AND status IN ('open', 'triaged')") > 0,
+  };
+}
+
+/** DV-2: once a visits row exists, M06 /cancel and prior-stage withdrawal are refused (409 visit_started). */
+const hasVisit = (store: Store, bookingId: string) => store.db.prepare('SELECT 1 FROM visits WHERE booking_id = ?').get(bookingId) !== undefined;
 
 // ---- M06 Batch 2 read helpers (T4; R2, R3, R5, R1). READ-ONLY: no write, no lazy void. ---------
 
@@ -713,7 +769,35 @@ export function bookingViewFor(store: Store, actor: Account, bookingId: string, 
   if (!v) return undefined;
   const roles = rolesOf(actor, v);
   if (!roles) return undefined;
-  const actions = actionsFor({ ...v, now, roles, overlap: v.booking.status === 'pending' && overlapsConfirmed(store, v.booking) });
+  const m = m07Facts(store, v.booking);
+  // DV-2: with a visit row, the M06 cancel and prior-stage withdrawal are no longer offered.
+  const actions = actionsFor({ ...v, now, roles, overlap: v.booking.status === 'pending' && overlapsConfirmed(store, v.booking) }).filter(
+    (a) => !(m.visit && (a === 'cancel' || a === 'consent_withdraw')),
+  );
+  const companionState = store.getAccountState(v.booking.companion_account_id);
+  const requesterState = store.getAccountState(v.booking.requester_account_id);
+  const m07 = m07ViewFields({
+    booking: v.booking,
+    visit: m.visit,
+    settled: m.settled,
+    hasCharge: v.bookingCharge !== null,
+    hasRelease: v.hasRelease,
+    hasPayout: m.hasPayout,
+    disputed: m.disputed,
+    blockingOpenOrTriaged: m.blocking,
+    rel: REL(m.facts),
+    requesterCapable: requesterState !== undefined && capabilitiesOf(requesterState).requester,
+    companionCapable: companionState !== undefined && capabilitiesOf(companionState).companion,
+    actorRequesterCapable: capabilitiesOf(actor).requester,
+    actorActive: actor.status === 'active',
+    roles: {
+      companion: roles.companion,
+      rcpt: roles.selfRecipient && !roles.companion,
+      relActor: REL_ACTOR(actor.id, m.facts),
+      canReadM06: true,
+    },
+    now,
+  });
   const extra = {
     place: v.place,
     proposal: v.proposal,
@@ -723,6 +807,7 @@ export function bookingViewFor(store: Store, actor: Account, bookingId: string, 
     now,
     requesterRelation: v.flags.requesterRelation,
     actionsAllowed: actions,
+    m07,
   };
   if (roles.companion) {
     // D3 is a separate gate: available only when meetingDetail itself would succeed.
@@ -774,7 +859,7 @@ export function opsBookingViewFor(store: Store, bookingId: string, now: Date) {
     now,
     recipientName: v.recipientName,
     companionAlias: v.companionAlias,
-    decisions: opsDecisionsFor({ ...v, now }),
+    decisions: hasVisit(store, v.booking.id) ? [] : opsDecisionsFor({ ...v, now }), // DV-2
   });
 }
 
@@ -784,6 +869,7 @@ export function opsVisitConsentItems(store: Store, now: Date) {
     .prepare("SELECT id FROM bookings WHERE status IN ('pending', 'confirmed') ORDER BY start_min, id")
     .all() as { id: string }[];
   return ids.flatMap(({ id }) => {
+    if (hasVisit(store, id)) return []; // DV-2: the OPS visit-consent list excludes a booking with a visit
     const view = opsBookingViewFor(store, id, now);
     return view && view.decisions_allowed.length > 0 ? [view] : [];
   });

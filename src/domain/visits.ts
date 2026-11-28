@@ -647,3 +647,128 @@ export function isClosingReplay(
   const basis = s.basis as VisitBoundBasis;
   return BASIS_CLOSE_REASON[basis] === v.close_reason && s.decided_by === actor && expectedVersion === v.version - 1;
 }
+
+// ---- Batch 2 projections (§C.8; AUTH-M07-B2): effective status, visit hints and money --------------
+
+/** Visit actions a view may advertise (hints only; every write re-checks everything). */
+export const VISIT_VIEW_ACTIONS = [
+  'arrive',
+  'arrival_grant',
+  'arrival_refuse',
+  'check_in',
+  'check_out',
+  'late_check_out',
+  'confirm',
+  'dispute',
+  'stop',
+  'emergency',
+  'no_show',
+  'recipient_unavailable',
+  'file_incident',
+] as const;
+export type VisitViewAction = (typeof VISIT_VIEW_ACTIONS)[number];
+
+/** The caller's M07 rights on one booking, derived server-side. */
+export type VisitRoles = { companion: boolean; rcpt: boolean; relActor: boolean; canReadM06: boolean };
+
+export type VisitViewInput = {
+  booking: Pick<BookingRow, 'status' | 'start_min' | 'end_min'>;
+  visit: Pick<VisitRow, 'state' | 'version' | 'close_reason' | 'arrived_at' | 'review_deadline' | 'review_reason'> | null;
+  settled: boolean;
+  hasCharge: boolean;
+  hasRelease: boolean;
+  hasPayout: boolean;
+  disputed: boolean;
+  blockingOpenOrTriaged: boolean;
+  rel: boolean;
+  requesterCapable: boolean;
+  companionCapable: boolean;
+  /** The caller's own capabilities: requester capability (V6) and active status (a restricted self-recipient never grants). */
+  actorRequesterCapable: boolean;
+  actorActive: boolean;
+  roles: VisitRoles;
+  now: Date;
+};
+
+/** The visit-window phase at `now` (a display hint; A/S/E/G per §B). */
+export function visitPhase(b: Pick<BookingRow, 'start_min' | 'end_min'>, now: Date): 'before_arrival' | 'arrival_open' | 'visit_window' | 'closeout_grace' | 'after_grace' {
+  const t = now.getTime();
+  const p = timePoints(b);
+  return t < p.A ? 'before_arrival' : t < p.S ? 'arrival_open' : t < p.E ? 'visit_window' : t < p.G ? 'closeout_grace' : 'after_grace';
+}
+
+/** §C.4/§C.7 action hints for one caller, mirroring the store's checks (no hint ever widens a right). */
+export function visitActionsFor(x: VisitViewInput): VisitViewAction[] {
+  const out: VisitViewAction[] = [];
+  const r = x.roles;
+  const confirmed = x.booking.status === 'confirmed';
+  if (confirmed) {
+    const state: VisitPhaseState = x.visit ? x.visit.state : 'scheduled';
+    const can = (action: VisitAction, extra: { companionCapable?: boolean; reviewReason?: ReviewReason | null } = {}) => {
+      const tr = transition(state, action, { now: x.now, booking: x.booking, ...extra });
+      return tr.kind !== 'refuse' && !(tr.kind === 'delegate_m06' && action !== 'stop' && action !== 'emergency') && timeGate(action, x.booking, x.visit, x.now).ok;
+    };
+    const start = x.rel && x.requesterCapable && x.companionCapable;
+    if (r.companion && start && can('arrive')) out.push('arrive');
+    if (r.rcpt && x.actorActive && state === 'arrived' && can('arrival_grant')) out.push('arrival_grant');
+    if (r.rcpt && state === 'arrived') out.push('arrival_refuse');
+    if (r.companion && start && state === 'arrival_confirmed' && can('check_in')) out.push('check_in');
+    if (r.companion && state === 'in_progress' && can('check_out', { companionCapable: x.companionCapable })) out.push('check_out');
+    if (r.companion && ((state === 'in_progress' && can('late_check_out')) || (state === 'needs_review' && x.visit?.review_reason === 'checkout_missing'))) out.push('late_check_out');
+    if (r.relActor && x.actorRequesterCapable && x.companionCapable && state === 'awaiting_review' && !x.settled && !x.disputed && !x.blockingOpenOrTriaged) out.push('confirm');
+    if (r.relActor && state === 'awaiting_review' && can('dispute')) out.push('dispute');
+    if (r.rcpt && state !== 'closed') out.push('stop');
+    if (r.relActor && state === 'scheduled' && can('no_show')) out.push('no_show');
+    if (r.companion && state === 'arrived' && can('recipient_unavailable')) out.push('recipient_unavailable');
+  }
+  if ((confirmed || x.booking.status === 'cancelled') && (r.companion || r.rcpt || r.relActor)) out.push('emergency');
+  if ((confirmed || x.booking.status === 'cancelled') && (r.companion || r.rcpt || r.canReadM06)) out.push('file_incident');
+  return VISIT_VIEW_ACTIONS.filter((a) => out.includes(a));
+}
+
+export type VisitView = {
+  state: VisitPhaseState | null;
+  version: number;
+  phase: ReturnType<typeof visitPhase> | null;
+  deadlines: { arrival_opens: string; start: string; end: string; closeout: string; review: string | null } | null;
+  actions_allowed: VisitViewAction[];
+};
+
+/** The additive §C.8 fields of every booking view: effective_status, visit and the money indicator. */
+export function m07ViewFields(x: VisitViewInput): { effective_status: EffectiveStatus; visit: VisitView; money: MoneyIndicator } {
+  const confirmed = x.booking.status === 'confirmed';
+  const p = timePoints(x.booking, x.visit);
+  const isoOf = (ms: number) => new Date(ms).toISOString();
+  return {
+    effective_status: effectiveStatus(x.booking, x.visit),
+    visit: {
+      state: confirmed ? (x.visit ? x.visit.state : 'scheduled') : (x.visit?.state ?? null),
+      version: x.visit?.version ?? 0,
+      phase: confirmed ? visitPhase(x.booking, x.now) : null,
+      deadlines: confirmed || x.visit ? { arrival_opens: isoOf(p.A), start: isoOf(p.S), end: isoOf(p.E), closeout: isoOf(p.G), review: p.D === null ? null : isoOf(p.D) } : null,
+      actions_allowed: visitActionsFor(x),
+    },
+    money: moneyIndicator(x),
+  };
+}
+
+/** Defaults for a view built without M07 facts (the accepted M06 unit tests): no visit, no M07 rights. */
+export function defaultM07ViewFields(b: Pick<BookingRow, 'status' | 'start_min' | 'end_min'>, money: { hasCharge: boolean; hasRelease: boolean }, now: Date) {
+  return m07ViewFields({
+    booking: b,
+    visit: null,
+    settled: money.hasRelease,
+    hasCharge: money.hasCharge,
+    hasRelease: money.hasRelease,
+    hasPayout: false,
+    disputed: false,
+    blockingOpenOrTriaged: false,
+    rel: false,
+    requesterCapable: false,
+    companionCapable: false,
+    actorRequesterCapable: false,
+    actorActive: false,
+    roles: { companion: false, rcpt: false, relActor: false, canReadM06: false },
+    now,
+  });
+}

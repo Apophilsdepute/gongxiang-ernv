@@ -143,30 +143,36 @@ describe('OD-M6-9 Option B: revocation is phase-aware and atomic with the M02 re
     expect(meetingDetail(store, { actorId: 'p-chen', bookingId: b.id, now: NOW })).toEqual({ ok: false, error: 'not_found' });
   });
 
-  it('T9: confirmed, revoked inside the visit window → no booking or ledger write; D3 suspended; OPS withdrawal still works', async () => {
+  // AUTH-M07-B2 (OD-B2-2; superseded by OD-M7-23 / DV-6), expectation-only. Original title:
+  // "T9: confirmed, revoked inside the visit window → no booking or ledger write; D3 suspended; OPS withdrawal still works".
+  it('T9: confirmed, revoked inside the visit window → M07: visit closed/authority_revoked with release; booking row unchanged; D3 suspended; OPS withdrawal now visit_started', async () => {
     const store = setup();
     const id = agreedPathB(store);
     const b = confirmBooking(store, id, PLACES.homeLi);
     const inWindow = at('2026-12-21T15:30');
     await revokeLiManager(inWindow.getTime());
     expect(fresh(store, b.id)).toMatchObject({ status: 'confirmed', version: b.version });
-    expect(listLedger(store, b.id)).toHaveLength(1);
+    expect(listLedger(store, b.id).map((x) => x.kind)).toEqual(['charge', 'release']);
+    expect(store.db.prepare('SELECT state, close_reason, version FROM visits WHERE booking_id = ?').get(b.id)).toEqual({ state: 'closed', close_reason: 'authority_revoked', version: 1 });
     expect(opsOf('booking_authority_lapsed')).toEqual([{ booking_id: b.id, phase: 'in_window' }]);
     expect(store.getProposal(id)).toMatchObject({ status: 'lapsed', close_reason: 'expired' });
     expect(meetingDetail(store, { actorId: 'p-chen', bookingId: b.id, now: inWindow })).toEqual({ ok: false, error: 'not_found' });
     const w = recordConsentOps(store, { ...OPS, input: { bookingId: b.id, expectedVersion: b.version, decision: 'withdraw' }, now: inWindow });
-    expect(w).toMatchObject({ ok: true, booking: { status: 'cancelled', end_reason: 'consent_withdrawn' } });
+    expect(w).toEqual({ ok: false, error: 'visit_started' });
     expect(listLedger(store, b.id).map((x) => x.kind)).toEqual(['charge', 'release']);
   });
 
-  it('T9b: revoked after the scheduled end → no write, no release; held charge left for M07; withdrawal refused', async () => {
+  // AUTH-M07-B2 (OD-B2-2; superseded by OD-M7-23 / DV-6), expectation-only. Original title:
+  // "T9b: revoked after the scheduled end → no write, no release; held charge left for M07; withdrawal refused".
+  it('T9b: revoked after the scheduled end → M07: visit closed/authority_revoked with release; booking row unchanged; withdrawal refused', async () => {
     const store = setup();
     const id = agreedPathB(store);
     const b = confirmBooking(store, id, PLACES.homeLi);
     const after = at('2026-12-21T17:00');
     await revokeLiManager(after.getTime());
     expect(fresh(store, b.id).status).toBe('confirmed');
-    expect(listLedger(store, b.id).map((x) => x.kind)).toEqual(['charge']);
+    expect(listLedger(store, b.id).map((x) => x.kind)).toEqual(['charge', 'release']);
+    expect(store.db.prepare('SELECT state, close_reason FROM visits WHERE booking_id = ?').get(b.id)).toEqual({ state: 'closed', close_reason: 'authority_revoked' });
     expect(opsOf('booking_authority_lapsed')).toEqual([{ booking_id: b.id, phase: 'after_end' }]);
     expect(recordConsentOps(store, { ...OPS, input: { bookingId: b.id, expectedVersion: b.version, decision: 'withdraw' }, now: after })).toMatchObject({
       ok: false,

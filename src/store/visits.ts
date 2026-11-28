@@ -47,11 +47,12 @@ import {
   REL_ACTOR,
   RCPT,
   reviewDeadlineFor,
+  revocationOutcome,
   timeGate,
   transition,
   versionDecision,
 } from '../domain/visits.ts';
-import { cancelConfirmedForEmergencyInTx, getBooking, progressFlags, withdrawConfirmedPreVisitInTx } from './bookings.ts';
+import { applyManagerRevocationInTx, cancelConfirmedForEmergencyInTx, getBooking, progressFlags, type RevocationHooks, withdrawConfirmedPreVisitInTx } from './bookings.ts';
 import { effectiveTimeInTx, persistHighWaterInTx } from './clock.ts';
 import type { Store } from './db.ts';
 import { lapseUnbookedLiveProposalsForOrderInTx } from './proposals.ts';
@@ -181,7 +182,7 @@ function insertArrivalConsentInTx(store: Store, c: VisitCtx, decision: 'grant' |
 }
 
 type VisitPatch = Partial<Pick<VisitRow, 'state' | 'checked_in_at' | 'checked_out_at' | 'review_deadline' | 'review_reason'>>;
-function updateVisitInTx(store: Store, c: VisitCtx, patch: VisitPatch & { state: Exclude<VisitState, 'closed'> }, action: VisitAction | 'sweep', actor: string, t: number): void {
+function updateVisitInTx(store: Store, c: VisitCtx, patch: VisitPatch & { state: Exclude<VisitState, 'closed'> }, action: VisitAction | 'sweep' | 'revoke', actor: string, t: number): void {
   const v = c.visit!;
   const next = { ...v, ...patch };
   store.db
@@ -878,4 +879,52 @@ export function sweepVisits(store: Store, p: { input: unknown; now: Date }): { o
         .prepare("SELECT id FROM bookings WHERE status = 'confirmed' AND id NOT IN (SELECT booking_id FROM visit_settlements) ORDER BY start_min, id")
         .all() as { id: string }[]).map((r) => r.id);
   return { ok: true, results: ids.map((id) => sweepOneBooking(store, { bookingId: id, now: p.now })) };
+}
+
+// ---- RV: the composed revocation inside the EXISTING M02 transaction (§C.5; AUTH-M07-B2 §9) ----------
+
+export type ComposedRevocationHooks = RevocationHooks & { afterVisitRevocation?: () => void };
+
+/**
+ * Revokes one ACTIVE manager authorization's effects, inside the caller's (M02) transaction. ONE
+ * effective time t is computed first and used by both paths and by the caller for the authorization
+ * row. The paths are mutually exclusive per booking:
+ *   - M06 (accepted, unchanged): pending bookings, and confirmed bookings before S with NO visit row
+ *     (void, or release → U5), the lapse audits and the proposal handling;
+ *   - M07 (§C.5 table): only bookings BOUND to this authorization (generation-specific) that have a
+ *     visit row or are scheduled at/after S: closed/authority_revoked with release, needs_review, or
+ *     unchanged (review/closed states). A closed visit is never written again.
+ * The manager being revoked receives no notice. Throws on any failure (the whole revocation rolls back).
+ */
+export function revokeAuthorityInTx(
+  store: Store,
+  p: { authorizationId: string; managerId: string; recipientId: string; now: Date; hooks?: ComposedRevocationHooks },
+): { at: Date } {
+  if (!store.db.isTransaction) throw new Error("revokeAuthorityInTx must run inside the caller's transaction");
+  const bound = (store.db.prepare("SELECT booking_id FROM booking_authority WHERE relation = 'manager' AND manager_auth_id = ? ORDER BY booking_id").all(p.authorizationId) as { booking_id: string }[]).map((r) => r.booking_id);
+  const ctxs = bound.map((id) => loadVisitCtx(store, id)).filter((c): c is VisitCtx => c !== undefined && c.booking.status === 'confirmed' && c.settlement === null);
+  const t = effectiveTimeInTx(store, p.now.getTime(), ctxs.flatMap((c) => [c.visit?.updated_at, c.booking.updated_at, c.orderUpdatedAt]));
+  const at = new Date(t);
+  applyManagerRevocationInTx(store, { managerId: p.managerId, recipientId: p.recipientId, now: at, hooks: p.hooks });
+  let wrote = false;
+  for (const id of bound) {
+    const c = loadVisitCtx(store, id); // re-read after the M06 path (which never touches a visited booking)
+    if (!c || c.booking.status !== 'confirmed' || c.settlement) continue;
+    // Post-revocation facts: the revoked manager is no longer an eligible notice recipient.
+    c.facts = { ...c.facts, boundAuthStatus: 'revoked' };
+    const out = revocationOutcome(c.visit ? c.visit.state : 'scheduled', c.booking, at);
+    if (out.kind === 'close') {
+      closeVisitInTx(store, c, out.basis, SYSTEM_ACTOR, t, SYSTEM_ACTOR);
+      wrote = true;
+    } else if (out.kind === 'visit') {
+      updateVisitInTx(store, c, { state: 'needs_review', review_reason: out.reviewReason! }, 'revoke', SYSTEM_ACTOR, t);
+      notifyInTx(store, c, 'visit_needs_review', t, SYSTEM_ACTOR);
+      audit(store, SYSTEM_ACTOR, 'visit_authority_revoked', { booking_id: c.booking.id, review_reason: out.reviewReason! }, t);
+      wrote = true;
+    }
+    // 'm06' (scheduled before S, no visit) was handled by the M06 path; 'none' leaves the visit unchanged.
+  }
+  p.hooks?.afterVisitRevocation?.();
+  if (wrote) persistHighWaterInTx(store, t);
+  return { at };
 }

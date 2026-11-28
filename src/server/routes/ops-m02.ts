@@ -16,7 +16,8 @@ import {
 import { CHECK_TYPES, capabilitiesOf, isAccountStatus, isCheckResult, isCheckType } from '../../domain/verification.ts';
 import { PERSONAS } from '../../domain/personas.ts';
 import type { AppEnv, AppServices } from '../app.ts';
-import { applyManagerRevocationInTx, opsBookingViewFor, opsVisitConsentItems, recordConsentOps } from '../../store/bookings.ts';
+import { opsBookingViewFor, opsVisitConsentItems, recordConsentOps } from '../../store/bookings.ts';
+import { revokeAuthorityInTx } from '../../store/visits.ts';
 import { sendError } from './orders.ts';
 
 type Body = Record<string, unknown> | null;
@@ -175,10 +176,13 @@ export function opsM02Routes({ config, store, now }: AppServices) {
         // M06 (OD-M6-9 Option B; F1, F3): revoking an ACTIVE manager also ends that manager's
         // bookings and live proposals for this recipient, phase-aware, inside THIS transaction
         // (never a nested one). Any failure throws and the whole revocation rolls back.
+        // M07 (AUTH-M07-B2 §9): the composed revocation dispatches each booking to exactly one of the
+        // accepted M06 path or the M07 visit matrix, with ONE effective time for both and for this row.
+        let at = nowIso();
         if (next === 'revoked' && auth.status === 'active') {
-          applyManagerRevocationInTx(store, { managerId: auth.manager_account_id, recipientId: auth.recipient_id, now: new Date(now()) });
+          at = revokeAuthorityInTx(store, { authorizationId: auth.id, managerId: auth.manager_account_id, recipientId: auth.recipient_id, now: new Date(now()) }).at.toISOString();
         }
-        store.setManagerAuthStatus(auth.id, next, nowIso());
+        store.setManagerAuthStatus(auth.id, next, at);
         audit(next === 'active' ? 'manager_authorization_activated' : 'manager_authorization_revoked', {
           simulated_actor: 'recipient_confirmation_simulation',
           authorization_id: auth.id,
