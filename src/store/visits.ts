@@ -314,8 +314,8 @@ function arrivalDecisionCore(store: Store, who: Who, actorStatusActive: boolean,
     updateVisitInTx(store, c, { state: 'arrival_confirmed' }, 'arrival_grant', who.key, t);
     audit(store, who.operator ? 'operator' : who.key, 'visit_arrival_granted', { booking_id: c.booking.id, method }, t);
   } else {
-    audit(store, who.operator ? 'operator' : who.key, 'visit_arrival_refused', { booking_id: c.booking.id, method }, t);
     closeVisitInTx(store, c, tr.basis, who.key, t, who.key);
+    audit(store, who.operator ? 'operator' : who.key, 'visit_arrival_refused', { booking_id: c.booking.id, method }, t); // §D.3 step 9
   }
   return committed(store, c, t);
 }
@@ -459,11 +459,12 @@ export function confirmVisit(store: Store, p: { actorId: string | null; bookingI
     if (isClosingReplay(c.visit, c.settlement, body.expectedVersion, 'confirm', actor.id)) return replay(c);
     if (c.booking.status !== 'confirmed') return fail('invalid_transition');
     if (c.settlement) return fail('visit_settled');
+    // §C.3 / N50: a restricted requester's confirmation is refused with 403 whatever the visit state.
+    if (!capabilitiesOf(actor).requester) return fail('requester_restricted'); // 403 (OD-M7-10)
     // D-4: the §D.5 race code only for "confirm vs dispute" (the dispute committed first); otherwise the
     // ordinary stale_version (also for a future version).
     if (body.expectedVersion !== versionOf(c)) return fail(stateOf(c) === 'disputed' && body.expectedVersion < versionOf(c) ? 'visit_state_changed' : 'stale_version');
     if (stateOf(c) !== 'awaiting_review') return fail('invalid_transition');
-    if (!capabilitiesOf(actor).requester) return fail('requester_restricted'); // 403 (OD-M7-10)
     if (!c.companionCapable) return fail('payout_on_hold'); // 409 (OD-M7-21)
     if (c.dispute || c.blockingOpen || c.blockingTriaged) return fail('incident_open');
 
@@ -559,7 +560,11 @@ export function disputeVisit(store: Store, p: { actorId: string | null; bookingI
     if (versionDecision(c.visit, body.expectedVersion, 'dispute', actor.id, 'disputed') === 'replay') return replay(c);
     if (c.booking.status !== 'confirmed') return fail('invalid_transition');
     // D-4 / §D.5 "confirm vs dispute": the loser gets visit_state_changed in both orderings.
-    if (c.settlement && body.expectedVersion < versionOf(c)) return fail('visit_state_changed');
+    if (c.settlement) {
+      if (c.settlement.basis === 'requester_confirmed' && body.expectedVersion < versionOf(c)) return fail('visit_state_changed');
+      const g0 = timeGate('dispute', c.booking, c.visit, new Date(t));
+      return fail(g0.ok ? 'visit_closed' : g0.error); // e.g. review_window_closed after an auto-settlement at D (N28/N29)
+    }
     if (body.expectedVersion !== versionOf(c)) return fail('stale_version');
     if (stateOf(c) !== 'awaiting_review') return fail(stateOf(c) === 'closed' ? 'visit_closed' : 'invalid_transition');
     const g = timeGate('dispute', c.booking, c.visit, new Date(t));
@@ -646,7 +651,7 @@ export function fileIncident(store: Store, p: { actorId: string | null; bookingI
     if (!actor) return fail('no_persona');
     const who = accountWho(actor);
     const c = loadVisitCtx(store, p.bookingId);
-    const a = c ? incidentAuthority(store, who, c, p.now) : null;
+    const a = c ? incidentAuthority(store, who, c, new Date(effectiveTime(store, p.now, c))) : null; // the effective time t (review I-2)
     if (!c || !a) return fail('not_found'); // authorization before the body (non-party 404 parity)
     const body = parseVisitBody(p.input, INCIDENT_FIELDS, { version: false });
     if (!body.ok) return body;
@@ -661,7 +666,7 @@ export function fileIncidentOps(store: Store, p: OpsSession & { input: unknown; 
     const body = parseVisitBody(p.input, INCIDENT_FIELDS, { version: false, bookingId: true });
     if (!body.ok) return body;
     const c = loadVisitCtx(store, body.bookingId!);
-    const a = c ? incidentAuthority(store, OPS_WHO, c, p.now) : null;
+    const a = c ? incidentAuthority(store, OPS_WHO, c, new Date(effectiveTime(store, p.now, c))) : null; // the effective time t (review I-2)
     if (!c || !a) return fail('not_found');
     return fileParsed(store, OPS_WHO, c, a, body.values.category!, body.values.severity!, p.now);
   });
@@ -703,8 +708,8 @@ function stopCore(store: Store, who: Who, bookingId: string, expectedVersion: nu
     }
     case 'close':
       if (c.visit) insertArrivalConsentInTx(store, c, 'withdraw', method, who.key, t);
-      audit(store, actorAudit, 'visit_stopped', { booking_id: c.booking.id, method }, t);
       closeVisitInTx(store, c, tr.basis, who.key, t, who.key);
+      audit(store, actorAudit, 'visit_stopped', { booking_id: c.booking.id, method }, t); // §D.3 step 9
       return committed(store, c, t);
     case 'visit':
       insertArrivalConsentInTx(store, c, 'withdraw', method, who.key, t);
@@ -786,8 +791,8 @@ function emergencyCore(store: Store, who: Who, bookingId: string, expectedVersio
     return committed(store, c, t);
   }
   if (tr.kind === 'close') {
-    audit(store, actorAudit, 'visit_emergency', { booking_id: c.booking.id, outcome: tr.basis }, t);
     closeVisitInTx(store, c, tr.basis, who.key, t, who.key);
+    audit(store, actorAudit, 'visit_emergency', { booking_id: c.booking.id, outcome: tr.basis }, t); // §D.3 step 9
     return committed(store, c, t);
   }
   if (tr.kind === 'visit') {
@@ -908,7 +913,7 @@ export function revokeAuthorityInTx(
   const ctxs = bound.map((id) => loadVisitCtx(store, id)).filter((c): c is VisitCtx => c !== undefined && c.booking.status === 'confirmed' && c.settlement === null);
   const t = effectiveTimeInTx(store, p.now.getTime(), ctxs.flatMap((c) => [c.visit?.updated_at, c.booking.updated_at, c.orderUpdatedAt]));
   const at = new Date(t);
-  applyManagerRevocationInTx(store, { managerId: p.managerId, recipientId: p.recipientId, now: at, hooks: p.hooks });
+  applyManagerRevocationInTx(store, { managerId: p.managerId, recipientId: p.recipientId, now: at, hooks: p.hooks, authorizationId: p.authorizationId });
   let wrote = false;
   for (const id of bound) {
     const c = loadVisitCtx(store, id); // re-read after the M06 path (which never touches a visited booking)
@@ -1000,7 +1005,7 @@ export function advanceDemoClock(store: Store, p: { wallMs: number; input: unkno
     let detail: Record<string, string | number | null>;
     const current = readDemoNow(store, p.wallMs);
     if (keys === 'advance') {
-      if (typeof o.advance !== 'string' || !(o.advance in ADVANCES)) return fail('invalid_field', 'advance');
+      if (typeof o.advance !== 'string' || !Object.hasOwn(ADVANCES, o.advance)) return fail('invalid_field', 'advance');
       target = current + ADVANCES[o.advance]!;
       detail = { advance: o.advance };
     } else if (keys === 'bookingId,to') {

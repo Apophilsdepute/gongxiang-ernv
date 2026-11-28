@@ -106,6 +106,15 @@ describe('exception paths (each with its own close_reason, AT-12)', () => {
     coherent(store);
   });
 
+  it('§D.3 step 9 (review Low-2): the action audit is written after the settlement, the order close and the notices', () => {
+    const { store } = fresh();
+    const b = confirmedSelf(store);
+    steps.arrive(store, b);
+    const n = store.auditEvents().length;
+    okResult(arrivalDecisionSelf(store, { actorId: 'p-wang', bookingId: b.id, input: { expectedVersion: 1, decision: 'refuse' }, now: atS(b, -5) }));
+    expect(store.auditEvents().slice(n).map((e) => e.operation)).toEqual(['order_closed_by_system', 'visit_closed', 'visit_arrival_refused']);
+  });
+
   it('V11 companion no-show (requester, and the OPS desk) and V12 recipient unavailable (companion, and the desk)', () => {
     const { store } = fresh();
     const b = confirmedSelf(store);

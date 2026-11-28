@@ -127,6 +127,26 @@ describe('restrictions during review (OD-M7-10, OD-M7-21)', () => {
     expect(count(s.store, 'visit_settlements') + count(s2.store, 'visit_settlements')).toBe(0);
   });
 
+  it('N50 on ONE visit (review Low-1): a restricted requester disputes (200), then confirms the same visit → 403 requester_restricted; no settlement', () => {
+    const s = fresh();
+    const b = confirmedSelf(s.store);
+    toAwaiting(s.store, b);
+    restrictAccount(s.store, 'p-wang');
+    okResult(dispute(s.store, b, 'p-wang', atE(b, 30)));
+    for (const expectedVersion of [4, 5]) {
+      expect(unchanged(s, () => confirmVisit(s.store, { actorId: 'p-wang', bookingId: b.id, input: { expectedVersion }, now: atE(b, 31) }))).toEqual({ ok: false, error: 'requester_restricted' });
+    }
+    expect(count(s.store, 'visit_settlements')).toBe(0);
+  });
+
+  it('a stale dispute after an AUTO-settlement at D gets the specific time code, not visit_state_changed (review Low-4)', () => {
+    const s = fresh();
+    const b = confirmedSelf(s.store);
+    toAwaiting(s.store, b);
+    expect(sweep(s.store, D(s.store, b))).toMatchObject({ results: [{ outcome: 'settled', reason: 'auto_window' }] });
+    expect(unchanged(s, () => disputeVisit(s.store, { actorId: 'p-wang', bookingId: b.id, input: { expectedVersion: 4, reasonCode: 'other' }, now: ms(D(s.store, b), 5) }))).toEqual({ ok: false, error: 'review_window_closed' });
+  });
+
   it('N51: a restricted requester\'s otherwise eligible, undisputed visit auto-settles at D (AUTO needs no requester capability)', () => {
     const s = fresh();
     const b = confirmedSelf(s.store);

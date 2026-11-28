@@ -139,8 +139,11 @@ describe('the eight required composed-revocation cases (AUTH-M07-B2 §9)', () =>
     reauthorize(store);
     const bB = confirmBooking(store, agreedPathB(store, { start: '2026-12-23T15:00' }), PLACES.homeLi, KEY3); // bound to ma-li-2
     expect(store.db.prepare('SELECT manager_auth_id FROM booking_authority WHERE booking_id = ?').get(bB.id)).toEqual({ manager_auth_id: 'ma-li-2' });
+    const auditsBefore = store.auditEvents().length;
     revoke(store, atS(bB, 30), 'ma-li-2');
     expect({ booking: bookingRow(store, a.id), visit: visitRow(store, a.id) }).toEqual(historical);
+    // security review L-2: no audit row of the generation-B revocation names the generation-A booking
+    expect(store.auditEvents().slice(auditsBefore).filter((e) => e.detail.includes(a.id))).toEqual([]);
     expect(visitRow(store, bB.id)).toMatchObject({ close_reason: 'authority_revoked' });
     coherent(store);
   }, 20_000);

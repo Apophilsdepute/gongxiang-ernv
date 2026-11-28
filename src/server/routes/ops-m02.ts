@@ -179,17 +179,24 @@ export function opsM02Routes({ config, store, now }: AppServices) {
         // M07 (AUTH-M07-B2 §9): the composed revocation dispatches each booking to exactly one of the
         // accepted M06 path or the M07 visit matrix, with ONE effective time for both and for this row.
         let at = nowIso();
+        let composed = false;
         if (next === 'revoked' && auth.status === 'active') {
           at = revokeAuthorityInTx(store, { authorizationId: auth.id, managerId: auth.manager_account_id, recipientId: auth.recipient_id, now: new Date(now()) }).at.toISOString();
+          composed = true;
         }
         store.setManagerAuthStatus(auth.id, next, at);
-        audit(next === 'active' ? 'manager_authorization_activated' : 'manager_authorization_revoked', {
+        const detail = {
           simulated_actor: 'recipient_confirmation_simulation',
           authorization_id: auth.id,
           recipient_id: auth.recipient_id,
           from: auth.status,
           to: next,
-        });
+        };
+        const operation = next === 'active' ? 'manager_authorization_activated' : 'manager_authorization_revoked';
+        // The composed revocation stamps its route audit with the same effective time (review Low-3);
+        // every other decision keeps the accepted M02 audit unchanged.
+        if (composed) store.appendAudit({ actor: 'operator', operation, detail: JSON.stringify(detail), at });
+        else audit(operation, detail);
         return { ok: true as const, status: next };
       });
     } catch (e) {

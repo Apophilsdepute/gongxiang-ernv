@@ -163,11 +163,30 @@ describe('OPS routes: recipient channel (accountless only), desk, clock and swee
     expect(await json(await ops.post('/api/ops/clock', { advance: '15m' }))).toMatchObject({ status: 200, body: { offset_ms: 15 * MIN, simulated: true } });
     expect(await noWrite(t, async () => json(await ops.post('/api/ops/clock', { to: 'S', bookingId })))).toEqual({ status: 409, body: { error: 'clock_not_forward' } });
     expect(await noWrite(t, async () => json(await ops.post('/api/ops/clock', { advance: '2h' })))).toEqual({ status: 400, body: { error: 'invalid_field', field: 'advance' } });
+    for (const proto of ['constructor', '__proto__', 'toString']) {
+      expect(await noWrite(t, async () => json(await ops.post('/api/ops/clock', { advance: proto })))).toEqual({ status: 400, body: { error: 'invalid_field', field: 'advance' } }); // review L-1
+    }
     expect(t.store.auditEvents().filter((e) => e.operation === 'demo_clock_advanced')).toHaveLength(1);
     expect(clockState(t.store).offset_ms).toBe(15 * MIN);
     expect(await json(await ops.post('/api/ops/sweep', {}))).toEqual({ status: 200, body: { results: [], total: 0 } });
     expect(await noWrite(t, async () => json(await ops.post('/api/ops/sweep', { bookingId })))).toEqual({ status: 200, body: { results: [{ booking_id: bookingId, outcome: 'skipped', reason: 'visit_settled' }], total: 1 } });
     void NOW;
+  });
+});
+
+describe('the M02 revocation route uses one effective time (review Low-3)', () => {
+  it('the route audit, the authorization row and the M07 rows carry the same composed time', async () => {
+    const t = app();
+    const { bookingId } = pathB.confirmed(t);
+    t.set(plus(B_START, 10));
+    const ops = await operatorOnly(t);
+    await ops.post('/api/ops/recipient-confirmation/open', {});
+    expect((await ops.post('/api/ops/recipient-confirmation', { authorizationId: 'ma-li-1', decision: 'revoke' })).status).toBe(200);
+    const revokedAt = t.store.listManagerAuths().find((a) => a.id === 'ma-li-1')!.revoked_at;
+    const auditAt = t.store.auditEvents().filter((e) => e.operation === 'manager_authorization_revoked').map((e) => e.at);
+    const settlementAt = (t.store.db.prepare('SELECT at FROM visit_settlements WHERE booking_id = ?').get(bookingId) as { at: string }).at;
+    expect(auditAt).toEqual([revokedAt]);
+    expect(settlementAt).toBe(revokedAt);
   });
 });
 

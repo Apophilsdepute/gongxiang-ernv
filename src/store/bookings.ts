@@ -650,15 +650,26 @@ export function meetingDetail(
  */
 export function applyManagerRevocationInTx(
   store: Store,
-  p: { managerId: string; recipientId: string; now: Date; hooks?: RevocationHooks },
+  p: { managerId: string; recipientId: string; now: Date; hooks?: RevocationHooks; authorizationId?: string },
 ): RevocationPlan {
   if (!store.db.isTransaction) throw new Error("applyManagerRevocationInTx must run inside the caller's transaction");
   p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1)
   const proposals = (
     store.db.prepare('SELECT * FROM proposals WHERE requester_account_id = ? AND recipient_id = ? ORDER BY id').all(p.managerId, p.recipientId) as ProposalRow[]
   ).map((r) => plain<ProposalRow>(r));
-  const withStart = proposals.map((proposal) => ({ proposal, currentStart: currentStart(store, proposal) ?? '0000-01-01T00:00' }));
-  const bookings = proposals.flatMap((x) => listBookingsForProposal(store, x.id));
+  // M07 (AUTH-M07-B2 §9; security review L-2): when the composed revocation names the authorization,
+  // proposals whose bookings are bound to ANOTHER authorization (an earlier generation) are left out,
+  // so a generation-B revocation never touches or audits a historical generation-A booking. Unbound
+  // (v6 back-filled) bookings keep the accepted pair-based M06 behaviour.
+  const boundElsewhere = (proposalId: string) =>
+    p.authorizationId !== undefined &&
+    listBookingsForProposal(store, proposalId).some((b) => {
+      const ba = store.db.prepare('SELECT relation, manager_auth_id FROM booking_authority WHERE booking_id = ?').get(b.id) as { relation: string; manager_auth_id: string | null } | undefined;
+      return ba?.relation === 'manager' && ba.manager_auth_id !== p.authorizationId;
+    });
+  const scoped = proposals.filter((x) => !boundElsewhere(x.id));
+  const withStart = scoped.map((proposal) => ({ proposal, currentStart: currentStart(store, proposal) ?? '0000-01-01T00:00' }));
+  const bookings = scoped.flatMap((x) => listBookingsForProposal(store, x.id));
   const planned = bookingRevocationPlan({ managerId: p.managerId, recipientId: p.recipientId, now: p.now }, withStart, bookings);
   // M07 dispatch (AUTH-M07-B2 §9): a confirmed booking that already has a visit row (arrival opens at
   // S − 30 min) follows the M07 revocation matrix (applyVisitRevocationInTx), never the M06 U5 path.
