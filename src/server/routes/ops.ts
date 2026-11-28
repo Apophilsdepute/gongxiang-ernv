@@ -7,6 +7,7 @@ import { resetToFixture } from '../../store/reset.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { LoginLimiter, MIN_PASSCODE_LENGTH, passcodeMatches } from '../guards.ts';
 import { opsM02Routes } from './ops-m02.ts';
+import { opsVisitRoutes } from './ops-visits.ts';
 
 const RESET_TOKEN_TTL_MS = 60_000;
 
@@ -119,6 +120,8 @@ export function opsRoutes(services: AppServices) {
   // M02: simulated verification, restriction, manager requests and recipient confirmation.
   // Registered after the operator check above, so it applies to all of them.
   ops.route('/', opsM02Routes(services));
+  // M07 Batch 2: OPS recipient-channel visit actions, the demo clock, the sweep and the desk actions.
+  ops.route('/', opsVisitRoutes(services));
 
   return ops;
 }

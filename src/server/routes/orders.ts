@@ -62,6 +62,21 @@ const STATUS: Record<string, 400 | 401 | 403 | 404 | 409> = {
   idempotency_key_reused: 409,
   mock_payment_declined: 409,
   confirmation_context_required: 409,
+  // M07 (Batch 2, AUTH-M07-B2; §C.4, §C.7, §D.5; OD-B2-3). requester_restricted is 409 for the START
+  // failure; the visit routes answer V6's requester_restricted with the approved 403.
+  arrival_not_open: 409,
+  visit_closeout_pending: 409,
+  no_show_too_early: 409,
+  unavailable_too_early: 409,
+  check_out_still_open: 409,
+  review_window_closed: 409,
+  visit_closed: 409,
+  visit_state_changed: 409,
+  visit_settled: 409,
+  payout_on_hold: 409,
+  requester_restricted: 409,
+  incident_open: 409,
+  clock_not_forward: 409,
 };
 
 /** Maps a domain/store error to the standard `{error[, field]}` response. Unknown codes → 500. */

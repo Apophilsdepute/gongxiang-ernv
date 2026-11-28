@@ -18,6 +18,7 @@ import { orderRoutes } from './routes/orders.ts';
 import { orderProposalsHandler, proposalRoutes } from './routes/proposals.ts';
 import { recipientRoutes } from './routes/recipients.ts';
 import { bookingRoutes } from './routes/bookings.ts';
+import { visitRoutes } from './routes/visits.ts';
 import { type Session, SessionStore } from './session.ts';
 
 /** `now` is the WALL clock source (tests inject a fixed or movable one); the demo clock is derived from it. */
@@ -107,6 +108,7 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   app.route('/api/companions', companionRoutes(services));
   app.route('/api/proposals', proposalRoutes(services));
   app.route('/api/bookings', bookingRoutes(services)); // M06 Batch 2
+  app.route('/api/bookings', visitRoutes(services)); // M07 Batch 2 (POST /:id/visit/*)
 
   // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
   if (config.demoMode) app.route('/api/ops', opsRoutes(services));

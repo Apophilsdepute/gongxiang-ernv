@@ -46,6 +46,9 @@ import {
   REL,
   REL_ACTOR,
   RCPT,
+  effectiveStatus,
+  timePoints,
+  visitActionsFor,
   reviewDeadlineFor,
   revocationOutcome,
   timeGate,
@@ -53,7 +56,7 @@ import {
   versionDecision,
 } from '../domain/visits.ts';
 import { applyManagerRevocationInTx, cancelConfirmedForEmergencyInTx, getBooking, progressFlags, type RevocationHooks, withdrawConfirmedPreVisitInTx } from './bookings.ts';
-import { effectiveTimeInTx, persistHighWaterInTx } from './clock.ts';
+import { advanceClockInTx, effectiveTimeInTx, persistHighWaterInTx, readDemoNow } from './clock.ts';
 import type { Store } from './db.ts';
 import { lapseUnbookedLiveProposalsForOrderInTx } from './proposals.ts';
 
@@ -927,4 +930,95 @@ export function revokeAuthorityInTx(
   p.hooks?.afterVisitRevocation?.();
   if (wrote) persistHighWaterInTx(store, t);
   return { at };
+}
+
+// ---- OPS read models and the OPS clock (AUTH-M07-B2 OD-B2-4) ------------------------------------------
+
+/** The OPS projection of one booking's visit: ids, schedule and states only (no amount, no D3, no identity). */
+export function opsVisitView(store: Store, bookingId: string, now: Date) {
+  const c = loadVisitCtx(store, bookingId);
+  if (!c) return undefined;
+  const actions = visitActionsFor({
+    booking: c.booking,
+    visit: c.visit,
+    settled: c.settlement !== null,
+    hasCharge: true,
+    hasRelease: false,
+    hasPayout: false,
+    disputed: c.dispute !== null,
+    blockingOpenOrTriaged: c.blockingOpen || c.blockingTriaged,
+    rel: REL(c.facts),
+    requesterCapable: c.requesterCapable,
+    companionCapable: c.companionCapable,
+    actorRequesterCapable: false,
+    actorActive: true,
+    roles: { companion: false, rcpt: c.recipientSelfAccountId === null, relActor: false, canReadM06: false },
+    now,
+  });
+  return {
+    booking_id: c.booking.id,
+    start_local: c.booking.start_local,
+    duration_min: c.booking.duration_min,
+    effective_status: effectiveStatus(c.booking, c.visit),
+    visit_state: c.booking.status === 'confirmed' ? stateOf(c) : null,
+    visit_version: versionOf(c),
+    recipient_channel: c.recipientSelfAccountId === null ? ('operator_simulation' as const) : ('self_account' as const),
+    // the recipient-channel actions OPS may take now (accountless recipients only)
+    channel_actions: c.recipientSelfAccountId === null ? actions : [],
+  };
+}
+
+/** Accountless recipients' confirmed, unsettled bookings (the OPS 到达确认模拟 list). */
+export function opsArrivalItems(store: Store, now: Date) {
+  const ids = (store.db
+    .prepare(
+      `SELECT b.id FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id
+       WHERE b.status = 'confirmed' AND r.self_account_id IS NULL
+         AND b.id NOT IN (SELECT booking_id FROM visit_settlements) ORDER BY b.start_min, b.id`,
+    )
+    .all() as { id: string }[]).map((x) => x.id);
+  return ids.flatMap((id) => {
+    const v = opsVisitView(store, id, now);
+    return v ? [v] : [];
+  });
+}
+
+const ADVANCES: Record<string, number> = { '15m': 15 * 60_000, '1h': 3_600_000, '1d': 86_400_000 };
+
+/**
+ * OPS forward-only clock advance (§C.6): exactly {advance: '15m' | '1h' | '1d'} or exactly
+ * {to: 'A' | 'S' | 'E' | 'G' | 'D', bookingId}. Every change is audited. 409 clock_not_forward when
+ * the target is not strictly later than the current demo time.
+ */
+export function advanceDemoClock(store: Store, p: { wallMs: number; input: unknown }): { ok: true; demoMs: number } | VisitOpError {
+  return store.transactionStrict<{ ok: true; demoMs: number } | VisitOpError>(() => {
+    const x = p.input;
+    if (typeof x !== 'object' || x === null || Array.isArray(x)) return fail('invalid_field', 'body');
+    const keys = Object.keys(x).sort().join(',');
+    const o = x as Record<string, unknown>;
+    let target: number;
+    let detail: Record<string, string | number | null>;
+    const current = readDemoNow(store, p.wallMs);
+    if (keys === 'advance') {
+      if (typeof o.advance !== 'string' || !(o.advance in ADVANCES)) return fail('invalid_field', 'advance');
+      target = current + ADVANCES[o.advance]!;
+      detail = { advance: o.advance };
+    } else if (keys === 'bookingId,to') {
+      if (typeof o.bookingId !== 'string' || !/^bk-[0-9a-f]{16}$/.test(o.bookingId)) return fail('invalid_field', 'bookingId');
+      if (typeof o.to !== 'string' || !['A', 'S', 'E', 'G', 'D'].includes(o.to)) return fail('invalid_field', 'to');
+      const c = loadVisitCtx(store, o.bookingId);
+      if (!c) return fail('not_found');
+      const tp = timePoints(c.booking, c.visit);
+      const pick = { A: tp.A, S: tp.S, E: tp.E, G: tp.G, D: tp.D }[o.to as 'A' | 'S' | 'E' | 'G' | 'D'];
+      if (pick === null) return fail('invalid_transition'); // no review deadline yet
+      target = pick;
+      detail = { to: o.to, booking_id: c.booking.id };
+    } else {
+      return fail('invalid_field', 'body');
+    }
+    const r = advanceClockInTx(store, p.wallMs, target);
+    if (!r.ok) return fail('clock_not_forward');
+    audit(store, 'operator', 'demo_clock_advanced', { ...detail, demo_time: iso(r.demoMs), offset_ms: r.demoMs - p.wallMs }, r.demoMs);
+    return { ok: true, demoMs: r.demoMs };
+  });
 }
