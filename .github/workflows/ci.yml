@@ -54,7 +54,26 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      # AUTH-M07-B2-CI-2 (controlled experiment): the same full Vitest suite in two NON-overlapping
+      # phases, so the worker-thread race file never runs alongside the other files. Phase A + Phase B
+      # = exactly the original inventory. Both phases always report; any failure fails the job.
+      - name: Runner resources (diagnostic)
+        run: node -e "const os=require('os');console.log('cpus',os.cpus().length,os.cpus()[0]&&os.cpus()[0].model);console.log('totalmem_mb',Math.round(os.totalmem()/1048576),'freemem_mb',Math.round(os.freemem()/1048576));console.log('platform',os.platform(),os.release())"
+      - name: Vitest phase A (everything except the M07 B2 race file)
+        id: phaseA
+        continue-on-error: true
+        run: npm test -- --exclude tests/integration/m07-b2-concurrency.test.ts
+      - name: Vitest phase B (only the M07 B2 race file)
+        id: phaseB
+        if: ${{ !cancelled() && steps.phaseA.outcome != 'skipped' }}
+        continue-on-error: true
+        run: npm test -- tests/integration/m07-b2-concurrency.test.ts
+      - name: Both Vitest phases must pass
+        if: ${{ !cancelled() && steps.phaseA.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          echo "phase A: ${{ steps.phaseA.outcome }}; phase B: ${{ steps.phaseB.outcome }}"
+          test "${{ steps.phaseA.outcome }}" = "success" && test "${{ steps.phaseB.outcome }}" = "success"
       - run: npm run build
 
   windows-e2e-smoke:
