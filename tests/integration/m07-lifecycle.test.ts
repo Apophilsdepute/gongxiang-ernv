@@ -12,9 +12,13 @@ import {
   confirmVisit,
   deskVisitAction,
   lateCheckOutVisit,
+  emergencyVisit,
   noShowVisit,
+  stopVisit,
+  stopVisitOps,
   unavailableVisit,
 } from '../../src/store/visits.ts';
+import { recordConsentSelf } from '../../src/store/bookings.ts';
 import { advance } from '../support/visits.ts';
 import {
   atE,
@@ -258,5 +262,136 @@ describe('G1-D in M07 writes (D-1)', () => {
     expect(consentAt).toBe(arrived);
     expect(clockState(store).high_water_ms).toBe(Date.parse(arrived));
     void checkOutVisit;
+  });
+});
+
+// ---- CP-3: STOP and V10 (never time-gated; D-3) ------------------------------------------------------
+
+describe('STOP (RCPT; never time-gated)', () => {
+  const stop = (b: { id: string }, actorId: string, expectedVersion: number, now: Date) => stopVisit(s.store, { actorId, bookingId: b.id, input: { expectedVersion }, now });
+
+  it('N49: STOP before E with no visit produces exactly the M06 withdrawal rows (U5), and the M06 /consent route is unchanged', () => {
+    const rows = (store: typeof s.store, id: string) => ({
+      booking: store.db.prepare('SELECT status, end_reason, version FROM bookings WHERE id = ?').get(id),
+      consents: store.db.prepare('SELECT stage, decision, method, actor FROM visit_consents WHERE booking_id = ? ORDER BY seq').all(id),
+      ledger: ledgerKinds(store, id),
+      settlement: settlementOf(store, id),
+      closures: count(store, 'booking_closures'),
+      visits: count(store, 'visits'),
+      notices: count(store, 'mock_notifications'),
+      clock: clockState(store),
+      audits: store.auditEvents().map((e) => e.operation).slice(-3),
+    });
+    s = scratchStore();
+    const b1 = confirmedSelf(s.store);
+    okResult(stop(b1, 'p-wang', 0, atS(b1, 30)));
+    const viaStop = rows(s.store, b1.id);
+    s.cleanup();
+    s = scratchStore();
+    const b2 = confirmedSelf(s.store);
+    expect(recordConsentSelf(s.store, { actorId: 'p-wang', bookingId: b2.id, input: { expectedVersion: b2.version, decision: 'withdraw' }, now: atS(b2, 30) })).toMatchObject({ ok: true });
+    expect(rows(s.store, b2.id)).toEqual(viaStop);
+    expect(viaStop.settlement).toMatchObject({ basis: 'consent_withdrawn_prior' });
+    expect(viaStop.closures).toBe(0);
+  });
+
+  it('N41: STOP in arrival_confirmed after E → closed/recipient_stopped with release; STOP after E with no visit inserts closed/recipient_stopped', () => {
+    s = scratchStore();
+    const b = confirmedSelf(s.store);
+    steps.arrive(s.store, b);
+    steps.grant(s.store, b);
+    okResult(stop(b, 'p-wang', 2, atE(b, 5)));
+    expect(visitRow(s.store, b.id)).toMatchObject({ state: 'closed', close_reason: 'recipient_stopped' });
+    expect(ledgerKinds(s.store, b.id)).toEqual(['charge', 'release']);
+    s.cleanup();
+    s = scratchStore();
+    const b2 = confirmedSelf(s.store);
+    okResult(stop(b2, 'p-wang', 0, atE(b2, 90)));
+    expect(visitRow(s.store, b2.id)).toMatchObject({ state: 'closed', close_reason: 'recipient_stopped', version: 1 });
+    expect(ledgerKinds(s.store, b2.id)).toEqual(['charge', 'release']);
+    coherent(s.store);
+  });
+
+  it('STOP after check-in → needs_review/recipient_stopped (moderator); never forced; D-3: an older valid version is still evaluated against the current state', () => {
+    s = scratchStore();
+    const b = confirmedSelf(s.store);
+    toInProgress(s.store, b);
+    okResult(stop(b, 'p-wang', 2, atS(b, 30))); // the client still saw arrival_confirmed (version 2)
+    expect(visitRow(s.store, b.id)).toMatchObject({ state: 'needs_review', review_reason: 'recipient_stopped' });
+    expect(ledgerKinds(s.store, b.id)).toEqual(['charge']);
+    expect(unchanged(s, () => stop(b, 'p-wang', 9, atS(b, 31)))).toEqual({ ok: false, error: 'stale_version' }); // a future version
+    // exact replay of the needs_review STOP, and the record-only repeat in needs_review (D-5)
+    expect(unchanged(s, () => stop(b, 'p-wang', 3, atS(b, 32)))).toMatchObject({ ok: true, replay: true });
+    expect(unchanged(s, () => stop(b, 'p-wang', 4, atS(b, 33)))).toMatchObject({ ok: true, noop: true });
+  });
+
+  it('N46: STOP by the manager, the companion, or OPS for a recipient with an account → 404 (nothing written)', () => {
+    s = scratchStore();
+    const b = confirmedSelf(s.store);
+    steps.arrive(s.store, b);
+    for (const actorId of [COMPANION, 'p-zhou']) expect(unchanged(s, () => stop(b, actorId, 1, atS(b, -5)))).toEqual({ ok: false, error: 'not_found' });
+    expect(unchanged(s, () => stopVisitOps(s.store, { ...OPS, input: { bookingId: b.id, expectedVersion: 1 }, now: atS(b, -5) }))).toEqual({ ok: false, error: 'not_found' });
+    s.cleanup();
+    s = scratchStore();
+    const b2 = confirmedManaged(s.store);
+    steps.arrive(s.store, b2);
+    expect(unchanged(s, () => stopVisit(s.store, { actorId: 'p-li-daughter', bookingId: b2.id, input: { expectedVersion: 1 }, now: atS(b2, -5) }))).toEqual({ ok: false, error: 'not_found' });
+    okResult(stopVisitOps(s.store, { ...OPS, input: { bookingId: b2.id, expectedVersion: 1 }, now: atS(b2, -5) })); // the accountless recipient's channel
+    expect(visitRow(s.store, b2.id)).toMatchObject({ close_reason: 'recipient_stopped' });
+  }, 20_000);
+
+  it('a restricted self-recipient may STOP (never grant); a STOP replay of a closing STOP is a no-op', () => {
+    s = scratchStore();
+    const b = confirmedSelf(s.store);
+    steps.arrive(s.store, b);
+    restrictAccount(s.store, 'p-wang');
+    expect(unchanged(s, () => arrivalDecisionSelf(s.store, { actorId: 'p-wang', bookingId: b.id, input: { expectedVersion: 1, decision: 'grant' }, now: atS(b, -5) }))).toEqual({ ok: false, error: 'recipient_not_eligible' });
+    okResult(stop(b, 'p-wang', 1, atS(b, -5)));
+    expect(unchanged(s, () => stop(b, 'p-wang', 1, atS(b, -4)))).toMatchObject({ ok: true, replay: true });
+  });
+});
+
+describe('V10 emergency (never time-gated; no external call)', () => {
+  const emergency = (b: { id: string }, actorId: string, expectedVersion: number, now: Date) => emergencyVisit(s.store, { actorId, bookingId: b.id, input: { expectedVersion }, now });
+
+  it('before S with no visit (companion): the booking is cancelled with emergency_prestart and an emergency closure row; an exact replay writes nothing', () => {
+    s = scratchStore();
+    const b = confirmedSelf(s.store);
+    okResult(emergency(b, COMPANION, 0, atS(b, -120)));
+    expect(s.store.db.prepare('SELECT status, end_reason FROM bookings WHERE id = ?').get(b.id)).toEqual({ status: 'cancelled', end_reason: 'companion_cancelled' });
+    expect(settlementOf(s.store, b.id)).toEqual({ outcome: 'release', basis: 'emergency_prestart', decided_by: COMPANION });
+    expect(s.store.db.prepare('SELECT emergency, by_role FROM booking_closures WHERE booking_id = ?').get(b.id)).toEqual({ emergency: 1, by_role: 'companion' });
+    expect(unchanged(s, () => emergency(b, COMPANION, 0, atS(b, -110)))).toMatchObject({ ok: true, replay: true });
+    coherent(s.store);
+  });
+
+  it('before S via the recipient channel: the withdrawal path with emergency_prestart; at/after S without check-in → closed/emergency_pre_checkin (release)', () => {
+    s = scratchStore();
+    const b = confirmedSelf(s.store);
+    okResult(emergency(b, 'p-wang', 0, atS(b, -120)));
+    expect(s.store.db.prepare('SELECT status, end_reason FROM bookings WHERE id = ?').get(b.id)).toEqual({ status: 'cancelled', end_reason: 'consent_withdrawn' });
+    expect(s.store.db.prepare('SELECT emergency, by_role FROM booking_closures WHERE booking_id = ?').get(b.id)).toEqual({ emergency: 1, by_role: 'recipient' });
+    s.cleanup();
+    s = scratchStore();
+    const b2 = confirmedSelf(s.store);
+    okResult(emergency(b2, 'p-wang', 0, atS(b2, 0)));
+    expect(visitRow(s.store, b2.id)).toMatchObject({ state: 'closed', close_reason: 'emergency_pre_checkin' });
+    s.cleanup();
+    s = scratchStore();
+    const b3 = confirmedSelf(s.store);
+    steps.arrive(s.store, b3);
+    okResult(emergency(b3, COMPANION, 1, atS(b3, -5)));
+    expect(visitRow(s.store, b3.id)).toMatchObject({ close_reason: 'emergency_pre_checkin' });
+    expect(ledgerKinds(s.store, b3.id)).toEqual(['charge', 'release']);
+  }, 20_000);
+
+  it('after check-in → needs_review/emergency_after_checkin (no money); N44 (store part): V10 after G is accepted', () => {
+    s = scratchStore();
+    const b = confirmedSelf(s.store);
+    toInProgress(s.store, b);
+    okResult(emergency(b, COMPANION, 3, atE(b, 120))); // long after G
+    expect(visitRow(s.store, b.id)).toMatchObject({ state: 'needs_review', review_reason: 'emergency_after_checkin' });
+    expect(ledgerKinds(s.store, b.id)).toEqual(['charge']);
+    expect(unchanged(s, () => emergency(b, 'p-zhou', 4, atE(b, 121)))).toEqual({ ok: false, error: 'not_found' });
   });
 });

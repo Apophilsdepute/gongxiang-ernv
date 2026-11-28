@@ -36,7 +36,19 @@
 *(to be completed)*
 
 ## 10. Limitations (carried forward and new)
-*(to be completed)*
+*(full register to be completed)*
+
+- **L-B2-1 (D-1, classroom only):** inherited M02–M05 write timestamps (no monotonic SQL guard) are not covered by the G1-D floor after a restart with a backwards host clock.
+- **L-B2-2 (verification infrastructure; AUTH-M07-B2-CI-1):** Windows test execution times vary materially between runs, and several unrelated accepted tests have exceeded their execution budgets.
+  - **Event:** push CI `46148180781` on `372497b` (CP-1), attempt 1. Windows unit failed 1735/1736 in 445.31 s: the accepted `migration-v4.test.ts` MIG4-1 timed out at 7,695 ms (5 s default).
+  - **Same test elsewhere:** 817 ms and 749 ms in earlier runs; 923 ms in the authorized no-edit rerun.
+  - **Authorized rerun:** attempt 2 of the same run, on the same commit `372497b`. It passed 1736/1736 in 323.83 s, on the same image (windows-2025-vs2026 20261111.635), runner version 2.338.2, Node 24.22.3 and Vitest 5.1.0.
+  - **Slowdown:** median common-file slowdown against the baseline run `45877137172` (`a63319f`, 314.88 s) was 1.32× in attempt 1 and 1.05× in attempt 2. Attempt 1 outliers included `ops.test.ts` (1.6 s → 18.5 s), `order-discoverable` (1.1 s → 8.6 s) and `bookings-lifecycle` (2.2 s → 12.0 s). Files that CP-1 cannot affect (`m07-sql-guards`, `m07-cascade`, the migration suites) were also slower.
+  - **Local check:** comparative full-suite runs showed no systematic CP-1 slowdown (73 common files: 76.7 s at base, 75.6 s at head).
+  - **Cause:** the evidence does not establish a root cause. The logs expose no resource telemetry. Cross-referenced with B1-L10 and B1-L11; the causes are not claimed to be identical.
+  - **Changes:** no accepted test timeout, global timeout, concurrency, workflow or runner setting was changed.
+  - **Scope:** the passing rerun demonstrates passing behaviour on that attempt only, not the elimination of the timing issue.
+
 
 ## 11. Excluded scope
 *(to be completed)*

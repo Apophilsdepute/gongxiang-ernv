@@ -385,6 +385,7 @@ function applyConsentDecision(
   actor: string,
   now: Date,
   hooks?: BookingHooks,
+  m07?: { closureRole: ClosureRole },
 ): BookingRow {
   const b = l.booking;
   insertConsent(store, b, decision, method, actor, now);
@@ -394,9 +395,11 @@ function applyConsentDecision(
   if (decision === 'grant') {
     next = writeBooking(store, b, { kind: 'grant' }, now);
   } else if (b.status === 'confirmed') {
-    insertLedger(store, b, 'release', null, now, { basis: preVisitBasisFor('consent_withdrawn', b, now), decidedBy: actor });
+    insertLedger(store, b, 'release', null, now, { basis: preVisitBasisFor(m07 ? 'emergency' : 'consent_withdrawn', b, now), decidedBy: actor });
     hooks?.afterReleaseInsert?.();
     next = writeBooking(store, b, { kind: 'cancel', reason: 'consent_withdrawn' }, now);
+    // M07 emergency before the start (V10, emergency_prestart): the closure row marks the emergency.
+    if (m07) insertRow(store, 'booking_closures', CLOSURE_COLUMNS, { booking_id: b.id, timing: cancelTiming(b, now), emergency: 1, by_role: m07.closureRole, at: iso(now) });
     endProposal = 'booking_cancelled';
   } else {
     next = writeBooking(store, b, { kind: 'void', reason: decision === 'refuse' ? 'consent_refused' : 'consent_withdrawn' }, now);
@@ -528,19 +531,66 @@ export function cancelBooking(store: Store, p: Ctx & { bookingId: string; input:
     const reason = party === 'requester' ? 'requester_cancelled' : 'companion_cancelled';
     let next: BookingRow;
     if (l.booking.status === 'confirmed') {
-      insertLedger(store, l.booking, 'release', null, p.now, { basis: preVisitBasisFor(reason, l.booking, p.now), decidedBy: actor.id });
-      p.hooks?.afterReleaseInsert?.();
-      next = writeBooking(store, l.booking, { kind: 'cancel', reason }, p.now);
-      const role: ClosureRole = party;
-      insertRow(store, 'booking_closures', CLOSURE_COLUMNS, { booking_id: next.id, timing: cancelTiming(l.booking, p.now), emergency: 0, by_role: role, at: iso(p.now) });
-      audit(store, actor.id, 'booking_cancelled', { booking_id: next.id, reason }, p.now);
-      endProposalBySystemInTx(store, l.booking.proposal_id, 'booking_cancelled', p.now);
+      next = cancelConfirmedCore(store, l.booking, { reason, actorId: actor.id, role: party, emergency: 0, now: p.now, hooks: p.hooks });
     } else {
       next = writeBooking(store, l.booking, { kind: 'void', reason }, p.now);
       audit(store, actor.id, 'booking_voided', { booking_id: next.id, reason }, p.now);
     }
     return { ok: true, booking: next };
   });
+}
+
+/**
+ * The confirmed-booking party cancellation core (M06 B16; DV-8): release (with its pre-visit marker) →
+ * U5 → closure timing row → audit → proposal ended by the system. Shared by `cancelBooking` and the
+ * M07 emergency before the start (emergency_prestart, closure emergency = 1). In-transaction only.
+ */
+function cancelConfirmedCore(
+  store: Store,
+  b: BookingRow,
+  x: { reason: 'requester_cancelled' | 'companion_cancelled'; emergency: 0 | 1; actorId: string; role: ClosureRole; now: Date; hooks?: BookingHooks },
+): BookingRow {
+  insertLedger(store, b, 'release', null, x.now, { basis: preVisitBasisFor(x.emergency === 1 ? 'emergency' : x.reason, b, x.now), decidedBy: x.actorId });
+  x.hooks?.afterReleaseInsert?.();
+  const next = writeBooking(store, b, { kind: 'cancel', reason: x.reason }, x.now);
+  insertRow(store, 'booking_closures', CLOSURE_COLUMNS, { booking_id: next.id, timing: cancelTiming(b, x.now), emergency: x.emergency, by_role: x.role, at: iso(x.now) });
+  audit(store, x.actorId, 'booking_cancelled', { booking_id: next.id, reason: x.reason }, x.now);
+  endProposalBySystemInTx(store, b.proposal_id, 'booking_cancelled', x.now);
+  return next;
+}
+
+// ---- M07 delegated pre-visit paths (AUTH-M07-B2; DV-8-style cores, no M06 API change) --------------
+
+const hasVisitRow = (store: Store, bookingId: string) => store.db.prepare('SELECT 1 FROM visits WHERE booking_id = ?').get(bookingId) !== undefined;
+
+/**
+ * STOP before E with no visit (§C.4 STOP table, row 1; N49) and the recipient-channel emergency before
+ * S (V10): the UNCHANGED M06 confirmed withdrawal (consent withdraw row → release → U5 → proposal), in
+ * the caller's transaction. For the emergency the basis is emergency_prestart and the closure row is
+ * written. The M06 actionability check runs exactly as for /consent; a refusal is returned unwritten.
+ */
+export function withdrawConfirmedPreVisitInTx(
+  store: Store,
+  p: { bookingId: string; method: ConsentMethod; actor: string; now: Date; emergency?: { closureRole: ClosureRole } },
+): BookingOpResult {
+  if (!store.db.isTransaction) throw new Error("withdrawConfirmedPreVisitInTx must run inside the caller's transaction");
+  const l = load(store, p.bookingId, p.now);
+  if (!l || l.booking.status !== 'confirmed' || hasVisitRow(store, l.booking.id)) return fail('invalid_transition');
+  const a = bookingActionability({ ...l, now: p.now }, 'withdraw');
+  if (!a.ok) return fail(a.error);
+  const m07 = p.emergency ? { closureRole: p.emergency.closureRole } : undefined;
+  return { ok: true, booking: applyConsentDecision(store, l, 'withdraw', p.method, p.actor, p.now, undefined, m07) };
+}
+
+/** V10 before S by a party (requester under REL, or the companion): the cancellation core with emergency_prestart. */
+export function cancelConfirmedForEmergencyInTx(store: Store, p: { bookingId: string; party: 'requester' | 'companion'; actorId: string; now: Date }): BookingOpResult {
+  if (!store.db.isTransaction) throw new Error("cancelConfirmedForEmergencyInTx must run inside the caller's transaction");
+  const l = load(store, p.bookingId, p.now);
+  if (!l || l.booking.status !== 'confirmed' || hasVisitRow(store, l.booking.id)) return fail('invalid_transition');
+  const a = bookingActionability({ ...l, now: p.now }, 'cancel');
+  if (!a.ok) return fail(a.error);
+  const reason = p.party === 'requester' ? 'requester_cancelled' : 'companion_cancelled';
+  return { ok: true, booking: cancelConfirmedCore(store, l.booking, { reason, actorId: p.actorId, role: p.party, emergency: 1, now: p.now }) };
 }
 
 /**

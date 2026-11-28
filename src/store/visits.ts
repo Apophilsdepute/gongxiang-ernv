@@ -22,6 +22,14 @@ import { type BookingRow, OPERATOR_ACTOR } from '../domain/booking.ts';
 import { canUseConfirmationContext } from '../domain/recipients.ts';
 import { capabilitiesOf } from '../domain/verification.ts';
 import {
+  AUTO,
+  canBlock,
+  canFile,
+  DISPUTE_REASONS,
+  INCIDENT_CATEGORIES,
+  INCIDENT_SEVERITIES,
+  type IncidentReporterRole,
+  sweepOutcome,
   type AuthorityFacts,
   type BookingAuthorityRow,
   type DisputeRow,
@@ -43,7 +51,7 @@ import {
   transition,
   versionDecision,
 } from '../domain/visits.ts';
-import { getBooking } from './bookings.ts';
+import { cancelConfirmedForEmergencyInTx, getBooking, progressFlags, withdrawConfirmedPreVisitInTx } from './bookings.ts';
 import { effectiveTimeInTx, persistHighWaterInTx } from './clock.ts';
 import type { Store } from './db.ts';
 import { lapseUnbookedLiveProposalsForOrderInTx } from './proposals.ts';
@@ -173,7 +181,7 @@ function insertArrivalConsentInTx(store: Store, c: VisitCtx, decision: 'grant' |
 }
 
 type VisitPatch = Partial<Pick<VisitRow, 'state' | 'checked_in_at' | 'checked_out_at' | 'review_deadline' | 'review_reason'>>;
-function updateVisitInTx(store: Store, c: VisitCtx, patch: VisitPatch & { state: Exclude<VisitState, 'closed'> }, action: VisitAction, actor: string, t: number): void {
+function updateVisitInTx(store: Store, c: VisitCtx, patch: VisitPatch & { state: Exclude<VisitState, 'closed'> }, action: VisitAction | 'sweep', actor: string, t: number): void {
   const v = c.visit!;
   const next = { ...v, ...patch };
   store.db
@@ -529,4 +537,345 @@ export function deskVisitAction(store: Store, p: OpsSession & { action: 'no_show
     if (!body.ok) return body;
     return p.action === 'no_show' ? noShowCore(store, OPS_WHO, c, body.expectedVersion, p.now) : unavailableCore(store, OPS_WHO, c, body.expectedVersion, p.now);
   });
+}
+
+// ---- V7 dispute (DISPUTE = REL_ACTOR; capability NOT required) -------------------------------------
+
+const DISPUTE_FIELDS = [{ name: 'reasonCode', allowed: DISPUTE_REASONS }] as const;
+
+export function disputeVisit(store: Store, p: { actorId: string | null; bookingId: string; input: unknown; now: Date }): VisitOpResult {
+  return store.transactionStrict<VisitOpResult>(() => {
+    const actor = account(store, p.actorId);
+    if (!actor) return fail('no_persona');
+    const c = loadVisitCtx(store, p.bookingId);
+    if (!c || !REL_ACTOR(actor.id, c.facts)) return fail('not_found');
+    const body = parseVisitBody(p.input, DISPUTE_FIELDS);
+    if (!body.ok) return body;
+    const t = effectiveTime(store, p.now, c);
+    if (versionDecision(c.visit, body.expectedVersion, 'dispute', actor.id, 'disputed') === 'replay') return replay(c);
+    if (c.booking.status !== 'confirmed') return fail('invalid_transition');
+    // D-4 / §D.5 "confirm vs dispute": the loser gets visit_state_changed in both orderings.
+    if (c.settlement && body.expectedVersion < versionOf(c)) return fail('visit_state_changed');
+    if (body.expectedVersion !== versionOf(c)) return fail('stale_version');
+    if (stateOf(c) !== 'awaiting_review') return fail(stateOf(c) === 'closed' ? 'visit_closed' : 'invalid_transition');
+    const g = timeGate('dispute', c.booking, c.visit, new Date(t));
+    if (!g.ok) return fail(g.error);
+
+    updateVisitInTx(store, c, { state: 'disputed' }, 'dispute', actor.id, t);
+    store.db
+      .prepare("INSERT INTO disputes (booking_id, reason_code, status, resolution, opened_by, opened_at) VALUES (?, ?, 'open', NULL, ?, ?)")
+      .run(c.booking.id, body.values.reasonCode!, actor.id, iso(t));
+    notifyInTx(store, c, 'visit_disputed', t, actor.id);
+    audit(store, actor.id, 'visit_disputed', { booking_id: c.booking.id, reason_code: body.values.reasonCode! }, t);
+    return committed(store, c, t);
+  });
+}
+
+// ---- V14 incident filing (canFile; `blocking` server-derived by canBlock) ----------------------------
+
+/** M06 read access of the requester (A1-restored history included), the recipient's own account, or the companion. */
+function canReadM06(store: Store, who: Who, c: VisitCtx, now: Date): boolean {
+  if (who.accountId === null) return false;
+  if (who.accountId === c.booking.companion_account_id) return true;
+  if (c.recipientSelfAccountId !== null && who.accountId === c.recipientSelfAccountId) return true;
+  if (who.accountId !== c.booking.requester_account_id) return false;
+  const proposal = store.getProposal(c.booking.proposal_id);
+  return proposal !== undefined && progressFlags(store, proposal, now).requesterRelation;
+}
+
+type IncidentAuth = { role: IncidentReporterRole; blocking: 0 | 1; settled: boolean };
+/** canFile / canBlock (§C.3; OD-M7-31). Null = not permitted to file (the non-party 404). */
+function incidentAuthority(store: Store, who: Who, c: VisitCtx, now: Date): IncidentAuth | null {
+  const recipientChannel = isRcpt(who, c);
+  const isCompanion = who.accountId !== null && who.accountId === c.booking.companion_account_id;
+  const relActor = who.accountId !== null && REL_ACTOR(who.accountId, c.facts);
+  const canRead = canReadM06(store, who, c, now);
+  const settled = c.settlement !== null;
+  if (!canFile({ canReadM06: canRead, recipientChannel, isCompanion, relActor, settled })) return null;
+  const blocking = canBlock({ canReadM06: canRead, recipientChannel, isCompanion, relActor, settled }) ? 1 : 0;
+  const role: IncidentReporterRole = recipientChannel
+    ? who.operator
+      ? 'operator_for_recipient'
+      : 'recipient'
+    : isCompanion
+      ? 'companion'
+      : relActor
+        ? 'requester'
+        : 'requester_history';
+  // requester_history (generation B, unbound): never blocking (OD-M7-31; N94, N95).
+  return { role, blocking: role === 'requester_history' ? 0 : (blocking as 0 | 1), settled };
+}
+
+function insertIncidentInTx(store: Store, c: VisitCtx, who: Who, a: IncidentAuth, category: string, severity: string, t: number): string {
+  const id = `in-${hex()}`;
+  store.db
+    .prepare(
+      `INSERT INTO incidents (id, booking_id, reporter_account_id, reporter_role, category, severity, status, blocking, post_settlement, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)`,
+    )
+    .run(id, c.booking.id, who.key, a.role, category, severity, a.blocking, a.settled ? 1 : 0, iso(t), iso(t));
+  notifyInTx(store, c, 'incident_filed', t, who.key);
+  audit(store, who.operator ? 'operator' : who.key, 'incident_filed', { booking_id: c.booking.id, incident_id: id, category, severity, blocking: a.blocking, post_settlement: a.settled ? 1 : 0 }, t);
+  return id;
+}
+
+const INCIDENT_FIELDS = [
+  { name: 'category', allowed: INCIDENT_CATEGORIES },
+  { name: 'severity', allowed: INCIDENT_SEVERITIES },
+] as const;
+
+/**
+ * Append-only (D-5): every accepted submission is a new structured incident (no free text, no
+ * client `blocking`). After settlement it is inert (post_settlement = 1, blocking = 0): no second
+ * settlement, no reopening, no clawback.
+ */
+function fileParsed(store: Store, who: Who, c: VisitCtx, a: IncidentAuth, category: string, severity: string, now: Date): VisitOpResult {
+  if (c.booking.status !== 'confirmed' && c.booking.status !== 'cancelled') return fail('invalid_transition');
+  const t = effectiveTime(store, now, c);
+  const id = insertIncidentInTx(store, c, who, a, category, severity, t);
+  return committed(store, c, t, { incidentId: id });
+}
+
+export function fileIncident(store: Store, p: { actorId: string | null; bookingId: string; input: unknown; now: Date }): VisitOpResult {
+  return store.transactionStrict<VisitOpResult>(() => {
+    const actor = account(store, p.actorId);
+    if (!actor) return fail('no_persona');
+    const who = accountWho(actor);
+    const c = loadVisitCtx(store, p.bookingId);
+    const a = c ? incidentAuthority(store, who, c, p.now) : null;
+    if (!c || !a) return fail('not_found'); // authorization before the body (non-party 404 parity)
+    const body = parseVisitBody(p.input, INCIDENT_FIELDS, { version: false });
+    if (!body.ok) return body;
+    return fileParsed(store, who, c, a, body.values.category!, body.values.severity!, p.now);
+  });
+}
+
+/** OPS for an accountless recipient only: context (409) → body (400) → not_found. */
+export function fileIncidentOps(store: Store, p: OpsSession & { input: unknown; now: Date }): VisitOpResult {
+  return store.transactionStrict<VisitOpResult>(() => {
+    if (!canUseConfirmationContext(p.session, p.config)) return fail('confirmation_context_required');
+    const body = parseVisitBody(p.input, INCIDENT_FIELDS, { version: false, bookingId: true });
+    if (!body.ok) return body;
+    const c = loadVisitCtx(store, body.bookingId!);
+    const a = c ? incidentAuthority(store, OPS_WHO, c, p.now) : null;
+    if (!c || !a) return fail('not_found');
+    return fileParsed(store, OPS_WHO, c, a, body.values.category!, body.values.severity!, p.now);
+  });
+}
+
+// ---- STOP (RCPT; never time-gated; D-3 safety-action version exception) ------------------------------
+
+/**
+ * D-3: STOP and V10 are evaluated against the CURRENT state even when the caller's (valid, non-
+ * negative) expectedVersion is older; a future version is refused. Exact replay is checked first.
+ */
+function safetyVersionOk(c: VisitCtx, expectedVersion: number): boolean {
+  return expectedVersion <= versionOf(c);
+}
+
+const latestArrival = (store: Store, bookingId: string) =>
+  (store.db.prepare('SELECT decision, actor FROM arrival_consents WHERE booking_id = ? ORDER BY seq DESC LIMIT 1').get(bookingId) as { decision: string; actor: string } | undefined) ?? null;
+
+function stopCore(store: Store, who: Who, bookingId: string, expectedVersion: number, now: Date): VisitOpResult {
+  const c = loadVisitCtx(store, bookingId);
+  if (!c || !isRcpt(who, c)) return fail('not_found');
+  const t = effectiveTime(store, now, c);
+  if (isClosingReplay(c.visit, c.settlement, expectedVersion, 'stop', who.key)) return replay(c);
+  if (versionDecision(c.visit, expectedVersion, 'stop', who.key, 'needs_review') === 'replay') return replay(c);
+  if (c.booking.status === 'cancelled') return fail('visit_closed'); // closed before any visit (pre-visit settlement)
+  if (c.booking.status !== 'confirmed') return fail('invalid_transition');
+  if (stateOf(c) === 'closed') return fail('visit_closed');
+  if (!safetyVersionOk(c, expectedVersion)) return fail('stale_version');
+  const tr = transition(stateOf(c), 'stop', { now: new Date(t), booking: c.booking });
+  const method = who.operator ? 'operator_simulation' : 'self_account';
+  const actorAudit = who.operator ? 'operator' : who.key;
+  switch (tr.kind) {
+    case 'refuse':
+      return fail(tr.error);
+    case 'delegate_m06': {
+      // §C.4 STOP row 1 (N49): exactly the unchanged M06 withdrawal rows (no M07 notice, no high-water).
+      const r = withdrawConfirmedPreVisitInTx(store, { bookingId: c.booking.id, method, actor: who.key, now: new Date(t) });
+      return r.ok ? ok(c) : fail(r.error);
+    }
+    case 'close':
+      if (c.visit) insertArrivalConsentInTx(store, c, 'withdraw', method, who.key, t);
+      audit(store, actorAudit, 'visit_stopped', { booking_id: c.booking.id, method }, t);
+      closeVisitInTx(store, c, tr.basis, who.key, t, who.key);
+      return committed(store, c, t);
+    case 'visit':
+      insertArrivalConsentInTx(store, c, 'withdraw', method, who.key, t);
+      updateVisitInTx(store, c, { state: 'needs_review', review_reason: tr.reviewReason! }, 'stop', who.key, t);
+      notifyInTx(store, c, 'visit_needs_review', t, who.key);
+      audit(store, actorAudit, 'visit_stopped', { booking_id: c.booking.id, method, review_reason: tr.reviewReason! }, t);
+      return committed(store, c, t);
+    case 'record_only': {
+      // D-5: an exact repeat (the latest arrival decision is already this actor's withdraw) writes nothing.
+      const last = latestArrival(store, c.booking.id);
+      if (last && last.decision === 'withdraw' && last.actor === who.key) return ok(c, { noop: true });
+      insertArrivalConsentInTx(store, c, 'withdraw', method, who.key, t);
+      audit(store, actorAudit, 'visit_stop_recorded', { booking_id: c.booking.id, method }, t);
+      return committed(store, c, t);
+    }
+  }
+}
+
+export function stopVisit(store: Store, p: { actorId: string | null; bookingId: string; input: unknown; now: Date }): VisitOpResult {
+  return store.transactionStrict<VisitOpResult>(() => {
+    const actor = account(store, p.actorId);
+    if (!actor) return fail('no_persona');
+    const c = loadVisitCtx(store, p.bookingId);
+    if (!c || !isRcpt(accountWho(actor), c)) return fail('not_found');
+    const body = parseVisitBody(p.input);
+    if (!body.ok) return body;
+    return stopCore(store, accountWho(actor), p.bookingId, body.expectedVersion, p.now);
+  });
+}
+
+export function stopVisitOps(store: Store, p: OpsSession & { input: unknown; now: Date }): VisitOpResult {
+  return store.transactionStrict<VisitOpResult>(() => {
+    if (!canUseConfirmationContext(p.session, p.config)) return fail('confirmation_context_required');
+    const body = parseVisitBody(p.input, [], { bookingId: true });
+    if (!body.ok) return body;
+    return stopCore(store, OPS_WHO, body.bookingId!, body.expectedVersion, p.now);
+  });
+}
+
+// ---- V10 emergency (companion, RCPT or REL_ACTOR; never time-gated; no outbound call) -----------------
+
+type EmergencyRole = 'companion' | 'recipient' | 'requester';
+function emergencyRole(who: Who, c: VisitCtx): EmergencyRole | null {
+  if (who.accountId !== null && who.accountId === c.booking.companion_account_id) return 'companion';
+  if (isRcpt(who, c)) return 'recipient';
+  if (who.accountId !== null && REL_ACTOR(who.accountId, c.facts)) return 'requester';
+  return null;
+}
+
+function emergencyCore(store: Store, who: Who, bookingId: string, expectedVersion: number, now: Date): VisitOpResult {
+  const c = loadVisitCtx(store, bookingId);
+  const role = c ? emergencyRole(who, c) : null;
+  if (!c || !role) return fail('not_found');
+  const t = effectiveTime(store, now, c);
+  if (isClosingReplay(c.visit, c.settlement, expectedVersion, 'emergency', who.key)) return replay(c);
+  if (versionDecision(c.visit, expectedVersion, 'emergency', who.key, 'needs_review') === 'replay') return replay(c);
+  // A pre-start emergency is durable and unique to V10 (emergency_prestart, decided by this actor).
+  if (c.booking.status === 'cancelled' && c.settlement?.basis === 'emergency_prestart' && c.settlement.decided_by === who.key && expectedVersion === 0) return replay(c);
+  if (c.booking.status !== 'confirmed' && c.booking.status !== 'cancelled') return fail('invalid_transition');
+  if (!safetyVersionOk(c, expectedVersion)) return fail('stale_version');
+  const st: VisitPhaseState = c.booking.status === 'cancelled' ? 'closed' : stateOf(c);
+  if (st === 'closed' || st === 'awaiting_review' || st === 'disputed' || st === 'needs_review') {
+    // §C.4 V10: in a review or closed state the emergency becomes an urgent structured incident (V14).
+    const a = incidentAuthority(store, who, c, new Date(t));
+    if (!a) return fail('not_found');
+    const id = insertIncidentInTx(store, c, who, a, 'safety_concern', 'urgent', t);
+    return committed(store, c, t, { incidentId: id });
+  }
+  const tr = transition(st, 'emergency', { now: new Date(t), booking: c.booking });
+  const actorAudit = who.operator ? 'operator' : who.key;
+  if (tr.kind === 'delegate_m06') {
+    const r =
+      role === 'recipient'
+        ? withdrawConfirmedPreVisitInTx(store, { bookingId: c.booking.id, method: who.operator ? 'operator_simulation' : 'self_account', actor: who.key, now: new Date(t), emergency: { closureRole: who.operator ? 'operator' : 'recipient' } })
+        : cancelConfirmedForEmergencyInTx(store, { bookingId: c.booking.id, party: role, actorId: who.key, now: new Date(t) });
+    if (!r.ok) return fail(r.error);
+    notifyInTx(store, c, 'booking_cancelled', t, who.key);
+    audit(store, actorAudit, 'visit_emergency', { booking_id: c.booking.id, outcome: 'emergency_prestart' }, t);
+    return committed(store, c, t);
+  }
+  if (tr.kind === 'close') {
+    audit(store, actorAudit, 'visit_emergency', { booking_id: c.booking.id, outcome: tr.basis }, t);
+    closeVisitInTx(store, c, tr.basis, who.key, t, who.key);
+    return committed(store, c, t);
+  }
+  if (tr.kind === 'visit') {
+    updateVisitInTx(store, c, { state: 'needs_review', review_reason: tr.reviewReason! }, 'emergency', who.key, t);
+    notifyInTx(store, c, 'visit_needs_review', t, who.key);
+    audit(store, actorAudit, 'visit_emergency', { booking_id: c.booking.id, outcome: tr.reviewReason! }, t);
+    return committed(store, c, t);
+  }
+  return fail(tr.kind === 'refuse' ? tr.error : 'invalid_transition');
+}
+
+export function emergencyVisit(store: Store, p: { actorId: string | null; bookingId: string; input: unknown; now: Date }): VisitOpResult {
+  return store.transactionStrict<VisitOpResult>(() => {
+    const actor = account(store, p.actorId);
+    if (!actor) return fail('no_persona');
+    const c = loadVisitCtx(store, p.bookingId);
+    if (!c || !emergencyRole(accountWho(actor), c)) return fail('not_found');
+    const body = parseVisitBody(p.input);
+    if (!body.ok) return body;
+    return emergencyCore(store, accountWho(actor), p.bookingId, body.expectedVersion, p.now);
+  });
+}
+
+export function emergencyVisitOps(store: Store, p: OpsSession & { input: unknown; now: Date }): VisitOpResult {
+  return store.transactionStrict<VisitOpResult>(() => {
+    if (!canUseConfirmationContext(p.session, p.config)) return fail('confirmation_context_required');
+    const body = parseVisitBody(p.input, [], { bookingId: true });
+    if (!body.ok) return body;
+    return emergencyCore(store, OPS_WHO, body.bookingId!, body.expectedVersion, p.now);
+  });
+}
+
+// ---- V13 close-out sweep (OPS only; per booking; idempotent) ---------------------------------------
+
+export type SweepOutcome = { booking_id: string; outcome: 'settled' | 'needs_review' | 'skipped'; reason: string };
+
+/** One booking, one transaction. A booking with nothing due (or already settled) is a no-op. */
+export function sweepOneBooking(store: Store, p: { bookingId: string; now: Date }): SweepOutcome {
+  const r = store.transactionStrict<{ ok: true; out: SweepOutcome } | { ok: false; out: SweepOutcome }>(() => {
+    const skip = (reason: string) => ({ ok: true as const, out: { booking_id: p.bookingId, outcome: 'skipped' as const, reason } });
+    const c = loadVisitCtx(store, p.bookingId);
+    if (!c || c.booking.status !== 'confirmed') return skip('not_applicable');
+    if (c.settlement) return skip('visit_settled');
+    const t = effectiveTime(store, p.now, c);
+    const out = sweepOutcome({
+      state: stateOf(c),
+      now: new Date(t),
+      booking: c.booking,
+      visit: c.visit,
+      auto: AUTO(c.facts, c.companionCapable),
+      disputed: c.dispute !== null,
+      blockingIncidentOpenOrTriaged: c.blockingOpen || c.blockingTriaged,
+      authorityValid: REL(c.facts),
+    });
+    if (!out) return skip(stateOf(c) === 'awaiting_review' ? 'review_window_open' : 'not_due');
+    if (out.kind === 'close') {
+      closeVisitInTx(store, c, out.basis, SYSTEM_ACTOR, t, SYSTEM_ACTOR);
+      persistHighWaterInTx(store, t);
+      return { ok: true as const, out: { booking_id: c.booking.id, outcome: 'settled' as const, reason: out.basis } };
+    }
+    if (out.kind === 'visit') {
+      updateVisitInTx(store, c, { state: 'needs_review', review_reason: out.reviewReason! }, 'sweep', SYSTEM_ACTOR, t);
+      notifyInTx(store, c, 'visit_needs_review', t, SYSTEM_ACTOR);
+      audit(store, SYSTEM_ACTOR, 'visit_swept', { booking_id: c.booking.id, review_reason: out.reviewReason! }, t);
+      persistHighWaterInTx(store, t);
+      return { ok: true as const, out: { booking_id: c.booking.id, outcome: 'needs_review' as const, reason: out.reviewReason! } };
+    }
+    return skip('not_due');
+  });
+  return r.out;
+}
+
+/**
+ * OPS sweep (V13; AT-27 D-6): every confirmed, unsettled booking, or ONE booking when `bookingId` is
+ * given. A targeted sweep runs exactly the same per-booking implementation: it adds no eligibility,
+ * bypasses no deadline, incident, dispute, restriction or binding rule, and is a harmless no-op once
+ * the booking is settled. The route enforces the operator session and DEMO_MODE.
+ */
+export function sweepVisits(store: Store, p: { input: unknown; now: Date }): { ok: true; results: SweepOutcome[] } | VisitOpError {
+  // Strict body: exactly {} (sweep everything) or exactly {bookingId} (one booking).
+  const isEmpty = typeof p.input === 'object' && p.input !== null && !Array.isArray(p.input) && Object.keys(p.input).length === 0;
+  let target: string | null = null;
+  if (!isEmpty) {
+    const body = parseVisitBody(p.input, [], { version: false, bookingId: true });
+    if (!body.ok) return body;
+    target = body.bookingId;
+  }
+  if (target !== null && !getBooking(store, target)) return fail('not_found');
+  const ids = target !== null
+    ? [target]
+    : (store.db
+        .prepare("SELECT id FROM bookings WHERE status = 'confirmed' AND id NOT IN (SELECT booking_id FROM visit_settlements) ORDER BY start_min, id")
+        .all() as { id: string }[]).map((r) => r.id);
+  return { ok: true, results: ids.map((id) => sweepOneBooking(store, { bookingId: id, now: p.now })) };
 }

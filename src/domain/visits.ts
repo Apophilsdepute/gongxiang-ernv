@@ -435,10 +435,12 @@ export const isVisitBoundBasis = (basis: string): basis is VisitBoundBasis => (V
 
 /** The pre-visit basis for an M06 U5 cancellation (DV-8; §D.8). */
 export function preVisitBasisFor(
-  reason: 'requester_cancelled' | 'companion_cancelled' | 'consent_withdrawn' | 'manager_authority_revoked',
+  reason: 'requester_cancelled' | 'companion_cancelled' | 'consent_withdrawn' | 'manager_authority_revoked' | 'emergency',
   b: Pick<BookingRow, 'start_min'>,
   now: Date,
 ): PreVisitBasis {
+  // 'emergency' (AUTH-M07-B2, additive): V10 before the start uses the emergency_prestart basis.
+  if (reason === 'emergency') return 'emergency_prestart';
   if (reason === 'consent_withdrawn') return 'consent_withdrawn_prior';
   if (reason === 'manager_authority_revoked') return 'authority_revoked_prestart';
   return cancelTiming(b, now) === 'early' ? 'party_cancel_early' : 'party_cancel_late';
