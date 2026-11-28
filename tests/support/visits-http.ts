@@ -28,19 +28,20 @@ export const atE = (b: Pick<BookingRow, 'end_min'>, offsetMin: number) => new Da
 export type Scratch = { dir: string; store: Store; cleanup: () => void };
 export function scratchStore(): Scratch {
   const dir = mkdtempSync(join(tmpdir(), 'gx-m07b2-'));
-  const store = openStore(dir);
-  return {
+  const s: Scratch = {
     dir,
-    store,
+    store: openStore(dir),
     cleanup() {
+      // Close the CURRENT store (a test may reopen it); Windows cannot delete an open database file.
       try {
-        store.close();
+        s.store.close();
       } catch {
         // already closed
       }
       rmSync(dir, { recursive: true, force: true });
     },
   };
+  return s;
 }
 
 /** Path A: 王阿姨 (own account; requester = recipient) and 晨光同学, order o-wang-1 (Sat 12-19 10:00, 120 min). */
