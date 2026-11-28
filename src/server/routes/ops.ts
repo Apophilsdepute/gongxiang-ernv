@@ -11,7 +11,9 @@ import { opsM02Routes } from './ops-m02.ts';
 const RESET_TOKEN_TTL_MS = 60_000;
 
 export function opsRoutes(services: AppServices) {
-  const { config, store, sessions, setSessionCookie, now } = services;
+  // Security timers stay on the REAL clock (M07 OD-M7-22): the demo clock never unlocks a lockout
+  // or extends a reset token.
+  const { config, store, sessions, setSessionCookie, realNow: now } = services;
   const ops = new Hono<AppEnv>();
   const limiter = new LoginLimiter(now);
   /** Pending single-use reset tokens, each bound to the operator session that requested it. */

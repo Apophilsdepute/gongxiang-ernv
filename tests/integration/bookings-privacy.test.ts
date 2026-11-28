@@ -208,9 +208,14 @@ describe('R5: deterministic requester-only F02 summary', () => {
     expect(await summary(p2)).toEqual({ id: bookingId, status: 'confirmed', sub_stage: null });
     t.set(at('2026-12-19T10:30')); // the proposal lapses at the start; the booking stays confirmed
     expect(await summary(p2)).toEqual({ id: bookingId, status: 'confirmed', sub_stage: null });
-    t.set(NOW);
-    cancel(t.store, bookingId, 'p-wang');
-    expect(await summary(p2)).toEqual({ id: bookingId, status: 'cancelled', sub_stage: null });
+    // AUTH-M07-B2 (OD-B2-1, setup only): the demo clock never reads backwards in one process (G2), so the
+    // cancellation part runs in a fresh, identical context at NOW instead of moving back.
+    t.cleanup();
+    app();
+    const again = pathA.confirmed(t);
+    expect(await summary(again.proposalId)).toEqual({ id: again.bookingId, status: 'confirmed', sub_stage: null });
+    cancel(t.store, again.bookingId, 'p-wang');
+    expect(await summary(again.proposalId)).toEqual({ id: again.bookingId, status: 'cancelled', sub_stage: null });
   });
 
   it('selection order and ties (unit): confirmed > live pending > latest by updated_at, created_at, then id', () => {

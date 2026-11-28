@@ -71,6 +71,7 @@ import { canUseConfirmationContext, relationTo } from '../domain/recipients.ts';
 import { capabilitiesOf } from '../domain/verification.ts';
 import { cancelTiming, type ClosureRole, type PreVisitBasis, preVisitBasisFor } from '../domain/visits.ts';
 import type { Store } from './db.ts';
+import { withWriteTime } from './clock.ts';
 import { actionContext, endProposalBySystemInTx } from './proposals.ts';
 import { BINDING_COLUMNS, BOOKING_COLUMNS, BOOKING_MUTABLE_COLUMNS, CLOSURE_COLUMNS, CONSENT_COLUMNS, LEDGER_COLUMNS, SETTLEMENT_COLUMNS } from './schema.ts';
 
@@ -266,6 +267,7 @@ type Ctx = { actorId: string | null; now: Date; hooks?: BookingHooks };
  */
 export function createBooking(store: Store, p: Ctx & { proposalId: string; input: unknown }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     // Party and authority BEFORE the body (pre-acceptance review): a non-party gets the identical
@@ -349,6 +351,7 @@ function load(store: Store, bookingId: string, now: Date) {
 /** Companion accepts or declines the proposed fictional venue (OD-M6-14; U1 / U3 venue_declined). */
 export function decideVenue(store: Store, p: Ctx & { bookingId: string; input: unknown }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     const l = load(store, p.bookingId, p.now);
@@ -416,6 +419,7 @@ const CONSENT_RANK: Record<ConsentDecision, 'grant' | 'refuse' | 'withdraw'> = {
 /** Own-account consent (OD-M6-2): ONLY the recipient's own account, acting as itself. */
 export function recordConsentSelf(store: Store, p: Ctx & { bookingId: string; input: unknown }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     const l = load(store, p.bookingId, p.now);
@@ -443,6 +447,7 @@ export function recordConsentOps(
   p: { session: { operator: boolean; actingPersonaId: string | null } | null; config: { demoMode: boolean }; input: unknown; now: Date; hooks?: BookingHooks },
 ): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     if (!canUseConfirmationContext(p.session, p.config)) return fail('confirmation_context_required');
     const body = parseOpsConsentBody(p.input);
     if (!body.ok) return body;
@@ -463,6 +468,7 @@ export function recordConsentOps(
  */
 export function payBooking(store: Store, p: Ctx & { bookingId: string; input: unknown; adapter?: MockPaymentAdapter }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     const l = load(store, p.bookingId, p.now);
@@ -501,6 +507,7 @@ export function payBooking(store: Store, p: Ctx & { bookingId: string; input: un
  */
 export function cancelBooking(store: Store, p: Ctx & { bookingId: string; input: unknown }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     const l = load(store, p.bookingId, p.now);
@@ -580,6 +587,7 @@ export function applyManagerRevocationInTx(
   p: { managerId: string; recipientId: string; now: Date; hooks?: RevocationHooks },
 ): RevocationPlan {
   if (!store.db.isTransaction) throw new Error("applyManagerRevocationInTx must run inside the caller's transaction");
+  p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1)
   const proposals = (
     store.db.prepare('SELECT * FROM proposals WHERE requester_account_id = ? AND recipient_id = ? ORDER BY id').all(p.managerId, p.recipientId) as ProposalRow[]
   ).map((r) => plain<ProposalRow>(r));
