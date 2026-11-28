@@ -1,5 +1,17 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M07 BATCH 2 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M07-B2 (2026-11-28, Beijing time); NOT ACCEPTED. ACC-M07-B1 remains valid.**
+
+- **Tested code:** `f6f1fd0` on `claude/upbeat-allen-6d3vq4` (baseline `a63319f`); `main` = `0d49d62` (unchanged). Report: `docs/engineering/M07_BATCH2_REPORT.md`.
+- **CI at `f6f1fd0`:** push `46179122749` (Linux incl. Playwright; Windows unit) and manual dispatch `46180166427` (all three jobs) passed on attempt 1. The failed runs `46148180781` (attempt 1), `46151979879`, `46162140922` and the not-adopted diagnostic `46174193811` remain in the record.
+- **AUTH-M07-B2-CI-1/2/3:** one no-edit rerun (passed); a split-suite diagnostic (failed, not adopted); a bounded deviation: the Windows CI unit step runs with a 30 s default per-test budget, and the race harness was corrected. **L-B2-2 stays open: the Windows timing issue is not claimed fixed.** B1-L10 and B1-L11 stay unresolved.
+- **Accepted-test edits:** five of the six authorized (the `m07-m06-compat` edit was not needed).
+- **NOT authorized:** Batch 3 and 4, visual redesign, M08+, schema/fixture/migration/dependency changes, further CI changes, real-world effects, a PR, a merge, `main`, deployment, and any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009 (independent human review not performed; mandatory before a real public launch), A1, the D3 cutoff, all approved deviations and limitations, O-05/O-06 OPEN, M01 AC8 PENDING. W1–W10 remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B2 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 BATCH 2 AUTHORIZED (AUTH-M07-B2, 2026-11-28, Beijing time); NOT ACCEPTED. ACC-M07-B1 remains valid.**
 
 - **Baseline:** `a63319f` (ACC-M07-B1 plus AUTH-M07-B1-CI-2, push CI `45877137172` passed); `main` = `0d49d62` (unchanged).
