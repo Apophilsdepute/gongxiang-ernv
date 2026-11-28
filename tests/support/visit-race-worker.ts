@@ -53,6 +53,8 @@ try {
       });
       result = { ok: true };
       break;
+    default:
+      throw new Error(`unknown race op: ${String(job.op)}`); // an explicit failure, never a silent undefined result
   }
 } catch (e) {
   result = { ok: false, error: 'thrown', message: (e as Error).message };
