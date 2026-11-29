@@ -19,6 +19,7 @@
 // Nothing here makes a real payment, notification, emergency call or any network request.
 import { randomBytes } from 'node:crypto';
 import { type BookingRow, OPERATOR_ACTOR } from '../domain/booking.ts';
+import { canModerate } from '../domain/order-rules.ts';
 import { canUseConfirmationContext } from '../domain/recipients.ts';
 import { capabilitiesOf } from '../domain/verification.ts';
 import {
@@ -54,6 +55,20 @@ import {
   timeGate,
   transition,
   versionDecision,
+  compareIncidentItems,
+  compareReviewVisits,
+  INCIDENT_ID_RE,
+  incidentActions,
+  incidentTransition,
+  isModeratorReplay,
+  MODERATOR_ACTION_OF,
+  MODERATOR_OUTCOMES,
+  moderatorVisitActions,
+  moneyIndicator,
+  URGENT_DEMO_NOTICE,
+  type IncidentAction,
+  type IncidentRow,
+  type ModeratorOutcome,
 } from '../domain/visits.ts';
 import { applyManagerRevocationInTx, cancelConfirmedForEmergencyInTx, getBooking, progressFlags, type RevocationHooks, withdrawConfirmedPreVisitInTx } from './bookings.ts';
 import { advanceClockInTx, effectiveTimeInTx, persistHighWaterInTx, readDemoNow } from './clock.ts';
@@ -227,14 +242,21 @@ function systemCloseOrderForVisitInTx(store: Store, p: { bookingId: string; at: 
  * Closes a visit with its visit-bound settlement (§D.4): ONE INSERT into visit_settlements; vst_cascade
  * writes the money row and the terminal visit in the same statement, and every BEFORE guard fires
  * inside it. Then the system order close, the notices and the audit.
+ *
+ * Batch 3 (AUTH-M07-B3 §6, §D.5): `opts.afterSettlement` runs after the settlement (and its cascade)
+ * and BEFORE the order close — the moderator's dispute resolution, which dp_update_guard only allows
+ * once the matching moderator settlement exists. `opts.extraNotices` precede the outcome notice.
  */
-function closeVisitInTx(store: Store, c: VisitCtx, basis: VisitBoundBasis, decidedBy: string, t: number, actorKey: string): void {
+type CloseOpts = { afterSettlement?: () => void; extraNotices?: readonly NotificationType[] };
+function closeVisitInTx(store: Store, c: VisitCtx, basis: VisitBoundBasis, decidedBy: string, t: number, actorKey: string, opts: CloseOpts = {}): void {
   if (!store.db.isTransaction) throw new Error('closeVisitInTx must run inside the caller\'s transaction');
   const outcome = outcomeOf(basis);
   store.db
     .prepare('INSERT INTO visit_settlements (booking_id, outcome, basis, decided_by, at) VALUES (?, ?, ?, ?, ?)')
     .run(c.booking.id, outcome, basis, decidedBy, iso(t));
+  opts.afterSettlement?.();
   systemCloseOrderForVisitInTx(store, { bookingId: c.booking.id, at: t });
+  for (const n of opts.extraNotices ?? []) notifyInTx(store, c, n, t, actorKey);
   notifyInTx(store, c, outcome === 'payout' ? (basis === 'requester_confirmed' ? 'visit_completed' : 'visit_settled') : 'visit_released', t, actorKey);
   audit(store, decidedBy === OPERATOR_ACTOR ? 'operator' : decidedBy, 'visit_closed', { booking_id: c.booking.id, basis, outcome }, t);
 }
@@ -1026,4 +1048,211 @@ export function advanceDemoClock(store: Store, p: { wallMs: number; input: unkno
     audit(store, 'operator', 'demo_clock_advanced', { ...detail, demo_time: iso(r.demoMs), offset_ms: r.demoMs - p.wallMs }, r.demoMs);
     return { ok: true, demoMs: r.demoMs };
   });
+}
+
+// ==== Batch 3 (AUTH-M07-B3): moderator resolution (V8p/V8r), incident triage (V15), queue ============
+//
+// Authority: ONLY `canModerate` on the server-derived acting account (a stored moderator grant on an
+// active, verified account), re-read inside every mutation transaction. The operator flag is never
+// consulted. Every non-moderator (no persona, OPS-only, participant, restricted or ungranted account)
+// receives the identical 404 BEFORE any record or body is examined (N35). A moderator who is a party
+// to the booking (or the incident's reporter) gets 403 conflict_of_interest, as M03 does for a
+// moderator's own order. Queue hints are never authority.
+
+type ModeratorAccount = Account;
+function moderatorOf(store: Store, actorId: string | null): ModeratorAccount | null {
+  const a = account(store, actorId);
+  return a && canModerate(a, store.listRoleGrants()) ? a : null;
+}
+/** The booking's parties (requester, companion, recipient's own account, bound manager). */
+function isPartyTo(c: VisitCtx, accountId: string): boolean {
+  return (
+    accountId === c.booking.requester_account_id ||
+    accountId === c.booking.companion_account_id ||
+    accountId === c.recipientSelfAccountId ||
+    accountId === c.facts.boundManagerAccountId
+  );
+}
+
+const RESOLVE_FIELDS = [{ name: 'outcome', allowed: MODERATOR_OUTCOMES }] as const;
+
+/**
+ * V8p / V8r (§C.4, §C.10, §D.5): ONE transaction. Re-read authority and every fact; ONE effective time
+ * (G1-D); strict body; exact moderator replay; settled/version/state; V8p only: no OPEN blocking
+ * incident (a triaged one is allowed; COMP_CAP not required, OD-M7-28). Then the settlement (cascade:
+ * money row + terminal visit) → dispute resolved (if one is open) → system order close → notices →
+ * audit → high-water. Incident statuses are never changed by a settlement.
+ */
+export function moderatorResolveVisit(store: Store, p: { actorId: string | null; bookingId: string; input: unknown; now: Date }): VisitOpResult {
+  return store.transactionStrict<VisitOpResult>(() => {
+    const mod = moderatorOf(store, p.actorId);
+    if (!mod) return fail('not_found'); // N35: OPS, participants, restricted or ungranted accounts
+    const c = loadVisitCtx(store, p.bookingId);
+    if (!c) return fail('not_found');
+    if (isPartyTo(c, mod.id)) return fail('conflict_of_interest');
+    const body = parseVisitBody(p.input, RESOLVE_FIELDS);
+    if (!body.ok) return body;
+    const outcome = body.values.outcome as ModeratorOutcome;
+    const t = effectiveTime(store, p.now, c);
+    if (isModeratorReplay(c.visit, c.settlement, body.expectedVersion, outcome, mod.id)) return replay(c);
+    if (c.booking.status !== 'confirmed') return fail('invalid_transition');
+    if (c.settlement) return fail('visit_settled');
+    if (body.expectedVersion !== versionOf(c)) return fail('stale_version'); // also a future version
+    const tr = transition(stateOf(c), MODERATOR_ACTION_OF[outcome], { now: new Date(t), booking: c.booking });
+    if (tr.kind === 'refuse') return fail(tr.error);
+    if (tr.kind !== 'close') return fail('invalid_transition');
+    if (outcome === 'payout' && c.blockingOpen) return fail('incident_open'); // N56: triage first
+    const dispute = c.dispute && c.dispute.status === 'open' ? c.dispute : null;
+    closeVisitInTx(store, c, tr.basis, mod.id, t, mod.id, {
+      afterSettlement: dispute
+        ? () => {
+            store.db
+              .prepare("UPDATE disputes SET status = 'resolved', resolution = ?, resolved_by = ?, resolved_at = ? WHERE booking_id = ? AND status = 'open'")
+              .run(outcome, mod.id, iso(t), c.booking.id);
+          }
+        : undefined,
+      extraNotices: dispute ? ['dispute_resolved'] : [],
+    });
+    audit(
+      store,
+      mod.id,
+      'moderator_resolution',
+      { booking_id: c.booking.id, outcome, basis: tr.basis, dispute: dispute ? 'resolved' : 'none', companion_restricted: outcome === 'payout' && !c.companionCapable ? 1 : 0 },
+      t,
+    );
+    return committed(store, c, t);
+  });
+}
+
+export type IncidentOpResult = { ok: true; incidentId: string; bookingId: string } | VisitOpError;
+
+/**
+ * V15 (§C.10): moderator triage (open → triaged) and close (triaged → closed) only. Body exactly {}.
+ * Any other transition — repeat, reverse, reopen or direct open → closed — is 409 invalid_transition
+ * with no write. Only status and updated_at change (identity immutable; inc_update_guard); the time
+ * is never earlier than the incident's own updated_at. No money, visit or dispute change.
+ */
+export function moderatorIncidentAction(store: Store, p: { actorId: string | null; incidentId: string; action: IncidentAction; input: unknown; now: Date }): IncidentOpResult {
+  return store.transactionStrict<IncidentOpResult>(() => {
+    const mod = moderatorOf(store, p.actorId);
+    if (!mod) return fail('not_found');
+    if (!INCIDENT_ID_RE.test(p.incidentId)) return fail('not_found');
+    const inc = one<IncidentRow>(store, 'SELECT * FROM incidents WHERE id = ?', p.incidentId);
+    const c = inc ? loadVisitCtx(store, inc.booking_id) : undefined;
+    if (!inc || !c) return fail('not_found');
+    if (isPartyTo(c, mod.id) || inc.reporter_account_id === mod.id) return fail('conflict_of_interest');
+    const body = parseVisitBody(p.input, [], { version: false });
+    if (!body.ok) return body;
+    const tr = incidentTransition(inc.status, p.action);
+    if (!tr.ok) return fail(tr.error);
+    const t = effectiveTimeInTx(store, p.now.getTime(), [inc.created_at, inc.updated_at]);
+    store.db.prepare('UPDATE incidents SET status = ?, updated_at = ? WHERE id = ?').run(tr.to, iso(t), inc.id);
+    audit(store, mod.id, tr.to === 'triaged' ? 'incident_triaged' : 'incident_closed', { incident_id: inc.id, booking_id: inc.booking_id, from: inc.status, to: tr.to }, t);
+    persistHighWaterInTx(store, t);
+    return { ok: true, incidentId: inc.id, bookingId: inc.booking_id };
+  });
+}
+
+// ---- Moderator queue and item projections (read-only; explicit allowlists) ---------------------
+
+function moneyFacts(store: Store, bookingId: string) {
+  const n = (sql: string) => (store.db.prepare(sql).get(bookingId) as { n: number }).n > 0;
+  return {
+    hasCharge: n("SELECT count(*) AS n FROM mock_ledger_entries WHERE booking_id = ? AND kind = 'charge'"),
+    hasRelease: n("SELECT count(*) AS n FROM mock_ledger_entries WHERE booking_id = ? AND kind = 'release'"),
+    hasPayout: n('SELECT count(*) AS n FROM mock_payouts WHERE booking_id = ?'),
+  };
+}
+const settlementOutcome = (c: VisitCtx) => (c.settlement ? c.settlement.outcome : ('none' as const));
+const hasUrgentIncident = (store: Store, bookingId: string) =>
+  store.db.prepare("SELECT 1 FROM incidents WHERE booking_id = ? AND severity = 'urgent' AND status IN ('open', 'triaged')").get(bookingId) !== undefined;
+
+/** The moderator projection of one booking's visit (any state). No D3, names, account ids or free text. */
+function visitItemOf(store: Store, c: VisitCtx, moderatorId: string) {
+  const conflict = isPartyTo(c, moderatorId);
+  const blocking = store.db
+    .prepare("SELECT status, count(*) AS n FROM incidents WHERE booking_id = ? AND blocking = 1 AND status IN ('open', 'triaged') GROUP BY status")
+    .all(c.booking.id) as { status: string; n: number }[];
+  const state = stateOf(c);
+  const settled = c.settlement !== null;
+  return {
+    booking_id: c.booking.id,
+    effective_status: effectiveStatus(c.booking, c.visit),
+    visit_state: c.booking.status === 'confirmed' ? state : null,
+    visit_version: versionOf(c),
+    review_reason: c.visit?.review_reason ?? null,
+    dispute: c.dispute ? { reason_code: c.dispute.reason_code, status: c.dispute.status, resolution: c.dispute.resolution } : null,
+    blocking_incidents: { open: blocking.find((x) => x.status === 'open')?.n ?? 0, triaged: blocking.find((x) => x.status === 'triaged')?.n ?? 0 },
+    settlement: settlementOutcome(c),
+    money: moneyIndicator(moneyFacts(store, c.booking.id)),
+    allowed_actions: c.booking.status === 'confirmed' ? moderatorVisitActions(state, { settled, blockingOpen: c.blockingOpen, conflict }) : [],
+    payout_blocked_by: !settled && c.blockingOpen && (state === 'disputed' || state === 'needs_review') ? ('incident_open' as const) : null,
+    conflict_of_interest: conflict,
+  };
+}
+
+/** The moderator projection of one incident. No reporter id, free text or audit data. */
+function incidentItemOf(store: Store, inc: IncidentRow, c: VisitCtx, moderatorId: string) {
+  const conflict = isPartyTo(c, moderatorId) || inc.reporter_account_id === moderatorId;
+  return {
+    incident_id: inc.id,
+    booking_id: inc.booking_id,
+    category: inc.category,
+    severity: inc.severity,
+    status: inc.status,
+    blocking: inc.blocking === 1,
+    post_settlement: inc.post_settlement === 1,
+    reporter_role: inc.reporter_role,
+    created_at: inc.created_at,
+    updated_at: inc.updated_at,
+    effective_status: effectiveStatus(c.booking, c.visit),
+    settlement: settlementOutcome(c),
+    allowed_actions: incidentActions(inc.status, conflict),
+    demo_notice: inc.severity === 'urgent' ? URGENT_DEMO_NOTICE : null,
+    conflict_of_interest: conflict,
+  };
+}
+export type ModeratorVisitItem = ReturnType<typeof visitItemOf>;
+export type ModeratorIncidentItem = ReturnType<typeof incidentItemOf>;
+
+/** GET /api/mod/queue. Null = not a moderator (the route answers 404). Reads only. */
+export function moderatorQueue(store: Store, actorId: string | null): { incidents: ModeratorIncidentItem[]; visits: ModeratorVisitItem[] } | null {
+  const mod = moderatorOf(store, actorId);
+  if (!mod) return null;
+  const incidents = (store.db.prepare("SELECT * FROM incidents WHERE status IN ('open', 'triaged')").all() as IncidentRow[])
+    .map((r) => plain<IncidentRow>(r))
+    .sort(compareIncidentItems)
+    .flatMap((inc) => {
+      const c = loadVisitCtx(store, inc.booking_id);
+      return c ? [incidentItemOf(store, inc, c, mod.id)] : [];
+    });
+  const review = store.db
+    .prepare(
+      `SELECT v.booking_id, v.updated_at FROM visits v JOIN bookings b ON b.id = v.booking_id
+       WHERE b.status = 'confirmed' AND v.state IN ('disputed', 'needs_review')`,
+    )
+    .all() as { booking_id: string; updated_at: string }[];
+  const visits = review
+    .map((r) => ({ booking_id: r.booking_id, updated_at: r.updated_at, urgent: hasUrgentIncident(store, r.booking_id) }))
+    .sort(compareReviewVisits)
+    .flatMap((r) => {
+      const c = loadVisitCtx(store, r.booking_id);
+      return c ? [visitItemOf(store, c, mod.id)] : [];
+    });
+  return { incidents, visits };
+}
+
+/** One visit item for a moderator (after a resolution). Undefined = not a moderator or unknown booking. */
+export function moderatorVisitItem(store: Store, actorId: string | null, bookingId: string): ModeratorVisitItem | undefined {
+  const mod = moderatorOf(store, actorId);
+  const c = mod ? loadVisitCtx(store, bookingId) : undefined;
+  return mod && c ? visitItemOf(store, c, mod.id) : undefined;
+}
+/** One incident item for a moderator (after V15). */
+export function moderatorIncidentItem(store: Store, actorId: string | null, incidentId: string): ModeratorIncidentItem | undefined {
+  const mod = moderatorOf(store, actorId);
+  if (!mod || !INCIDENT_ID_RE.test(incidentId)) return undefined;
+  const inc = one<IncidentRow>(store, 'SELECT * FROM incidents WHERE id = ?', incidentId);
+  const c = inc ? loadVisitCtx(store, inc.booking_id) : undefined;
+  return inc && c ? incidentItemOf(store, inc, c, mod.id) : undefined;
 }

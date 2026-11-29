@@ -772,3 +772,64 @@ export function defaultM07ViewFields(b: Pick<BookingRow, 'status' | 'start_min' 
     now,
   });
 }
+
+// ---- Batch 3 (AUTH-M07-B3): moderator resolution (V8p/V8r), incident triage (V15), queue ----------
+
+/** V8p/V8r: the only two moderator dispositions (N36). No amount, payee or split is ever accepted. */
+export const MODERATOR_OUTCOMES = ['payout', 'release'] as const;
+export type ModeratorOutcome = (typeof MODERATOR_OUTCOMES)[number];
+/** The visit action and the visit-bound settlement basis of each outcome (they share the name). */
+export const MODERATOR_ACTION_OF = { payout: 'moderator_payout', release: 'moderator_release' } as const satisfies Record<ModeratorOutcome, VisitAction & VisitBoundBasis>;
+
+/**
+ * Exact moderator replay (AUTH-M07-B3 §7): the visit is closed by THIS outcome's moderator settlement,
+ * decided by THIS server-derived moderator, with the matching close_reason, and expectedVersion is
+ * exactly the predecessor version. (The caller must already have re-checked current moderator authority.)
+ */
+export function isModeratorReplay(
+  v: Pick<VisitRow, 'state' | 'version' | 'close_reason'> | null,
+  s: Pick<SettlementRow, 'basis' | 'decided_by'> | null,
+  expectedVersion: number,
+  outcome: ModeratorOutcome,
+  moderatorId: string,
+): boolean {
+  if (!v || !s || v.state !== 'closed') return false;
+  const basis = MODERATOR_ACTION_OF[outcome];
+  return s.basis === basis && v.close_reason === BASIS_CLOSE_REASON[basis] && s.decided_by === moderatorId && expectedVersion === v.version - 1;
+}
+
+/** Moderator visit actions a queue item may advertise (hints only; every write re-checks everything). */
+export function moderatorVisitActions(state: VisitPhaseState, x: { settled: boolean; blockingOpen: boolean; conflict: boolean }): ModeratorOutcome[] {
+  if (x.conflict || x.settled || (state !== 'disputed' && state !== 'needs_review')) return [];
+  return x.blockingOpen ? ['release'] : ['payout', 'release']; // §C.10: an OPEN blocking incident blocks payout only
+}
+
+/** V15: the approved application lifecycle open → triaged → closed (narrower than the SQL guard). */
+export const INCIDENT_ACTIONS = ['triage', 'close'] as const;
+export type IncidentAction = (typeof INCIDENT_ACTIONS)[number];
+export function incidentTransition(status: IncidentStatus, action: IncidentAction): { ok: true; to: 'triaged' | 'closed' } | { ok: false; error: 'invalid_transition' } {
+  if (action === 'triage' && status === 'open') return { ok: true, to: 'triaged' };
+  if (action === 'close' && status === 'triaged') return { ok: true, to: 'closed' };
+  return { ok: false, error: 'invalid_transition' }; // repeat, reverse, reopen and direct open → closed
+}
+export function incidentActions(status: IncidentStatus, conflict: boolean): IncidentAction[] {
+  if (conflict) return [];
+  return status === 'open' ? ['triage'] : status === 'triaged' ? ['close'] : [];
+}
+
+/** The static demo notice code for urgent incidents; Batch 4 renders the approved bilingual text. */
+export const URGENT_DEMO_NOTICE = 'demo_no_emergency_contacted';
+
+/** N37: urgent first, then open before triaged, then creation time, then id (deterministic). */
+export function compareIncidentItems(
+  a: Pick<IncidentRow, 'severity' | 'status' | 'created_at' | 'id'>,
+  b: Pick<IncidentRow, 'severity' | 'status' | 'created_at' | 'id'>,
+): number {
+  const sev = (x: typeof a) => (x.severity === 'urgent' ? 0 : 1);
+  const st = (x: typeof a) => (x.status === 'open' ? 0 : 1);
+  return sev(a) - sev(b) || st(a) - st(b) || (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+/** Review visits: those with an open/triaged urgent incident first, then visit updated_at, then booking id. */
+export function compareReviewVisits(a: { urgent: boolean; updated_at: string; booking_id: string }, b: { urgent: boolean; updated_at: string; booking_id: string }): number {
+  return Number(b.urgent) - Number(a.urgent) || (a.updated_at < b.updated_at ? -1 : a.updated_at > b.updated_at ? 1 : 0) || (a.booking_id < b.booking_id ? -1 : a.booking_id > b.booking_id ? 1 : 0);
+}
