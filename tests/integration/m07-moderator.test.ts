@@ -88,7 +88,10 @@ describe('V8p moderator payout and V8r moderator release from both review states
   it('V8p on a disputed visit: full amount to the companion, closed/moderator_payout, the dispute resolved (payout), order closed, notices and audit', () => {
     const s = fresh();
     const b = disputed(s);
+    const booked = () => s.store.db.prepare('SELECT * FROM proposals WHERE id = ?').get(b.proposal_id);
+    const bookedBefore = booked();
     const r = okResult(resolve(s.store, b, 'payout', atE(b, 60)));
+    expect(booked()).toEqual(bookedBefore); // the booked proposal stays frozen through the system order close
     expect(r).toEqual({ ok: true, bookingId: b.id });
     expect(settlementOf(s.store, b.id)).toEqual({ outcome: 'payout', basis: 'moderator_payout', decided_by: MOD });
     expect(payoutRow(s.store, b.id)).toEqual({ payee_account_id: COMPANION, amount_fen: b.amount_fen, basis: 'moderator_payout' });

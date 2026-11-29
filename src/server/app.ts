@@ -13,6 +13,7 @@ import { meRoutes } from './routes/me.ts';
 import { companionRoutes } from './routes/companions.ts';
 import { discoverRoutes } from './routes/discover.ts';
 import { modRoutes } from './routes/mod.ts';
+import { modVisitRoutes } from './routes/mod-visits.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { orderProposalsHandler, proposalRoutes } from './routes/proposals.ts';
@@ -104,6 +105,7 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   app.get('/api/orders/:id/proposals', orderProposalsHandler(services.store, services.now));
   app.route('/api/orders', orderRoutes(services));
   app.route('/api/mod', modRoutes(services));
+  app.route('/api/mod', modVisitRoutes(services)); // M07 Batch 3 (queue, V8p/V8r, V15)
   app.route('/api/discover', discoverRoutes(services));
   app.route('/api/companions', companionRoutes(services));
   app.route('/api/proposals', proposalRoutes(services));
