@@ -12,6 +12,7 @@ import { apiErrorMessage, codeLabel } from '../messages.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { RuleList, useOrderText } from './orderViews.tsx';
+import { ModVisitQueue } from './ModVisits.tsx';
 
 type Decision = 'approve' | 'reject';
 export type CaseView = {
@@ -93,6 +94,8 @@ export function ModDesk({ refreshSession }: ScreenProps) {
   return (
     <>
       <ModNotice />
+      {/* M07 (Batch 4): disputed / needs-review visits and incident reports (server projections only). */}
+      <ModVisitQueue />
       <section class="card" data-testid="mod-open">
         <h2>
           {t('mod.open')} <span class="muted">({open.length})</span>

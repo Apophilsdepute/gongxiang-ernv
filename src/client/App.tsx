@@ -24,6 +24,8 @@ import { RecipientConfirm } from './screens/RecipientConfirm.tsx';
 import { Booking } from './screens/Booking.tsx';
 import { Bookings } from './screens/Bookings.tsx';
 import { OpsVisitConsent } from './screens/OpsVisitConsent.tsx';
+import { Notices } from './screens/Notices.tsx';
+import { OpsVisits } from './screens/OpsVisits.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
 
 const TITLES: Record<Route, MessageKey> = {
@@ -52,6 +54,9 @@ const TITLES: Record<Route, MessageKey> = {
   booking: 'title.booking',
   bookings: 'title.bookings',
   'ops-visit-consent': 'title.opsVisitConsent',
+  // M07 (Batch 4)
+  notices: 'title.notices',
+  'ops-visits': 'title.opsVisits',
 };
 
 /** Back-button target for screens that are not tabs. */
@@ -75,6 +80,8 @@ const BACK: Partial<Record<Route, Route>> = {
   booking: 'bookings',
   bookings: 'me',
   'ops-visit-consent': 'ops',
+  notices: 'me',
+  'ops-visits': 'ops',
 };
 
 function Screen({ route, param, ...props }: ScreenProps & { route: Route; param: string }) {
@@ -127,6 +134,10 @@ function Screen({ route, param, ...props }: ScreenProps & { route: Route; param:
       return <Bookings {...props} />;
     case 'ops-visit-consent':
       return <OpsVisitConsent {...props} />;
+    case 'notices':
+      return <Notices {...props} />;
+    case 'ops-visits':
+      return <OpsVisits {...props} />;
   }
 }
 
@@ -186,7 +197,7 @@ export function App() {
     if (route !== 'ops') setResetNotice(false);
   }, [route]);
 
-  const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm' || route === 'ops-visit-consent';
+  const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm' || route === 'ops-visit-consent' || route === 'ops-visits';
   return (
     <I18nContext.Provider value={i18n}>
       <div class="app">

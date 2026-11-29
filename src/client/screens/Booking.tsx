@@ -37,6 +37,9 @@ import { useLive } from '../live.ts';
 import { codeLabel } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
 import { BookingBanner, bookingError, venueLabel } from './bookingViews.tsx';
+import { hasM07, isOlder, type M07Booking } from '../visit.ts';
+import { OpsBookingTools } from './OpsVisits.tsx';
+import { VisitPanel } from './VisitPanel.tsx';
 import { startText, yuan } from './negotiationViews.tsx';
 import { useOrderText } from './orderViews.tsx';
 
@@ -105,9 +108,10 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
   const d3Seq = useRef(0);
   const tokenRef = useRef<D3Token | null>(null);
 
-  // A newer own result wins over an older poll (same ordering rule as M05: by version).
+  // A newer own result wins over an older poll (same ordering rule as M05: by version). M07 (Batch 4):
+  // visit actions bump only visit.version, so the order is (booking version, visit version).
   const polled = live.status === 200 && isBookingView(live.data, bookingId) ? live.data : null;
-  const view = own && (!polled || polled.version < own.version) ? own : polled;
+  const view = own && (!polled || isOlder(polled, own)) ? own : polled;
   const current = { bookingId, persona: session.actingPersonaId, epoch: epochCounter };
 
   const closeD3 = () => {
@@ -120,8 +124,8 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
     if (live.status === 401) void refreshSession();
   }, [live.status]);
   useEffect(() => {
-    if (own && polled && polled.version >= own.version) setOwn(null);
-  }, [polled?.version]);
+    if (own && polled && !isOlder(polled, own)) setOwn(null);
+  }, [polled?.version, (polled as Partial<M07Booking> | null)?.visit?.version]);
   // B3-R5: discard D3 when the access context or the authorized projection no longer allows it.
   useEffect(() => {
     const detailAvailable = view && isCompanion(view) ? view.meeting_detail_available : view ? false : null;
@@ -314,6 +318,10 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
           </p>
         )}
       </div>
+      {hasM07(b) && (
+        <VisitPanel b={b} locked={locked} onView={(v) => setOwn(v)} onLost={() => setLost(true)} refresh={refresh} />
+      )}
+      {session.operator && hasM07(b) && b.status === 'confirmed' && <OpsBookingTools b={b} onChanged={refresh} />}
       {notice && (
         <p class="notice warn" role="status" data-testid="bk-notice">
           {t(notice)}

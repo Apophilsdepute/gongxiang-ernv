@@ -171,6 +171,14 @@ function NegotiationsEntry() {
         </span>
         <span class="chevron">›</span>
       </a>
+      {/* M07 (Batch 4): the acting account's own simulated notices (read-only). */}
+      <a class="list-item" href="#/notices" data-testid="entry-notices">
+        <span>
+          <strong>{t('me.entry.notices')}</strong>
+          <small>{t('me.entry.noticesHint')}</small>
+        </span>
+        <span class="chevron">›</span>
+      </a>
     </div>
   );
 }

@@ -23,6 +23,7 @@ import type { RequesterProposal } from '../negotiation.ts';
 import { hrefFor } from '../router.ts';
 import { startText, yuan } from './negotiationViews.tsx';
 import { useOrderText } from './orderViews.tsx';
+import { hasM07, visitStatusKey } from '../visit.ts';
 
 type T = ReturnType<typeof useI18n>['t'];
 
@@ -101,6 +102,8 @@ export function BookingCard({ b }: { b: BookingView }) {
         </small>
         <small>{venueLabel(locale, b)}</small>
         <small>{badgeText(t, badge)}</small>
+        {/* M07 (Batch 4): the visit status from the server projection (confirmed bookings only). */}
+        {hasM07(b) && b.status === 'confirmed' && <small data-testid="booking-card-visit">{t(visitStatusKey(b))}</small>}
       </span>
       <span class="chevron">›</span>
     </a>

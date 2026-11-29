@@ -29,7 +29,10 @@ export type Route =
   // M06 (Batch 3 T5; B3-Q1)
   | 'booking'
   | 'bookings'
-  | 'ops-visit-consent';
+  | 'ops-visit-consent'
+  // M07 (Batch 4)
+  | 'notices'
+  | 'ops-visits';
 
 export const TABS = [
   { route: 'community', key: 'tab.community' },
@@ -54,6 +57,8 @@ const SIMPLE_ROUTES: ReadonlySet<string> = new Set<Route>([
   'negotiations',
   'bookings',
   'ops-visit-consent',
+  'notices',
+  'ops-visits',
 ]);
 
 /** Routes with exactly one record id after them ("#/family/<id>", "#/order/<id>", "#/mod/<id>"). */
