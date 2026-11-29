@@ -1,5 +1,29 @@
 # 共享儿女 | Independently Testable Development Milestones
 
+**CURRENT STATUS — M07 BATCH 4 AUTHORIZED (AUTH-M07-B4, 2026-11-29, Beijing time); NOT ACCEPTED. ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid.**
+
+- **Baseline:** `fbeda0b` (ACC-M07-B3 recorded; its acceptance push CI `46285196670` passed); Batch 3 tested code `0487af3`; `main` = `0d49d62` (unchanged).
+- **Authorized:** M07 Batch 4 (T0–T4):
+  - the minimum bilingual UI: visit sheet, arrival consent, completion and dispute, STOP and emergency, OPS clock, sweep and arrival channel, moderator queue, and simulated notices;
+  - exactly one new read-only backend endpoint, `GET /api/me/notifications`;
+  - Playwright zh/en × 375/1280;
+  - reviews, reports, security notes and the owner runbook `docs/engineering/M07_WINDOWS_RUNBOOK.md`.
+- **NOT authorized:**
+  - visual redesign; M08+;
+  - new financial or moderator policies;
+  - schema, migration, fixture, dependency or CI changes; accepted-test changes;
+  - a PR, a merge, `main`, deployment;
+  - real-world effects;
+  - any access to the original Windows M02 installation, database or backups.
+- **Still binding:**
+  - CR-009: independent human review not performed; mandatory before a real public launch.
+  - All accepted limitations: L-B3-1…4, L-B2-1, L-B2-2 OPEN, B1-L3/L4, B1-L10/L11, L-M7-1…12, A1, inherited M02–M06, PD-B2-1/2.
+  - O-05/O-06 OPEN; M01 AC8 PENDING; the 30 s Windows default.
+- **Owner W1–W10** remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B4 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 BATCH 3 FORMALLY ACCEPTED (ACC-M07-B3, 2026-11-29, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED. ACC-M07-B1 and ACC-M07-B2 remain valid.**
 
 - **Accepted:** M07 Batch 3 (T0–T3) on `claude/upbeat-allen-6d3vq4`.
