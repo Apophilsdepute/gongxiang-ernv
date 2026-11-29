@@ -4,6 +4,7 @@ import { dictionaries, type MessageKey } from '../../src/client/i18n.ts';
 import { VISIT_CLOSE_REASONS, VISIT_VIEW_ACTIONS, NOTIFICATION_TYPES, REVIEW_REASONS } from '../../src/domain/visits.ts';
 import {
   beijingTime,
+  dynKey,
   DISPUTE_REASONS,
   hasM07,
   INCIDENT_CATEGORIES,
@@ -71,5 +72,11 @@ describe('client visit helpers', () => {
   it('hasM07 accepts only a well-formed projection', () => {
     expect(hasM07({ effective_status: 'scheduled', money: 'held', visit: { version: 0, actions_allowed: [] } })).toBe(true);
     for (const x of [null, {}, { effective_status: 'x', money: 'held' }, { effective_status: 'x', money: 'held', visit: { version: '1', actions_allowed: [] } }]) expect(hasM07(x)).toBe(false);
+  });
+
+  it('dynKey: a future/unknown server enum falls back instead of breaking the screen', () => {
+    expect(dynKey('notice.type.visit_completed', 'notices.label')).toBe('notice.type.visit_completed');
+    expect(dynKey('notice.type.some_future_type', 'notices.label')).toBe('notices.label');
+    expect(dynKey('__proto__', 'notices.label')).toBe('notices.label');
   });
 });

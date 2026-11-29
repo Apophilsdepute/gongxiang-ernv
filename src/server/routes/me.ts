@@ -70,7 +70,7 @@ export function meRoutes({ store, now }: AppServices) {
   me.get('/notifications', (c) => {
     const account = actingAccount(c.get('session'), store);
     if (!account) return sendError(c, { error: 'no_persona' });
-    if (new URL(c.req.url).search !== '') return sendError(c, { error: 'invalid_filter', field: 'query' });
+    if (c.req.url.includes('?')) return sendError(c, { error: 'invalid_filter', field: 'query' }); // even a bare '?'
     const items = listOwnNotifications(store, account.id, new Date(now()));
     return c.json({ items, total: items.length });
   });

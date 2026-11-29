@@ -146,10 +146,11 @@ export function SweepCard({ bookingId, onChanged }: { bookingId?: string; onChan
 export function OpsBookingTools({ b, onChanged }: { b: M07Booking; onChanged: () => Promise<unknown> }) {
   const { t } = useI18n();
   const [confirming, setConfirming] = useState<'no-show' | 'unavailable' | null>(null);
+  const [version, setVersion] = useState(0); // the visit version displayed when the dialog opened
   const [done, setDone] = useState(false);
   const { pending, error, setError, run } = useRunner();
   async function desk(path: 'no-show' | 'unavailable') {
-    const r = await run(() => api.post(`/api/ops/visits/${b.booking_id}/${path}`, { expectedVersion: b.visit.version }));
+    const r = await run(() => api.post(`/api/ops/visits/${b.booking_id}/${path}`, { expectedVersion: version }));
     setConfirming(null);
     setDone(r !== null);
     await onChanged();
@@ -162,10 +163,10 @@ export function OpsBookingTools({ b, onChanged }: { b: M07Booking; onChanged: ()
       <SweepCard bookingId={b.booking_id} onChanged={changed} />
       <div class="card">
         <div class="btn-col">
-          <button type="button" class="btn secondary" disabled={pending} onClick={() => (setError(null), setConfirming('no-show'))} data-testid="ops-desk-no-show">
+          <button type="button" class="btn secondary" disabled={pending} onClick={() => (setError(null), setVersion(b.visit.version), setConfirming('no-show'))} data-testid="ops-desk-no-show">
             {t('opsv.desk.no_show')}
           </button>
-          <button type="button" class="btn secondary" disabled={pending} onClick={() => (setError(null), setConfirming('unavailable'))} data-testid="ops-desk-unavailable">
+          <button type="button" class="btn secondary" disabled={pending} onClick={() => (setError(null), setVersion(b.visit.version), setConfirming('unavailable'))} data-testid="ops-desk-unavailable">
             {t('opsv.desk.recipient_unavailable')}
           </button>
         </div>
@@ -213,15 +214,18 @@ function ArrivalChannel({ refreshSession }: Pick<ScreenProps, 'refreshSession'>)
   const [done, setDone] = useState(false);
   const [category, setCategory] = useState<string>(INCIDENT_CATEGORIES[0]);
   const [severity, setSeverity] = useState<string>('routine');
+  const [openError, setOpenError] = useState(false);
   const { pending, error, setError, run } = useRunner();
   async function open() {
     const res = await api.post<{ items: OpsVisitItem[] }>('/api/ops/arrival-consent/open');
-    if (res.status === 200 && res.data && Array.isArray(res.data.items)) setItems(res.data.items);
+    if (res.status === 200 && res.data && Array.isArray(res.data.items)) {
+      setItems(res.data.items);
+      setOpenError(false);
+    } else setOpenError(true); // never an endless "loading" (review B4 L-5)
     await refreshSession(); // the acting persona is now cleared on the server
   }
-  useEffect(() => {
-    void open();
-  }, []);
+  // Opened only on an explicit click: opening clears the acting persona on the server, so the clock and
+  // sweep on this screen can be used without losing the persona the operator is demonstrating.
   async function act(item: OpsVisitItem, action: VisitAction) {
     const e = CHANNEL_PATH[action];
     if (!e) return;
@@ -246,7 +250,16 @@ function ArrivalChannel({ refreshSession }: Pick<ScreenProps, 'refreshSession'>)
           {t(error)}
         </p>
       )}
-      {items === null && <p class="muted">{t('common.loading')}</p>}
+      {openError && (
+        <p class="error" role="alert" data-testid="ops-arrival-load-error">
+          {t('common.loadError')}
+        </p>
+      )}
+      {items === null && (
+        <button type="button" class="btn secondary" onClick={() => void open()} data-testid="ops-arrival-open">
+          {t('opsv.arrival.open')}
+        </button>
+      )}
       {items?.length === 0 && (
         <p class="muted" data-testid="ops-arrival-empty">
           {t('opsv.arrival.empty')}

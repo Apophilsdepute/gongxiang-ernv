@@ -10,7 +10,7 @@ import { api } from '../api.ts';
 import { ActionConfirm } from '../components/ActionConfirm.tsx';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { useLive } from '../live.ts';
-import { type ModIncidentItem, type ModQueue, type ModVisitItem, moneyKey, shortRef, visitErrorKey, visitStatusKey } from '../visit.ts';
+import { dynKey, type ModIncidentItem, type ModQueue, type ModVisitItem, moneyKey, shortRef, visitErrorKey, visitStatusKey } from '../visit.ts';
 
 type Pending = { kind: 'resolve'; item: ModVisitItem; outcome: 'payout' | 'release' } | { kind: 'incident'; item: ModIncidentItem; action: 'triage' | 'close' };
 
@@ -23,8 +23,13 @@ export function ModVisitQueue() {
   const [done, setDone] = useState(false);
   const [local, setLocal] = useState<ModQueue | null>(null);
   const busy = useRef(false);
-  // The re-read after an own action is shown only until the next live poll replaces it.
-  useEffect(() => setLocal(null), [live.data]);
+  // The re-read after an own action is shown until a poll that may postdate it lands: the first poll
+  // answer after the action can have been sent BEFORE it, so one answer is skipped (review B4 L-3).
+  const skip = useRef(0);
+  useEffect(() => {
+    if (skip.current > 0) skip.current--;
+    else setLocal(null);
+  }, [live.data]);
   if (live.status !== 200 || !live.data) return null; // not a moderator (404) or not loaded yet
   const q = local ?? live.data;
 
@@ -43,6 +48,7 @@ export function ModVisitQueue() {
       if (res.status === 200) setDone(true);
       else setError(visitErrorKey(res.status, res.data));
       const fresh = await api.get<ModQueue>('/api/mod/queue'); // the authoritative state, never a resend
+      skip.current = 1;
       setLocal(fresh.status === 200 && fresh.data ? fresh.data : null);
     } finally {
       busy.current = false;
@@ -70,15 +76,15 @@ export function ModVisitQueue() {
         {q.incidents.map((i) => (
           <div class="card" key={i.incident_id} data-testid="modv-incident" data-incident={i.incident_id} data-severity={i.severity} data-status={i.status}>
             <div class="row">
-              <strong>{t(`incident.category.${i.category}` as MessageKey)}</strong>
-              <span class={i.severity === 'urgent' ? 'badge warn' : 'badge'}>{t(`incident.severity.${i.severity}` as MessageKey)}</span>
+              <strong>{t(dynKey(`incident.category.${i.category}`, 'incident.category.other'))}</strong>
+              <span class={i.severity === 'urgent' ? 'badge warn' : 'badge'}>{t(dynKey(`incident.severity.${i.severity}`, 'incident.severity.routine'))}</span>
             </div>
             <p>
-              {t('modv.item.booking', { ref: shortRef(i.booking_id) })} · {t(`incident.status.${i.status}` as MessageKey)}
+              {t('modv.item.booking', { ref: shortRef(i.booking_id) })} · {t(dynKey(`incident.status.${i.status}`, 'incident.status.open'))}
             </p>
             <p class="muted">
-              {t(`modv.reporter.${i.reporter_role}` as MessageKey)} · {t(i.post_settlement ? 'modv.postSettlement' : i.blocking ? 'modv.blocking' : 'modv.nonBlocking')} ·{' '}
-              {t(`modv.settlement.${i.settlement}` as MessageKey)}
+              {t(dynKey(`modv.reporter.${i.reporter_role}`, 'modv.reporter.companion'))} · {t(i.post_settlement ? 'modv.postSettlement' : i.blocking ? 'modv.blocking' : 'modv.nonBlocking')} ·{' '}
+              {t(dynKey(`modv.settlement.${i.settlement}`, 'modv.settlement.none'))}
             </p>
             {i.demo_notice && (
               <p class="notice warn" role="note" data-testid="modv-demo-notice">
@@ -107,8 +113,8 @@ export function ModVisitQueue() {
               <strong>{t('modv.item.booking', { ref: shortRef(v.booking_id) })}</strong>
             </p>
             <p>{t(visitStatusKey({ effective_status: v.effective_status, visit: { state: v.visit_state, version: v.visit_version, phase: null, deadlines: null, actions_allowed: [] } }))}</p>
-            {v.dispute && <p>{t('modv.dispute', { reason: t(`dispute.reason.${v.dispute.reason_code}` as MessageKey) })}</p>}
-            {v.review_reason && <p>{t('modv.reason', { reason: t(`review.reason.${v.review_reason}` as MessageKey) })}</p>}
+            {v.dispute && <p>{t('modv.dispute', { reason: t(dynKey(`dispute.reason.${v.dispute.reason_code}`, 'dispute.reason.other')) })}</p>}
+            {v.review_reason && <p>{t('modv.reason', { reason: t(dynKey(`review.reason.${v.review_reason}`, 'review.reason.incident_open')) })}</p>}
             <p>{t(moneyKey(v.money))}</p>
             <p class="muted">{t('modv.blockingCounts', { open: v.blocking_incidents.open, triaged: v.blocking_incidents.triaged })}</p>
             {v.payout_blocked_by && <p class="notice warn" data-testid="modv-payout-blocked">{t('modv.payoutBlocked')}</p>}

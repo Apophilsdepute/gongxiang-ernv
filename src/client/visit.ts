@@ -7,7 +7,7 @@
 // demo timing policy is never recomputed here (it is illustrative, O-05/O-06 OPEN).
 import { DISPUTE_REASONS, INCIDENT_CATEGORIES, INCIDENT_SEVERITIES } from '../domain/visits.ts';
 import type { BookingView } from './booking.ts';
-import type { MessageKey } from './i18n.ts';
+import { dictionaries, type MessageKey } from './i18n.ts';
 
 export { DISPUTE_REASONS, INCIDENT_CATEGORIES, INCIDENT_SEVERITIES };
 
@@ -79,14 +79,22 @@ export function visitRequest(action: VisitAction, version: number, fields: Recor
 /** Actions that need an explicit, clearly worded confirmation of a safety or money consequence. */
 export const DANGER_ACTIONS: ReadonlySet<VisitAction> = new Set(['arrival_refuse', 'stop', 'emergency', 'no_show', 'recipient_unavailable', 'dispute']);
 
+/**
+ * A dictionary key built from a server enum, or the fallback when the value is unknown (a future
+ * server value must never break a screen; review B4 Info-8).
+ */
+export function dynKey(key: string, fallback: MessageKey): MessageKey {
+  return Object.hasOwn(dictionaries['zh-CN'], key) && Object.hasOwn(dictionaries.en, key) ? (key as MessageKey) : fallback;
+}
+
 /** The localized status label of a booking's visit (server fields only). */
 export function visitStatusKey(b: Pick<M07Booking, 'effective_status' | 'visit'>): MessageKey {
   const s = b.effective_status;
-  if (s.startsWith('closed:')) return `visit.closed.${s.slice('closed:'.length)}` as MessageKey;
-  if (s === 'visit_active' && b.visit.state) return `visit.state.${b.visit.state}` as MessageKey;
-  return `visit.state.${s}` as MessageKey;
+  if (s.startsWith('closed:')) return dynKey(`visit.closed.${s.slice('closed:'.length)}`, 'visit.state.closed');
+  if (s === 'visit_active' && b.visit.state) return dynKey(`visit.state.${b.visit.state}`, 'visit.state.visit_active');
+  return dynKey(`visit.state.${s}`, 'visit.state.visit_active');
 }
-export const moneyKey = (m: Money) => `visit.money.${m}` as MessageKey;
+export const moneyKey = (m: Money) => dynKey(`visit.money.${m}`, 'visit.money.none');
 
 /** "MM-DD HH:mm" in Beijing time (UTC+8, no DST) from a server instant; independent of the browser zone. */
 export function beijingTime(iso: string | null | undefined): string {
@@ -114,6 +122,7 @@ const VISIT_ERRORS: Record<string, MessageKey> = {
   payout_on_hold: 'visit.err.payoutOnHold',
   requester_restricted: 'visit.err.restricted',
   companion_not_eligible: 'visit.err.restricted',
+  recipient_not_eligible: 'visit.err.restricted',
   conflict_of_interest: 'visit.err.conflict',
   clock_not_forward: 'visit.err.clockNotForward',
   invalid_transition: 'visit.err.transition',

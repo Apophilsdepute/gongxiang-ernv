@@ -150,6 +150,9 @@ test('[zh-CN] OPS accountless arrival: the operator records the recipient\'s arr
   await chen.dispose();
   await actAs(page, baseURL!, 'p-li-daughter');
   await page.goto(url(lang, 'ops-visits'));
+  // the clock and sweep do not clear the persona; only opening the arrival simulation does
+  expect(((await (await page.request.get('/api/session')).json()) as { actingPersonaId: string | null }).actingPersonaId).toBe('p-li-daughter');
+  await page.getByTestId('ops-arrival-open').click();
   const item = page.locator(`[data-testid="ops-arrival-item"][data-booking="${id}"]`);
   await expect(item).toHaveAttribute('data-state', 'arrived');
   await expect(page.getByTestId('ops-arrival')).not.toContainText('李');
@@ -317,6 +320,7 @@ test('[en] stale expectedVersion: a confirmation on an outdated screen is refuse
   let confirmPosts = 0;
   await page.route(`**/api/bookings/${id}/visit/confirm`, async (route) => {
     confirmPosts++;
+    freeze = false; // the re-read AFTER the refusal must reach the server (review B4 L-7)
     await route.continue();
   });
   await page.route(`**/api/bookings/${id}`, async (route) => {
@@ -335,8 +339,8 @@ test('[en] stale expectedVersion: a confirmation on an outdated screen is refuse
   await wang.dispose();
   await visitAct(page, lang, 'confirm');
   await expect(page.getByTestId('visit-error')).toHaveText(T(lang, 'visit.err.stale'));
-  freeze = false;
-  await expect(panelState(page)).toHaveAttribute('data-state', 'disputed', { timeout: 10_000 });
+  // the refusal's own re-read shows the authoritative state at once (well before the 3 s poll)
+  await expect(panelState(page)).toHaveAttribute('data-state', 'disputed', { timeout: 2_500 });
   expect(confirmPosts).toBe(1); // exactly one POST: no automatic re-submission
 });
 
@@ -367,3 +371,39 @@ test('[zh-CN] moderator: an open blocking incident offers release only; triage m
 });
 
 void otherDevice;
+
+test('[zh-CN] an open confirmation closes when the server no longer offers its action; nothing is sent (review B4 M-1)', async ({ page, baseURL }) => {
+  const lang = 'zh-CN';
+  const id = await confirmedA(baseURL!);
+  await awaitingA(baseURL!, id);
+  await actAs(page, baseURL!, 'p-wang');
+  let confirmPosts = 0;
+  await page.route(`**/api/bookings/${id}/visit/confirm`, async (route) => {
+    confirmPosts++;
+    await route.continue();
+  });
+  await openBooking(page, lang, id);
+  await page.getByTestId('visit-confirm').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  // another device disputes: the next poll shows `disputed`, where confirmation is no longer offered
+  const wang = await personaApi(baseURL!, 'p-wang');
+  expect((await wang.post(`/api/bookings/${id}/visit/dispute`, { expectedVersion: 4, reasonCode: 'other' })).status).toBe(200);
+  await wang.dispose();
+  await expect(panelState(page)).toHaveAttribute('data-state', 'disputed', { timeout: 10_000 });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(confirmPosts).toBe(0);
+});
+
+test('[en] STOP after check-in: the confirmation does not promise a release (the outcome is a moderator review)', async ({ page, baseURL }) => {
+  const lang = 'en';
+  const id = await confirmedA(baseURL!);
+  await inProgressA(baseURL!, id);
+  await actAs(page, baseURL!, 'p-wang');
+  await openBooking(page, lang, id);
+  await page.getByTestId('visit-stop').click();
+  await expect(page.getByTestId('visit-review-note-stop')).toHaveText(T(lang, 'visit.confirm.review'));
+  await expect(page.getByTestId('visit-release-note')).toHaveCount(0);
+  await dialogButton(page, T(lang, 'visit.action.stop')).click();
+  await expect(panelState(page)).toHaveAttribute('data-state', 'needs_review');
+  await expect(page.getByTestId('visit-money')).toHaveAttribute('data-money', 'held');
+});

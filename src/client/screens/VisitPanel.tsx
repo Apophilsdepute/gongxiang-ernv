@@ -6,7 +6,7 @@
 // - One request at a time (busy ref + disabled buttons); an uncertain result is never retried.
 // - Disputes and incidents use the approved enums only (no free text; never blocking flags).
 // - Emergency and urgent incidents show the approved demo warning; nothing is ever contacted.
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { ActionConfirm } from '../components/ActionConfirm.tsx';
 import { isBookingView } from '../booking.ts';
@@ -14,6 +14,7 @@ import { type MessageKey, useI18n } from '../i18n.ts';
 import {
   beijingTime,
   DANGER_ACTIONS,
+  dynKey,
   DISPUTE_REASONS,
   INCIDENT_CATEGORIES,
   INCIDENT_SEVERITIES,
@@ -40,7 +41,10 @@ const ORDER: VisitAction[] = [
   'emergency',
   'file_incident',
 ];
-const RELEASING: ReadonlySet<VisitAction> = new Set(['arrival_refuse', 'stop', 'no_show', 'recipient_unavailable']);
+/** Actions whose accepted outcome is a mock release in EVERY state they are offered in. */
+const RELEASING: ReadonlySet<VisitAction> = new Set(['arrival_refuse', 'no_show', 'recipient_unavailable']);
+/** STOP releases only before check-in (scheduled → M06 withdrawal; arrived / arrival_confirmed → close). */
+const STOP_RELEASES: ReadonlySet<string> = new Set(['scheduled', 'arrived', 'arrival_confirmed']);
 
 type Props = {
   b: M07Booking;
@@ -53,7 +57,9 @@ type Props = {
 
 export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
   const { t } = useI18n();
-  const [confirming, setConfirming] = useState<VisitAction | null>(null);
+  // The dialog keeps the visit version DISPLAYED when it was opened (review B4 M-1): that version is sent.
+  const [dialog, setDialog] = useState<{ action: VisitAction; version: number } | null>(null);
+  const confirming = dialog?.action ?? null;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const [done, setDone] = useState<MessageKey | null>(null);
@@ -62,12 +68,16 @@ export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
   const [severity, setSeverity] = useState<string>('routine');
   const busy = useRef(false);
   const v = b.visit;
+  // An open dialog whose action the server no longer offers (the state moved on) is closed.
+  useEffect(() => {
+    if (dialog && !busy.current && !v.actions_allowed.includes(dialog.action)) setDialog(null);
+  }, [v.version, v.actions_allowed.join(',')]);
   const confirmed = b.status === 'confirmed';
   if (!confirmed && b.status !== 'cancelled') return null; // nothing to show before confirmation
   const actions = ORDER.filter((a) => v.actions_allowed.includes(a));
   const disabled = pending || locked;
 
-  async function act(action: VisitAction) {
+  async function act(action: VisitAction, version: number) {
     if (busy.current || locked) return;
     busy.current = true;
     setPending(true);
@@ -75,9 +85,9 @@ export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
     setDone(null);
     try {
       const fields: Record<string, string> = action === 'dispute' ? { reasonCode: reason } : action === 'file_incident' ? { category, severity } : {};
-      const req = visitRequest(action, v.version, fields);
+      const req = visitRequest(action, version, fields);
       const res = await api.post<M07Booking>(`/api/bookings/${b.booking_id}/visit/${req.path}`, req.body);
-      setConfirming(null);
+      setDialog(null);
       if (res.status === 200 && isBookingView(res.data, b.booking_id)) {
         onView(res.data as M07Booking);
         setDone(action === 'file_incident' ? 'visit.incident.done' : 'visit.done');
@@ -152,7 +162,7 @@ export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
               type="button"
               class={a === 'emergency' || a === 'stop' ? 'btn danger' : a === 'confirm' || a === 'arrive' || a === 'check_in' || a === 'arrival_grant' ? 'btn' : 'btn secondary'}
               disabled={disabled}
-              onClick={() => (setError(null), setDone(null), setConfirming(a))}
+              onClick={() => (setError(null), setDone(null), setDialog({ action: a, version: v.version }))}
               data-testid={`visit-${a.replaceAll('_', '-')}`}
             >
               {t(`visit.action.${a}` as MessageKey)}
@@ -167,12 +177,13 @@ export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
           danger={DANGER_ACTIONS.has(confirming)}
           pending={pending}
           error={error ? t(error) : null}
-          onCancel={() => (setConfirming(null), setError(null))}
-          onConfirm={() => void act(confirming)}
+          onCancel={() => (setDialog(null), setError(null))}
+          onConfirm={() => void act(confirming, dialog!.version)}
         >
           <p>{t('visit.confirm.body')}</p>
           {confirming === 'confirm' && <p>{t('visit.confirm.payout')}</p>}
-          {RELEASING.has(confirming) && <p>{t('visit.confirm.release')}</p>}
+          {(RELEASING.has(confirming) || (confirming === 'stop' && STOP_RELEASES.has(v.state ?? ''))) && <p data-testid="visit-release-note">{t('visit.confirm.release')}</p>}
+          {confirming === 'stop' && !STOP_RELEASES.has(v.state ?? '') && <p data-testid="visit-review-note-stop">{t('visit.confirm.review')}</p>}
           {(confirming === 'emergency' || (confirming === 'file_incident' && severity === 'urgent')) && (
             <p class="notice warn" role="note" data-testid="visit-emergency-warning">
               {t('visit.emergency.warning')}
@@ -184,7 +195,7 @@ export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
               <select value={reason} onChange={(e) => setReason((e.target as HTMLSelectElement).value)} data-testid="visit-dispute-reason">
                 {DISPUTE_REASONS.map((r) => (
                   <option key={r} value={r}>
-                    {t(`dispute.reason.${r}` as MessageKey)}
+                    {t(dynKey(`dispute.reason.${r}`, 'dispute.reason.other'))}
                   </option>
                 ))}
               </select>

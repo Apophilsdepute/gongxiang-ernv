@@ -3,11 +3,11 @@
 // client sends no account id). Display only: no read/unread state, no deletion, no external delivery.
 // A persona switch, reset or loss of access drops the list (useLive: 401/403/404 are final).
 import { useEffect } from 'preact/hooks';
-import { type MessageKey, useI18n } from '../i18n.ts';
+import { useI18n } from '../i18n.ts';
 import { useLive } from '../live.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
-import { beijingTime, type NoticeList } from '../visit.ts';
+import { beijingTime, dynKey, type NoticeList } from '../visit.ts';
 
 export function Notices({ refreshSession }: ScreenProps) {
   const { t } = useI18n();
@@ -33,7 +33,7 @@ export function Notices({ refreshSession }: ScreenProps) {
           {items.map((n) => (
             <a class="list-item" key={n.id} href={hrefFor('booking', n.booking_id)} data-testid="notice-item" data-type={n.type} data-booking={n.booking_id}>
               <span>
-                <strong>{t(`notice.type.${n.type}` as MessageKey)}</strong>
+                <strong>{t(dynKey(`notice.type.${n.type}`, 'notices.label'))}</strong>
                 <small>{beijingTime(n.at)}</small>
                 <small class="muted">{t('notices.label')}</small>
               </span>
