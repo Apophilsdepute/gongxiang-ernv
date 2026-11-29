@@ -338,3 +338,12 @@ fieldset.field legend { padding: 0 4px; color: var(--muted); }
 :is([data-testid='mod-open'], [data-testid='mod-recent']) .list-item > .list-end,
 :is([data-testid='mod-open'], [data-testid='mod-recent']) .list-item > .badge { flex: 0 1 auto; max-width: 55%; } /* never below its longest word or "View ›" (targeted review L-1) */
 :is([data-testid='mod-open'], [data-testid='mod-recent']) .list-item .badge { white-space: normal; text-align: center; }
+
+/* AUTH-M07-B4-FIX-2: the M07 moderator queue (visits to resolve, issue reports). The action row no longer
+   forces its buttons side by side: each button starts from its full label width and the row wraps, so
+   when both do not fit (375 px, the narrow desk column at 1280 px, or wider font metrics) they stack at
+   full card width in the same order; when there is room they stay side by side. Labels wrap only
+   between words. Nothing is hidden, clipped, truncated or resized; colors, typography, action order and
+   semantics are unchanged. */
+:is([data-testid='modv-visits'], [data-testid='modv-incidents']) .btn-row { flex-wrap: wrap; }
+:is([data-testid='modv-visits'], [data-testid='modv-incidents']) .btn-row > .btn { flex: 1 1 auto; width: auto; max-width: 100%; }

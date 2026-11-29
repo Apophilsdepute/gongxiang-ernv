@@ -411,14 +411,38 @@ test('[en] STOP after check-in: the confirmation does not promise a release (the
 // ---- AUTH-M07-B4-FIX-1: the M03 moderator rows under wider font metrics (CI-runner-like stress) ----
 // Test-only font stress through the DOM style API (CSSOM; the production CSP is unchanged). Every text
 // element under <main> is scaled by `k` from its own computed size, as the diagnostic probe did.
+// FIX-2: deterministic. All earlier stress is removed first, every element's unscaled size is read
+// before any is written, then exactly `k` is applied to every element. An element that a poll
+// re-rendered between two scales can therefore never inherit an earlier scale and be scaled twice
+// (k²). Every element present is scaled by exactly k, as before; the stress is never weaker.
 async function scaleFonts(page: Page, k: number) {
-  await page.evaluate((k) => {
-    for (const e of document.querySelectorAll<HTMLElement>('main *')) {
-      const base = e.dataset.f0 ?? getComputedStyle(e).fontSize;
-      e.dataset.f0 = base;
-      e.style.fontSize = `${parseFloat(base) * k}px`;
-    }
+  const applied = await page.evaluate((k) => {
+    const els = [...document.querySelectorAll<HTMLElement>('main *')];
+    for (const e of els) e.style.fontSize = '';
+    const base = els.map((e) => parseFloat(getComputedStyle(e).fontSize));
+    els.forEach((e, i) => (e.style.fontSize = `${base[i]! * k}px`));
+    // self-check: every element now measures exactly k × its unscaled size
+    return els.every((e, i) => Math.abs(parseFloat(getComputedStyle(e).fontSize) - base[i]! * k) < 0.01);
   }, k);
+  expect(applied, `font stress ×${k} applied exactly`).toBe(true);
+}
+// FIX-2 failure context: page width plus every element under <main> that leaves the viewport or its
+// enclosing card/section, with its section, test id, geometry and leading text.
+async function layoutReport(page: Page) {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const e of document.querySelectorAll<HTMLElement>('main *')) {
+      const b = e.getBoundingClientRect();
+      if (!b.width) continue;
+      const card = e.parentElement?.closest('.card, section')?.getBoundingClientRect();
+      if (b.right > window.innerWidth + 0.5 || b.left < -0.5 || (card && (b.right > card.right + 0.5 || b.left < card.left - 0.5))) {
+        const sec = e.closest('section')?.getAttribute('data-testid') ?? '-';
+        const id = e.getAttribute('data-testid') ?? e.tagName.toLowerCase();
+        out.push(`${sec}/${id} L${b.left.toFixed(0)} R${b.right.toFixed(0)} card ${card ? `${card.left.toFixed(0)}–${card.right.toFixed(0)}` : '-'} "${e.innerText.replace(/\s+/g, ' ').slice(0, 40)}"`);
+      }
+    }
+    return { sw: document.documentElement.scrollWidth, w: window.innerWidth, outside: out };
+  });
 }
 for (const lang of LANGS) {
   test(`[${lang}] moderator desk under wider font metrics: the prohibited-service badge stays whole, View stays usable, no horizontal overflow (FIX-1)`, async ({ page, baseURL }, info) => {
@@ -434,9 +458,41 @@ for (const lang of LANGS) {
     await expect(prohibited).toBeVisible();
     const fullText = (await prohibited.innerText()).replace(/\s+/g, ' ').trim();
     expect(fullText).toBe(T(lang, 'severity.prohibited' as never));
+    // FIX-2: the M07 queue's two decision controls (both offered: no blocking incident in this scenario)
+    const payout = page.getByTestId('modv-visit').getByTestId('modv-payout');
+    const release = page.getByTestId('modv-visit').getByTestId('modv-release');
+    await expect(payout).toBeVisible();
+    await expect(release).toBeVisible();
+    const labels = { payout: T(lang, 'modv.action.payout'), release: T(lang, 'modv.action.release') };
     for (const k of [1, 1.08, 1.16, 1.25]) {
       await scaleFonts(page, k);
+      const ctx = `[${lang} ${info.project.name} ×${k}]`;
+      const rep = await layoutReport(page);
+      const why = `${ctx} page ${rep.sw}/${rep.w}; outside their card or the viewport: ${rep.outside.join(' | ') || 'none'}`;
+      expect(rep.sw, why).toBeLessThanOrEqual(rep.w);
+      expect(rep.outside, why).toEqual([]);
       await expectNoOverflow(page);
+      // the payout/release controls: inside their card, not overlapping, full labels, visible, touch-sized
+      const b = await page.getByTestId('modv-visit').first().evaluate((card) => {
+        const c = card.getBoundingClientRect();
+        const one = (id: string) => {
+          const e = card.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+          const r = e.getBoundingClientRect();
+          return { inCard: r.left >= c.left - 0.5 && r.right <= c.right + 0.5, text: e.innerText.replace(/\s+/g, ' ').trim(), clipped: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, w: r.width, h: r.height, l: r.left, t: r.top, rt: r.right, b: r.bottom };
+        };
+        const p = one('modv-payout');
+        const r = one('modv-release');
+        const overlap = p.l < r.rt - 0.5 && r.l < p.rt - 0.5 && p.t < r.b - 0.5 && r.t < p.b - 0.5;
+        return { p, r, overlap, inViewport: Math.max(p.rt, r.rt) <= window.innerWidth + 0.5 };
+      });
+      expect(
+        { payoutInCard: b.p.inCard, releaseInCard: b.r.inCard, overlap: b.overlap, inViewport: b.inViewport, payoutClipped: b.p.clipped, releaseClipped: b.r.clipped, payoutText: b.p.text, releaseText: b.r.text },
+        `${ctx} payout/release geometry ${JSON.stringify(b)}`,
+      ).toEqual({ payoutInCard: true, releaseInCard: true, overlap: false, inViewport: true, payoutClipped: false, releaseClipped: false, payoutText: labels.payout, releaseText: labels.release });
+      for (const x of [b.p, b.r]) {
+        expect(x.w, `${ctx} control width`).toBeGreaterThanOrEqual(48);
+        expect(x.h, `${ctx} control height (touch target)`).toBeGreaterThanOrEqual(48);
+      }
       const r = await prohibited.evaluate((e) => ({ right: e.getBoundingClientRect().right, w: window.innerWidth, clipped: e.scrollWidth > e.clientWidth + 1, text: (e as HTMLElement).innerText.replace(/\s+/g, ' ').trim() }));
       expect(r.right, `badge right edge at ×${k}`).toBeLessThanOrEqual(r.w);
       expect(r.clipped, `badge clipped at ×${k}`).toBe(false);
@@ -464,6 +520,35 @@ for (const lang of LANGS) {
       expect(g, `row geometry at ×${k}`).toEqual({ rowInCard: true, endInRow: true, viewInEnd: true, viewOverlapsBadge: false, viewOverlapsText: false, badgeOverlapsText: false });
     }
     await shot(page, info, lang, 'm07-09-mod-desk-wide-fonts');
+    // FIX-2: both decision controls stay usable under the stress: each opens its own confirmation;
+    // cancelling sends nothing and leaves the visit unresolved
+    let resolvePosts = 0;
+    await page.route(`**/api/mod/visits/${id}/resolve`, async (route) => {
+      resolvePosts++;
+      await route.continue();
+    });
+    for (const [ctl, label] of [[payout, labels.payout], [release, labels.release]] as const) {
+      await ctl.click();
+      await expect(dialogButton(page, label)).toBeVisible();
+      // the confirmation itself under the same ×1.25 stress (targeted review FIX-2 L-2): both of its
+      // buttons stay inside the dialog with their full labels, and the page does not widen
+      await scaleFonts(page, 1.25);
+      const d = await page.getByRole('dialog').evaluate((dlg) => {
+        const c = dlg.getBoundingClientRect();
+        return [...dlg.querySelectorAll<HTMLElement>('button')].map((e) => {
+          const r = e.getBoundingClientRect();
+          return { text: e.innerText.replace(/\s+/g, ' ').trim(), inDialog: r.left >= c.left - 0.5 && r.right <= c.right + 0.5, inViewport: r.left >= -0.5 && r.right <= window.innerWidth + 0.5, clipped: e.scrollWidth > e.clientWidth + 1 };
+        });
+      });
+      const dctx = `[${lang} ${info.project.name} ×1.25 dialog] ${JSON.stringify(d)}`;
+      expect(d.map((x) => x.text), dctx).toEqual([T(lang, 'confirm.cancel'), label]);
+      for (const x of d) expect({ inDialog: x.inDialog, inViewport: x.inViewport, clipped: x.clipped }, dctx).toEqual({ inDialog: true, inViewport: true, clipped: false });
+      await expectNoOverflow(page);
+      await page.getByRole('dialog').getByRole('button', { name: T(lang, 'confirm.cancel') }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    expect(resolvePosts).toBe(0);
+    await expect(page.getByTestId('modv-visit')).toHaveAttribute('data-state', 'disputed');
     // the View action stays visible and usable: it opens the case
     const row = page.locator('[data-testid="mod-open"] a.list-item').first();
     const view = row.locator('.chevron');
