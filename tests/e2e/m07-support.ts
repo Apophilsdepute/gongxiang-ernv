@@ -117,3 +117,49 @@ export async function visitAct(page: Page, lang: Locale, action: string, before?
   await dialogButton(page, T(lang, `visit.action.${action}` as MessageKey)).click();
 }
 export const panelState = (page: Page) => page.getByTestId('visit-panel');
+
+/** Path A up to awaiting_review at A (setup via the accepted visit APIs): visit version 4. */
+export async function awaitingA(baseURL: string, id: string) {
+  await clockTo(baseURL, id, 'A');
+  const chen = await personaApi(baseURL, 'p-chen');
+  const wang = await personaApi(baseURL, 'p-wang');
+  expect((await chen.post(`/api/bookings/${id}/visit/arrive`, { expectedVersion: 0 })).status).toBe(200);
+  expect((await wang.post(`/api/bookings/${id}/visit/arrival-decision`, { expectedVersion: 1, decision: 'grant' })).status).toBe(200);
+  expect((await chen.post(`/api/bookings/${id}/visit/check-in`, { expectedVersion: 2 })).status).toBe(200);
+  expect((await chen.post(`/api/bookings/${id}/visit/check-out`, { expectedVersion: 3 })).status).toBe(200);
+  await chen.dispose();
+  await wang.dispose();
+}
+/** Path A in progress at A: visit version 3. */
+export async function inProgressA(baseURL: string, id: string) {
+  await clockTo(baseURL, id, 'A');
+  const chen = await personaApi(baseURL, 'p-chen');
+  const wang = await personaApi(baseURL, 'p-wang');
+  expect((await chen.post(`/api/bookings/${id}/visit/arrive`, { expectedVersion: 0 })).status).toBe(200);
+  expect((await wang.post(`/api/bookings/${id}/visit/arrival-decision`, { expectedVersion: 1, decision: 'grant' })).status).toBe(200);
+  expect((await chen.post(`/api/bookings/${id}/visit/check-in`, { expectedVersion: 2 })).status).toBe(200);
+  await chen.dispose();
+  await wang.dispose();
+}
+/** The M02 revocation of 李女士's authorization ma-li-1 (OPS simulated recipient confirmation). */
+export async function revokeLi(baseURL: string) {
+  const op = await operatorApi(baseURL);
+  expect((await op.post('/api/ops/recipient-confirmation/open', { data: {} })).status()).toBe(200);
+  expect((await op.post('/api/ops/recipient-confirmation', { data: { authorizationId: 'ma-li-1', decision: 'revoke' } })).status()).toBe(200);
+  await op.dispose();
+}
+/** Re-authorization (generation B): a new manager request for 李女士, confirmed by the simulated recipient. */
+export async function reauthorizeLi(baseURL: string) {
+  const op = await operatorApi(baseURL);
+  const r = await op.post('/api/ops/manager-requests', { data: { recipientId: 'r-li', managerId: 'p-li-daughter' } });
+  expect(r.status()).toBe(201);
+  const id = ((await r.json()) as { id: string }).id;
+  expect((await op.post('/api/ops/recipient-confirmation/open', { data: {} })).status()).toBe(200);
+  expect((await op.post('/api/ops/recipient-confirmation', { data: { authorizationId: id, decision: 'confirm' } })).status()).toBe(200);
+  await op.dispose();
+}
+/** Responsive check: the page has no horizontal overflow at the current viewport (375 or 1280 px). */
+export async function expectNoOverflow(page: Page) {
+  const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+  expect(r.sw, `horizontal overflow ${r.sw} > ${r.w}`).toBeLessThanOrEqual(r.w);
+}
