@@ -328,3 +328,13 @@ fieldset.field legend { padding: 0 4px; color: var(--muted); }
 
 /* M07 Batch 4: compact definition lists in the visit sheet and the OPS/moderator desks. */
 .plain { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; }
+
+/* AUTH-M07-B4-FIX-1: the M03 moderator case rows (open cases and recent decisions) at narrow widths and
+   wider font metrics. Scoped to those two sections only: the text column and the badge/View column
+   may shrink, and a long severity badge wraps between words (never inside a word) instead of widening
+   the page. Nothing is hidden,
+   clipped or resized; colors, typography and semantics are unchanged. */
+:is([data-testid='mod-open'], [data-testid='mod-recent']) .list-item > span:first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+:is([data-testid='mod-open'], [data-testid='mod-recent']) .list-item > .list-end,
+:is([data-testid='mod-open'], [data-testid='mod-recent']) .list-item > .badge { flex: 0 1 auto; max-width: 55%; } /* never below its longest word or "View ›" (targeted review L-1) */
+:is([data-testid='mod-open'], [data-testid='mod-recent']) .list-item .badge { white-space: normal; text-align: center; }

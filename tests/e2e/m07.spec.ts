@@ -407,3 +407,69 @@ test('[en] STOP after check-in: the confirmation does not promise a release (the
   await expect(panelState(page)).toHaveAttribute('data-state', 'needs_review');
   await expect(page.getByTestId('visit-money')).toHaveAttribute('data-money', 'held');
 });
+
+// ---- AUTH-M07-B4-FIX-1: the M03 moderator rows under wider font metrics (CI-runner-like stress) ----
+// Test-only font stress through the DOM style API (CSSOM; the production CSP is unchanged). Every text
+// element under <main> is scaled by `k` from its own computed size, as the diagnostic probe did.
+async function scaleFonts(page: Page, k: number) {
+  await page.evaluate((k) => {
+    for (const e of document.querySelectorAll<HTMLElement>('main *')) {
+      const base = e.dataset.f0 ?? getComputedStyle(e).fontSize;
+      e.dataset.f0 = base;
+      e.style.fontSize = `${parseFloat(base) * k}px`;
+    }
+  }, k);
+}
+for (const lang of LANGS) {
+  test(`[${lang}] moderator desk under wider font metrics: the prohibited-service badge stays whole, View stays usable, no horizontal overflow (FIX-1)`, async ({ page, baseURL }, info) => {
+    const id = await confirmedA(baseURL!);
+    await awaitingA(baseURL!, id);
+    const wang = await personaApi(baseURL!, 'p-wang');
+    expect((await wang.post(`/api/bookings/${id}/visit/dispute`, { expectedVersion: 4, reasonCode: 'visit_shorter_than_agreed' })).status).toBe(200);
+    await wang.dispose();
+    await actAs(page, baseURL!, 'p-moderator');
+    await page.goto(url(lang, 'mod'));
+    await expect(page.getByTestId('modv-visit')).toBeVisible();
+    const prohibited = page.locator('[data-testid="mod-open"] .badge.warn').first();
+    await expect(prohibited).toBeVisible();
+    const fullText = (await prohibited.innerText()).replace(/\s+/g, ' ').trim();
+    expect(fullText).toBe(T(lang, 'severity.prohibited' as never));
+    for (const k of [1, 1.08, 1.16, 1.25]) {
+      await scaleFonts(page, k);
+      await expectNoOverflow(page);
+      const r = await prohibited.evaluate((e) => ({ right: e.getBoundingClientRect().right, w: window.innerWidth, clipped: e.scrollWidth > e.clientWidth + 1, text: (e as HTMLElement).innerText.replace(/\s+/g, ' ').trim() }));
+      expect(r.right, `badge right edge at ×${k}`).toBeLessThanOrEqual(r.w);
+      expect(r.clipped, `badge clipped at ×${k}`).toBe(false);
+      expect(r.text).toBe(fullText); // the complete wording, never truncated
+      // geometry inside the row and the card (targeted review L-3): the badge/View column stays within its
+      // row, View never overlaps the badge or the text column, and the row stays within the card
+      const g = await page.locator('[data-testid="mod-open"] a.list-item').first().evaluate((row) => {
+        const box = (e: Element | null) => e!.getBoundingClientRect();
+        const card = box(row.closest('section'));
+        const rowBox = box(row);
+        const text = box(row.querySelector(':scope > span:first-child'));
+        const end = box(row.querySelector('.list-end'));
+        const badge = box(row.querySelector('.badge'));
+        const view = box(row.querySelector('.chevron'));
+        const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+        return {
+          rowInCard: rowBox.right <= card.right + 0.5,
+          endInRow: end.right <= rowBox.right + 0.5 && end.left >= rowBox.left - 0.5,
+          viewInEnd: view.left >= end.left - 0.5 && view.right <= end.right + 0.5,
+          viewOverlapsBadge: overlap(view, badge),
+          viewOverlapsText: overlap(view, text),
+          badgeOverlapsText: overlap(badge, text),
+        };
+      });
+      expect(g, `row geometry at ×${k}`).toEqual({ rowInCard: true, endInRow: true, viewInEnd: true, viewOverlapsBadge: false, viewOverlapsText: false, badgeOverlapsText: false });
+    }
+    await shot(page, info, lang, 'm07-09-mod-desk-wide-fonts');
+    // the View action stays visible and usable: it opens the case
+    const row = page.locator('[data-testid="mod-open"] a.list-item').first();
+    const view = row.locator('.chevron');
+    await expect(view).toBeVisible();
+    const caseId = await row.getAttribute('data-case');
+    await view.click();
+    await expect(page).toHaveURL(new RegExp(`#/mod/${caseId}`));
+  });
+}
