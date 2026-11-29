@@ -1,5 +1,16 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M07 BATCH 3 AUTHORIZED (AUTH-M07-B3, 2026-11-29, Beijing time); NOT ACCEPTED. ACC-M07-B1 and ACC-M07-B2 remain valid.**
+
+- **Baseline:** `e5b8740` (ACC-M07-B2 recorded; its acceptance push CI `46236068336` passed); accepted application/configuration checkpoint `f6f1fd0`; `main` = `0d49d62` (unchanged).
+- **Authorized:** M07 Batch 3, checkpoints T0–T3: V8p moderator payout, V8r moderator release, V15 incident triage/close, a read-only moderator queue (urgent incidents first), the necessary `/api/mod` routes and projections, and the required tests and documentation. V7 and V14 stay as accepted in Batch 2 (C-1).
+- **File allowlist:** `src/store/visits.ts`, `src/domain/visits.ts`, `src/server/routes/mod.ts`, `src/server/routes/orders.ts` (STATUS only), `src/server/app.ts` (mount only), new `src/server/routes/mod-visits.ts`; the new Batch 3 test and support files; the governance files and `docs/engineering/M07_BATCH3_REPORT.md`. No accepted-test modification.
+- **NOT authorized:** Batch 4 UI, visual redesign, M08+, appeals, penalties, clawbacks, partial settlements, moderator holds for non-blocking incidents, real-world effects, schema/fixture/migration/dependency/CI changes, a PR, a merge, `main`, deployment, and any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009 (independent human review not performed; mandatory before a real public launch), all accepted limitations (L-B2-1, L-B2-2 OPEN, B1-L3/L4, B1-L10/L11, L-M7-1…12, A1, inherited M02–M06), PD-B2-1/PD-B2-2, O-05/O-06 OPEN, M01 AC8 PENDING. The 30 s Windows CI default and existing explicit budgets are unchanged. W1–W10 remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B3 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 BATCH 2 FORMALLY ACCEPTED (ACC-M07-B2, 2026-11-29, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED.**
 
 - **Accepted:** M07 Batch 2 (CP-0 to CP-7) on `claude/upbeat-allen-6d3vq4`. Tested code/configuration `f6f1fd0`; documentation close-out `eab189b`; `main` = `0d49d62` (unchanged). Report: `docs/engineering/M07_BATCH2_REPORT.md` §12.
