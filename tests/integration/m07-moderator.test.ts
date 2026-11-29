@@ -12,6 +12,7 @@ import {
   disputeVisit,
   fileIncident,
   moderatorIncidentAction,
+  moderatorQueue,
   moderatorResolveVisit,
   stopVisit,
   sweepVisits,
@@ -90,7 +91,14 @@ describe('V8p moderator payout and V8r moderator release from both review states
     const b = disputed(s);
     const booked = () => s.store.db.prepare('SELECT * FROM proposals WHERE id = ?').get(b.proposal_id);
     const bookedBefore = booked();
+    // §D.5 ordering evidence: the system order close must find the dispute ALREADY resolved (review Info-4)
+    s.store.db.exec(
+      `CREATE TEMP TRIGGER zz_order_after_dispute BEFORE UPDATE OF status ON main.orders WHEN NEW.status = 'closed'
+         AND EXISTS (SELECT 1 FROM main.disputes WHERE booking_id = '${b.id}' AND status <> 'resolved')
+       BEGIN SELECT RAISE(ABORT, 'order closed before the dispute was resolved'); END;`,
+    );
     const r = okResult(resolve(s.store, b, 'payout', atE(b, 60)));
+    s.store.db.exec('DROP TRIGGER zz_order_after_dispute');
     expect(booked()).toEqual(bookedBefore); // the booked proposal stays frozen through the system order close
     expect(r).toEqual({ ok: true, bookingId: b.id });
     expect(settlementOf(s.store, b.id)).toEqual({ outcome: 'payout', basis: 'moderator_payout', decided_by: MOD });
@@ -376,10 +384,17 @@ describe('V15 incident triage and close (open → triaged → closed only)', () 
   it('the effective time is never earlier than the incident\'s own timestamp (a backwards request clock is floored)', () => {
     const s = fresh();
     const b = disputed(s);
-    const inc = fileBy(s.store, b, COMPANION, 'routine', atE(b, 15));
-    okInc(incident(s.store, inc, 'triage', atE(b, -500)));
-    const row = incidentRow(s.store, inc);
-    expect(row.updated_at as string >= (row.created_at as string)).toBe(true);
+    // An incident stamped LATER than the persisted high-water and every booking timestamp (direct SQL,
+    // within inc_insert_guard), so only the incident's own floor can lift the effective time (review Low-2).
+    const future = atE(b, 500).toISOString();
+    s.store.db
+      .prepare(
+        `INSERT INTO incidents (id, booking_id, reporter_account_id, reporter_role, category, severity, status, blocking, post_settlement, created_at, updated_at)
+         VALUES ('in-00000000000000bb', ?, 'p-wang', 'requester_history', 'other', 'routine', 'open', 0, 0, ?, ?)`,
+      )
+      .run(b.id, future, future);
+    okInc(incident(s.store, 'in-00000000000000bb', 'triage', atE(b, -500)));
+    expect(incidentRow(s.store, 'in-00000000000000bb')).toMatchObject({ status: 'triaged', created_at: future, updated_at: future });
   });
 
   it('body exactly {}; unknown, malformed and non-moderator requests → 404 / 400 with no write', () => {
@@ -431,5 +446,21 @@ describe('V15 incident triage and close (open → triaged → closed only)', () 
     okInc(incident(s.store, inc, 'close', atE(b, 72)));
     expect(money()).toEqual(m0);
     coherent(s.store);
+  });
+});
+
+describe('queue ordering of review visits end to end (review Info-6)', () => {
+  it('a review visit with an urgent incident precedes an older review visit without one', () => {
+    const s = fresh();
+    const a = confirmedSelf(s.store);
+    const m = confirmedManaged(s.store);
+    toAwaiting(s.store, a);
+    okResult(disputeVisit(s.store, { actorId: 'p-wang', bookingId: a.id, input: { expectedVersion: 4, reasonCode: 'other' }, now: atE(a, 10) })); // older update, no incident
+    toAwaiting(s.store, m);
+    okResult(disputeVisit(s.store, { actorId: 'p-li-daughter', bookingId: m.id, input: { expectedVersion: 4, reasonCode: 'other' }, now: atE(m, 10) }));
+    fileBy(s.store, m, COMPANION, 'urgent', atE(m, 20));
+    const q = moderatorQueue(s.store, MOD)!;
+    expect(q.visits.map((v) => v.booking_id)).toEqual([m.id, a.id]);
+    expect(moderatorQueue(s.store, 'p-wang')).toBeNull();
   });
 });

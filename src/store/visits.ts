@@ -1186,7 +1186,7 @@ function visitItemOf(store: Store, c: VisitCtx, moderatorId: string) {
     settlement: settlementOutcome(c),
     money: moneyIndicator(moneyFacts(store, c.booking.id)),
     allowed_actions: c.booking.status === 'confirmed' ? moderatorVisitActions(state, { settled, blockingOpen: c.blockingOpen, conflict }) : [],
-    payout_blocked_by: !settled && c.blockingOpen && (state === 'disputed' || state === 'needs_review') ? ('incident_open' as const) : null,
+    payout_blocked_by: !conflict && !settled && c.blockingOpen && (state === 'disputed' || state === 'needs_review') ? ('incident_open' as const) : null,
     conflict_of_interest: conflict,
   };
 }
