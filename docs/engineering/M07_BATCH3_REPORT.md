@@ -1,6 +1,6 @@
 # M07 Batch 3 Report — moderator queue, dispute resolution and incident management (AUTH-M07-B3)
 
-**Status (2026-11-29, Beijing time): IMPLEMENTED AND VERIFIED; PRESENTED FOR OWNER DECISION; NOT ACCEPTED.** Tested code `0487af3` (push CI `46241191837` and manual dispatch `46241999281` passed, attempt 1). This report presents Batch 3 for the separate owner decision **ACC-M07-B3**. It is not an acceptance. Batch 4, a PR, a merge, `main`, deployment, M08+ and any access to the original Windows M02 installation, database or backups stay **not authorized**.
+**Status (2026-11-29, Beijing time): FORMALLY ACCEPTED (ACC-M07-B3; conditional owner acceptance, §13). M07 AS A WHOLE NOT ACCEPTED.** Tested code `0487af33058d8f62e842e473d9411032e8c43c20` (push CI `46241191837` and manual dispatch `46241999281` passed, attempt 1); documentation close-out `8496d4c888187f1f3947b8c9111c305a7494b3c5` (docs CI `46243247027` passed). Historical status at presentation: implemented and verified; presented for owner decision; not accepted. Batch 4, a PR, a merge, `main`, deployment, M08+ and any access to the original Windows M02 installation, database or backups stay **not authorized**.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 
@@ -105,7 +105,7 @@ The frozen contracts of §0.3 are implemented as written, with one clarification
 
 **Refusal precedence, `triage`/`close`:** 404 (no authority) → 404 (malformed or unknown id) → 403 `conflict_of_interest` (booking party or the incident's reporter) → 400 `invalid_field` (body not exactly `{}`) → 409 `invalid_transition`.
 
-**Middleware** (unchanged, app-wide): a wrong content type (415), a cross-origin request (403) or an oversized body (413) is answered before the 404; these answers never depend on an id or a record. Routes read the JSON body before the store's authority check; the security review confirmed byte-identical 404s for every body (not observable).
+**Middleware** (unchanged, app-wide): a wrong content type (415), a cross-origin request (403) or an oversized body (413) is answered before the 404; these answers never depend on an id or a record. Routes read the JSON body before the store's authority check; the security review confirmed byte-identical 404s for every body (not observable). **Authorization still precedes every record lookup:** HTTP body parsing and the app-wide middleware may run earlier, but each store entry point checks moderator authority first, before it reads any booking, visit, incident or dispute row, and before it validates the body or the identifier.
 
 **Urgent demo notice:** `demo_notice: 'demo_no_emergency_contacted'` on urgent incident items (null otherwise). Batch 4 renders 「演示：未联系任何紧急服务或联系人」 / "Demo: no emergency service or contact was notified".
 
@@ -130,7 +130,10 @@ Evidence: a temporary trigger aborts the order close if the dispute is not yet r
   - M2 payout vs release → exactly one disposition, never both;
   - M3 payout vs blocking-incident filing (×3): incident first → 409 `incident_open`, nothing settled, incident blocking; payout first → incident post-settlement and inert;
   - M4 payout vs triage: triage always commits; payout either follows (settled once) or precedes (409 `incident_open`).
-  - After every race: at most one settlement, one money row, the terminal state and version 6, dispute resolution, two notices of each type, one `moderator_resolution` audit, a coherent database. The file passed three consecutive local runs.
+  - **After every race:** at most one settlement, never payout and release together, and a coherent database.
+  - **Branches that end with a settlement** (M1, M2, and the settled branches of M3 and M4) additionally assert: exactly one money row matching the outcome; the visit `closed/moderator_<outcome>` at version 6; the dispute `resolved` with the matching resolution and moderator; exactly two `dispute_resolved` notices and two outcome notices (and none of the other outcome); exactly one `moderator_resolution` audit.
+  - **Branches that end without a settlement** (M3 incident first; M4 payout first) assert instead: 409 `incident_open`; no settlement, payout or release; the dispute still `open`; no `moderator_resolution` audit; in M3 the incident stays blocking and not post-settlement; in M4 the triage commits (`triaged`, one `incident_triaged` audit).
+  - The file passed three consecutive local runs.
 - The accepted Batch 2 harness and workers are not modified.
 
 ## 7. Negative-test traceability
@@ -189,6 +192,8 @@ Both reviewers were **AI agents launched by this session** (CR-009 independence 
 | **`46241191837`** | push (the only Batch 3 code push) | **`0487af3`** | **All required jobs passed, attempt 1.** Linux: Vitest, build, audit, full Playwright. Windows unit (`--testTimeout=30000`): 1929/1929 in 90 files, **497.87 s**. Windows smoke skipped on push (by workflow design) |
 | **`46241999281`** | manual dispatch on the exact SHA | **`0487af3`** | **All three jobs passed, attempt 1.** Linux (Vitest, full Playwright, audit); Windows unit 1929/1929, **372.98 s**; Windows browser smoke **24/24** in 55.9 s |
 
+| **`46243247027`** | push (docs-only close-out) | **`8496d4c`** | **Passed, attempt 1** (Linux incl. Playwright; Windows unit; Windows smoke skipped on push) |
+
 No retry, timeout change, runner change or workflow change. Runner (both): `windows-latest`, image windows-2025-vs2026 20261123.321.1, runner 2.338.2, Node 24.22.3.
 
 **Windows tests over 5 s (push run, 7):** `bookings-http-concurrency` DIFFERENT keys 18,112 ms, SAME key 17,159 ms and 201/409 7,288 ms (explicit 180/180/120 s); **`migration-v4` "an existing order with an added fixture id aborts the upgrade" 11,737 ms (accepted test, default budget — passed only under the 30 s Windows default; an L-B2-2/B1-L11-type outlier)**; `m07-b2-concurrency` N58 ×6 7,408 ms (explicit 120 s) and PARTIAL readiness 5,351 ms (explicit 60 s); `bookings-actions` role boundaries 6,810 ms (explicit 240 s). Dispatch run: 7 tests over 5 s, all with explicit budgets. The Batch 3 files took 11.4 s (`m07-moderator`), 8.0 s (`m07-moderator-privacy`) and 8.9 s (`m07-moderator-concurrency`) in the push run; no Batch 3 test exceeded 5 s. B1-L10 did not recur. **The Windows timing variability (L-B2-2) is not resolved** (497.87 s vs 372.98 s on the same commit).
@@ -197,10 +202,67 @@ No retry, timeout change, runner change or workflow change. Runner (both): `wind
 **Carried forward, unchanged:** L-B2-1; **L-B2-2 OPEN** (Windows timing variability not diagnosed or eliminated); B1-L3 and B1-L4 (mandatory remediation before real public operations); B1-L10 and B1-L11 unresolved; L-M7-1…L-M7-12 (incl. L-M7-7 procedural operator/moderator independence, L-M7-8 settlement finality, L-M7-12 no moderator hold for non-blocking incidents, OD-M7-32); all inherited M02–M06 limitations and deviations; A1 (classroom only); the narrow `requester_restricted` disclosure; append-only incident replay; the pre-start STOP/V10 replay asymmetry; the inherited audit-timestamp limitation; PD-B2-1/PD-B2-2 (historical). O-05/O-06 OPEN; M01 AC8 PENDING.
 
 **New (proposed for owner acknowledgement):**
-- **L-B3-1 (policy item):** the moderator conflict-of-interest rule applies the M03 precedent to booking parties (requester, companion, recipient's own account, bound manager) and, for V15, the incident reporter. Other relationships (e.g. another current manager of the same recipient who is not bound to the booking) are not checked. Not exploitable with the fixture (one moderator, no relationships); a wider rule is an owner decision.
-- **L-B3-2:** the queue is platform-wide (every moderator sees every review item and open/triaged incident, ids and timestamps only); moderator independence stays procedural (L-M7-7).
+- **L-B3-1 (policy item):** the moderator conflict-of-interest rule applies the M03 precedent in two parts: (a) **booking-party disqualification**, for V8p, V8r and V15 alike — the original requester, the selected companion, the recipient's own account and the originally bound manager (including a revoked bound manager); and (b) **an additional incident-reporter disqualification that applies to V15 only** (the moderator who filed the incident cannot triage or close it). Other relationships (e.g. another current manager of the same recipient who is not bound to the booking) are not checked. Not exploitable with the fixture (one moderator, no relationships); a wider rule is an owner decision.
+- **L-B3-2:** the queue is platform-wide: every currently authorized moderator sees every review visit and every open/triaged incident, through the approved structured projection allowlists (§0.3): opaque ids and timestamps, plus structured states, categories, review and dispute reasons, severity, blocking/post-settlement/conflict flags, settlement and money indicators, counts and action hints. Never private fields. Moderator independence stays procedural (L-M7-7).
 - **L-B3-3:** V15 has no notice to parties (no approved notice type) and no version field; repeated or stale incident requests are refused with 409 `invalid_transition` rather than replayed.
 - **L-B3-4:** the new worker-thread races run under the approved Windows 30 s default with their own explicit budgets and add Windows CI exposure under the open L-B2-2.
 
 ## 12. Excluded scope
 Not implemented and not authorized: Batch 4 (moderator UI and every other UI change, the W1–W10 runbook), visual redesign, M08–M10; appeals, penalties, reviews, clawbacks, partial settlements; moderator holds for non-blocking incidents; real payments, notifications or emergency services (all mock; no outbound network); schema, fixture, migration, dependency and CI changes; accepted-test changes; a PR, a merge, `main`, deployment; any access to the original Windows M02 installation, database or backups. **ACC-M07-B3 is not recorded here.** W1–W10 remain mandatory for final ACC-M07.
+
+## 13. Owner acceptance (ACC-M07-B3, 2026-11-29, Beijing time)
+
+**M07 Batch 3 is FORMALLY ACCEPTED** for the fictional, isolated, local-only classroom prototype, subject to the documented limitations and the owner policy dispositions below. **M07 as a whole is NOT accepted.** ACC-M07-B1 and ACC-M07-B2 remain valid.
+
+- **Accepted baseline:** tested application checkpoint `0487af33058d8f62e842e473d9411032e8c43c20`; documentation close-out `8496d4c888187f1f3947b8c9111c305a7494b3c5`; branch `claude/upbeat-allen-6d3vq4`; `main` = `0d49d62d803cf48317cd8aa7a4f181fea8cad2c7` (unchanged).
+- **Accepted evidence:**
+  - Vitest 1929/1929 in 90 files: all 1881 accepted tests preserved, plus exactly 48 new.
+  - Playwright 266/266; Windows browser smoke 24/24; typecheck, build, audit and diff checks.
+  - All four moderator concurrency scenarios; the concurrency file passed three consecutive local runs.
+  - Coverage: N35–N40 and the domain portion of N56; additional moderator-path N99 evidence (N99 not moved or renumbered); N78–N87 unassigned.
+  - CI, each passed on its first attempt: push `46241191837`, manual dispatch `46241999281` on the exact tested SHA (all three jobs), and **documentation CI `46243247027`**.
+- **Accepted implementation:**
+  - V8p, V8r and V15; the structured urgent-first queue; the frozen route contracts.
+  - Moderator-only authorization with N35 refusal parity; binary resolution; settlement-based exact moderator replay.
+  - The sequence settlement → dispute resolution → order close → notices → audit.
+  - Restricted-companion payout with the audit flag.
+  - Incident rules: open blocking incidents block payout, triaged ones do not; release is never blocked by incidents (subject to every other settlement rule); the incident lifecycle `open → triaged → closed`.
+  - The moderator privacy allowlists and the urgent demo-notice code for Batch 4.
+  - The concurrency and rollback evidence, and the bounded review fixes in `0487af3`.
+  - No further application implementation is authorized by this acceptance.
+- **L-B3-1 (owner decision): the narrow conflict-of-interest policy is RETAINED.**
+  - It disqualifies the original requester, the selected companion, the recipient's own account and the originally bound manager (including a revoked one), and for V15 also the incident reporter.
+  - The 403 `conflict_of_interest` and the empty queue actions are preserved.
+  - Not widened in M07: no relationship inference, family registries, reassignment infrastructure or broader authority changes.
+  - Acknowledged: it does not capture every indirect conflict (for example, another manager of the same recipient who is not bound to the booking).
+  - Accepted for the classroom prototype only. Before any real public launch, a comprehensive conflict-of-interest policy, with recusal and reassignment mechanisms, must be reviewed and approved. This classroom policy is **not** comprehensive production conflict-of-interest protection.
+- **L-B3-2 (accepted, classroom):** the platform-wide queue for currently authorized moderators, through the approved allowlists. Before public launch: review least-privilege access, case assignment, conflicted-moderator visibility and access auditing.
+- **L-B3-3 (accepted):** V15 sends no participant notice. Repeated, reverse, skipped or invalid transitions get 409 `invalid_transition` with no write. No incident version column or new notice type is required for M07.
+- **L-B3-4 (accepted; verification infrastructure):** the moderator concurrency tests and their explicit budgets are preserved; the approved Windows-only 30 s default is unchanged; no timeout, worker, pool, scheduling or CI change is authorized.
+- **Review dispositions:** the Batch 3 AI review findings and dispositions (§9) are accepted. The ~1,020 adversarial probe checks were reported by the reviewing AI agent; these reviews are not independent human review or production certification.
+- **Carried forward:**
+  - B1-L3 and B1-L4 (remediation before real public operations); B1-L10 and B1-L11 unresolved.
+  - L-B2-1; **L-B2-2 OPEN**. The `migration-v4` 11,737 ms outlier reinforces the execution-time variability finding; it establishes neither a cause nor a resolution.
+  - L-M7-1…12; all inherited M02–M06 limitations and deviations; A1 (classroom only).
+  - The narrow privacy disclosure; append-only incident replay; the STOP/V10 pre-start replay asymmetry; the inherited audit-timestamp limitation; PD-B2-1/PD-B2-2 (historical).
+  - O-05 and O-06 OPEN; M01 AC8 PENDING.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
+### 13.1 Report corrections applied in the acceptance commit
+
+1. §11 L-B3-1 now distinguishes the booking-party disqualification (V8p/V8r/V15) from the additional incident-reporter disqualification (V15 only).
+2. §11 L-B3-2 now refers to the approved structured projection allowlists; the earlier "ids and timestamps only" wording was too narrow.
+3. §6 race evidence now separates branches that end with a settlement from branches that end without one, and states their assertions conditionally.
+4. §3 now states that authorization precedes every record lookup, although HTTP body parsing and app-wide middleware may run earlier.
+5. §10 records the documentation CI `46243247027`.
+
+### 13.2 Exclusions
+
+ACC-M07-B3 accepts Batch 3 only. **Not authorized:**
+- Batch 4 planning or implementation; client or UI changes; M08+.
+- Schema, fixture, migration or dependency changes; further moderator-policy implementation.
+- A PR, a merge, any change to `main`, deployment.
+- Real payments, notifications or emergency integrations.
+- Any access to the original Windows M02 installation, database or backups.
+
+W1–W10 remain mandatory before final ACC-M07. The next gate is a separate AUTH-M07-B4.

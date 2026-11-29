@@ -1,5 +1,35 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M07 BATCH 3 FORMALLY ACCEPTED (ACC-M07-B3, 2026-11-29, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED. ACC-M07-B1 and ACC-M07-B2 remain valid.**
+
+- **Accepted:** M07 Batch 3 (T0–T3) on `claude/upbeat-allen-6d3vq4`.
+  - Tested code `0487af3` (`0487af33058d8f62e842e473d9411032e8c43c20`); documentation close-out `8496d4c` (`8496d4c888187f1f3947b8c9111c305a7494b3c5`); `main` = `0d49d62` (unchanged).
+  - Report: `docs/engineering/M07_BATCH3_REPORT.md` §13.
+- **Evidence:**
+  - Vitest 1929/1929: the 1881 accepted tests plus 48 new.
+  - Playwright 266/266; Windows smoke 24/24.
+  - Push CI `46241191837`, manual dispatch `46241999281` and documentation CI `46243247027` all passed on attempt 1.
+- **Owner decisions:**
+  - **L-B3-1:** the narrow conflict-of-interest policy is retained and not widened in M07. It covers booking parties, plus the reporter for V15. Classroom only; a comprehensive policy with recusal and reassignment is required before any public launch.
+  - **L-B3-2** (platform-wide queue), **L-B3-3** (incident transition contract) and **L-B3-4** (Windows verification exposure) are accepted.
+- **Carried forward:**
+  - L-B2-1; **L-B2-2 OPEN**.
+  - B1-L3/B1-L4 (preproduction remediation); B1-L10 and B1-L11 unresolved.
+  - L-M7-1…12; inherited M02–M06 limitations; A1 (classroom only); PD-B2-1/PD-B2-2.
+  - O-05/O-06 OPEN; M01 AC8 PENDING.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+- **NOT authorized:**
+  - Batch 4 planning or implementation, and client or UI changes;
+  - M08+;
+  - schema, fixture, migration or dependency changes, and further moderator-policy implementation;
+  - a PR, a merge, `main`, deployment;
+  - real payments, notifications or emergency integrations;
+  - any access to the original Windows M02 installation, database or backups.
+- W1–W10 remain mandatory before final ACC-M07.
+- **Next:** a separate AUTH-M07-B4.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 BATCH 3 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M07-B3 (2026-11-29, Beijing time); NOT ACCEPTED. ACC-M07-B1 and ACC-M07-B2 remain valid.**
 
 - **Tested code:** `0487af3` on `claude/upbeat-allen-6d3vq4` (baseline `e5b8740`); `main` = `0d49d62` (unchanged). Report: `docs/engineering/M07_BATCH3_REPORT.md`.
