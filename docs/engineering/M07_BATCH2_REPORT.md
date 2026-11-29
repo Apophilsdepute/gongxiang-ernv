@@ -1,6 +1,6 @@
 # M07 Batch 2 Report — visit lifecycle, settlement engine, disputes, incidents, revocation and HTTP API (AUTH-M07-B2)
 
-**Status (2026-11-28, Beijing time): IMPLEMENTED AND VERIFIED; PRESENTED FOR OWNER DECISION; NOT ACCEPTED.** Tested code `f6f1fd0` (push CI `46179122749` and manual dispatch `46180166427` passed, attempt 1). This report presents Batch 2 for the separate owner decision **ACC-M07-B2**. It is not an acceptance. Batch 3 and later stay **not authorized**, as do a PR, a merge, `main`, deployment, M08+ and any access to the original Windows M02 installation, database or backups.
+**Status (2026-11-29, Beijing time): FORMALLY ACCEPTED (ACC-M07-B2; conditional owner acceptance, §12). M07 AS A WHOLE NOT ACCEPTED.** Historical status at presentation (2026-11-28): implemented and verified; presented for owner decision; not accepted. Tested code `f6f1fd0` (push CI `46179122749` and manual dispatch `46180166427` passed, attempt 1). This report presents Batch 2 for the separate owner decision **ACC-M07-B2**. It is not an acceptance. Batch 3 and later stay **not authorized**, as do a PR, a merge, `main`, deployment, M08+ and any access to the original Windows M02 installation, database or backups.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 
@@ -24,7 +24,7 @@ Linear chain on `claude/upbeat-allen-6d3vq4`, each commit the parent of the next
 | 9 | `c0c5d27` | CP-7 | Dispositions of the fresh code review and the adversarial security review |
 | 10 | `f6f1fd0` | CP-7 | AUTH-M07-B2-CI-3: Windows-only `--testTimeout=30000`; race-harness corrections and their targeted review fixes (**tested code**) |
 
-Commits 1–8 were pushed as recorded in §9; `c0c5d27` and `f6f1fd0` were pushed together once (AUTH-M07-B2-CI-3). The docs-only close-out commit follows `f6f1fd0`. Total `a63319f..f6f1fd0`: 38 files, +4,605 / −39.
+Commits were pushed in groups, each push ending at the commit its CI run names (§9): `ba86e31`+`372497b`; `496df74`+`fbbf707`+`f015d17`; `d19babd`+`56ad152`; `74b282f`; `c0c5d27`+`f6f1fd0` (once, AUTH-M07-B2-CI-3). The docs-only close-out commit follows `f6f1fd0`. Total `a63319f..f6f1fd0`: 38 files, +4,605 / −39.
 
 ## 2. Changed-file register
 **Application code (`src/`, all within AUTH-M07-B2 CP-1…CP-5):**
@@ -61,7 +61,7 @@ Commits 1–8 were pushed as recorded in §9; `c0c5d27` and `f6f1fd0` were pushe
 - **D-4:** `stale_version` stays the ordinary 409; only the design's race codes are added.
 - **D-5:** record-only deduplication; incidents are append-only (a repeated filing is a new row).
 - **D-6:** N69 verified statically and at runtime; AT-27 is the optional `bookingId` on `POST /api/ops/sweep`.
-- **Privacy:** narrow `requester_restricted` disclosure (V6 → 403 with that code only). Notifications only to eligible account holders; never to revoked or generation-B managers or accountless recipients (`m07-privacy`).
+- **Privacy:** the approved narrow `requester_restricted` disclosure has two forms: for V1 (arrive) and V4 (check-in), 409 `requester_restricted` to the authorized booking companion only (OD-B2-3); for V6 (confirm), 403 `requester_restricted` to the restricted requester (OD-M7-10). A preproduction privacy review of this disclosure remains required. Notifications only to eligible account holders; never to revoked or generation-B managers or accountless recipients (`m07-privacy`).
 - **Revocation dispatch correction:** within one M02 transaction M06 and M07 handling are mutually exclusive per booking (visited bookings and their proposals go to M07 only).
 - **N64 clarification:** `order_booked` while the visit is open; after the system close `stale_revision` for an old revision and `invalid_transition` for the current one.
 
@@ -86,15 +86,16 @@ Commits 1–8 were pushed as recorded in §9; `c0c5d27` and `f6f1fd0` were pushe
 ### 3.4 Bounded deviation AUTH-M07-B2-CI-3 (CI command and race harness)
 
 - **What:** the Windows CI unit step only runs `npm test -- --testTimeout=30000` (a 30 s *default* per-test budget). Explicit per-test timeouts still take precedence. Linux CI, local runs, `vitest.config.ts`, worker count and pool, the SQLite busy timeout, worker readiness deadlines, application timing, assertions and dependencies are unchanged. The Windows suite stays full and unsplit.
-- **Why:** repeated Windows-only default-budget timeouts in accepted and new tests (L-B2-2, run `46162140922`), and the CI-2 split-suite diagnostic (`46174193811`) that failed and was not adopted.
+- **Why:** repeated Windows-only per-test timeouts (mostly on the 5 s default) in accepted and new tests (L-B2-2, run `46162140922`), and the CI-2 split-suite diagnostic (`46174193811`) that failed and was not adopted.
 - **Race-harness corrections (same authorization; `m07-b2-concurrency.test.ts` and `visit-race-worker.ts` only):** all workers must reach the barrier before release, otherwise an explicit `race barrier: only N of M workers became ready` failure; worker `error`/`exit` before reporting is propagated; after release every worker must report within 20 s (shorter than the unchanged per-test `RACE_TIMEOUT`); workers are terminated and the store re-opened on every path (only over the same test's database); an unknown worker op throws. All eight races, the ×6 concurrency and the six N58 repetitions are kept; assertions on state, version, money, notifications and audit were strengthened; new harness self-tests cover a failing worker, zero readiness and partial (5 of 6) readiness.
 - **This deviation does not resolve the timing issue** (§10, L-B2-2).
 
 ## 4. Clock guarantee and limitation evidence (G1-D, G2, G3, L-B2-1)
 - **G2 (reads):** `readDemoNow` = max(wall + offset, persisted `high_water`, in-memory floor per Store and `reset_epoch`). Tests: `m07-clock` (never backwards within a process; restart with a backwards host clock reads ≥ high-water; reset clears the floor).
 - **G1-D (writes):** one effective time per mutation inside the transaction; M06 entry points and the revocation hook use `withWriteTime`; tests show every row written by one mutation carries the same `t` and `t` ≥ every floor.
-- **G3 (OPS advance):** `POST /api/ops/clock` advances forward only (`Object.hasOwn` validated body; negative or backward refused); OPS-token protected.
-- **Security timers** (limiter, OPS token) use `realNow` and are unaffected by the demo offset (`m07-api`).
+- **G3 (restart):** after a restart with a backwards wall clock, reads are at least the persisted `high_water` (`m07-clock` N61).
+- **OPS clock advance (§C.6):** `POST /api/ops/clock` behind the operator check (DEMO_MODE=1 and an operator session); a named advance (validated with `Object.hasOwn`) or a booking-anchored target; a non-forward target is refused without a write (`m07-clock`).
+- **Security timers** (login lockout, reset-token TTL) use `realNow` and are unaffected by the demo offset (`m07-clock`, OD-M7-22).
 - **L-B2-1** (§10): inherited M02–M05 write timestamps are not covered by the floor after a restart with a backwards host clock.
 
 ## 5. Test evidence and traceability (46 Batch 2 IDs; N78–N87 unassigned)
@@ -138,9 +139,9 @@ All 46 Batch 2 IDs of the §G catalogue are covered; N78–N87 remain **UNASSIGN
 | N61 | Restart with a backwards wall clock: read time ≥ persisted `high_water` | `integration/m07-clock.test.ts` |
 | N62 | 100 GETs leave `demo_clock` unchanged (checksum) | `integration/m07-clock.test.ts` |
 | N63 | Reset increments the epoch and clears `mem_floor`; decision time comes from writes only | `integration/m07-clock.test.ts` |
-| N64 | Requester `POST close` on a booked order → `order_booked`, while the visit is open and after it closes | `integration/m07-order-close.test.ts` |
+| N64 | As clarified by AUTH-M07-B2 / OD-B2-5: open booked order → 409 `order_booked`; system-closed order with a stale revision → 409 `stale_revision`; system-closed order with the current revision → 409 `invalid_transition` (original wording kept in `M07_PLAN.md` §G and the N64-CLARIFICATION record) | `integration/m07-order-close.test.ts` |
 | N65 | Requester edit after the system close → refused | `integration/m07-order-close.test.ts` |
-| N69 | System close outside a transaction throws; the source scan finds no other call site | `integration/m07-order-close.test.ts` |
+| N69 | **Static** evidence for the private helper `systemCloseOrderForVisitInTx` (not exported, first statement asserts an open transaction, exactly one call site inside `closeVisitInTx`, no other module names it); **runtime** evidence only for the enclosing transaction guard (a closing operation run outside its transaction refuses at `closeVisitInTx`'s assertion and writes nothing). The helper's own assertion is not executed directly (D-6, qualified) | `integration/m07-order-close.test.ts` |
 | N70 | After the system close: booked proposal checksum unchanged; open case superseded; other live proposals lapsed | `integration/m07-order-close.test.ts` |
 | N94 | Generation-B manager's incident is stored with `blocking=0`; auto-settle at D still proceeds | `integration/m07-revocation.test.ts` |
 | N96 | Revoked manager without read access → the same 404 as a non-party | `integration/m07-revocation.test.ts` |
@@ -152,23 +153,32 @@ All 46 Batch 2 IDs of the §G catalogue are covered; N78–N87 remain **UNASSIGN
 | N102 | Every post-settlement incident is non-blocking; ledger count unchanged | `integration/m07-incidents.test.ts` |
 
 ## 6. Replay and concurrency results
-`tests/integration/m07-b2-concurrency.test.ts` (19 tests): each of the eight §D.5 races in both controlled orders and as genuine worker concurrency (one SQLite connection per worker, shared barrier):
+`tests/integration/m07-b2-concurrency.test.ts` (19 tests): each of the eight approved races with a controlled ordering (both orders, or sequential repeats for races 1 and 8) and as genuine worker concurrency (one SQLite connection per worker, shared barrier), in the approved order:
 
-1. confirm vs dispute; 2. confirm vs sweep at D; 3. dispute vs sweep (concurrent loser gets exactly `review_window_closed`); 4. STOP vs confirm; 5. STOP vs check-in; 6. incident vs confirm (N58, six independent repetitions); 7. revocation vs confirm; 8. six concurrent targeted sweeps (AT-27) distinct from six participant confirmations.
+1. confirm ×6 (same requester, same version; one commit, five replays, D-2);
+2. confirm vs dispute;
+3. sweep vs dispute at D (the concurrent dispute always gets exactly `review_window_closed`);
+4. sweep vs confirm at ≥ D;
+5. STOP vs check-in;
+6. revocation vs confirm (manager booking);
+7. incident vs confirm (N58, six independent repetitions; explicit 120 s budget);
+8. targeted system-side settlement attempts ×6 (AT-27).
 
-Invariants asserted for every race: exactly one settlement or none, never two ledger outcomes; final state and version deterministic for the winner; loser receives a specified race code (D-4) or a replay (D-2); notifications and audit rows exactly once and in the §D.3 order; database coherence re-checked by re-opening the store (v7 structure checks). Harness self-tests: failing worker, 0 of 6 ready, 5 of 6 ready — each fails explicitly and runs no operation.
+No STOP-versus-confirm worker race was implemented.
+
+Invariants asserted: exactly one settlement or none, never two ledger outcomes; final state and version deterministic for the winner; the loser receives a specified race code (D-4) or a replay (D-2); notifications and audit rows exactly once and in the §D.3 order where the race produces them; database coherence re-checked by re-opening the store (v7 structure checks). Harness self-tests: failing worker, 0 of 6 ready, 5 of 6 ready — each fails explicitly and runs no operation.
 
 ## 7. Revocation integration evidence
-`m07-revocation` (N21–N23, N53) and the edited T9/T9b: revocation in every visit state per §C.5, inside the single M02 transaction (`ops-m02` → `revokeAuthorityInTx`), M06 and M07 handling mutually exclusive per booking; generation-B managers cannot V6/V7/V11 (history readable; A1 unchanged); unbound v6 bookings cannot use money actions; the composed M02 audit row carries the effective `at`. The B1-L10 revocation cases 6 and 7 timed out on Windows in `46162140922` (21,010 ms, 29,506 ms) and ran in 944/930 ms in `46174193811`; see §9 and L-B2-2.
+`m07-revocation` (N21–N23, N53) and the edited T9/T9b: revocation in every visit state per §C.5, inside the single M02 transaction (`ops-m02` → `revokeAuthorityInTx`), M06 and M07 handling mutually exclusive per booking; generation-B managers cannot V6/V7/V11 (history readable; A1 unchanged); unbound v6 bookings cannot use money actions; the composed M02 audit row carries the effective `at`. Revocation cases 6 and 7 timed out on Windows in `46162140922` (21,010 ms on the 5 s default; 29,506 ms against its explicit 20 s budget) and ran in 944 and 930 ms in `46174193811`. These timeouts belong to **L-B2-2**; they are not the distinct B1-L10 HTTP-concurrency finding. See §9.
 
 ## 8. Privacy and security reviews
 All reviewers were **AI agents launched by this session** (CR-009 independence caveat). **No independent human review was performed.**
 
-- **Fresh code review (CP-7):** 5 Low, 5 Info. **Fixed in `c0c5d27`:** V6 capability checked before version and state (N50, 403); a dispute after a non-confirm settlement gets the specific code; audit rows in §D.3 order; `Object.hasOwn` in the clock `advance` check; generation-specific M06 plan; M02 revocation audit uses the composed `at`; incident authority uses the effective time.
-- **Adversarial security review (CP-7):** 3 Low, 4 Info; about 1,870 checks reported as blocked/held (no bypass of authorization, consent, privacy or SQL guards found). Lows fixed as above where they overlapped.
+- **Fresh code review (CP-7):** 5 Low, 5 Info. **Fixed in `c0c5d27`:** V6 capability checked before version and state (N50, 403); a dispute after a non-confirm settlement gets the specific code; audit rows in §D.3 order; the M02 revocation audit uses the composed `at`.
+- **Adversarial security review (CP-7):** no Critical, High or Medium finding; 3 Low, 4 Info; about 1,870 adversarial probes (1,754 of them actor-spoofing) were blocked as expected. **Fixed in `c0c5d27`:** L-1 (`Object.hasOwn` in the clock `advance` check); L-2 (generation-specific M06 plan: bookings bound to another authorization are excluded; unbound legacy bookings keep the accepted M06 behaviour); I-2 (incident read authority uses the effective time). **Documented only:** L-3 (append-only incidents, D-5), I-1, I-3 (L-M7-6), I-4 (ratified separate bases).
 - **Documented, not changed:** append-only incidents (D-5); `proposal_lapsed` audit time (L-M7-6); the STOP vs V10 pre-start replay asymmetry (by design, D-3); precedence notes; Info items.
-- **Targeted CI-3 review (harness and CI command):** Low-1 (no completion bound after barrier release; `race()` reopened via a shared `dir`) — **fixed** (20 s completion deadline; per-test `dir` capture); Low-2 (no genuine partial-readiness case) — **fixed** (5 of 6 test); Info-1 (worker-failure regex too loose) — **fixed** (`EEXIST|ENOTDIR`); other Info items noted. The review confirmed the CI change touches only the windows-unit step and that `--testTimeout` does not override explicit per-test timeouts.
-- **Privacy:** `m07-privacy` (N31): no D3 text or identity in notifications, incidents or audit; notifications only to eligible account holders; the narrow `requester_restricted` disclosure.
+- **Targeted CI-3 review (harness and CI command):** Low-1 (no completion bound after barrier release; `race()` reopened via a shared `dir`) — **fixed** (20 s completion deadline; per-test `dir` capture); Low-2 (no genuine partial-readiness case) — **fixed** (5 of 6 test); Info-1 (worker-failure regex too loose) — **fixed** (`EEXIST|ENOTDIR`); other Info items noted. The CI change is confined to the windows-unit step (verified by the diff); under Vitest's documented semantics, explicit per-test timeouts take precedence over the `--testTimeout` default (no test in §9.2 reached 30 s, so the CI runs do not themselves demonstrate this).
+- **Privacy:** `m07-privacy` (N31): no D3 text or identity in notifications, incidents or audit; notifications only to eligible account holders; the narrow `requester_restricted` disclosure (V1/V4 409 to the authorized companion; V6 403 to the restricted requester, §3.1).
 
 ## 9. CI evidence
 
@@ -179,8 +189,8 @@ All reviewers were **AI agents launched by this session** (CR-009 independence c
 | `46148180781` attempt 1 | push | `372497b` (CP-1) | Linux passed. **Windows unit failed** 1735/1736 in 445.31 s: accepted `migration-v4` MIG4-1 timed out at 7,695 ms (5 s default) → L-B2-2 |
 | `46148180781` attempt 2 | rerun (AUTH-M07-B2-CI-1, no edit) | `372497b` | Windows unit passed 1736/1736 in 323.83 s (Case A) |
 | `46151979879` | push | `f015d17` (CP-2…CP-4) | Linux passed. **Windows unit failed**: N22 scratch cleanup `EPERM` (test-support defect; the reopened store was not closed) → fixed in `56ad152` |
-| `46153027348` | push | `56ad152` | Linux and Windows unit passed (attempt 1); Windows `npm test` 366.8 s |
-| `46162140922` | push (CP-6) | `74b282f` | Linux passed. **Windows unit failed** with three default-budget timeouts: `m07-migration` N92 5,701 ms; `m07-revocation` case 6 21,010 ms and case 7 29,506 ms. Suite 686.11 s; median per-file slowdown 1.66× against `56ad152`; the race file passed 16/16 in 39,650 ms |
+| `46153027348` | push | `56ad152` (with CP-5 `d19babd`) | Linux and Windows unit passed (attempt 1); Windows `npm test` 366.8 s |
+| `46162140922` | push (CP-6) | `74b282f` | Linux passed. **Windows unit failed** with three per-test timeouts: `m07-migration` N92 5,701 ms (5 s default); `m07-revocation` case 6 21,010 ms (5 s default) and case 7 29,506 ms (explicit 20 s timeout). Suite 686.11 s; median per-file slowdown 1.66× against `56ad152`; the race file passed 16/16 in 39,650 ms |
 | `46174193811` | push, diagnostic branch `claude/upbeat-allen-6d3vq4-ci2-diag` (`828f2a4`, AUTH-M07-B2-CI-2) | — | Linux passed. Two-phase Windows split: phase A 1857/1858 in 490.09 s (**failed**: `m07-lifecycle` "non-closing step" 5,068 ms); phase B (race file) 16/16 in 15.07 s. **Case B: not adopted**; the diagnostic branch is not merged into the M07 branch. Runner 2 vCPU AMD EPYC 9V74, 8,187 MB, image windows-2025-vs2026 20261123.321.1 |
 | **`46179122749`** | **push (final checkpoint, AUTH-M07-B2-CI-3)** | **`f6f1fd0`** | **All required jobs passed, attempt 1.** Linux: Vitest 1881/1881 in 122.54 s, Playwright 266/266 in 7.9 min, build, audit. Windows unit (`--testTimeout=30000`): 1881/1881 in 86 files, **634.18 s**. Windows smoke skipped on push (by workflow design) |
 | **`46180166427`** | **manual dispatch on the exact SHA** | **`f6f1fd0`** | **All three jobs passed, attempt 1.** Linux (Vitest and full Playwright, audit); Windows unit 1881/1881, **369.75 s**; Windows browser smoke 24/24 in 45.3 s |
@@ -210,7 +220,7 @@ No run was retried after AUTH-M07-B2-CI-1, and no timeout, worker or config expe
 | 6,751 | `m07-time-gates` "V11 no-show just before S+30" | **default** |
 | 6,260 | `m07-api` matrix "A scheduled, before A — p-wang" | explicit 120 s |
 | 5,889 | `m07-b2-concurrency` PARTIAL readiness (includes its 5 s readiness deadline by design) | explicit 60 s |
-| 5,589 | `m07-b2-concurrency` six independent N58 races | explicit 60 s |
+| 5,589 | `m07-b2-concurrency` six independent N58 races | explicit 120 s |
 
 - **Outliers:** four default-budget `m07-time-gates` tests (6.8–13.0 s) passed only because of the 30 s Windows default; in the dispatch run the whole file took 8.0 s against 59.1 s in the push run, and no default-budget test exceeded 5 s. Dispatch run: only five tests over 5 s, all with explicit budgets (`bookings-http-concurrency` ×3 at 16.7, 16.2 and 7.1 s; `bookings-actions` role boundaries 6.0 s; PARTIAL readiness 5.4 s).
 - **Previously failed tests (push run):** `m07-migration` N92 and `migration-v4` MIG4-1 sub-tests each under 300 ms (files 11.2 s and 16.6 s); `m07-revocation` case 6 466 ms, case 7 795 ms; `m07-lifecycle` "non-closing step" 619 ms. All passed in both runs.
@@ -235,9 +245,40 @@ No run was retried after AUTH-M07-B2-CI-1, and no timeout, worker or config expe
   - **Cause:** the evidence does not establish a root cause. The logs expose no resource telemetry. Cross-referenced with B1-L10 and B1-L11; the causes are not claimed to be identical.
   - **Changes:** no accepted test timeout, global timeout, concurrency, workflow or runner setting was changed.
   - **Scope:** the passing rerun demonstrates passing behaviour on that attempt only, not the elimination of the timing issue.
-  - **Later events:** CP-6 push `46162140922` failed with three default-budget timeouts (N92; revocation cases 6 and 7); the CI-2 split diagnostic `46174193811` failed in phase A (`m07-lifecycle` 5,068 ms) and was not adopted.
+  - **Later events:** CP-6 push `46162140922` failed with three per-test timeouts (N92 and revocation case 6 on the 5 s default; revocation case 7 against its explicit 20 s timeout); the CI-2 split diagnostic `46174193811` failed in phase A (`m07-lifecycle` 5,068 ms) and was not adopted.
   - **AUTH-M07-B2-CI-3 (bounded deviation):** Windows CI only runs with a 30 s default per-test budget (§3.4). With it, push `46179122749` and dispatch `46180166427` on `f6f1fd0` passed, at 634.18 s and 369.75 s respectively. The 1.7× spread on identical code is itself evidence that the variance persists. **L-B2-2 remains open; the timing issue is not claimed fixed.** A recurrence beyond 30 s, or any failure, must be reported without retry or further budget change.
 
 
 ## 11. Excluded scope
 Not implemented and not authorized: Batch 3 (V8p, V8r, V15, moderator queue), Batch 4 (UI, W1–W10 runbook), visual redesign, M08+; schema, fixture, migration and dependency changes; real payments, notifications or emergency operations (all mock, no outbound network — N34, N44); a PR, a merge, `main`, deployment; any access to the original Windows M02 installation, database or backups. **ACC-M07-B2 is not recorded here**; it is a separate owner decision. W1–W10 remain mandatory for final ACC-M07.
+
+## 12. Owner acceptance (ACC-M07-B2, 2026-11-29, Beijing time)
+
+**M07 Batch 2 is FORMALLY ACCEPTED** for the fictional, isolated, local-only classroom prototype, subject to the documented limitations and the documentation corrections below. **M07 as a whole is NOT accepted.**
+
+- **Accepted baseline:** tested code/configuration `f6f1fd0c4bce8cc5021d8a55b41464abbb410f3f`; documentation close-out `eab189bec71ea7cb4c77394c85e67b5db72f47ab`; branch `claude/upbeat-allen-6d3vq4`; `main` = `0d49d62d803cf48317cd8aa7a4f181fea8cad2c7` (unchanged).
+- **Accepted evidence:** local Vitest 1881/1881 (86 files), Playwright 266/266, typecheck, build, audit and diff checks; +154 Vitest tests against Batch 1; race harness 19/19 in three consecutive runs; all 46 Batch 2 IDs covered; N78–N87 unassigned; push CI `46179122749` passed; manual dispatch `46180166427` on the exact SHA passed all three jobs (Windows smoke 24/24); **documentation CI `46181259290` (`eab189b`) passed** (Linux incl. Playwright; Windows unit; Windows smoke skipped on push).
+- **Approved implementation and deviations:** OD-B2-1…OD-B2-5; D-1…D-6 (bounded G1-D clock integration; settlement-based exact replay; narrow STOP and V10 stale-version exceptions; approved conflict precedence; record-only deduplication and append-only incidents; targeted OPS sweep for AT-27); generation-specific composed revocation; D3 narrowing; the N64 clarification; the qualified N69 verification; five accepted-test edits from the six authorized locations (the `m07-m06-compat.test.ts` edit stays unused). AUTH-M07-B2-CI-1, CI-2 (the unsuccessful isolation experiment, not adopted) and CI-3 are ratified as executed. **The 30 s Windows CI default remains approved; no further change to test execution budgets or scheduling is authorized.**
+- **Review dispositions:** accepted as documented in §8 for the classroom prototype.
+- **Limitations carried forward:** L-B2-1; **L-B2-2 OPEN** (Windows timing variability not diagnosed or eliminated); B1-L3 and B1-L4 (mandatory preproduction remediation); B1-L10 and B1-L11 unresolved (the final passing runs do not establish their resolution); L-M7-1…L-M7-12; all applicable inherited M02–M06 limitations and deviations; A1 (classroom only); the approved narrow privacy disclosure; the append-only incident replay limitation; the pre-start STOP/V10 replay asymmetry; the inherited audit-timestamp limitation (L-M7-6). O-05 and O-06 stay OPEN; M01 AC8 stays PENDING.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
+### 12.1 Documentation corrections applied in the acceptance commit
+
+- **A.** §6 race inventory replaced by the approved order (confirm ×6; confirm vs dispute; sweep vs dispute at D; sweep vs confirm; STOP vs check-in; revocation vs confirm; incident vs confirm ×6 (N58); targeted system-side settlement ×6 (AT-27)). The earlier text listed a STOP-versus-confirm race that was not implemented.
+- **B.** §9.2: the N58 six-repetition test budget is explicit 120,000 ms (was shown as 60 s). The test is unchanged.
+- **C.** §9.1, §10 (L-B2-2) and §3.4: the CP-6 failures are N92 and revocation case 6 on the 5 s default and revocation case 7 against its explicit 20 s timeout (all three were previously called default-budget). The same misclassification in the AUTH-M07-B2-CI-2 row of `09_DECISION_LOG.md` is left as written there and corrected by the ACC-M07-B2 row.
+- **D.** §3.1 and §8: the V1/V4 409 `requester_restricted` disclosure to the authorized booking companion is distinguished from the V6 403 `requester_restricted` to the restricted requester; the preproduction privacy-review requirement is kept.
+- **E.** §7: the revocation case 6 and 7 timeouts are attributed to L-B2-2, not to B1-L10.
+- **F.** §5: the N64 traceability entry now states the clarified expectations; the original wording stays in `M07_PLAN.md` §G and the N64-CLARIFICATION record.
+- **G.** §5: N69 now distinguishes the static evidence for the private helper from the runtime evidence of the enclosing transaction guard.
+- **Other transcription corrections:** §1 push grouping (not every commit was pushed individually); §4 G3 is the restart guarantee (the OPS advance is separate, behind the operator check, not an OPS token) and the security-timer evidence is in `m07-clock`; §8 code-review and security-review fixes are attributed to the correct review, the security review's ~1,870 blocked probes are stated as reported, and the CI-3 review statement is limited to the diff and Vitest's documented timeout precedence; §9.1 notes that `46153027348` also carried CP-5 `d19babd`.
+
+### 12.2 Procedural deviations recorded (no historical evidence deleted or rewritten)
+
+- **PD-B2-1:** the race-harness corrections were prepared in the working tree (and stashed) before AUTH-M07-B2-CI-3 authorized them. They were not committed or pushed before that authorization, and were then reviewed and tested under it.
+- **PD-B2-2:** during Batch 2, a few read-only `gh api` calls were used to poll CI run and job status, although `gh` is reserved for search in this environment. They only read status; GitHub actions such as reruns and dispatches went through the GitHub tools.
+
+### 12.3 Exclusions (not authorized by this acceptance)
+
+Batch 3 planning or implementation; Batch 4; the moderator queue, moderator settlement and incident triage; UI changes; M08+; a PR, a merge, any change to `main`, deployment; real payments, notifications or emergency calls; any access to the original Windows M02 installation, database or backups. **W1–W10 remain mandatory before final ACC-M07.** The next gate is a separate AUTH-M07-B3.
