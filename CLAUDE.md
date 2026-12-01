@@ -1,5 +1,23 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M08 BATCH 1 AUTHORIZED (AUTH-M08-B1, 2026-12-02, Beijing time); NOT ACCEPTED. M08 PLANNING CHECKPOINT ACCEPTED (ACC-M08-PLAN-DOC).**
+
+- **Accepted:** ACC-M08-PLAN-DOC — planning checkpoint `b5c1f99` (`b5c1f99c65840520ff31e064ef115fde93356bd9`) on `claude/determined-bohr-b2931m`; push CI `46703368565` passed (Linux and Windows unit; smoke skipped on push). OD-M8-ALL, CR-010 and IC-M8-1…8 are binding. `main` = `a4a6f87` (unchanged).
+- **Authorized:** M08 Batch 1 (T0–T3) only — T0 governance and preparation; T1 pure messaging domain; T2 fixture-v8, verified v7→v8 migration, integrity and reset; T3 social messaging store and HTTP API. File allowlist exactly `docs/engineering/M08_PLAN.md` §I.1 Batch 1.
+  - Accepted-test adaptations: only `M08_PLAN.md` §I.4(a)–(d), and §I.4(e) where the database under test is genuinely fixture-v8. The §I.4(f) test-support helper edits need separate approval at T0. Any other adaptation is reported, not edited.
+  - Booking-thread and report tables exist structurally only; no Batch 1 runtime activates them.
+- **NOT authorized:**
+  - Batch 2 or 3; booking-chat runtime; reports and moderator runtime; messaging UI; BroadcastChannel handler changes;
+  - M09 planning or implementation; the visual redesign, rewards, deployment;
+  - new dependencies, CI, timeout or SQLite busy-timeout changes;
+  - a PR, a merge or any change to `main`;
+  - real messages, payments or external integrations;
+  - any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010 (independent human review optional for the M08 classroom prototype only; mandatory before real public launch); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default.
+- **Next:** the T0 stop gate (approval of the two test-support helper edits), then T1–T3 and a separate ACC-M08-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 DESIGN FORMALLY APPROVED (OD-M8-ALL, 2026-12-02, Beijing time); DOCUMENTATION CHECKPOINT AUTH-M08-PLAN-DOC. NO M08 IMPLEMENTATION IS AUTHORIZED. M07 remains COMPLETE (MERGE-M07).**
 
 - **Approved design:** `docs/engineering/M08_PLAN.md` — the consolidated planning Revision 1 and Revision 2, owner decisions OD-M8-1…34 and binding engineering clarifications IC-M8-1…8.
