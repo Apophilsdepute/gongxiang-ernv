@@ -247,3 +247,7 @@ Not implemented and not authorized: visual redesign; M08 messaging, M09 social, 
 - **Owner Windows W1–W10:** **PENDING** the owner's personal execution in the new isolated sandbox (`M07_WINDOWS_RUNBOOK.md`, tested code `8c867ac`). Nothing here records them as passed.
 - **NOT authorized:** final ACC-M07; recording W1–W10 as passed; application, test, schema, fixture, dependency or workflow changes; a PR, a merge or any change to `main`; M08, M09 or later functional milestones; the visual redesign, rewards implementation or deployment; any access to the original M02 installation or previous Windows sandboxes.
 - **Next gate:** the owner's W1–W10, then a separate final ACC-M07 decision.
+
+## 13. Owner Windows verification and final ACC-M07 (2026-12-01, Beijing time)
+
+The owner reported W1–W10 **PASS** (owner-reported; executed by the owner in `C:\gx-m07-sandbox` on tested code `8c867ac`, W1 from `0d49d62`; recorded in `M07_WINDOWS_RUNBOOK.md` §6 and `M07_IMPLEMENTATION_REPORT.md` §5), satisfying the W10 requirement of **L-B4-8**, and formally accepted **M07 as a whole (ACC-M07)**; see `M07_IMPLEMENTATION_REPORT.md` §6. Batch 4 acceptance record `9dc4163`: push CI `46586120836`, attempt 1, PASSED. Everything above, including §8's historical failed runs and §12, is unchanged.

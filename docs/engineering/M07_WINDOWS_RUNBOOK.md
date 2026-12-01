@@ -228,3 +228,25 @@ W10 Reset, English, 375 / 1280 px ................. PASS / FAIL  notes:
 Original M02 installation/database/backups untouched: yes / no
 M05/M06 sandboxes untouched: yes / no
 ```
+
+## 6. Recorded owner results (WIN-M07-EVID, 2026-12-01, Beijing time)
+
+Recorded with ACC-M07; the blank form in §5 is kept unchanged for reference.
+
+All ten checks are **owner-reported**: the project owner personally executed them on Windows in the isolated sandbox `C:\gx-m07-sandbox`, with W1 starting from the accepted M06 commit `0d49d62d803cf48317cd8aa7a4f181fea8cad2c7` (fixture-v6) and the M07 application at the tested code `8c867acfb7a8452d0885908a796d7a13f83b74da`. The implementing agent did not run, observe or independently verify any Windows step and holds no Windows screenshots, logs or databases; none is claimed here.
+
+| Check | Scope | Owner-reported result | Owner note |
+|---|---|---|---|
+| W1 | Database migration (fixture-v6 → fixture-v7), backup and data preservation | **PASS** | — |
+| W2 | Normal visit lifecycle, arrival consent, completion, settlement and simulated notifications | **PASS** | The owner temporarily opened the wrong application version; reopening the correct M07 sandbox resolved it. No application defect was identified. |
+| W3 | Accountless elderly recipient arrival consent (OPS simulation) | **PASS** | The owner additionally performed check-in after the successful arrival consent; it succeeded and does not invalidate the check. |
+| W4 | Arrival refusal and simulated refund | **PASS** | — |
+| W5 | Dispute handling, moderator privacy and resolution | **PASS** | — |
+| W6 | Deadline-based settlement and idempotency | **PASS** | — |
+| W7 | Duplicate check-out and replay protection | **PASS** | — |
+| W8 | No-show, late cancellation and emergency simulation | **PASS** | — |
+| W9 | Family authorization revocation and restricted re-authorization | **PASS** | — |
+| W10 | Reset, English interface, mobile and desktop layouts, FIX-1 and FIX-2 | **PASS** | — |
+
+- **Owner statements:** the original M02 installation, its database and its backups remained untouched; the M05 and M06 sandboxes remained untouched.
+- **L-B4-8:** the owner's W10 requirement is satisfied (owner-reported).

@@ -1,6 +1,6 @@
 # M07 security notes (Batches 1–4)
 
-**Scope:** 共享儿女, a fictional, isolated, local-only classroom prototype. All visits, consents, payments, notices, incidents and emergencies are simulated; nothing is sent anywhere. **This is not a security certification or a statement of production readiness.**
+**Scope:** 共享儿女, a fictional, isolated, local-only classroom prototype. All visits, consents, payments, notices, incidents and emergencies are simulated; nothing is sent anywhere. **This is not a security certification or a statement of production readiness.** M07 was accepted as a whole (ACC-M07, 2026-12-01) for the classroom prototype only; that acceptance does not change this.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 

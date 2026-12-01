@@ -1,5 +1,33 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M07 MILESTONE FORMALLY ACCEPTED (ACC-M07, 2026-12-01, Beijing time). ACC-M07-B1, ACC-M07-B2, ACC-M07-B3 and ACC-M07-B4 remain valid.**
+
+- **Accepted:** M07 as a whole, within the isolated, fictional classroom prototype scope.
+  - Branch `claude/upbeat-allen-6d3vq4`. Tested code `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`); documentation close-out `cb65896` (`cb65896d9035054c1dd572d4588fa3e027de4e30`); Batch 4 acceptance record `9dc4163` (`9dc41639b5c3502409f5276ee33e6a13e5f1afc3`); `main` = `0d49d62` (unchanged). The commit recording ACC-M07 is documentation only.
+  - Record: `docs/engineering/M07_IMPLEMENTATION_REPORT.md` §5–§6.
+- **Owner Windows W1–W10: all PASS (owner-reported, WIN-M07-EVID).**
+  - Executed by the owner in `C:\gx-m07-sandbox` on `8c867ac`, W1 starting from `0d49d62` (fixture-v6).
+  - Owner notes: in W2 the wrong application version was opened briefly (no defect); in W3 an extra check-in after arrival consent succeeded.
+  - The original M02 installation, database and backups, and the M05/M06 sandboxes, remained untouched (owner statement). No independent execution or screenshot evidence is claimed.
+- **Automated evidence:**
+  - Vitest 1941/1941; Playwright 312/312; Windows smoke 26/26; typecheck and build passed; 0 reported vulnerabilities.
+  - Push CI `46302994752` attempt 2, manual dispatch `46582380889`, documentation CI `46583968629` and Batch 4 acceptance CI `46586120836` passed. Historical failed runs stay recorded with their causes.
+- **Limitations (all binding):**
+  - L-B4-8: the owner's W10 requirement is satisfied. L-B4-2: classroom environment only; reconsider before any multi-device or remote deployment. L-B4-6/L-B4-7: accepted visual limitations.
+  - **L-B2-2 OPEN**; B1-L10 and B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING.
+  - All other accepted limitations, deviations, unresolved issues and restrictions; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** This acceptance is not production security certification, approval for real transactions or authorization for public deployment.
+- **NOT authorized:**
+  - a PR, a merge, any change to `main` (a separate authorization will be issued);
+  - M08 planning or implementation, M09 or later;
+  - the visual redesign, rewards implementation, deployment;
+  - application, test, schema, fixture, migration, dependency or workflow changes;
+  - any access to the owner's Windows installations or databases;
+  - any real-world payment, verification, notification or emergency integration.
+- **Next:** a separate owner authorization for the M07 PR and merge into `main`.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 BATCH 4 FORMALLY ACCEPTED (ACC-M07-B4, 2026-12-01, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED. ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid.**
 
 - **Accepted:** M07 Batch 4 (T0–T4, with AUTH-M07-B4-FIX-1, AUTH-M07-B4-FIX-2 and AUTH-M07-B4-CI-1) on `claude/upbeat-allen-6d3vq4`.
