@@ -562,3 +562,17 @@ export function lapseLiveProposalsForOrder(store: Store, orderId: string, reason
   for (const x of live) lapse(store, x, expired.includes(x) ? 'expired' : reason, now);
   return live.length;
 }
+
+/**
+ * M07 (§D.6; AUTH-M07-B2): the system close of an order-origin order lapses its OTHER live
+ * proposals through the accepted order-closed mechanism. Proposals that carry a confirmed booking
+ * (the booked proposal) are EXCLUDED and stay frozen and unchanged (bk_freeze_proposal). Must run
+ * inside the caller's transaction; writes nothing when there is nothing to lapse.
+ */
+export function lapseUnbookedLiveProposalsForOrderInTx(store: Store, orderId: string, now: Date): number {
+  if (!store.db.isTransaction) throw new Error('lapseUnbookedLiveProposalsForOrderInTx must run inside the caller\'s transaction');
+  const live = store.listProposalsForOrder(orderId).filter((x) => isLive(x) && !proposalHasConfirmedBooking(store, x.id));
+  const expired = expiredLive(store, live, now);
+  for (const x of live) lapse(store, x, expired.includes(x) ? 'expired' : 'order_closed', now);
+  return live.length;
+}

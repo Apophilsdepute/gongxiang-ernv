@@ -22,6 +22,7 @@ import {
   FIXTURE_V4_VERSION,
   FIXTURE_V5_VERSION,
   FIXTURE_V6_VERSION,
+  FIXTURE_V7_VERSION,
   fixtureV2,
   fixtureV3,
   type OrderRefRow,
@@ -30,12 +31,17 @@ import {
   V4_TABLES,
   V5_TABLES,
   V6_TABLES,
+  V7_TABLES,
   v4AddedOrderRows,
+  v7DemoClock,
   v6MeetingPlaces,
   v4CompanionProfiles,
 } from '../domain/fixture.ts';
 import {
   appendAudit,
+  applyV7Schema,
+  BINDING_COLUMNS,
+  coherenceProblems,
   deleteFixtureRows,
   foreignKeyViolations,
   insertFixture,
@@ -44,7 +50,10 @@ import {
   V4_SCHEMA,
   V5_SCHEMA,
   V6_SCHEMA,
+  V7_SCHEMA,
+  V7_REPLACED_TRIGGERS,
 } from './schema.ts';
+import { backfillBinding, LEGACY_BASIS } from '../domain/visits.ts';
 
 /** Test-only fault/tamper injection points. Never set in production. */
 export type UpgradeHooks = {
@@ -609,6 +618,193 @@ export function v6SchemaProblems(db: DatabaseSync): string[] {
     return problems;
   } finally {
     ref.close();
+  }
+}
+
+/** meta keys recording the fixture-v6 backup taken before the v7 upgrade (earlier keys are kept). */
+export const V7_BACKUP_META = { file: 'upgrade_v7_backup_file', sha256: 'upgrade_v7_backup_sha256' } as const;
+
+/**
+ * Earlier-milestone tables whose TRIGGERS the v7 check also watches, because the M07 guards read them
+ * (REL, ACTIVE, the recipient channel, the order freeze): an unexpected trigger there could silently
+ * neutralise a revocation or a restriction (M07 adversarial review F2). Expected: only bk_freeze_order.
+ */
+const V7_WATCHED_TRIGGER_TABLES = new Set(['account_status', 'manager_authorizations', 'recipient_profiles', 'personas', 'orders', 'mock_verifications']);
+/** Every table, index and trigger the closed-world v7 check owns or watches (M05 + M06 + M07). */
+const V7_RELEVANT_SQL =
+  /proposal|maintenance_lock|booking|visit|mock_ledger|meeting_place|settlement|payout|arrival_consent|incident|dispute|notification|late_record|demo_clock/i;
+
+/**
+ * M07 (§D.7): the M05, M06 and M07 objects must be EXACTLY those of V5_SCHEMA + V6_SCHEMA with the four
+ * V7_REPLACED_TRIGGERS replaced by V7_SCHEMA. Same closed-world algorithm as v6SchemaProblems with a
+ * strictly larger reference and relevance set. Used on every open of a fixture-v7 database and
+ * inside the v6→v7 upgrade (before COMMIT).
+ */
+type SchemaObj = { type: string; name: string; tbl_name: string; sql: string | null };
+/**
+ * The expected v7 objects depend only on the (fixed) dependency-table DDL, so the in-memory reference
+ * is built once per distinct DDL and cached: every open runs this check, and rebuilding the reference
+ * each time made opens measurably slower (M07 B1 Windows CI timing).
+ */
+const v7ExpectedCache = new Map<string, Map<string, SchemaObj>>();
+const v7Relevant = (owned: Set<string>) => (o: SchemaObj) =>
+  owned.has(o.tbl_name.toLowerCase()) ||
+  (o.type === 'trigger' && (V7_RELEVANT_SQL.test(o.sql ?? '') || V7_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase())));
+
+export function v7SchemaProblems(db: DatabaseSync): string[] {
+  const owned = new Set<string>([...V5_TABLES, 'maintenance_lock', ...V6_TABLES, ...V7_TABLES]);
+  const relevant = v7Relevant(owned);
+  const deps = db
+    .prepare(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'recipient_profiles', 'orders', 'companion_profiles', 'manager_authorizations', 'account_status', 'mock_verifications') ORDER BY name",
+    )
+    .all() as { sql: string }[];
+  const key = deps.map((d) => d.sql).join('\u0000');
+  let expected = v7ExpectedCache.get(key);
+  if (!expected) {
+    const ref = new DatabaseSync(':memory:');
+    try {
+      ref.exec('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+      for (const d of deps) ref.exec(d.sql);
+      ref.exec(V5_SCHEMA);
+      ref.exec(V6_SCHEMA);
+      for (const tr of V7_REPLACED_TRIGGERS) ref.exec(`DROP TRIGGER ${tr}`);
+      ref.exec(V7_SCHEMA);
+      expected = new Map(
+        (ref.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[])
+          .filter(relevant)
+          .map((o) => [o.name.toLowerCase(), { ...o }]),
+      );
+    } finally {
+      ref.close();
+    }
+    v7ExpectedCache.set(key, expected);
+  }
+  const live = (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[]).filter(relevant);
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const o of live) {
+    const k = o.name.toLowerCase();
+    const want = expected.get(k);
+    if (!want) problems.push(`unexpected ${o.type} ${o.name}`);
+    else if (want.name !== o.name || want.type !== o.type || want.sql !== o.sql) problems.push(`${o.type} ${o.name} differs`);
+    seen.add(k);
+  }
+  for (const k of expected.keys()) if (!seen.has(k)) problems.push(`missing ${k}`);
+  return problems;
+}
+
+/**
+ * Upgrades an open fixture-v6 database to fixture-v7 in place (M07_PLAN.md §D.7; OD-M7-19).
+ * PRESERVES every existing row. The live schema must first pass the UNCHANGED v6SchemaProblems
+ * check. It then replaces the four M06 triggers (DV-1), creates the M07 tables with their triggers,
+ * back-fills one `m06_legacy` settlement marker per existing release and one deterministic
+ * `booking_authority` binding per existing booking, seeds the demo-clock row, and verifies the exact
+ * v7 schema and the M07 coherence rules. Any leftover M07 row aborts. Throws, with nothing changed,
+ * on any failure; the verified fixture-v6 backup is kept.
+ */
+export function upgradeFixtureV6ToV7(db: DatabaseSync, dataDir: string, hooks: UpgradeHooks = {}): UpgradeResult {
+  const from = FIXTURE_V6_VERSION;
+  const before6 = v6SchemaProblems(db);
+  if (before6.length > 0) abort(`fixture-v6 schema mismatch (${before6.join('; ')})`, from);
+  const fingerprint = databaseFingerprint(db);
+  const backup = writeVerifiedBackup(db, dataDir, fingerprint, hooks, from);
+  hooks.beforeLock?.(db);
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const version = (db.prepare("SELECT value FROM meta WHERE key = 'fixture_version'").get() as { value: string } | undefined)?.value;
+    if (version !== from) abort('fixture version changed after the backup', from);
+    if (databaseFingerprint(db) !== fingerprint) abort('database changed after the backup', from);
+
+    const present = new Set(allTables(db).map((t) => t.toLowerCase()));
+    for (const t of V7_TABLES) {
+      if (present.has(t) && (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n > 0) {
+        abort(`unexpected rows in leftover table ${t}`, from);
+      }
+    }
+    const v7 = new Set<string>(V7_TABLES);
+    const existing = allTables(db).filter((t) => !v7.has(t) && t !== 'meta' && t !== 'sqlite_sequence');
+    const before = Object.fromEntries(existing.map((t) => [t, db.prepare(`SELECT * FROM "${t}"`).all()]));
+
+    try {
+      applyV7Schema(db);
+    } catch (err) {
+      abort(`fixture-v7 schema mismatch (leftover object: ${(err as Error).message})`, from);
+    }
+    hooks.afterCreateTables?.(db);
+    // CREATE ... IF NOT EXISTS keeps a same-name leftover definition and CREATE TRIGGER does not
+    // validate columns, so the exact v7 schema is verified BEFORE any back-fill statement is compiled.
+    const early = v7SchemaProblems(db);
+    if (early.length > 0) abort(`fixture-v7 schema mismatch (${early.join('; ')})`, from);
+
+    // Back-fill (§C.5, §D.7): one legacy marker per release, one binding per booking.
+    const at = (hooks.now?.() ?? new Date()).toISOString();
+    const releases = db.prepare("SELECT booking_id, at FROM mock_ledger_entries WHERE kind = 'release' ORDER BY booking_id").all() as { booking_id: string; at: string }[];
+    const insSettlement = db.prepare('INSERT INTO visit_settlements (booking_id, outcome, basis, decided_by, at) VALUES (?, ?, ?, ?, ?)');
+    for (const r of releases) insSettlement.run(r.booking_id, 'release', LEGACY_BASIS, 'system', r.at);
+    const bookings = db.prepare('SELECT id, recipient_id, requester_account_id, created_at FROM bookings ORDER BY id').all() as {
+      id: string;
+      recipient_id: string;
+      requester_account_id: string;
+      created_at: string;
+    }[];
+    const auths = db.prepare('SELECT id, recipient_id, manager_account_id, effective_at, revoked_at FROM manager_authorizations').all() as {
+      id: string;
+      recipient_id: string;
+      manager_account_id: string;
+      effective_at: string | null;
+      revoked_at: string | null;
+    }[];
+    const selfOf = db.prepare('SELECT self_account_id FROM recipient_profiles WHERE id = ?');
+    const insBinding = db.prepare(`INSERT INTO booking_authority (${BINDING_COLUMNS.join(', ')}) VALUES (?, ?, ?, ?, ?)`);
+    const bindingCounts = { self: 0, manager: 0, unbound: 0 };
+    for (const b of bookings) {
+      const self = (selfOf.get(b.recipient_id) as { self_account_id: string | null } | undefined)?.self_account_id ?? null;
+      const bind = backfillBinding(b, self, auths.map((a) => ({ ...a })));
+      insBinding.run(b.id, bind.relation, bind.manager_auth_id, 'v7_backfill', at);
+      bindingCounts[bind.relation] += 1;
+    }
+    insertFixture(db, { demo_clock: v7DemoClock() });
+    hooks.afterSeedNewTables?.(db);
+
+    const problems = v7SchemaProblems(db);
+    if (problems.length > 0) abort(`fixture-v7 schema mismatch (${problems.join('; ')})`, from);
+    if (foreignKeyViolations(db).length > 0) abort('foreign key check failed', from);
+    for (const t of existing) {
+      const rows = db.prepare(`SELECT * FROM "${t}"`).all();
+      if (checksum({ [t]: rows }) !== checksum({ [t]: before[t]! })) abort(`existing ${t} rows changed`, from);
+    }
+    const count = (t: string) => (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n;
+    for (const t of V7_TABLES) {
+      const want = t === 'booking_authority' ? bookings.length : t === 'visit_settlements' ? releases.length : t === 'demo_clock' ? 1 : 0;
+      if (count(t) !== want) abort(`new table ${t} has an unexpected row count`, from);
+    }
+    const incoherent = coherenceProblems(db);
+    if (incoherent.length > 0) abort(`M07 coherence check failed (${incoherent.join('; ')})`, from);
+
+    db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V7_VERSION);
+    const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
+    setMeta.run(V7_BACKUP_META.file, backup.backupFile);
+    setMeta.run(V7_BACKUP_META.sha256, backup.backupSha256);
+    appendAudit(db, {
+      actor: 'system',
+      operation: 'fixture_upgrade',
+      at,
+      detail: JSON.stringify({
+        from,
+        to: FIXTURE_V7_VERSION,
+        backup_file: backup.backupFile,
+        backup_sha256: backup.backupSha256,
+        legacy_settlements: releases.length,
+        bindings: bindingCounts,
+      }),
+    });
+    db.exec('COMMIT');
+    return backup;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
   }
 }
 

@@ -9,6 +9,7 @@
 import { isExpired, isLive, type ProposalRow, startInstant } from './negotiation.ts';
 import { PLACE_TYPES } from './orders.ts';
 import type { RecipientRef } from './recipients.ts';
+import { defaultM07ViewFields, type m07ViewFields } from './visits.ts';
 
 const includes = <T extends string>(list: readonly T[], x: unknown): x is T => list.includes(x as T);
 
@@ -490,9 +491,12 @@ type ViewExtra = {
   now: Date;
   requesterRelation?: boolean;
   actionsAllowed?: readonly string[];
+  /** M07 §C.8 (AUTH-M07-B2): the additive effective_status / visit / money fields, computed by the store. */
+  m07?: ReturnType<typeof m07ViewFields>;
 };
 
 function commonBookingView(b: BookingRow, x: ViewExtra) {
+  const m07 = x.m07 ?? defaultM07ViewFields(b, { hasCharge: x.hasCharge, hasRelease: x.hasRelease }, x.now);
   return {
     booking_id: b.id,
     status: b.status,
@@ -508,6 +512,9 @@ function commonBookingView(b: BookingRow, x: ViewExtra) {
     area_code: x.proposal.area_code,
     venue_accepted: b.venue_accepted_at !== null,
     actions_allowed: [...(x.actionsAllowed ?? [])],
+    effective_status: m07.effective_status,
+    visit: m07.visit,
+    money: m07.money,
   };
 }
 
@@ -526,6 +533,9 @@ export const COMPANION_BOOKING_VIEW_KEYS = [
   'area_code',
   'venue_accepted',
   'actions_allowed',
+  'effective_status',
+  'visit',
+  'money',
   'venue_label_zh',
   'venue_label_en',
   'meeting_detail_available',
@@ -571,6 +581,9 @@ export const PARTY_BOOKING_VIEW_KEYS = [
   'area_code',
   'venue_accepted',
   'actions_allowed',
+  'effective_status',
+  'visit',
+  'money',
   'venue_label_zh',
   'venue_label_en',
   'recipient_display_name',

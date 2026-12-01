@@ -320,9 +320,19 @@ describe('accepted M05/M04 integration over HTTP', () => {
     expect((await zhou.get(`/api/discover/orders/${ref}`)).status).toBe(404);
     t.set(at('2026-12-20T16:30')); // after the start, window open until 12-22
     expect((await zhou.get(`/api/discover/orders/${ref}`)).status).toBe(404);
-    t.set(NOW);
-    expect(cancel(t.store, b.id, 'p-chen').ok).toBe(true);
-    expect((await zhou.get(`/api/discover/orders/${ref}`)).status).toBe(200);
+    // AUTH-M07-B2 (OD-B2-1, setup only): the demo clock never reads backwards in one process (G2), so the
+    // cancellation-before-the-start part runs in a fresh, identical context at NOW instead of moving back.
+    t.cleanup();
+    app();
+    const c2 = createFromOrder(t.store, { actorId: 'p-chen', ref, input: { startLocal: '2026-12-20T14:30', durationMin: 90, priceFen: 6000 }, now: NOW });
+    if (!c2.ok) throw new Error(JSON.stringify(c2));
+    acceptProposal(t.store, { actorId: 'p-li-daughter', proposalId: c2.proposal.id, input: { expectedRevision: 1 }, now: NOW });
+    const b2 = confirmBooking(t.store, c2.proposal.id, PLACES.homeLi);
+    const zhou2 = await actingAs(t, 'p-zhou');
+    expect((await zhou2.get(`/api/discover/orders/${ref}`)).status).toBe(404);
+    void b;
+    expect(cancel(t.store, b2.id, 'p-chen').ok).toBe(true);
+    expect((await zhou2.get(`/api/discover/orders/${ref}`)).status).toBe(200);
   });
 });
 
@@ -372,9 +382,9 @@ describe('every GET is read-only, also for stale and expired bookings', () => {
       ] as const) {
         await noWrite(t, () => c.get(path));
       }
+      // AUTH-M07-B2 (OD-B2-1, setup only): forward-only sequence (G2); the projection is still checked at NOW.
+      if (now === NOW) expect((await json(await li.get(`/api/bookings/${bookingId}`))).body).toMatchObject({ status: 'pending', sub_stage: 'stale', actions_allowed: [] });
     }
-    t.set(NOW);
-    expect((await json(await li.get(`/api/bookings/${bookingId}`))).body).toMatchObject({ status: 'pending', sub_stage: 'stale', actions_allowed: [] });
     expect(t.store.db.prepare('SELECT status FROM bookings WHERE id = ?').get(bookingId)).toEqual({ status: 'pending' });
     void book;
   });

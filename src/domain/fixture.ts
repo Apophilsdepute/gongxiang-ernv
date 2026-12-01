@@ -11,10 +11,25 @@
 // proposal_revisions, proposal_acceptances). No accepted row and no date changes (OD-M5-13). FROZEN.
 // fixture-v6 (M06) = fixture-v5 unchanged + vetted FICTIONAL meeting places (two homes, five public
 // venues) and three EMPTY tables (bookings, visit_consents, mock_ledger_entries). No date changes
-// (OD-M6-12). Every venue text is marked 虚构/Fictional; public labels never name a person (F2).
+// (OD-M6-12). Every venue text is marked 虚构/Fictional; public labels never name a person (F2). FROZEN.
+// fixture-v7 (M07) = fixture-v6 unchanged + eleven EMPTY visit-lifecycle tables and the single
+// demo_clock row (offset 0, high-water 0). No bookings, visits or dates are seeded (OD-M7-13).
 import type { BookingRow, ConsentRow, LedgerRow, MeetingPlaceRow } from './booking.ts';
 import type { CompanionProfileRow } from './companions.ts';
 import type { AcceptanceRow, ProposalRow, RevisionRow } from './negotiation.ts';
+import type {
+  ArrivalConsentRow,
+  BookingAuthorityRow,
+  BookingClosureRow,
+  DemoClockRow,
+  DisputeRow,
+  IncidentRow,
+  LateRecordRow,
+  NotificationRow,
+  PayoutRow,
+  SettlementRow,
+  VisitRow,
+} from './visits.ts';
 import type { CaseStatus, ModDecision, OrderStatus, ReasonCode, Role } from './order-rules.ts';
 import type { OrderFields } from './orders.ts';
 import { type Persona, PERSONAS } from './personas.ts';
@@ -28,8 +43,9 @@ export const FIXTURE_V3_VERSION = 'fixture-v3';
 export const FIXTURE_V4_VERSION = 'fixture-v4';
 export const FIXTURE_V5_VERSION = 'fixture-v5';
 export const FIXTURE_V6_VERSION = 'fixture-v6';
+export const FIXTURE_V7_VERSION = 'fixture-v7';
 /** The current baseline that seeding and reset restore. */
-export const FIXTURE_VERSION = FIXTURE_V6_VERSION;
+export const FIXTURE_VERSION = FIXTURE_V7_VERSION;
 
 /**
  * Every table restored by reset, in insertion order (parents first).
@@ -55,6 +71,17 @@ export const FIXTURE_TABLES = [
   'bookings',
   'visit_consents',
   'mock_ledger_entries',
+  'booking_authority',
+  'visits',
+  'arrival_consents',
+  'visit_settlements',
+  'mock_payouts',
+  'booking_closures',
+  'disputes',
+  'incidents',
+  'visit_late_records',
+  'mock_notifications',
+  'demo_clock',
 ] as const;
 export type FixtureTable = (typeof FIXTURE_TABLES)[number];
 
@@ -73,6 +100,20 @@ export const V4_TABLES = ['order_refs', 'companion_profiles'] as const;
 export const V5_TABLES = ['proposals', 'proposal_revisions', 'proposal_acceptances'] as const;
 /** Tables that fixture-v6 adds on top of fixture-v5 (M06), parents first. Only meeting_places is seeded. */
 export const V6_TABLES = ['meeting_places', 'bookings', 'visit_consents', 'mock_ledger_entries'] as const;
+/** Tables that fixture-v7 adds on top of fixture-v6 (M07). Only demo_clock is seeded (one row). */
+export const V7_TABLES = [
+  'booking_authority',
+  'visits',
+  'arrival_consents',
+  'visit_settlements',
+  'mock_payouts',
+  'booking_closures',
+  'disputes',
+  'incidents',
+  'visit_late_records',
+  'mock_notifications',
+  'demo_clock',
+] as const;
 
 export type AccountStatusRow = { persona_id: string; status: AccountStatus; reason_code: string | null; since: string };
 export type MockVerificationRow = {
@@ -155,12 +196,26 @@ export type FixtureV5Data = FixtureV4Data & {
   proposal_revisions: RevisionRow[];
   proposal_acceptances: AcceptanceRow[];
 };
-/** The current fixture shape (fixture-v6). */
-export type FixtureData = FixtureV5Data & {
+/** The fixture-v6 shape (M06). */
+export type FixtureV6Data = FixtureV5Data & {
   meeting_places: MeetingPlaceRow[];
   bookings: BookingRow[];
   visit_consents: ConsentRow[];
   mock_ledger_entries: LedgerRow[];
+};
+/** The current fixture shape (fixture-v7). */
+export type FixtureData = FixtureV6Data & {
+  booking_authority: BookingAuthorityRow[];
+  visits: VisitRow[];
+  arrival_consents: ArrivalConsentRow[];
+  visit_settlements: SettlementRow[];
+  mock_payouts: PayoutRow[];
+  booking_closures: BookingClosureRow[];
+  disputes: DisputeRow[];
+  incidents: IncidentRow[];
+  visit_late_records: LateRecordRow[];
+  mock_notifications: NotificationRow[];
+  demo_clock: DemoClockRow[];
 };
 
 /** FROZEN fixture-v1 baseline (M01). Fresh deep copy. */
@@ -571,7 +626,28 @@ export function v6MeetingPlaces(): MeetingPlaceRow[] {
   ];
 }
 
-/** fixture-v6 baseline (M06): fixture-v5 unchanged plus the venue catalogue and three empty tables. */
-export function fixtureV6(): FixtureData {
+/** FROZEN fixture-v6 baseline (M06): fixture-v5 unchanged plus the venue catalogue and three empty tables. */
+export function fixtureV6(): FixtureV6Data {
   return { ...fixtureV5(), meeting_places: v6MeetingPlaces(), bookings: [], visit_consents: [], mock_ledger_entries: [] };
+}
+
+/** The single seeded demo-clock row (OD-M7-5): no offset, no high-water mark. */
+export const v7DemoClock = (): DemoClockRow[] => [{ id: 1, offset_ms: 0, high_water_ms: 0 }];
+
+/** fixture-v7 baseline (M07): fixture-v6 unchanged plus empty M07 tables and the demo-clock row. */
+export function fixtureV7(): FixtureData {
+  return {
+    ...fixtureV6(),
+    booking_authority: [],
+    visits: [],
+    arrival_consents: [],
+    visit_settlements: [],
+    mock_payouts: [],
+    booking_closures: [],
+    disputes: [],
+    incidents: [],
+    visit_late_records: [],
+    mock_notifications: [],
+    demo_clock: v7DemoClock(),
+  };
 }

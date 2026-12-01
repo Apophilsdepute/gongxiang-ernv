@@ -1,5 +1,298 @@
 # 共享儿女 | Independently Testable Development Milestones
 
+**CURRENT STATUS — M07 MILESTONE FORMALLY ACCEPTED (ACC-M07, 2026-12-01, Beijing time). ACC-M07-B1, ACC-M07-B2, ACC-M07-B3 and ACC-M07-B4 remain valid.**
+
+- **Accepted:** M07 as a whole, within the isolated, fictional classroom prototype scope.
+  - Branch `claude/upbeat-allen-6d3vq4`. Tested code `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`); documentation close-out `cb65896` (`cb65896d9035054c1dd572d4588fa3e027de4e30`); Batch 4 acceptance record `9dc4163` (`9dc41639b5c3502409f5276ee33e6a13e5f1afc3`); `main` = `0d49d62` (unchanged). The commit recording ACC-M07 is documentation only.
+  - Record: `docs/engineering/M07_IMPLEMENTATION_REPORT.md` §5–§6.
+- **Owner Windows W1–W10: all PASS (owner-reported, WIN-M07-EVID).**
+  - Executed by the owner in `C:\gx-m07-sandbox` on `8c867ac`, W1 starting from `0d49d62` (fixture-v6).
+  - Owner notes: in W2 the wrong application version was opened briefly (no defect); in W3 an extra check-in after arrival consent succeeded.
+  - The original M02 installation, database and backups, and the M05/M06 sandboxes, remained untouched (owner statement). No independent execution or screenshot evidence is claimed.
+- **Automated evidence:**
+  - Vitest 1941/1941; Playwright 312/312; Windows smoke 26/26; typecheck and build passed; 0 reported vulnerabilities.
+  - Push CI `46302994752` attempt 2, manual dispatch `46582380889`, documentation CI `46583968629` and Batch 4 acceptance CI `46586120836` passed. Historical failed runs stay recorded with their causes.
+- **Limitations (all binding):**
+  - L-B4-8: the owner's W10 requirement is satisfied. L-B4-2: classroom environment only; reconsider before any multi-device or remote deployment. L-B4-6/L-B4-7: accepted visual limitations.
+  - **L-B2-2 OPEN**; B1-L10 and B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING.
+  - All other accepted limitations, deviations, unresolved issues and restrictions; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** This acceptance is not production security certification, approval for real transactions or authorization for public deployment.
+- **NOT authorized:**
+  - a PR, a merge, any change to `main` (a separate authorization will be issued);
+  - M08 planning or implementation, M09 or later;
+  - the visual redesign, rewards implementation, deployment;
+  - application, test, schema, fixture, migration, dependency or workflow changes;
+  - any access to the owner's Windows installations or databases;
+  - any real-world payment, verification, notification or emergency integration.
+- **Next:** a separate owner authorization for the M07 PR and merge into `main`.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 4 FORMALLY ACCEPTED (ACC-M07-B4, 2026-12-01, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED. ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid.**
+
+- **Accepted:** M07 Batch 4 (T0–T4, with AUTH-M07-B4-FIX-1, AUTH-M07-B4-FIX-2 and AUTH-M07-B4-CI-1) on `claude/upbeat-allen-6d3vq4`.
+  - Tested code `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`); documentation close-out `cb65896` (`cb65896d9035054c1dd572d4588fa3e027de4e30`); `main` = `0d49d62` (unchanged). The commit recording this acceptance is documentation only.
+  - Report: `docs/engineering/M07_BATCH4_REPORT.md` §12.
+- **Evidence (independently verified by the owner):**
+  - Vitest 1941/1941; Playwright 312/312; Windows smoke 26/26; typecheck and build passed; audit 0 vulnerabilities; no accepted test modified.
+  - Push CI `46302994752` attempt 2, manual dispatch `46582380889` attempt 1 (all three jobs) and documentation CI `46583968629` attempt 1 passed. Attempt 1 of `46302994752` (no runner) and the failed runs `46292331992` and `46297201252` remain in the record.
+- **Owner decisions:** L-B4-1…8 accepted within the isolated, fictional classroom prototype only.
+  - **L-B4-2:** accepted only in the existing isolated classroom environment; cross-tab identity and data isolation must be reconsidered before any multi-device or remotely accessible deployment.
+  - **L-B4-6 and L-B4-7:** accepted visual limitations; they may be reconsidered in the separately authorized comprehensive visual redesign.
+  - **L-B4-8:** remains subject to the owner's W10.
+- **Still binding:**
+  - All inherited limitations, unresolved issues, deviations and restrictions: L-B3-1…4, L-B2-1, **L-B2-2 OPEN**, B1-L3/B1-L4, B1-L10 and B1-L11 unresolved, L-M7-1…12, A1, inherited M02–M06, PD-B2-1/PD-B2-2.
+  - O-05/O-06 OPEN; M01 AC8 PENDING; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** Classroom acceptance is not production security approval.
+- **NOT authorized:**
+  - final ACC-M07; recording W1–W10 as passed;
+  - application, test, schema, fixture, dependency or workflow changes;
+  - a PR, a merge, `main`;
+  - M08, M09 or later milestones; the visual redesign, rewards implementation, deployment;
+  - any access to the original M02 installation or the previous Windows sandboxes.
+- **Next:** the owner personally runs W1–W10 (`docs/engineering/M07_WINDOWS_RUNBOOK.md`, tested code `8c867ac`, new sandbox `C:\gx-m07-sandbox`); final ACC-M07 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 4 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M07-B4 (2026-12-01, Beijing time); NOT ACCEPTED. ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid. M07 AS A WHOLE NOT ACCEPTED.**
+
+- **Tested code:** `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`) on `claude/upbeat-allen-6d3vq4` (baseline `fbeda0b`); `main` = `0d49d62` (unchanged). The documentation close-out commit that adds this paragraph is not tested code. Report: `docs/engineering/M07_BATCH4_REPORT.md`.
+- **Scope delivered:** the minimum bilingual UI (visit sheet, arrival consent, completion and dispute, STOP and emergency, OPS clock, sweep and arrival channel, moderator queue, simulated notices); the read-only `GET /api/me/notifications`; browser verification zh/en × 375/1280; the owner runbook `docs/engineering/M07_WINDOWS_RUNBOOK.md`.
+- **Corrections under separate authorization:**
+  - **AUTH-M07-B4-FIX-1** (`47fbd0d`): scoped CSS for the accepted M03 moderator case rows after push CI `46292331992` failed (English 375 px, 420 > 375).
+  - **AUTH-M07-B4-FIX-2** (`8c867ac`): scoped CSS for the M07 moderator decision buttons after push CI `46297201252` failed (font-stress test, English 375 px, 393 > 375), plus the deterministic, strengthened font-stress test.
+  - **AUTH-M07-B4-CI-1:** push CI `46302994752` attempt 1 failed with no runner assigned (infrastructure); its failed jobs were re-run once on the same SHA.
+- **Evidence:**
+  - Local Vitest 1941/1941 and Playwright 312/312.
+  - Push CI `46302994752` attempt 2 passed (Linux incl. Playwright 312/312; Windows unit 1941/1941 with the unchanged 30 s default).
+  - Manual dispatch `46582380889` passed (all three jobs; Windows smoke 26/26).
+  - Fresh code review, adversarial security review and two targeted CSS reviews (AI agents): no Critical/High open.
+- **For owner decision:** the new limitations L-B4-1…8, including the two visual side effects (L-B4-6, L-B4-7). L-B2-2 stays OPEN; B1-L10 and B1-L11 stay unresolved.
+- **NOT authorized:**
+  - M08+, the visual redesign, loyalty work;
+  - new financial or moderator policies;
+  - schema, migration, fixture, dependency or CI changes;
+  - a PR, a merge, `main`, deployment;
+  - real-world effects;
+  - any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009 (independent human review not performed; mandatory before a real public launch), all accepted limitations, O-05/O-06 OPEN, M01 AC8 PENDING, the 30 s Windows default.
+- **Owner W1–W10:** PENDING. They remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B4 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 4 AUTHORIZED (AUTH-M07-B4, 2026-11-29, Beijing time); NOT ACCEPTED. ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid.**
+
+- **Baseline:** `fbeda0b` (ACC-M07-B3 recorded; its acceptance push CI `46285196670` passed); Batch 3 tested code `0487af3`; `main` = `0d49d62` (unchanged).
+- **Authorized:** M07 Batch 4 (T0–T4):
+  - the minimum bilingual UI: visit sheet, arrival consent, completion and dispute, STOP and emergency, OPS clock, sweep and arrival channel, moderator queue, and simulated notices;
+  - exactly one new read-only backend endpoint, `GET /api/me/notifications`;
+  - Playwright zh/en × 375/1280;
+  - reviews, reports, security notes and the owner runbook `docs/engineering/M07_WINDOWS_RUNBOOK.md`.
+- **NOT authorized:**
+  - visual redesign; M08+;
+  - new financial or moderator policies;
+  - schema, migration, fixture, dependency or CI changes; accepted-test changes;
+  - a PR, a merge, `main`, deployment;
+  - real-world effects;
+  - any access to the original Windows M02 installation, database or backups.
+- **Still binding:**
+  - CR-009: independent human review not performed; mandatory before a real public launch.
+  - All accepted limitations: L-B3-1…4, L-B2-1, L-B2-2 OPEN, B1-L3/L4, B1-L10/L11, L-M7-1…12, A1, inherited M02–M06, PD-B2-1/2.
+  - O-05/O-06 OPEN; M01 AC8 PENDING; the 30 s Windows default.
+- **Owner W1–W10** remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B4 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 3 FORMALLY ACCEPTED (ACC-M07-B3, 2026-11-29, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED. ACC-M07-B1 and ACC-M07-B2 remain valid.**
+
+- **Accepted:** M07 Batch 3 (T0–T3) on `claude/upbeat-allen-6d3vq4`.
+  - Tested code `0487af3` (`0487af33058d8f62e842e473d9411032e8c43c20`); documentation close-out `8496d4c` (`8496d4c888187f1f3947b8c9111c305a7494b3c5`); `main` = `0d49d62` (unchanged).
+  - Report: `docs/engineering/M07_BATCH3_REPORT.md` §13.
+- **Evidence:**
+  - Vitest 1929/1929: the 1881 accepted tests plus 48 new.
+  - Playwright 266/266; Windows smoke 24/24.
+  - Push CI `46241191837`, manual dispatch `46241999281` and documentation CI `46243247027` all passed on attempt 1.
+- **Owner decisions:**
+  - **L-B3-1:** the narrow conflict-of-interest policy is retained and not widened in M07. It covers booking parties, plus the reporter for V15. Classroom only; a comprehensive policy with recusal and reassignment is required before any public launch.
+  - **L-B3-2** (platform-wide queue), **L-B3-3** (incident transition contract) and **L-B3-4** (Windows verification exposure) are accepted.
+- **Carried forward:**
+  - L-B2-1; **L-B2-2 OPEN**.
+  - B1-L3/B1-L4 (preproduction remediation); B1-L10 and B1-L11 unresolved.
+  - L-M7-1…12; inherited M02–M06 limitations; A1 (classroom only); PD-B2-1/PD-B2-2.
+  - O-05/O-06 OPEN; M01 AC8 PENDING.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+- **NOT authorized:**
+  - Batch 4 planning or implementation, and client or UI changes;
+  - M08+;
+  - schema, fixture, migration or dependency changes, and further moderator-policy implementation;
+  - a PR, a merge, `main`, deployment;
+  - real payments, notifications or emergency integrations;
+  - any access to the original Windows M02 installation, database or backups.
+- W1–W10 remain mandatory before final ACC-M07.
+- **Next:** a separate AUTH-M07-B4.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 3 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M07-B3 (2026-11-29, Beijing time); NOT ACCEPTED. ACC-M07-B1 and ACC-M07-B2 remain valid.**
+
+- **Tested code:** `0487af3` on `claude/upbeat-allen-6d3vq4` (baseline `e5b8740`); `main` = `0d49d62` (unchanged). Report: `docs/engineering/M07_BATCH3_REPORT.md`.
+- **Scope delivered:** V8p moderator payout, V8r moderator release, V15 incident triage/close, the read-only moderator queue and `/api/mod` routes; N35–N40 and N56 covered (N99 not moved; N78–N87 unassigned).
+- **Evidence:** local Vitest 1929/1929 (1881 accepted + 48 new) and Playwright 266/266; push CI `46241191837` and manual dispatch `46241999281` (all three jobs, Windows smoke 24/24) passed on attempt 1. Fresh code review and adversarial security review (AI agents; ~1,020 probe checks): no Critical/High/Medium.
+- **For owner decision:** L-B3-1 (conflict-of-interest scope: booking parties and, for V15, the reporter) and the new limitations L-B3-2…4. L-B2-2 stays OPEN; B1-L10 and B1-L11 stay unresolved.
+- **NOT authorized:** Batch 4, UI, visual redesign, M08+, appeals/penalties/clawbacks/partial settlements, moderator holds, real-world effects, schema/fixture/migration/dependency/CI changes, a PR, a merge, `main`, deployment, and any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009 (independent human review not performed; mandatory before a real public launch), all accepted limitations, O-05/O-06 OPEN, M01 AC8 PENDING. W1–W10 remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B3 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 3 AUTHORIZED (AUTH-M07-B3, 2026-11-29, Beijing time); NOT ACCEPTED. ACC-M07-B1 and ACC-M07-B2 remain valid.**
+
+- **Baseline:** `e5b8740` (ACC-M07-B2 recorded; its acceptance push CI `46236068336` passed); accepted application/configuration checkpoint `f6f1fd0`; `main` = `0d49d62` (unchanged).
+- **Authorized:** M07 Batch 3, checkpoints T0–T3: V8p moderator payout, V8r moderator release, V15 incident triage/close, a read-only moderator queue (urgent incidents first), the necessary `/api/mod` routes and projections, and the required tests and documentation. V7 and V14 stay as accepted in Batch 2 (C-1).
+- **File allowlist:** `src/store/visits.ts`, `src/domain/visits.ts`, `src/server/routes/mod.ts`, `src/server/routes/orders.ts` (STATUS only), `src/server/app.ts` (mount only), new `src/server/routes/mod-visits.ts`; the new Batch 3 test and support files; the governance files and `docs/engineering/M07_BATCH3_REPORT.md`. No accepted-test modification.
+- **NOT authorized:** Batch 4 UI, visual redesign, M08+, appeals, penalties, clawbacks, partial settlements, moderator holds for non-blocking incidents, real-world effects, schema/fixture/migration/dependency/CI changes, a PR, a merge, `main`, deployment, and any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009 (independent human review not performed; mandatory before a real public launch), all accepted limitations (L-B2-1, L-B2-2 OPEN, B1-L3/L4, B1-L10/L11, L-M7-1…12, A1, inherited M02–M06), PD-B2-1/PD-B2-2, O-05/O-06 OPEN, M01 AC8 PENDING. The 30 s Windows CI default and existing explicit budgets are unchanged. W1–W10 remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B3 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 2 FORMALLY ACCEPTED (ACC-M07-B2, 2026-11-29, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED.**
+
+- **Accepted:** M07 Batch 2 (CP-0 to CP-7) on `claude/upbeat-allen-6d3vq4`. Tested code/configuration `f6f1fd0`; documentation close-out `eab189b`; `main` = `0d49d62` (unchanged). Report: `docs/engineering/M07_BATCH2_REPORT.md` §12.
+- **Evidence:** local Vitest 1881/1881 and Playwright 266/266; push CI `46179122749`, manual dispatch `46180166427` (all three jobs, Windows smoke 24/24) and documentation CI `46181259290` passed.
+- **Ratified:** OD-B2-1…5, D-1…D-6, the N64 clarification, the qualified N69 verification, five accepted-test edits (the `m07-m06-compat` edit stays unused), and AUTH-M07-B2-CI-1/2/3 as executed. The 30 s Windows CI default stays approved; no further change to test budgets or scheduling is authorized.
+- **Carried forward:** L-B2-1; **L-B2-2 OPEN** (Windows timing variability not diagnosed or eliminated); B1-L3/B1-L4 (mandatory preproduction remediation); B1-L10 and B1-L11 unresolved; L-M7-1…12; inherited M02–M06 limitations and deviations; A1 (classroom only); the narrow `requester_restricted` disclosure; append-only incident replay; the pre-start STOP/V10 replay asymmetry; the inherited audit-timestamp limitation. O-05/O-06 OPEN; M01 AC8 PENDING.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+- **NOT authorized:** Batch 3 planning or implementation, Batch 4, the moderator queue, moderator settlement and incident triage, UI changes, M08+, a PR, a merge, `main`, deployment, real payments, notifications or emergency calls, and any access to the original Windows M02 installation, database or backups. W1–W10 remain mandatory before final ACC-M07.
+- **Next:** a separate AUTH-M07-B3.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 2 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M07-B2 (2026-11-28, Beijing time); NOT ACCEPTED. ACC-M07-B1 remains valid.**
+
+- **Tested code:** `f6f1fd0` on `claude/upbeat-allen-6d3vq4` (baseline `a63319f`); `main` = `0d49d62` (unchanged). Report: `docs/engineering/M07_BATCH2_REPORT.md`.
+- **CI at `f6f1fd0`:** push `46179122749` (Linux incl. Playwright; Windows unit) and manual dispatch `46180166427` (all three jobs) passed on attempt 1. The failed runs `46148180781` (attempt 1), `46151979879`, `46162140922` and the not-adopted diagnostic `46174193811` remain in the record.
+- **AUTH-M07-B2-CI-1/2/3:** one no-edit rerun (passed); a split-suite diagnostic (failed, not adopted); a bounded deviation: the Windows CI unit step runs with a 30 s default per-test budget, and the race harness was corrected. **L-B2-2 stays open: the Windows timing issue is not claimed fixed.** B1-L10 and B1-L11 stay unresolved.
+- **Accepted-test edits:** five of the six authorized (the `m07-m06-compat` edit was not needed).
+- **NOT authorized:** Batch 3 and 4, visual redesign, M08+, schema/fixture/migration/dependency changes, further CI changes, real-world effects, a PR, a merge, `main`, deployment, and any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009 (independent human review not performed; mandatory before a real public launch), A1, the D3 cutoff, all approved deviations and limitations, O-05/O-06 OPEN, M01 AC8 PENDING. W1–W10 remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B2 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 2 AUTHORIZED (AUTH-M07-B2, 2026-11-28, Beijing time); NOT ACCEPTED. ACC-M07-B1 remains valid.**
+
+- **Baseline:** `a63319f` (ACC-M07-B1 plus AUTH-M07-B1-CI-2, push CI `45877137172` passed); `main` = `0d49d62` (unchanged).
+- **Authorized:** M07 Batch 2 checkpoints CP-0 to CP-7 (Execution plan Revision 2 plus the AUTH-M07-B2 corrections):
+  - visit lifecycle V1–V7, V5L, V10–V14, STOP and RV;
+  - the settlement engine, arrival consent, dispute and incident filing;
+  - state-dependent revocation, generation binding, DV-2, the D3 narrowing and projections;
+  - the demo clock (G1-D, G2, G3) and the OPS clock and sweep;
+  - mock notifications and HTTP routes.
+- **Exactly six accepted-test edits:** three setup-only (`bookings-api.test.ts` ×2, `bookings-privacy.test.ts` ×1) and three superseded expectations (`bookings-revocation.test.ts` T9, T9b; one `m07-m06-compat.test.ts` test).
+- **NOT authorized:**
+  - Batch 3 (V8p, V8r, V15, moderator queue) and Batch 4 (UI);
+  - visual redesign; M08+;
+  - schema, fixture, migration, dependency or CI changes;
+  - any other accepted-test or timeout change;
+  - real-world effects;
+  - a PR, a merge, any change to `main`, deployment;
+  - any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009 (independent human review not performed), A1, the D3 scheduled-end cutoff, every approved deviation and limitation (including B1-L3/L4/L10/L11 and L-M7-1…12), O-05/O-06 OPEN, M01 AC8 PENDING. W1–W10 remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B2 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 1 FORMALLY ACCEPTED (ACC-M07-B1, 2026-11-26, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED.**
+
+- **Accepted:** M07 Batch 1 (T0–T2) on `claude/upbeat-allen-6d3vq4`.
+  - Tested code `8078334`; latest application-code change `5a7d644`; documentation evidence head `a24769d`; approved design `5474b9f`; `main` = `0d49d62` (unchanged).
+  - CI: push `45865104696` (Linux incl. Playwright and Windows unit passed; smoke skipped on push); manual dispatch `45867663920` (all three jobs passed, attempt 1); docs push `45869426742` (Linux and Windows unit passed).
+  - The earlier cancelled run `45851460130` and failed run `45851973490` remain in the historical record.
+- **Owner dispositions:**
+  - **B1-L3:** accepted as a classroom-only residual limitation. No new M02 authorization trigger is authorized. Remediation and verification are mandatory before any real public launch.
+  - **B1-L4:** accepted as a classroom-only residual limitation. The inherited M05 reset-lock architecture is not to be modified. Remediation and verification are mandatory before a public launch or real financial operations.
+  - **B1-L10:** acknowledged as an **unresolved** reliability finding. Its cause is unconfirmed; lock contention is a hypothesis only. Any recurrence must be reported and investigated without weakening tests or silently changing timeouts, API contracts or database settings.
+  - These dispositions are not production security acceptance.
+- **Owner Windows W1–W10:** not a Batch 1 gate. The runbook is a B4 deliverable (`M07_PLAN.md` §F/§G), and it stays mandatory for final ACC-M07 (CR-009).
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED** (optional under CR-009 for the classroom prototype; mandatory before any real public launch).
+- **NOT authorized:**
+  - Batch 2 or later, and visit routes or APIs;
+  - application, schema or test changes;
+  - dependency or CI changes;
+  - a PR, a merge, or any change to `main`;
+  - deployment;
+  - M08+;
+  - visual-design implementation;
+  - any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009, A1, the M06 D3 scheduled-end cutoff, every approved deviation and limitation, O-05/O-06 OPEN, and M01 AC8 PENDING.
+- **Next:** a separate AUTH-M07-B2.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M07 BATCH 1 AUTHORIZED (AUTH-M07-B1, 2026-11-26, Beijing time); NOT ACCEPTED.**
+
+- **Accepted:** ACC-M07-PLAN-DOC (docs checkpoint `5474b9f`, CI `45457400971`). C-1 and the separate `emergency_prestart` / `emergency_pre_checkin` bases are ratified.
+- **Authorized:** M07 Batch 1 (T0–T2) only, on `claude/upbeat-allen-6d3vq4` from `5474b9f`:
+  - T0 governance record;
+  - T1 pure domain logic (`src/domain/visits.ts`);
+  - T2 fixture-v7 schema, hybrid settlement SQL, v6→v7 migration and the IC-M7-1 M06 write-path compatibility;
+  - B1-D1: four reset strings in `src/client/i18n.ts` (fixture-v6 → fixture-v7);
+  - the exact DV-5 test allowlist.
+  - DV-9 (AUTH-M07-B1-DV-9): three setup-only corrections in `bookings-sql-guards.test.ts`.
+- **Batch 1 state:** implemented and verified; report `docs/engineering/M07_BATCH1_REPORT.md`. **Awaiting ACC-M07-B1** (not accepted).
+  - `M07_PLAN.md` remains the authoritative design.
+- **NOT authorized:**
+  - Batch 2 or later;
+  - visit routes or APIs;
+  - clock wiring or OPS clock controls;
+  - live visit actions, moderator interfaces or UI (beyond B1-D1);
+  - dependency or CI changes;
+  - a PR, a merge, or any change to `main`;
+  - deployment;
+  - M08+;
+  - visual-design implementation;
+  - any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009, A1, the M06 D3 scheduled-end cutoff, every approved deviation and limitation, O-05/O-06 OPEN, and M01 AC8 PENDING.
+- **Next:** ACC-M07-B1 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M06 MERGED; M07 DESIGN APPROVED (2026-11-24, Beijing time; MERGE-M06, OD-M7-ALL, CR-009, AUTH-M07-PLAN-DOC).**
+
+- **MERGE-M06:** M06 (ACC-M06) was merged into `main` via PR #9 with a normal merge commit, so `main` = `0d49d62`. PR CI run `45443395524` passed all three jobs on the first attempt.
+- **OD-M7-ALL:** the M07 design (visit lifecycle, cancellation, dispute and simulated settlement) is **formally approved**:
+  - decisions OD-M7-1…32;
+  - deviations DV-1, DV-2 and DV-4…DV-8, each within its limits; DV-3 is withdrawn;
+  - limitations L-M7-1…12, accepted for the classroom prototype only.
+  - The authoritative design is `docs/engineering/M07_PLAN.md`.
+- **CR-009:** for the isolated, fictional M07 classroom prototype only, independent human security and privacy review is recommended but not mandatory.
+  - All automated, CI, AI-review, adversarial, owner-Windows and explicit-approval gates stay mandatory.
+  - Independent human review of the actual release candidate remains **mandatory before any real public operation, real users, real payments or genuine sensitive data**.
+  - CR-008 remains M06-only.
+- **Still binding:** the M06 D3 scheduled-end cutoff, A1 (a Medium limitation for the classroom only), and all inherited limitations and deviations.
+- **Still open or pending:**
+  - O-05 and O-06 remain OPEN: the M07 timing and cancellation values are illustrative only.
+  - M01 AC8 (the physical projector check) remains PENDING.
+- **Visual design:** deferred until the functional milestones are stable, and not authorized.
+- **Authorized:** only the documentation checkpoint AUTH-M07-PLAN-DOC.
+- **NOT authorized:**
+  - M07 Batch 1 or any other implementation;
+  - application, test, schema, fixture or migration changes;
+  - dependency or CI changes;
+  - a PR, a merge, or any change to `main`;
+  - deployment;
+  - M08 or later;
+  - visual-design implementation;
+  - any access to the original Windows M02 installation, database or backups.
+- **Next:** ACC-M07-PLAN-DOC, then a separate AUTH-M07-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
 **CURRENT STATUS — M06 MILESTONE FORMALLY ACCEPTED (ACC-M06, 2026-11-24, Beijing time; AUTH-M06-CLOSEOUT-DOC).** M06 (booking, recipient consent, simulated payment, restricted meeting details) is accepted for the fictional, local-only classroom prototype. ACC-M06-B1 (`23b84ad`), ACC-M06-B2 (`640d966`), ACC-M06-B3 (`a2ae6c7`), then **ACC-M06**. **Final accepted application code: `a2ae6c7`.** Owner Windows **W1–W10 all PASSED** in the isolated `C:\gx-m06-sandbox`. The original Windows M02 installation, database and backups were **untouched**. **1594/1594 Vitest and 266/266 Playwright**. CI push `45359269389` passed; dispatch `45360864698` passed 3/3, with Windows unit passing on a re-run after the known, tracked Windows `bookings-concurrency` timeout flake. All approved deviations and limitations remain binding. **A1 is a Medium, classroom-only limitation. CR-008 remains in force. M01 AC8 remains PENDING.** No PR, merge, deployment, `main` change or M07+ is authorized. Paragraphs below are historical snapshots.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR CLASSROOM PROTOTYPE UNDER CR-008 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
@@ -194,6 +487,8 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 **Rollback point:** agreed-terms/consent/mock-ledger/secret fixture checkpoint.
 
 ### Milestone M07 — Visit lifecycle, cancellation, dispute and simulated settlement
+
+**Approved design (OD-M7-ALL, 2026-11-24, Beijing time):** `docs/engineering/M07_PLAN.md` is authoritative for the M07 design. The milestone text below is unchanged. No M07 batch is authorized; each batch needs a separate `AUTH-M07-Bx` and `ACC-M07-Bx`.
 
 **Goal:** complete the booking journey without assuming a companion's checkout alone proves service delivery.
 

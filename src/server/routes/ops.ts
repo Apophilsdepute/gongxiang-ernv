@@ -7,11 +7,14 @@ import { resetToFixture } from '../../store/reset.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { LoginLimiter, MIN_PASSCODE_LENGTH, passcodeMatches } from '../guards.ts';
 import { opsM02Routes } from './ops-m02.ts';
+import { opsVisitRoutes } from './ops-visits.ts';
 
 const RESET_TOKEN_TTL_MS = 60_000;
 
 export function opsRoutes(services: AppServices) {
-  const { config, store, sessions, setSessionCookie, now } = services;
+  // Security timers stay on the REAL clock (M07 OD-M7-22): the demo clock never unlocks a lockout
+  // or extends a reset token.
+  const { config, store, sessions, setSessionCookie, realNow: now } = services;
   const ops = new Hono<AppEnv>();
   const limiter = new LoginLimiter(now);
   /** Pending single-use reset tokens, each bound to the operator session that requested it. */
@@ -117,6 +120,8 @@ export function opsRoutes(services: AppServices) {
   // M02: simulated verification, restriction, manager requests and recipient confirmation.
   // Registered after the operator check above, so it applies to all of them.
   ops.route('/', opsM02Routes(services));
+  // M07 Batch 2: OPS recipient-channel visit actions, the demo clock, the sweep and the desk actions.
+  ops.route('/', opsVisitRoutes(services));
 
   return ops;
 }

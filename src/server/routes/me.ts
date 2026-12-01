@@ -10,9 +10,10 @@ import { actingAccount } from '../acting.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { loadProfile, viewerCanBrowseCompanions } from './companions.ts';
 import { sendError } from './orders.ts';
+import { listOwnNotifications } from '../../store/notifications.ts';
 import { readableRecipients } from './recipients.ts';
 
-export function meRoutes({ store }: AppServices) {
+export function meRoutes({ store, now }: AppServices) {
   const me = new Hono<AppEnv>();
 
   me.get('/', (c) => {
@@ -62,6 +63,16 @@ export function meRoutes({ store }: AppServices) {
     const p = loadProfile(store, store.getCompanionProfileByPersona(account.id));
     if (!p) return sendError(c, { error: 'not_found' });
     return c.json(ownProfileView(p, account));
+  });
+
+  // M07 Batch 4 (AUTH-M07-B4 §9): the acting account's own simulated notices, READ-ONLY. The account
+  // comes only from the session; no id or query is accepted; eligibility is re-derived per booking.
+  me.get('/notifications', (c) => {
+    const account = actingAccount(c.get('session'), store);
+    if (!account) return sendError(c, { error: 'no_persona' });
+    if (c.req.url.includes('?')) return sendError(c, { error: 'invalid_filter', field: 'query' }); // even a bare '?'
+    const items = listOwnNotifications(store, account.id, new Date(now()));
+    return c.json({ items, total: items.length });
   });
 
   me.patch('/bio', async (c) => {

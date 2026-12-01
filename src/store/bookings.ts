@@ -12,6 +12,11 @@
 // INSIDE the existing M02 revocation transaction, never opens one, and throws on any failure so
 // the whole revocation rolls back (F3).
 //
+// M07 Batch 1 (IC-M7-1, DV-8; AUTH-M07-B1): every release is preceded IN THE SAME TRANSACTION by its
+// pre-visit `visit_settlements` marker (the fixture-v7 ml_insert_guard and U5 require it); a party
+// cancellation of a confirmed booking also records its `booking_closures` timing row; createBooking
+// writes the immutable `booking_authority` binding. API contracts and visible behaviour are unchanged;
+// in-window and post-window revocation keeps the accepted M06 behaviour (audit only).
 // Nothing here performs a real payment, consent, address lookup or notification (PR-039, PR-042).
 // No HTTP here. Since M06 Batch 2 (AUTH-M06-B2) these functions are called by routes/bookings.ts,
 // routes/proposals.ts (booking-options, booking create, F02 summary) and routes/ops-m02.ts (OPS visit consent).
@@ -64,9 +69,22 @@ import type { AccountState } from '../domain/verification.ts';
 import { PROPOSAL_ID_RE, type ProposalRow } from '../domain/negotiation.ts';
 import { canUseConfirmationContext, relationTo } from '../domain/recipients.ts';
 import { capabilitiesOf } from '../domain/verification.ts';
+import {
+  cancelTiming,
+  type ClosureRole,
+  d3StateAllows,
+  effectiveStatus,
+  m07ViewFields,
+  type PreVisitBasis,
+  preVisitBasisFor,
+  REL,
+  REL_ACTOR,
+  type VisitRow,
+} from '../domain/visits.ts';
 import type { Store } from './db.ts';
+import { withWriteTime } from './clock.ts';
 import { actionContext, endProposalBySystemInTx } from './proposals.ts';
-import { BOOKING_COLUMNS, BOOKING_MUTABLE_COLUMNS, CONSENT_COLUMNS, LEDGER_COLUMNS } from './schema.ts';
+import { BINDING_COLUMNS, BOOKING_COLUMNS, BOOKING_MUTABLE_COLUMNS, CLOSURE_COLUMNS, CONSENT_COLUMNS, LEDGER_COLUMNS, SETTLEMENT_COLUMNS } from './schema.ts';
 
 export type BookingOpError = { ok: false; error: string; field?: string; existingId?: string };
 export type BookingOpResult = { ok: true; booking: BookingRow; noop?: boolean; replay?: boolean } | BookingOpError;
@@ -177,7 +195,31 @@ function insertConsent(store: Store, b: BookingRow, decision: ConsentDecision, m
   insertRow(store, 'visit_consents', CONSENT_COLUMNS, row);
 }
 
-function insertLedger(store: Store, b: BookingRow, kind: 'charge' | 'release', key: string | null, now: Date): void {
+/**
+ * The ONLY writer of mock_ledger_entries. A charge carries its idempotency key; a release REQUIRES its
+ * pre-visit settlement basis (IC-M7-1) and writes the `visit_settlements` marker first, as the
+ * fixture-v7 triggers demand (settlement → release → booking U5).
+ */
+function insertLedger(store: Store, b: BookingRow, kind: 'charge', key: string, now: Date): void;
+function insertLedger(store: Store, b: BookingRow, kind: 'release', key: null, now: Date, settlement: { basis: PreVisitBasis; decidedBy: string }): void;
+function insertLedger(
+  store: Store,
+  b: BookingRow,
+  kind: 'charge' | 'release',
+  key: string | null,
+  now: Date,
+  settlement?: { basis: PreVisitBasis; decidedBy: string },
+): void {
+  if (kind === 'release') {
+    if (!settlement) throw new Error('insertLedger: a release requires its settlement basis');
+    insertRow(store, 'visit_settlements', SETTLEMENT_COLUMNS, {
+      booking_id: b.id,
+      outcome: 'release',
+      basis: settlement.basis,
+      decided_by: settlement.decidedBy,
+      at: iso(now),
+    });
+  }
   const row: LedgerRow = {
     id: newId('ml'),
     booking_id: b.id,
@@ -236,6 +278,7 @@ type Ctx = { actorId: string | null; now: Date; hooks?: BookingHooks };
  */
 export function createBooking(store: Store, p: Ctx & { proposalId: string; input: unknown }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     // Party and authority BEFORE the body (pre-acceptance review): a non-party gets the identical
@@ -288,6 +331,20 @@ export function createBooking(store: Store, p: Ctx & { proposalId: string; input
       ended_at: null,
     };
     insertRow(store, 'bookings', BOOKING_COLUMNS, row);
+    // M07 (§C.5, OD-M7-8): bind the booking to the authority that permits it NOW (immutable).
+    const recipient = store.getRecipient(proposal.recipient_id)!;
+    const bound =
+      recipient.self_account_id === actor.id
+        ? null
+        : store.listManagerAuths().find((m) => m.status === 'active' && m.recipient_id === recipient.id && m.manager_account_id === actor.id);
+    if (recipient.self_account_id !== actor.id && !bound) throw new Error('createBooking: no active authorization to bind');
+    insertRow(store, 'booking_authority', BINDING_COLUMNS, {
+      booking_id: row.id,
+      relation: bound ? 'manager' : 'self',
+      manager_auth_id: bound?.id ?? null,
+      source: 'at_creation',
+      bound_at: at,
+    });
     audit(store, actor.id, 'booking_created', { booking_id: row.id, proposal_id: proposal.id, revision: row.revision_no, meeting_place_id: place.id }, p.now);
     return { ok: true, booking: row };
   });
@@ -305,6 +362,7 @@ function load(store: Store, bookingId: string, now: Date) {
 /** Companion accepts or declines the proposed fictional venue (OD-M6-14; U1 / U3 venue_declined). */
 export function decideVenue(store: Store, p: Ctx & { bookingId: string; input: unknown }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     const l = load(store, p.bookingId, p.now);
@@ -338,6 +396,7 @@ function applyConsentDecision(
   actor: string,
   now: Date,
   hooks?: BookingHooks,
+  m07?: { closureRole: ClosureRole },
 ): BookingRow {
   const b = l.booking;
   insertConsent(store, b, decision, method, actor, now);
@@ -347,9 +406,11 @@ function applyConsentDecision(
   if (decision === 'grant') {
     next = writeBooking(store, b, { kind: 'grant' }, now);
   } else if (b.status === 'confirmed') {
-    insertLedger(store, b, 'release', null, now);
+    insertLedger(store, b, 'release', null, now, { basis: preVisitBasisFor(m07 ? 'emergency' : 'consent_withdrawn', b, now), decidedBy: actor });
     hooks?.afterReleaseInsert?.();
     next = writeBooking(store, b, { kind: 'cancel', reason: 'consent_withdrawn' }, now);
+    // M07 emergency before the start (V10, emergency_prestart): the closure row marks the emergency.
+    if (m07) insertRow(store, 'booking_closures', CLOSURE_COLUMNS, { booking_id: b.id, timing: cancelTiming(b, now), emergency: 1, by_role: m07.closureRole, at: iso(now) });
     endProposal = 'booking_cancelled';
   } else {
     next = writeBooking(store, b, { kind: 'void', reason: decision === 'refuse' ? 'consent_refused' : 'consent_withdrawn' }, now);
@@ -372,6 +433,7 @@ const CONSENT_RANK: Record<ConsentDecision, 'grant' | 'refuse' | 'withdraw'> = {
 /** Own-account consent (OD-M6-2): ONLY the recipient's own account, acting as itself. */
 export function recordConsentSelf(store: Store, p: Ctx & { bookingId: string; input: unknown }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     const l = load(store, p.bookingId, p.now);
@@ -385,6 +447,7 @@ export function recordConsentSelf(store: Store, p: Ctx & { bookingId: string; in
     if (body.expectedVersion !== l.booking.version) return fail('stale_version');
     const a = bookingActionability({ ...l, now: p.now }, CONSENT_RANK[body.decision]);
     if (!a.ok) return fail(a.error);
+    if (hasVisit(store, l.booking.id)) return fail('visit_started'); // DV-2 (after every accepted M06 check)
     return { ok: true, booking: applyConsentDecision(store, l, body.decision, 'self_account', actor.id, p.now, p.hooks) };
   });
 }
@@ -399,6 +462,7 @@ export function recordConsentOps(
   p: { session: { operator: boolean; actingPersonaId: string | null } | null; config: { demoMode: boolean }; input: unknown; now: Date; hooks?: BookingHooks },
 ): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     if (!canUseConfirmationContext(p.session, p.config)) return fail('confirmation_context_required');
     const body = parseOpsConsentBody(p.input);
     if (!body.ok) return body;
@@ -408,6 +472,7 @@ export function recordConsentOps(
     if (body.expectedVersion !== l.booking.version) return fail('stale_version');
     const a = bookingActionability({ ...l, now: p.now }, CONSENT_RANK[body.decision]);
     if (!a.ok) return fail(a.error);
+    if (hasVisit(store, l.booking.id)) return fail('visit_started'); // DV-2 (after every accepted M06 check)
     return { ok: true, booking: applyConsentDecision(store, l, body.decision, 'operator_simulation', OPERATOR_ACTOR, p.now, p.hooks) };
   });
 }
@@ -419,6 +484,7 @@ export function recordConsentOps(
  */
 export function payBooking(store: Store, p: Ctx & { bookingId: string; input: unknown; adapter?: MockPaymentAdapter }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     const l = load(store, p.bookingId, p.now);
@@ -457,6 +523,7 @@ export function payBooking(store: Store, p: Ctx & { bookingId: string; input: un
  */
 export function cancelBooking(store: Store, p: Ctx & { bookingId: string; input: unknown }): BookingOpResult {
   return store.transactionStrict<BookingOpResult>(() => {
+    p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1): one effective write time for this mutation
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
     const l = load(store, p.bookingId, p.now);
@@ -473,21 +540,71 @@ export function cancelBooking(store: Store, p: Ctx & { bookingId: string; input:
     if (body.expectedVersion !== l.booking.version) return fail('stale_version');
     const a = bookingActionability({ ...l, now: p.now }, 'cancel');
     if (!a.ok) return fail(a.error);
+    if (hasVisit(store, l.booking.id)) return fail('visit_started'); // DV-2 (after every accepted M06 check)
 
     const reason = party === 'requester' ? 'requester_cancelled' : 'companion_cancelled';
     let next: BookingRow;
     if (l.booking.status === 'confirmed') {
-      insertLedger(store, l.booking, 'release', null, p.now);
-      p.hooks?.afterReleaseInsert?.();
-      next = writeBooking(store, l.booking, { kind: 'cancel', reason }, p.now);
-      audit(store, actor.id, 'booking_cancelled', { booking_id: next.id, reason }, p.now);
-      endProposalBySystemInTx(store, l.booking.proposal_id, 'booking_cancelled', p.now);
+      next = cancelConfirmedCore(store, l.booking, { reason, actorId: actor.id, role: party, emergency: 0, now: p.now, hooks: p.hooks });
     } else {
       next = writeBooking(store, l.booking, { kind: 'void', reason }, p.now);
       audit(store, actor.id, 'booking_voided', { booking_id: next.id, reason }, p.now);
     }
     return { ok: true, booking: next };
   });
+}
+
+/**
+ * The confirmed-booking party cancellation core (M06 B16; DV-8): release (with its pre-visit marker) →
+ * U5 → closure timing row → audit → proposal ended by the system. Shared by `cancelBooking` and the
+ * M07 emergency before the start (emergency_prestart, closure emergency = 1). In-transaction only.
+ */
+function cancelConfirmedCore(
+  store: Store,
+  b: BookingRow,
+  x: { reason: 'requester_cancelled' | 'companion_cancelled'; emergency: 0 | 1; actorId: string; role: ClosureRole; now: Date; hooks?: BookingHooks },
+): BookingRow {
+  insertLedger(store, b, 'release', null, x.now, { basis: preVisitBasisFor(x.emergency === 1 ? 'emergency' : x.reason, b, x.now), decidedBy: x.actorId });
+  x.hooks?.afterReleaseInsert?.();
+  const next = writeBooking(store, b, { kind: 'cancel', reason: x.reason }, x.now);
+  insertRow(store, 'booking_closures', CLOSURE_COLUMNS, { booking_id: next.id, timing: cancelTiming(b, x.now), emergency: x.emergency, by_role: x.role, at: iso(x.now) });
+  audit(store, x.actorId, 'booking_cancelled', { booking_id: next.id, reason: x.reason }, x.now);
+  endProposalBySystemInTx(store, b.proposal_id, 'booking_cancelled', x.now);
+  return next;
+}
+
+// ---- M07 delegated pre-visit paths (AUTH-M07-B2; DV-8-style cores, no M06 API change) --------------
+
+const hasVisitRow = (store: Store, bookingId: string) => store.db.prepare('SELECT 1 FROM visits WHERE booking_id = ?').get(bookingId) !== undefined;
+
+/**
+ * STOP before E with no visit (§C.4 STOP table, row 1; N49) and the recipient-channel emergency before
+ * S (V10): the UNCHANGED M06 confirmed withdrawal (consent withdraw row → release → U5 → proposal), in
+ * the caller's transaction. For the emergency the basis is emergency_prestart and the closure row is
+ * written. The M06 actionability check runs exactly as for /consent; a refusal is returned unwritten.
+ */
+export function withdrawConfirmedPreVisitInTx(
+  store: Store,
+  p: { bookingId: string; method: ConsentMethod; actor: string; now: Date; emergency?: { closureRole: ClosureRole } },
+): BookingOpResult {
+  if (!store.db.isTransaction) throw new Error("withdrawConfirmedPreVisitInTx must run inside the caller's transaction");
+  const l = load(store, p.bookingId, p.now);
+  if (!l || l.booking.status !== 'confirmed' || hasVisitRow(store, l.booking.id)) return fail('invalid_transition');
+  const a = bookingActionability({ ...l, now: p.now }, 'withdraw');
+  if (!a.ok) return fail(a.error);
+  const m07 = p.emergency ? { closureRole: p.emergency.closureRole } : undefined;
+  return { ok: true, booking: applyConsentDecision(store, l, 'withdraw', p.method, p.actor, p.now, undefined, m07) };
+}
+
+/** V10 before S by a party (requester under REL, or the companion): the cancellation core with emergency_prestart. */
+export function cancelConfirmedForEmergencyInTx(store: Store, p: { bookingId: string; party: 'requester' | 'companion'; actorId: string; now: Date }): BookingOpResult {
+  if (!store.db.isTransaction) throw new Error("cancelConfirmedForEmergencyInTx must run inside the caller's transaction");
+  const l = load(store, p.bookingId, p.now);
+  if (!l || l.booking.status !== 'confirmed' || hasVisitRow(store, l.booking.id)) return fail('invalid_transition');
+  const a = bookingActionability({ ...l, now: p.now }, 'cancel');
+  if (!a.ok) return fail(a.error);
+  const reason = p.party === 'requester' ? 'requester_cancelled' : 'companion_cancelled';
+  return { ok: true, booking: cancelConfirmedCore(store, l.booking, { reason, actorId: p.actorId, role: p.party, emergency: 1, now: p.now }) };
 }
 
 /**
@@ -511,7 +628,9 @@ export function meetingDetail(
     confirmedPhase(b, p.now) !== 'after_end' &&
     l.flags.companionCapable &&
     l.flags.requesterRelation &&
-    l.flags.requesterCapable;
+    l.flags.requesterCapable &&
+    // M07 §C.9 (AUTH-M07-B2): the M06 gate is only NARROWED — D3 also needs scheduled / visit_active.
+    d3StateAllows(effectiveStatus(b, m07Facts(store, b).visit));
   if (!ok) return fail('not_found');
   const place = getMeetingPlace(store, b.meeting_place_id);
   const recipient = store.getRecipient(b.recipient_id);
@@ -531,15 +650,38 @@ export function meetingDetail(
  */
 export function applyManagerRevocationInTx(
   store: Store,
-  p: { managerId: string; recipientId: string; now: Date; hooks?: RevocationHooks },
+  p: { managerId: string; recipientId: string; now: Date; hooks?: RevocationHooks; authorizationId?: string },
 ): RevocationPlan {
   if (!store.db.isTransaction) throw new Error("applyManagerRevocationInTx must run inside the caller's transaction");
+  p = withWriteTime(store, p); // M07 G1-D (AUTH-M07-B2 D-1)
   const proposals = (
     store.db.prepare('SELECT * FROM proposals WHERE requester_account_id = ? AND recipient_id = ? ORDER BY id').all(p.managerId, p.recipientId) as ProposalRow[]
   ).map((r) => plain<ProposalRow>(r));
-  const withStart = proposals.map((proposal) => ({ proposal, currentStart: currentStart(store, proposal) ?? '0000-01-01T00:00' }));
-  const bookings = proposals.flatMap((x) => listBookingsForProposal(store, x.id));
-  const plan = bookingRevocationPlan({ managerId: p.managerId, recipientId: p.recipientId, now: p.now }, withStart, bookings);
+  // M07 (AUTH-M07-B2 §9; security review L-2): when the composed revocation names the authorization,
+  // proposals whose bookings are bound to ANOTHER authorization (an earlier generation) are left out,
+  // so a generation-B revocation never touches or audits a historical generation-A booking. Unbound
+  // (v6 back-filled) bookings keep the accepted pair-based M06 behaviour.
+  const boundElsewhere = (proposalId: string) =>
+    p.authorizationId !== undefined &&
+    listBookingsForProposal(store, proposalId).some((b) => {
+      const ba = store.db.prepare('SELECT relation, manager_auth_id FROM booking_authority WHERE booking_id = ?').get(b.id) as { relation: string; manager_auth_id: string | null } | undefined;
+      return ba?.relation === 'manager' && ba.manager_auth_id !== p.authorizationId;
+    });
+  const scoped = proposals.filter((x) => !boundElsewhere(x.id));
+  const withStart = scoped.map((proposal) => ({ proposal, currentStart: currentStart(store, proposal) ?? '0000-01-01T00:00' }));
+  const bookings = scoped.flatMap((x) => listBookingsForProposal(store, x.id));
+  const planned = bookingRevocationPlan({ managerId: p.managerId, recipientId: p.recipientId, now: p.now }, withStart, bookings);
+  // M07 dispatch (AUTH-M07-B2 §9): a confirmed booking that already has a visit row (arrival opens at
+  // S − 30 min) follows the M07 revocation matrix (applyVisitRevocationInTx), never the M06 U5 path.
+  // Its booked proposal then stays frozen as history (bk_freeze_proposal), so the M06 proposal step for
+  // it is dropped too; every other planned step is unchanged.
+  const toM07 = new Set(planned.cancels.filter((id) => hasVisit(store, id)));
+  const m07Proposals = new Set(bookings.filter((b) => toM07.has(b.id)).map((b) => b.proposal_id));
+  const plan: RevocationPlan = {
+    ...planned,
+    cancels: planned.cancels.filter((id) => !toM07.has(id)),
+    proposals: planned.proposals.filter((x) => !m07Proposals.has(x.proposalId)),
+  };
   const byId = new Map(bookings.map((b) => [b.id, b]));
 
   for (const v of plan.voids) {
@@ -549,7 +691,7 @@ export function applyManagerRevocationInTx(
   p.hooks?.afterStep?.('voids');
   for (const id of plan.cancels) {
     const b = byId.get(id)!;
-    insertLedger(store, b, 'release', null, p.now);
+    insertLedger(store, b, 'release', null, p.now, { basis: preVisitBasisFor('manager_authority_revoked', b, p.now), decidedBy: 'system' });
     writeBooking(store, b, { kind: 'cancel', reason: 'manager_authority_revoked' }, p.now);
     audit(store, 'system', 'booking_cancelled', { booking_id: id, reason: 'manager_authority_revoked' }, p.now);
   }
@@ -560,6 +702,35 @@ export function applyManagerRevocationInTx(
   p.hooks?.afterStep?.('proposals');
   return plan;
 }
+
+// ---- M07 read facts (AUTH-M07-B2; read-only, inline SQL so this module never imports visits.ts) -----
+
+function m07Facts(store: Store, b: BookingRow) {
+  const visit = (store.db.prepare('SELECT * FROM visits WHERE booking_id = ?').get(b.id) as VisitRow | undefined) ?? null;
+  const binding = store.db.prepare('SELECT relation, manager_auth_id FROM booking_authority WHERE booking_id = ?').get(b.id) as
+    | { relation: 'self' | 'manager' | 'unbound'; manager_auth_id: string | null }
+    | undefined;
+  const auth = binding?.manager_auth_id ? store.listManagerAuths().find((m) => m.id === binding.manager_auth_id) : undefined;
+  const recipient = store.getRecipient(b.recipient_id);
+  const facts = {
+    binding: binding ?? null,
+    boundAuthStatus: auth ? auth.status : null,
+    boundManagerAccountId: auth ? auth.manager_account_id : null,
+    recipientSelfAccountId: recipient?.self_account_id ?? null,
+  };
+  const count = (sql: string) => (store.db.prepare(sql).get(b.id) as { n: number }).n;
+  return {
+    visit: visit ? plain<VisitRow>(visit) : null,
+    facts,
+    settled: count('SELECT count(*) AS n FROM visit_settlements WHERE booking_id = ?') > 0,
+    hasPayout: count('SELECT count(*) AS n FROM mock_payouts WHERE booking_id = ?') > 0,
+    disputed: count('SELECT count(*) AS n FROM disputes WHERE booking_id = ?') > 0,
+    blocking: count("SELECT count(*) AS n FROM incidents WHERE booking_id = ? AND blocking = 1 AND status IN ('open', 'triaged')") > 0,
+  };
+}
+
+/** DV-2: once a visits row exists, M06 /cancel and prior-stage withdrawal are refused (409 visit_started). */
+const hasVisit = (store: Store, bookingId: string) => store.db.prepare('SELECT 1 FROM visits WHERE booking_id = ?').get(bookingId) !== undefined;
 
 // ---- M06 Batch 2 read helpers (T4; R2, R3, R5, R1). READ-ONLY: no write, no lazy void. ---------
 
@@ -609,7 +780,35 @@ export function bookingViewFor(store: Store, actor: Account, bookingId: string, 
   if (!v) return undefined;
   const roles = rolesOf(actor, v);
   if (!roles) return undefined;
-  const actions = actionsFor({ ...v, now, roles, overlap: v.booking.status === 'pending' && overlapsConfirmed(store, v.booking) });
+  const m = m07Facts(store, v.booking);
+  // DV-2: with a visit row, the M06 cancel and prior-stage withdrawal are no longer offered.
+  const actions = actionsFor({ ...v, now, roles, overlap: v.booking.status === 'pending' && overlapsConfirmed(store, v.booking) }).filter(
+    (a) => !(m.visit && (a === 'cancel' || a === 'consent_withdraw')),
+  );
+  const companionState = store.getAccountState(v.booking.companion_account_id);
+  const requesterState = store.getAccountState(v.booking.requester_account_id);
+  const m07 = m07ViewFields({
+    booking: v.booking,
+    visit: m.visit,
+    settled: m.settled,
+    hasCharge: v.bookingCharge !== null,
+    hasRelease: v.hasRelease,
+    hasPayout: m.hasPayout,
+    disputed: m.disputed,
+    blockingOpenOrTriaged: m.blocking,
+    rel: REL(m.facts),
+    requesterCapable: requesterState !== undefined && capabilitiesOf(requesterState).requester,
+    companionCapable: companionState !== undefined && capabilitiesOf(companionState).companion,
+    actorRequesterCapable: capabilitiesOf(actor).requester,
+    actorActive: actor.status === 'active',
+    roles: {
+      companion: roles.companion,
+      rcpt: roles.selfRecipient && !roles.companion,
+      relActor: REL_ACTOR(actor.id, m.facts),
+      canReadM06: true,
+    },
+    now,
+  });
   const extra = {
     place: v.place,
     proposal: v.proposal,
@@ -619,6 +818,7 @@ export function bookingViewFor(store: Store, actor: Account, bookingId: string, 
     now,
     requesterRelation: v.flags.requesterRelation,
     actionsAllowed: actions,
+    m07,
   };
   if (roles.companion) {
     // D3 is a separate gate: available only when meetingDetail itself would succeed.
@@ -670,7 +870,7 @@ export function opsBookingViewFor(store: Store, bookingId: string, now: Date) {
     now,
     recipientName: v.recipientName,
     companionAlias: v.companionAlias,
-    decisions: opsDecisionsFor({ ...v, now }),
+    decisions: hasVisit(store, v.booking.id) ? [] : opsDecisionsFor({ ...v, now }), // DV-2
   });
 }
 
@@ -680,6 +880,7 @@ export function opsVisitConsentItems(store: Store, now: Date) {
     .prepare("SELECT id FROM bookings WHERE status IN ('pending', 'confirmed') ORDER BY start_min, id")
     .all() as { id: string }[];
   return ids.flatMap(({ id }) => {
+    if (hasVisit(store, id)) return []; // DV-2: the OPS visit-consent list excludes a booking with a visit
     const view = opsBookingViewFor(store, id, now);
     return view && view.decisions_allowed.length > 0 ? [view] : [];
   });

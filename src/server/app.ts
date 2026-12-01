@@ -5,6 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { getCookie, setCookie } from 'hono/cookie';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
+import { readDemoNow } from '../store/clock.ts';
 import type { Store } from '../store/db.ts';
 import type { Config } from './config.ts';
 import { allowedHostsOnly, sameOriginJson } from './guards.ts';
@@ -12,13 +13,16 @@ import { meRoutes } from './routes/me.ts';
 import { companionRoutes } from './routes/companions.ts';
 import { discoverRoutes } from './routes/discover.ts';
 import { modRoutes } from './routes/mod.ts';
+import { modVisitRoutes } from './routes/mod-visits.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { orderProposalsHandler, proposalRoutes } from './routes/proposals.ts';
 import { recipientRoutes } from './routes/recipients.ts';
 import { bookingRoutes } from './routes/bookings.ts';
+import { visitRoutes } from './routes/visits.ts';
 import { type Session, SessionStore } from './session.ts';
 
+/** `now` is the WALL clock source (tests inject a fixed or movable one); the demo clock is derived from it. */
 export type AppDeps = { config: Config; store: Store; now?: () => number };
 export type AppEnv = { Variables: { sid: string; session: Session } };
 
@@ -33,12 +37,15 @@ export type AppServices = {
   store: Store;
   sessions: SessionStore;
   setSessionCookie: typeof setSessionCookie;
+  /** M07 §C.6 G2: the demo clock for all domain logic (max(wall + offset, high_water, mem_floor)); never writes. */
   now: () => number;
+  /** M07 OD-M7-22: the real wall clock, for security timers only (login limiter, reset-token TTL). */
+  realNow: () => number;
 };
 
-export function createApp({ config, store, now = Date.now }: AppDeps) {
+export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   const sessions = new SessionStore();
-  const services: AppServices = { config, store, sessions, setSessionCookie, now };
+  const services: AppServices = { config, store, sessions, setSessionCookie, now: () => readDemoNow(store, wall()), realNow: wall };
   const app = new Hono<AppEnv>();
 
   // First check on every request, before anything else runs (DNS-rebinding protection).
@@ -98,10 +105,12 @@ export function createApp({ config, store, now = Date.now }: AppDeps) {
   app.get('/api/orders/:id/proposals', orderProposalsHandler(services.store, services.now));
   app.route('/api/orders', orderRoutes(services));
   app.route('/api/mod', modRoutes(services));
+  app.route('/api/mod', modVisitRoutes(services)); // M07 Batch 3 (queue, V8p/V8r, V15)
   app.route('/api/discover', discoverRoutes(services));
   app.route('/api/companions', companionRoutes(services));
   app.route('/api/proposals', proposalRoutes(services));
   app.route('/api/bookings', bookingRoutes(services)); // M06 Batch 2
+  app.route('/api/bookings', visitRoutes(services)); // M07 Batch 2 (POST /:id/visit/*)
 
   // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
   if (config.demoMode) app.route('/api/ops', opsRoutes(services));

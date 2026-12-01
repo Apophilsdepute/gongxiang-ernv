@@ -98,6 +98,10 @@ function Console({ refreshSession }: ScreenProps) {
       <a class="btn secondary" href="#/ops-visit-consent" data-testid="ops-visit-consent-link">
         {t('ops.visitConsentLink')}
       </a>
+      {/* M07 (Batch 4): demo clock, due settlements and the accountless arrival simulation. */}
+      <a class="btn secondary" href="#/ops-visits" data-testid="ops-visits-link">
+        {t('ops.visitsLink')}
+      </a>
       <div class="card">
         <p>{t('ops.persist')}</p>
       </div>

@@ -28,9 +28,9 @@ const run = (sql: string, ...args: (string | number | null)[]) => store.db.prepa
 
 describe('fixture-v3 seed', () => {
   it('seeds all fixture tables exactly, labelled with the current fixture, FK-consistent, no audit events', () => {
-    expect(FIXTURE_TABLES).toHaveLength(18); // M04 baseline (OD-M4-2/OD-M4-13): 9 M03 tables + 2 M04 tables; // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables
+    expect(FIXTURE_TABLES).toHaveLength(29); // M04 baseline (OD-M4-2/OD-M4-13): 9 M03 tables + 2 M04 tables; // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
     expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
-    expect(store.meta('fixture_version')).toBe('fixture-v6'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
+    expect(store.meta('fixture_version')).toBe('fixture-v7'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents()).toEqual([]);
   });
@@ -182,7 +182,7 @@ describe('reset over fixture-v3 (AC9, P-17)', () => {
     for (const t of [...V3_TABLES, 'personas'] as const) {
       expect(checksum({ [t]: store.dumpFixtureTables()[t] }), t).not.toBe(checksum({ [t]: fixtureV4()[t] })); // M04 baseline (OD-M4-2/OD-M4-13)
     }
-    expect(resetToFixture(store, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v6', resetEpoch: 1 }); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
+    expect(resetToFixture(store, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v7', resetEpoch: 1 }); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents().map((e) => e.operation)).toEqual(['demo_reset']);

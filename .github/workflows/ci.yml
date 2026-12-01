@@ -54,7 +54,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      # AUTH-M07-B2-CI-3 (approved deviation): a 30 s default per-test execution budget on the hosted
+      # Windows runner only. Explicit per-test timeouts still take precedence; Linux and local runs keep
+      # the 5 s default. This is not an application timing change.
+      - run: npm test -- --testTimeout=30000
       - run: npm run build
 
   windows-e2e-smoke:
