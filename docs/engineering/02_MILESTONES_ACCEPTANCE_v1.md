@@ -1,5 +1,35 @@
 # 共享儿女 | Independently Testable Development Milestones
 
+**CURRENT STATUS — M08 DESIGN FORMALLY APPROVED (OD-M8-ALL, 2026-12-02, Beijing time); DOCUMENTATION CHECKPOINT AUTH-M08-PLAN-DOC. NO M08 IMPLEMENTATION IS AUTHORIZED. M07 remains COMPLETE (MERGE-M07).**
+
+- **Approved design:** `docs/engineering/M08_PLAN.md` — the consolidated planning Revision 1 and Revision 2, owner decisions OD-M8-1…34 and binding engineering clarifications IC-M8-1…8.
+  - Two thread kinds (social, booking) in shared messaging infrastructure with one unified inbox.
+  - Social identity and protected booking identity stay separate.
+  - Free text never acts as price acceptance, consent, payment authorization or any structured action.
+  - No automated message surveillance; no external communication of any kind.
+- **CR-010 (OD-M8-27 Option B):** for the isolated, fictional M08 classroom prototype only, independent human security and privacy review is recommended but not mandatory for ACC-M08-B1/B2/B3 and final ACC-M08.
+  - All automated, CI, AI-review, adversarial, SQL-integrity, migration, concurrency, owner-Windows and explicit-acceptance gates stay mandatory.
+  - A qualified independent human review of the actual release candidate is mandatory before any genuine public operation, real users, real payments or genuine sensitive data.
+  - CR-010 does not extend to M09+ or to multi-device deployment; CR-008 and CR-009 keep their original scopes.
+- **Baseline:** `main` = `a4a6f87` (`a4a6f87027f4aeb3ccc36db3c36c9060eb09b097`), unchanged. Accepted tested code `8c867ac`; fixture-v7; Vitest 1941, Playwright 312, Windows smoke 26; the 30 s Windows CI default.
+  - Session branch `claude/determined-bohr-b2931m`. The checkpoint commit that adds this paragraph is documentation only.
+- **Planned batches** (each needs its own AUTH and ACC):
+  - B1: data foundations, fixture-v8, migration, social messaging and permissions;
+  - B2: booking communication, live authorization, reports and moderation;
+  - B3: minimal bilingual UI, client identity safeguards and integration.
+  - The accelerated schedule in `M08_PLAN.md` §L is a target, not a guarantee. No M08 feature deferral is approved.
+- **Limitations (all binding):** L-B4-2 (classroom only); **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4 (remediation before real operation); O-05/O-06 OPEN; M01 AC8 PENDING; A1; all other inherited limitations and deviations.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+- **NOT authorized:**
+  - M08 Batch 1 or any implementation;
+  - schema, migration, fixture, test, dependency or workflow changes; accepted-test edits;
+  - a PR, a merge or any change to `main`;
+  - M09 planning (needs a separate AUTH-M09-PLAN) or implementation; the visual redesign, rewards, deployment;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M08-PLAN-DOC, then a separate AUTH-M08-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 COMPLETE — FORMALLY ACCEPTED, MERGED INTO MAIN AND POST-MERGE VERIFIED (MERGE-M07, 2026-12-01, Beijing time).**
 
 - **Accepted:** ACC-M07-B1, ACC-M07-B2, ACC-M07-B3, ACC-M07-B4 and final ACC-M07; WIN-M07-EVID (owner-reported W1–W10, all PASS). Accepted tested code `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`).
@@ -521,6 +551,8 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 **Rollback point:** appointment lifecycle and mock ledger invariants checkpoint.
 
 ### Milestone M08 — Member messaging and booking conversation access
+
+**Approved design (OD-M8-ALL, 2026-12-02, Beijing time):** `docs/engineering/M08_PLAN.md` is authoritative for the M08 design (OD-M8-1…34, IC-M8-1…8; CR-010). The milestone text below is unchanged. No M08 batch is authorized; each batch needs a separate `AUTH-M08-Bx` and `ACC-M08-Bx`.
 
 **Goal:** make ordinary social DMs and booking-associated communication work among fictional accounts without bypassing trust boundaries.
 
