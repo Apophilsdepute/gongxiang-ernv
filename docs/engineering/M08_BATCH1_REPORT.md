@@ -122,7 +122,9 @@ Any further failure found in the T2/T3 full runs is reported with exact lines, r
 
 **Design choice that avoids further edits:** following the M07 precedent, `dumpFixtureTables()` keeps returning the accepted v6 table set (M07 tables are dumped by `dumpM07Tables()`). M08 tables get a separate `dumpM08Tables()`, so the many accepted checksum tests against `fixtureV6()` stay untouched.
 
-### 0.5 §I.4(f) — proposed test-support helper edits (STOP GATE: separate approval required)
+### 0.5 §I.4(f) — test-support helper edits (APPROVED: AUTH-M08-B1-T0-ADAPT, 2026-12-02)
+
+**Decision:** the owner approved exactly the two helper edits below and the additional `tests/unit/domain.test.ts` lines 6 and 32 adaptation (`fixtureV7` → `fixtureV8`), confirmed the §0.4 (a)–(e) classifications, kept `m07-migration.test.ts:233` at fixture-v7 and `m07-cascade.test.ts:115` unchanged, and lifted the T0 stop gate. No other accepted-test change is authorized.
 
 **`tests/support/fixture-v6.ts`** (builds a genuine fixture-v6 database from a fresh one):
 ```diff

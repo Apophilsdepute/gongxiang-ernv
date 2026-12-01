@@ -1,0 +1,77 @@
+// M08 Batch 1 T1 (AUTH-M08-B1; M08_PLAN.md §E.4): message text validation and pagination (N19, N105, N106).
+import { describe, expect, it } from 'vitest';
+import { BODY_MAX_CHARS, normalizeBody, PAGE_DEFAULT, parsePageQuery, parseSeq, SEQ_MAX } from '../../src/domain/messaging-text.ts';
+
+const ok = (s: unknown) => {
+  const r = normalizeBody(s);
+  if (!r.ok) throw new Error(`expected ok for ${JSON.stringify(s)}`);
+  return r.body;
+};
+const bad = (s: unknown) => expect(normalizeBody(s).ok, JSON.stringify(s)).toBe(false);
+
+describe('normalizeBody', () => {
+  it('accepts ordinary bilingual text, emoji and ZWJ sequences; trims and normalizes CRLF', () => {
+    expect(ok('你好，周末一起打麻将吗？（虚构）')).toBe('你好，周末一起打麻将吗？（虚构）');
+    expect(ok('  hello\r\nworld  ')).toBe('hello\nworld');
+    expect(ok('👨\u200d👩\u200d👧 family')).toBe('👨\u200d👩\u200d👧 family');
+    expect(ok('<script>alert(1)</script>')).toBe('<script>alert(1)</script>'); // stored as plain text; rendered as text only
+    expect(ok("'; DROP TABLE messages; --")).toBe("'; DROP TABLE messages; --");
+  });
+
+  it('counts code points, not UTF-16 units: 500 astral characters pass, 501 fail', () => {
+    expect(normalizeBody('😀'.repeat(BODY_MAX_CHARS)).ok).toBe(true);
+    bad('😀'.repeat(BODY_MAX_CHARS + 1));
+    expect(normalizeBody('a'.repeat(BODY_MAX_CHARS)).ok).toBe(true);
+    bad('a'.repeat(BODY_MAX_CHARS + 1));
+  });
+
+  it('allows at most 20 lines', () => {
+    expect(normalizeBody(Array(20).fill('x').join('\n')).ok).toBe(true);
+    bad(Array(21).fill('x').join('\n'));
+  });
+
+  it('refuses non-strings, empty and whitespace-only text', () => {
+    for (const v of [undefined, null, 1, {}, [], '', '   ', '\n\n', ' \r\n ', '\u3000']) bad(v);
+  });
+
+  it('N105: refuses control characters (except LF), tab, CR, DEL and C1', () => {
+    for (const ch of ['\u0000', '\u0007', '\t', '\u000b', '\u000c', '\u001b', '\u007f', '\u0085', '\u009f']) bad(`a${ch}b`);
+    bad('a\rb'); // a lone CR survives CRLF normalization and is refused
+  });
+
+  it('N105: refuses format characters (bidi, zero-width, BOM, ALM) except ZWJ', () => {
+    for (const ch of ['\u202a', '\u202b', '\u202c', '\u202d', '\u202e', '\u2066', '\u2067', '\u2068', '\u2069', '\u200e', '\u200f', '\u061c', '\u200b', '\u200c', '\u2060', '\ufeff', '\u00ad']) {
+      bad(`a${ch}b`);
+    }
+  });
+
+  it('N105: refuses line/paragraph separators, noncharacters and unpaired surrogates', () => {
+    for (const s of ['a\u2028b', 'a\u2029b', 'a\ufdd0b', 'a\ufffeb', 'a\uffffb', 'a\u{1fffe}b', 'a\u{10ffff}b', 'a\ud800b', 'a\udc00b', '\ud83d']) bad(s);
+  });
+});
+
+describe('N106: cursors and pagination', () => {
+  it('parseSeq accepts canonical decimals 0…2000 only', () => {
+    expect(parseSeq('0')).toBe(0);
+    expect(parseSeq('1')).toBe(1);
+    expect(parseSeq(String(SEQ_MAX))).toBe(SEQ_MAX);
+    for (const v of ['', '-1', '+1', '01', '1.0', '1e3', ' 1', '1 ', '2001', '99999', '0x10', 'NaN', '１']) expect(parseSeq(v), v).toBeNull();
+  });
+
+  it('parsePageQuery: strict keys, one cursor at most, bounded limit', () => {
+    expect(parsePageQuery([])).toEqual({ limit: PAGE_DEFAULT });
+    expect(parsePageQuery([['after_seq', '5']])).toEqual({ after: 5, limit: PAGE_DEFAULT });
+    expect(parsePageQuery([['before_seq', '9'], ['limit', '50']])).toEqual({ before: 9, limit: 50 });
+    for (const q of [
+      [['after_seq', '1'], ['before_seq', '2']],
+      [['limit', '0']],
+      [['limit', '51']],
+      [['limit', '05']],
+      [['after_seq', '1'], ['after_seq', '2']],
+      [['cursor', '1']],
+      [['after_seq', '-1']],
+    ] as [string, string][][]) {
+      expect(parsePageQuery(q), JSON.stringify(q)).toBeNull();
+    }
+  });
+});
