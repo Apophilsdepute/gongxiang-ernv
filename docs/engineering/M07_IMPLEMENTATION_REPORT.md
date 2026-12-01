@@ -1,6 +1,6 @@
 # M07 implementation report — visits, cancellation, dispute and simulated settlement
 
-**Status (2026-12-01, Beijing time):** Batches 1–3 formally accepted (ACC-M07-B1, ACC-M07-B2, ACC-M07-B3); **Batch 4 presented for ACC-M07-B4, not accepted**; **M07 as a whole NOT accepted** — final ACC-M07 additionally requires the owner's Windows W1–W10 (`M07_WINDOWS_RUNBOOK.md`), which are **pending**.
+**Status (2026-12-01, Beijing time):** Batches 1–4 formally accepted (ACC-M07-B1, ACC-M07-B2, ACC-M07-B3, ACC-M07-B4, all conditional); **M07 as a whole NOT accepted** — final ACC-M07 additionally requires the owner's Windows W1–W10 (`M07_WINDOWS_RUNBOOK.md`), which are **pending**.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 
@@ -16,7 +16,7 @@ This is the consolidated M07 report required by `M07_PLAN.md` §F (B4: "implemen
 | B1 | Pure domain rules, fixture-v7 schema and SQL guards, hybrid settlement cascade, v6→v7 migration | `8078334` | `M07_BATCH1_REPORT.md` | ACC-M07-B1 (conditional) |
 | B2 | Visit lifecycle V1–V7, V5L, V10–V14, STOP, settlement engine, disputes, incidents, sweep, composed revocation, demo clock (G1-D/G2/G3), HTTP routes | `f6f1fd0` | `M07_BATCH2_REPORT.md` | ACC-M07-B2 (conditional) |
 | B3 | V8p/V8r moderator resolution, V15 incident triage/close, moderator queue | `0487af3` | `M07_BATCH3_REPORT.md` | ACC-M07-B3 (conditional) |
-| B4 | Minimum bilingual UI (visit sheet, OPS visit desk, moderator queue, notices), `GET /api/me/notifications`, browser verification, runbook | `8c867ac` (after FIX-1, FIX-2 and CI-1; `M07_BATCH4_REPORT.md` §8) | `M07_BATCH4_REPORT.md` | presented; not accepted |
+| B4 | Minimum bilingual UI (visit sheet, OPS visit desk, moderator queue, notices), `GET /api/me/notifications`, browser verification, runbook | `8c867ac` (after FIX-1, FIX-2 and CI-1; `M07_BATCH4_REPORT.md` §8) | `M07_BATCH4_REPORT.md` | ACC-M07-B4 (conditional; docs close-out `cb65896`) |
 
 ## 2. What a classroom demo can now show
 

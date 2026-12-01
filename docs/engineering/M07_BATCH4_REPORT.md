@@ -1,6 +1,6 @@
 # M07 Batch 4 Report — minimum bilingual UI, browser verification and M07 close-out (AUTH-M07-B4)
 
-**Status (2026-12-01, Beijing time): IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M07-B4; NOT ACCEPTED.** Tested code **`8c867acfb7a8452d0885908a796d7a13f83b74da`** (after AUTH-M07-B4-FIX-1, AUTH-M07-B4-FIX-2 and AUTH-M07-B4-CI-1, §8). This report presents Batch 4 for the separate owner decision **ACC-M07-B4**; final **ACC-M07** additionally requires the owner's W1–W10. Nothing here is an acceptance. M08+, a PR, a merge, `main`, deployment and any access to the original Windows M02 installation, database or backups stay **not authorized**.
+**Status (2026-12-01, Beijing time): FORMALLY ACCEPTED (ACC-M07-B4; conditional owner acceptance, §12). M07 AS A WHOLE NOT ACCEPTED.** Tested code **`8c867acfb7a8452d0885908a796d7a13f83b74da`** (after AUTH-M07-B4-FIX-1, AUTH-M07-B4-FIX-2 and AUTH-M07-B4-CI-1, §8); documentation close-out `cb65896d9035054c1dd572d4588fa3e027de4e30`. The text below was written when Batch 4 was presented for the owner decision **ACC-M07-B4**; final **ACC-M07** additionally requires the owner's W1–W10. Nothing here is an acceptance. M08+, a PR, a merge, `main`, deployment and any access to the original Windows M02 installation, database or backups stay **not authorized**.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 
@@ -207,6 +207,8 @@ All three required jobs passed on attempt 1; no retry, no budget or workflow cha
 ### 8.7 Documentation close-out
 The single documentation-only commit that records this report, the runbook, the implementation report, the security notes and the governance records is pushed after §8.6 and is **not** tested code; its own push CI is reported to the owner with the handover (it cannot be recorded inside the commit it tests).
 
+**Recorded with ACC-M07-B4:** documentation close-out `cb65896d9035054c1dd572d4588fa3e027de4e30` — push CI **`46583968629`, attempt 1, passed** (`linux` job `142425184265`: Vitest 1941/1941, Playwright 312/312; `windows-unit` job `142425184038`: Vitest 1941/1941; `windows-e2e-smoke` skipped on push).
+
 ## 9. Limitations
 **Carried forward, unchanged:** L-B3-1…4; L-B2-1; **L-B2-2 OPEN**; B1-L3/B1-L4; B1-L10/B1-L11 unresolved; L-M7-1…12; inherited M02–M06 limitations and deviations; A1 (classroom only); PD-B2-1/PD-B2-2; the narrow `requester_restricted` disclosure; append-only incident replay; the inherited audit-timestamp limitation; the STOP/V10 pre-start replay asymmetry. O-05/O-06 OPEN; M01 AC8 PENDING.
 
@@ -225,3 +227,23 @@ The single documentation-only commit that records this report, the runbook, the 
 
 ## 11. Excluded scope
 Not implemented and not authorized: visual redesign; M08 messaging, M09 social, M10+; new financial policies, appeals, penalties, partial settlements; further moderator policy; real payment, notification or emergency integrations; schema, migration, fixture, dependency and CI changes; accepted-test changes; a PR, a merge, `main`, deployment; any access to the original Windows M02 installation, database or backups, and the M05/M06 sandboxes. **ACC-M07-B4 and final ACC-M07 are not recorded here.**
+
+## 12. Owner acceptance (ACC-M07-B4, 2026-12-01, Beijing time)
+
+**M07 Batch 4 is FORMALLY ACCEPTED** for the fictional, isolated, local-only classroom prototype, subject to the documented limitations and the owner clarifications below. **M07 as a whole is NOT accepted.** ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid.
+
+- **Accepted baseline:** tested application checkpoint `8c867acfb7a8452d0885908a796d7a13f83b74da`; documentation close-out `cb65896d9035054c1dd572d4588fa3e027de4e30`; branch `claude/upbeat-allen-6d3vq4`; `main` = `0d49d62d803cf48317cd8aa7a4f181fea8cad2c7` (unchanged). The commit recording this acceptance is documentation only and is not tested code.
+- **Accepted evidence (independently verified by the owner):**
+  - Vitest 1941/1941; Playwright 312/312; Windows smoke 26/26; typecheck and build passed; audit 0 vulnerabilities; no accepted test modified.
+  - Push CI `46302994752` attempt 2 (PASSED); manual dispatch `46582380889` attempt 1, all three required jobs (PASSED); documentation CI `46583968629` attempt 1 (PASSED).
+  - Historical runs kept as they occurred: `46292331992` (failed, §8.1), `46297201252` (failed, §8.2), `46302994752` attempt 1 (no runner, §8.5).
+- **Accepted limitations:** L-B4-1…8 (§9), within the isolated, fictional classroom prototype scope only.
+- **Binding owner clarifications:**
+  1. **L-B4-2** is accepted only within the existing isolated classroom environment. Cross-tab identity and data isolation must be reconsidered before any multi-device or remotely accessible deployment.
+  2. **L-B4-6 and L-B4-7** are accepted visual limitations. They may be reconsidered during the separately authorized comprehensive visual redesign.
+  3. **L-B4-8** remains subject to the owner's W10 verification.
+  4. All inherited limitations, unresolved issues, deviations and existing restrictions remain binding (including L-B3-1…4, L-B2-1, **L-B2-2 OPEN**, B1-L3/B1-L4, B1-L10/B1-L11 unresolved, L-M7-1…12, A1, inherited M02–M06, PD-B2-1/PD-B2-2; O-05/O-06 OPEN; M01 AC8 PENDING; the 30 s Windows default).
+  5. **CR-009 remains unchanged.** No independent human review has been performed, and classroom acceptance does not constitute production security approval.
+- **Owner Windows W1–W10:** **PENDING** the owner's personal execution in the new isolated sandbox (`M07_WINDOWS_RUNBOOK.md`, tested code `8c867ac`). Nothing here records them as passed.
+- **NOT authorized:** final ACC-M07; recording W1–W10 as passed; application, test, schema, fixture, dependency or workflow changes; a PR, a merge or any change to `main`; M08, M09 or later functional milestones; the visual redesign, rewards implementation or deployment; any access to the original M02 installation or previous Windows sandboxes.
+- **Next gate:** the owner's W1–W10, then a separate final ACC-M07 decision.

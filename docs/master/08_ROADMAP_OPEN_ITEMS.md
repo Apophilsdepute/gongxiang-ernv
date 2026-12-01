@@ -1,5 +1,31 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M07 BATCH 4 FORMALLY ACCEPTED (ACC-M07-B4, 2026-12-01, Beijing time; conditional owner acceptance). M07 AS A WHOLE NOT ACCEPTED. ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid.**
+
+- **Accepted:** M07 Batch 4 (T0–T4, with AUTH-M07-B4-FIX-1, AUTH-M07-B4-FIX-2 and AUTH-M07-B4-CI-1) on `claude/upbeat-allen-6d3vq4`.
+  - Tested code `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`); documentation close-out `cb65896` (`cb65896d9035054c1dd572d4588fa3e027de4e30`); `main` = `0d49d62` (unchanged). The commit recording this acceptance is documentation only.
+  - Report: `docs/engineering/M07_BATCH4_REPORT.md` §12.
+- **Evidence (independently verified by the owner):**
+  - Vitest 1941/1941; Playwright 312/312; Windows smoke 26/26; typecheck and build passed; audit 0 vulnerabilities; no accepted test modified.
+  - Push CI `46302994752` attempt 2, manual dispatch `46582380889` attempt 1 (all three jobs) and documentation CI `46583968629` attempt 1 passed. Attempt 1 of `46302994752` (no runner) and the failed runs `46292331992` and `46297201252` remain in the record.
+- **Owner decisions:** L-B4-1…8 accepted within the isolated, fictional classroom prototype only.
+  - **L-B4-2:** accepted only in the existing isolated classroom environment; cross-tab identity and data isolation must be reconsidered before any multi-device or remotely accessible deployment.
+  - **L-B4-6 and L-B4-7:** accepted visual limitations; they may be reconsidered in the separately authorized comprehensive visual redesign.
+  - **L-B4-8:** remains subject to the owner's W10.
+- **Still binding:**
+  - All inherited limitations, unresolved issues, deviations and restrictions: L-B3-1…4, L-B2-1, **L-B2-2 OPEN**, B1-L3/B1-L4, B1-L10 and B1-L11 unresolved, L-M7-1…12, A1, inherited M02–M06, PD-B2-1/PD-B2-2.
+  - O-05/O-06 OPEN; M01 AC8 PENDING; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** Classroom acceptance is not production security approval.
+- **NOT authorized:**
+  - final ACC-M07; recording W1–W10 as passed;
+  - application, test, schema, fixture, dependency or workflow changes;
+  - a PR, a merge, `main`;
+  - M08, M09 or later milestones; the visual redesign, rewards implementation, deployment;
+  - any access to the original M02 installation or the previous Windows sandboxes.
+- **Next:** the owner personally runs W1–W10 (`docs/engineering/M07_WINDOWS_RUNBOOK.md`, tested code `8c867ac`, new sandbox `C:\gx-m07-sandbox`); final ACC-M07 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 BATCH 4 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M07-B4 (2026-12-01, Beijing time); NOT ACCEPTED. ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid. M07 AS A WHOLE NOT ACCEPTED.**
 
 - **Tested code:** `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`) on `claude/upbeat-allen-6d3vq4` (baseline `fbeda0b`); `main` = `0d49d62` (unchanged). The documentation close-out commit that adds this paragraph is not tested code. Report: `docs/engineering/M07_BATCH4_REPORT.md`.
