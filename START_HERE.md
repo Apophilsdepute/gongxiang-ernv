@@ -1,5 +1,32 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M07 BATCH 4 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M07-B4 (2026-12-01, Beijing time); NOT ACCEPTED. ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid. M07 AS A WHOLE NOT ACCEPTED.**
+
+- **Tested code:** `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`) on `claude/upbeat-allen-6d3vq4` (baseline `fbeda0b`); `main` = `0d49d62` (unchanged). The documentation close-out commit that adds this paragraph is not tested code. Report: `docs/engineering/M07_BATCH4_REPORT.md`.
+- **Scope delivered:** the minimum bilingual UI (visit sheet, arrival consent, completion and dispute, STOP and emergency, OPS clock, sweep and arrival channel, moderator queue, simulated notices); the read-only `GET /api/me/notifications`; browser verification zh/en × 375/1280; the owner runbook `docs/engineering/M07_WINDOWS_RUNBOOK.md`.
+- **Corrections under separate authorization:**
+  - **AUTH-M07-B4-FIX-1** (`47fbd0d`): scoped CSS for the accepted M03 moderator case rows after push CI `46292331992` failed (English 375 px, 420 > 375).
+  - **AUTH-M07-B4-FIX-2** (`8c867ac`): scoped CSS for the M07 moderator decision buttons after push CI `46297201252` failed (font-stress test, English 375 px, 393 > 375), plus the deterministic, strengthened font-stress test.
+  - **AUTH-M07-B4-CI-1:** push CI `46302994752` attempt 1 failed with no runner assigned (infrastructure); its failed jobs were re-run once on the same SHA.
+- **Evidence:**
+  - Local Vitest 1941/1941 and Playwright 312/312.
+  - Push CI `46302994752` attempt 2 passed (Linux incl. Playwright 312/312; Windows unit 1941/1941 with the unchanged 30 s default).
+  - Manual dispatch `46582380889` passed (all three jobs; Windows smoke 26/26).
+  - Fresh code review, adversarial security review and two targeted CSS reviews (AI agents): no Critical/High open.
+- **For owner decision:** the new limitations L-B4-1…8, including the two visual side effects (L-B4-6, L-B4-7). L-B2-2 stays OPEN; B1-L10 and B1-L11 stay unresolved.
+- **NOT authorized:**
+  - M08+, the visual redesign, loyalty work;
+  - new financial or moderator policies;
+  - schema, migration, fixture, dependency or CI changes;
+  - a PR, a merge, `main`, deployment;
+  - real-world effects;
+  - any access to the original Windows M02 installation, database or backups.
+- **Still binding:** CR-009 (independent human review not performed; mandatory before a real public launch), all accepted limitations, O-05/O-06 OPEN, M01 AC8 PENDING, the 30 s Windows default.
+- **Owner W1–W10:** PENDING. They remain mandatory for final ACC-M07.
+- **Next:** ACC-M07-B4 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 BATCH 4 AUTHORIZED (AUTH-M07-B4, 2026-11-29, Beijing time); NOT ACCEPTED. ACC-M07-B1, ACC-M07-B2 and ACC-M07-B3 remain valid.**
 
 - **Baseline:** `fbeda0b` (ACC-M07-B3 recorded; its acceptance push CI `46285196670` passed); Batch 3 tested code `0487af3`; `main` = `0d49d62` (unchanged).
