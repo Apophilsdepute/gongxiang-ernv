@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { canEditBio, canOperate, canSwitchTo } from '../../src/domain/access.ts';
 import { checksum } from '../../src/domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV1, fixtureV6, fixtureV7 } from '../../src/domain/fixture.ts';
+import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV1, fixtureV6, fixtureV8 } from '../../src/domain/fixture.ts';
 import { PERSONAS } from '../../src/domain/personas.ts';
 
 describe('fixture v1 personas (D5)', () => {
@@ -27,9 +27,9 @@ describe('fixture v1 personas (D5)', () => {
   });
 
   it('labels the fixture version and lists personas as a managed table', () => {
-    expect(FIXTURE_VERSION).toBe('fixture-v7'); // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(FIXTURE_VERSION).toBe('fixture-v8'); // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(FIXTURE_TABLES).toContain('personas');
-    expect(Object.keys(fixtureV7()).sort()).toEqual([...FIXTURE_TABLES].sort()); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(Object.keys(fixtureV8()).sort()).toEqual([...FIXTURE_TABLES].sort()); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
   });
 
   it('returns a fresh copy so callers cannot mutate the baseline', () => {

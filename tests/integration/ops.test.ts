@@ -67,7 +67,7 @@ describe('state and persona switch', () => {
     t = makeTestApp();
     const c = await operator();
     const state = await (await c.get('/api/ops/state')).json();
-    expect(state.fixtureVersion).toBe('fixture-v7'); // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(state.fixtureVersion).toBe('fixture-v8'); // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(state.resetEpoch).toBe(0);
     expect(state.actingPersonaId).toBeNull();
     expect(state.personas).toHaveLength(7);
@@ -145,7 +145,7 @@ describe('guarded reset', () => {
 
     const res = await c.post('/api/ops/reset', { token, confirmText: '重置' });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ fixtureVersion: 'fixture-v7', resetEpoch: 1, start: 'ops' }); // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(await res.json()).toEqual({ fixtureVersion: 'fixture-v8', resetEpoch: 1, start: 'ops' }); // OD-14; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(dataSum()).toBe(checksum(fixtureV6())); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
     expect(resetCount()).toBe(1);
     // operator stays logged in, but no longer acts as anyone

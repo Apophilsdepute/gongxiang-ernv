@@ -58,9 +58,9 @@ function discover(viewerId: string, now: Date) {
 
 describe('fixture-v4 seed', () => {
   it('seeds all eleven tables exactly, labelled fixture-v4, FK-consistent, no audit events', () => {
-    expect(FIXTURE_TABLES).toHaveLength(29); // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
+    expect(FIXTURE_TABLES).toHaveLength(35); // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
     expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
-    expect(store.meta('fixture_version')).toBe('fixture-v7'); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(store.meta('fixture_version')).toBe('fixture-v8'); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents()).toEqual([]);
   });
@@ -307,7 +307,7 @@ describe('reset over fixture-v4 (AC8, P-17)', () => {
     for (const t of [...V4_TABLES, 'orders'] as const) {
       expect(checksum({ [t]: store.dumpFixtureTables()[t] }), t).not.toBe(checksum({ [t]: fixtureV4()[t] }));
     }
-    expect(resetToFixture(store, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v7', resetEpoch: 1 }); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(resetToFixture(store, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v8', resetEpoch: 1 }); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents().map((e) => e.operation)).toEqual(['order_created', 'demo_reset']);

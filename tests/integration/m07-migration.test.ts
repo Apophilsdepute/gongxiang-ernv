@@ -82,7 +82,7 @@ describe('successful v6→v7 upgrade preserves all M06 data', () => {
     const before = fingerprintOf(dbFile());
     const rows = tablesOf(dbFile());
     const s = openV7();
-    expect(s.meta('fixture_version')).toBe('fixture-v7');
+    expect(s.meta('fixture_version')).toBe('fixture-v8');
     // Preservation: every pre-existing table is row-for-row identical, except one appended audit event.
     const after = tablesOf(dbFile());
     for (const [t, r] of Object.entries(rows)) {
@@ -200,7 +200,7 @@ describe('faults and refusals leave fixture-v6 untouched', () => {
       open = undefined;
       expect(fingerprintOf(dbFile())).toBe(before);
       expect(v6Backups()).toHaveLength(1);
-      expect(openV7().meta('fixture_version')).toBe('fixture-v7');
+      expect(openV7().meta('fixture_version')).toBe('fixture-v8');
       expect(v6Backups()).toHaveLength(2);
     }, 20_000); // AUTH-M07-B1-CI-2: explicit per-test timeout (Windows runner)
   }

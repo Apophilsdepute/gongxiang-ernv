@@ -206,7 +206,7 @@ describe('the v1→…→v5 chain (MIG5-3)', () => {
       expect(files, v).toHaveLength(1);
       expect(metaOf(join(backupsDir(), files[0]!), 'fixture_version')).toBe(`fixture-${v}`);
     }
-    expect(s.auditEvents().map((e) => JSON.parse(e.detail).to)).toEqual(['fixture-v2', 'fixture-v3', 'fixture-v4', 'fixture-v5', 'fixture-v6', 'fixture-v7']); // M07 baseline (DV-5)
+    expect(s.auditEvents().map((e) => JSON.parse(e.detail).to)).toEqual(['fixture-v2', 'fixture-v3', 'fixture-v4', 'fixture-v5', 'fixture-v6', 'fixture-v7', 'fixture-v8']); // M07 baseline (DV-5)
     expect(canonical({ ...s.dumpFixtureTables(), personas: [] })).toEqual(canonical({ ...fixtureV6(), personas: [] }));
     expect(foreignKeyViolations(s.db)).toEqual([]);
   });

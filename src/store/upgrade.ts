@@ -23,6 +23,7 @@ import {
   FIXTURE_V5_VERSION,
   FIXTURE_V6_VERSION,
   FIXTURE_V7_VERSION,
+  FIXTURE_V8_VERSION,
   fixtureV2,
   fixtureV3,
   type OrderRefRow,
@@ -32,6 +33,8 @@ import {
   V5_TABLES,
   V6_TABLES,
   V7_TABLES,
+  V8_TABLES,
+  v8MessagingSeeds,
   v4AddedOrderRows,
   v7DemoClock,
   v6MeetingPlaces,
@@ -40,9 +43,11 @@ import {
 import {
   appendAudit,
   applyV7Schema,
+  applyV8Schema,
   BINDING_COLUMNS,
   coherenceProblems,
   deleteFixtureRows,
+  m08CoherenceProblems,
   foreignKeyViolations,
   insertFixture,
   V2_SCHEMA,
@@ -52,6 +57,7 @@ import {
   V6_SCHEMA,
   V7_SCHEMA,
   V7_REPLACED_TRIGGERS,
+  V8_SCHEMA,
 } from './schema.ts';
 import { backfillBinding, LEGACY_BASIS } from '../domain/visits.ts';
 
@@ -647,9 +653,16 @@ type SchemaObj = { type: string; name: string; tbl_name: string; sql: string | n
  * each time made opens measurably slower (M07 B1 Windows CI timing).
  */
 const v7ExpectedCache = new Map<string, Map<string, SchemaObj>>();
+/**
+ * M08 (AUTH-M08-B1): objects defined ON one of the six M08 tables are owned and checked closed-world by
+ * v8SchemaProblems; the v7 check skips exactly those (their guards mention `bookings`, which would
+ * otherwise read as unexpected v7 objects). Every other object keeps its unchanged v7 treatment.
+ */
+const M08_OWNED = new Set<string>(V8_TABLES);
 const v7Relevant = (owned: Set<string>) => (o: SchemaObj) =>
-  owned.has(o.tbl_name.toLowerCase()) ||
-  (o.type === 'trigger' && (V7_RELEVANT_SQL.test(o.sql ?? '') || V7_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase())));
+  !M08_OWNED.has(o.tbl_name.toLowerCase()) &&
+  (owned.has(o.tbl_name.toLowerCase()) ||
+    (o.type === 'trigger' && (V7_RELEVANT_SQL.test(o.sql ?? '') || V7_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase()))));
 
 export function v7SchemaProblems(db: DatabaseSync): string[] {
   const owned = new Set<string>([...V5_TABLES, 'maintenance_lock', ...V6_TABLES, ...V7_TABLES]);
@@ -804,6 +817,148 @@ export function upgradeFixtureV6ToV7(db: DatabaseSync, dataDir: string, hooks: U
     return backup;
   } catch (e) {
     db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+// ---- M08: fixture-v7 → fixture-v8 (M08_PLAN.md §E.3; AUTH-M08-B1 T2) --------------------------------
+
+/** meta keys recording the fixture-v7 backup taken before the v8 upgrade (earlier keys are kept). */
+export const V8_BACKUP_META = { file: 'upgrade_v8_backup_file', sha256: 'upgrade_v8_backup_sha256' } as const;
+
+/**
+ * Tables whose TRIGGERS the v8 check also watches because the M08 guards read them (beyond what the v7
+ * check already watches): an unexpected trigger on role_grants could silently change who may close a
+ * message report. Expected: none.
+ */
+const V8_WATCHED_TRIGGER_TABLES = new Set(['role_grants']);
+/** Every trigger that reaches into an M08 table by name. */
+const V8_RELEVANT_SQL = /\b(member_handles|threads|messages|thread_reads|blocks|message_reports)\b/i;
+const v8ExpectedCache = new Map<string, Map<string, SchemaObj>>();
+const v8Relevant = (o: SchemaObj) =>
+  M08_OWNED.has(o.tbl_name.toLowerCase()) ||
+  (o.type === 'trigger' && (V8_RELEVANT_SQL.test(o.sql ?? '') || V8_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase())));
+
+/**
+ * M08 (IC-M8-5): the M08 objects must be EXACTLY those of V8_SCHEMA, closed world: every table, index and
+ * trigger on an M08 table, every trigger whose SQL names an M08 table, and any trigger on role_grants.
+ * Runs together with the unchanged v7 check on every open of a fixture-v8 database, and inside the
+ * v7→v8 upgrade before COMMIT.
+ */
+export function v8SchemaProblems(db: DatabaseSync): string[] {
+  const deps = db
+    .prepare(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'recipient_profiles', 'orders', 'companion_profiles', 'manager_authorizations', 'account_status', 'mock_verifications', 'role_grants') ORDER BY name",
+    )
+    .all() as { sql: string }[];
+  const key = deps.map((d) => d.sql).join('\u0000');
+  let expected = v8ExpectedCache.get(key);
+  if (!expected) {
+    const ref = new DatabaseSync(':memory:');
+    try {
+      ref.exec('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+      for (const d of deps) ref.exec(d.sql);
+      ref.exec(V5_SCHEMA);
+      ref.exec(V6_SCHEMA);
+      for (const tr of V7_REPLACED_TRIGGERS) ref.exec(`DROP TRIGGER ${tr}`);
+      ref.exec(V7_SCHEMA);
+      ref.exec(V8_SCHEMA);
+      expected = new Map(
+        (ref.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[]).filter(v8Relevant).map((o) => [o.name.toLowerCase(), { ...o }]),
+      );
+    } finally {
+      ref.close();
+    }
+    v8ExpectedCache.set(key, expected);
+  }
+  const live = (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[]).filter(v8Relevant);
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const o of live) {
+    const k = o.name.toLowerCase();
+    const want = expected.get(k);
+    if (!want) problems.push(`unexpected ${o.type} ${o.name}`);
+    else if (want.name !== o.name || want.type !== o.type || want.sql !== o.sql) problems.push(`${o.type} ${o.name} differs`);
+    seen.add(k);
+  }
+  for (const k of expected.keys()) if (!seen.has(k)) problems.push(`missing ${k}`);
+  return problems;
+}
+
+/**
+ * Upgrades an open fixture-v7 database to fixture-v8 in place (M08_PLAN.md §E.3). PRESERVES every existing
+ * row. The live schema must first pass the UNCHANGED v7 check. It then writes a verified fixture-v7
+ * backup, creates the six M08 tables, seeds the messaging fixture through the ordinary guards, and
+ * verifies the exact v7 + v8 schema, foreign keys (including the deferred request-message key), the M07
+ * and M08 coherence rules and that every earlier row is unchanged. Any leftover M08 row aborts. Throws,
+ * with nothing changed, on any failure; the verified fixture-v7 backup is kept.
+ */
+export function upgradeFixtureV7ToV8(db: DatabaseSync, dataDir: string, hooks: UpgradeHooks = {}): UpgradeResult {
+  const from = FIXTURE_V7_VERSION;
+  const before7 = v7SchemaProblems(db);
+  if (before7.length > 0) abort(`fixture-v7 schema mismatch (${before7.join('; ')})`, from);
+  const fingerprint = databaseFingerprint(db);
+  const backup = writeVerifiedBackup(db, dataDir, fingerprint, hooks, from);
+  hooks.beforeLock?.(db);
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const version = (db.prepare("SELECT value FROM meta WHERE key = 'fixture_version'").get() as { value: string } | undefined)?.value;
+    if (version !== from) abort('fixture version changed after the backup', from);
+    if (databaseFingerprint(db) !== fingerprint) abort('database changed after the backup', from);
+
+    const present = new Set(allTables(db).map((t) => t.toLowerCase()));
+    for (const t of V8_TABLES) {
+      if (present.has(t) && (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n > 0) {
+        abort(`unexpected rows in leftover table ${t}`, from);
+      }
+    }
+    const existing = allTables(db).filter((t) => !M08_OWNED.has(t) && t !== 'meta' && t !== 'sqlite_sequence');
+    const before = Object.fromEntries(existing.map((t) => [t, db.prepare(`SELECT * FROM "${t}"`).all()]));
+
+    try {
+      applyV8Schema(db);
+    } catch (err) {
+      abort(`fixture-v8 schema mismatch (leftover object: ${(err as Error).message})`, from);
+    }
+    hooks.afterCreateTables?.(db);
+    // CREATE ... IF NOT EXISTS keeps a same-name leftover definition, so the exact schema is verified
+    // BEFORE any seed statement runs against it.
+    const early = [...v7SchemaProblems(db), ...v8SchemaProblems(db)];
+    if (early.length > 0) abort(`fixture-v8 schema mismatch (${early.join('; ')})`, from);
+
+    const seeds = v8MessagingSeeds();
+    insertFixture(db, seeds);
+    hooks.afterSeedNewTables?.(db);
+
+    const problems = [...v7SchemaProblems(db), ...v8SchemaProblems(db)];
+    if (problems.length > 0) abort(`fixture-v8 schema mismatch (${problems.join('; ')})`, from);
+    if (foreignKeyViolations(db).length > 0) abort('foreign key check failed', from);
+    for (const t of existing) {
+      const rows = db.prepare(`SELECT * FROM "${t}"`).all();
+      if (checksum({ [t]: rows }) !== checksum({ [t]: before[t]! })) abort(`existing ${t} rows changed`, from);
+    }
+    const count = (t: string) => (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n;
+    for (const t of V8_TABLES) {
+      if (count(t) !== seeds[t].length) abort(`new table ${t} has an unexpected row count`, from);
+    }
+    const incoherent = [...coherenceProblems(db), ...m08CoherenceProblems(db)];
+    if (incoherent.length > 0) abort(`coherence check failed (${incoherent.join('; ')})`, from);
+
+    db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V8_VERSION);
+    const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
+    setMeta.run(V8_BACKUP_META.file, backup.backupFile);
+    setMeta.run(V8_BACKUP_META.sha256, backup.backupSha256);
+    appendAudit(db, {
+      actor: 'system',
+      operation: 'fixture_upgrade',
+      at: (hooks.now?.() ?? new Date()).toISOString(),
+      detail: JSON.stringify({ from, to: FIXTURE_V8_VERSION, backup_file: backup.backupFile, backup_sha256: backup.backupSha256 }),
+    });
+    db.exec('COMMIT');
+    return backup;
+  } catch (e) {
+    if (db.isTransaction) db.exec('ROLLBACK');
     throw e;
   }
 }

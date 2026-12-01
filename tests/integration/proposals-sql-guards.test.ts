@@ -475,7 +475,7 @@ describe('CR-006 adversarial review regressions', () => {
       const raw = new DatabaseSync(file);
       raw.exec(sql);
       raw.close();
-      expect(() => openStore(dir), sql).toThrow(/fixture-v7 schema mismatch/); // M06 baseline (OD-M6-12): v6SchemaProblems keeps the exact V5 comparison // M07 baseline (DV-5)
+      expect(() => openStore(dir), sql).toThrow(/fixture-v8 schema mismatch/); // M06 baseline (OD-M6-12): v6SchemaProblems keeps the exact V5 comparison // M07 baseline (DV-5)
       const fix = new DatabaseSync(file);
       fix.exec(`DROP ${sql.includes('INDEX') ? 'INDEX extra_idx' : sql.includes('sneaky2') ? 'TRIGGER sneaky2' : 'TRIGGER sneaky'}`);
       fix.close();

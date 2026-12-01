@@ -3,8 +3,11 @@
 // M07 trigger), restore the four accepted M06 trigger bodies that fixture-v7 replaced, and relabel.
 // Runtime-created M06 rows (bookings, consents, ledger) are kept as an M06 database would hold them;
 // the M07 markers and bindings disappear with their tables. Scratch databases only.
+// M08 (AUTH-M08-B1, narrow helper update): fresh databases are now seeded at fixture-v8, so the six
+// M08 tables (and with them every M08 index and trigger, all of which live on M08 tables) are dropped
+// first, child tables before parents; the rest is unchanged.
 import { DatabaseSync } from 'node:sqlite';
-import { FIXTURE_V6_VERSION, V7_TABLES } from '../../src/domain/fixture.ts';
+import { FIXTURE_V6_VERSION, V7_TABLES, V8_TABLES } from '../../src/domain/fixture.ts';
 import { V6_SCHEMA, V7_REPLACED_TRIGGERS } from '../../src/store/schema.ts';
 import { v6SchemaProblems } from '../../src/store/upgrade.ts';
 
@@ -12,6 +15,7 @@ export function stripToFixtureV6(file: string): void {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: true });
   try {
     db.exec('BEGIN');
+    for (const t of [...V8_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
     for (const t of [...V7_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
     for (const t of V7_REPLACED_TRIGGERS) db.exec(`DROP TRIGGER IF EXISTS "${t}"`);
     db.exec(V6_SCHEMA); // IF NOT EXISTS: re-creates only the four dropped triggers, with their M06 bodies

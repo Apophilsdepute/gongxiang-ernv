@@ -26,6 +26,48 @@ export const HANDLE_RE = /^mb-[0-9a-f]{16}$/;
 /** Client message id: a lowercase UUID v4, the same format as the M06 payment idempotency key. */
 export const CLIENT_MSG_ID_RE = IDEMPOTENCY_KEY_RE;
 
+// ---- Stored rows (fixture-v8; column names match SQLite) -------------------------------------------
+
+export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
+export type MemberHandleRow = { account_id: string; handle: string };
+export type ThreadRow = {
+  id: string;
+  kind: ThreadKind;
+  member_lo: string | null;
+  member_hi: string | null;
+  requester_account_id: string | null;
+  state: SocialState | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  request_seq: number | null;
+  booking_id: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+};
+export type MessageRow = {
+  id: string;
+  thread_id: string;
+  seq: number;
+  sender_account_id: string;
+  body: string;
+  client_msg_id: string;
+  created_at: string;
+};
+export type ThreadReadRow = { thread_id: string; account_id: string; last_read_seq: number; updated_at: string };
+export type BlockRow = { id: string; blocker_account_id: string; blocked_account_id: string; created_at: string; lifted_at: string | null };
+export type MessageReportRow = {
+  id: string;
+  message_id: string;
+  reporter_account_id: string;
+  category: ReportCategory;
+  status: (typeof REPORT_STATUSES)[number];
+  outcome: (typeof REPORT_OUTCOMES)[number] | null;
+  closed_by: string | null;
+  created_at: string;
+  closed_at: string | null;
+};
+
 /** Illustrative classroom limits (OD-M8-20; M08_PLAN.md §E.5). */
 export const PENDING_OUTGOING_MAX = 5;
 

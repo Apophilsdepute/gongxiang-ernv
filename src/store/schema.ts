@@ -96,6 +96,19 @@ import {
   type SettlementRow,
   type VisitRow,
 } from '../domain/visits.ts';
+import {
+  type BlockRow,
+  type MemberHandleRow,
+  type MessageReportRow,
+  type MessageRow,
+  REPORT_CATEGORIES,
+  REPORT_OUTCOMES,
+  REPORT_STATUSES,
+  SOCIAL_STATES,
+  type ThreadReadRow,
+  type ThreadRow,
+} from '../domain/messaging.ts';
+import { BODY_MAX_CHARS, SEQ_MAX } from '../domain/messaging-text.ts';
 
 /** SQL list literal from trusted compile-time constants, e.g. ('a', 'b'). */
 const sqlIn = (values: readonly (string | number)[]) =>
@@ -752,6 +765,13 @@ export const V6_OBJECTS = [
 
 /** Rows of these tables are deleted children-first; insertion is the reverse. */
 const DELETE_ORDER = [
+  // M08 (fixture-v8): children first; messages before threads (the threads → messages key is deferred).
+  'message_reports',
+  'thread_reads',
+  'blocks',
+  'messages',
+  'threads',
+  'member_handles',
   'mock_notifications',
   'visit_late_records',
   'incidents',
@@ -920,6 +940,94 @@ export function insertFixture(db: DatabaseSync, data: Partial<FixtureData>): voi
   ins('visit_late_records', LATE_RECORD_COLUMNS, data.visit_late_records);
   ins('mock_notifications', NOTIFICATION_COLUMNS, data.mock_notifications);
   ins('demo_clock', DEMO_CLOCK_COLUMNS, data.demo_clock);
+  insertMessagingRows(db, data);
+}
+
+/** Column orders of the M08 tables. */
+export const MEMBER_HANDLE_COLUMNS = ['account_id', 'handle'] as const satisfies readonly (keyof MemberHandleRow)[];
+export const THREAD_COLUMNS = [
+  'id',
+  'kind',
+  'member_lo',
+  'member_hi',
+  'requester_account_id',
+  'state',
+  'decided_by',
+  'decided_at',
+  'request_seq',
+  'booking_id',
+  'version',
+  'created_at',
+  'updated_at',
+] as const satisfies readonly (keyof ThreadRow)[];
+export const MESSAGE_COLUMNS = ['id', 'thread_id', 'seq', 'sender_account_id', 'body', 'client_msg_id', 'created_at'] as const satisfies readonly (keyof MessageRow)[];
+export const THREAD_READ_COLUMNS = ['thread_id', 'account_id', 'last_read_seq', 'updated_at'] as const satisfies readonly (keyof ThreadReadRow)[];
+export const BLOCK_COLUMNS = ['id', 'blocker_account_id', 'blocked_account_id', 'created_at', 'lifted_at'] as const satisfies readonly (keyof BlockRow)[];
+export const MESSAGE_REPORT_COLUMNS = [
+  'id',
+  'message_id',
+  'reporter_account_id',
+  'category',
+  'status',
+  'outcome',
+  'closed_by',
+  'created_at',
+  'closed_at',
+] as const satisfies readonly (keyof MessageReportRow)[];
+
+/**
+ * M08 (fixture-v8): restores messaging rows THROUGH the ordinary structural guards — no bypass.
+ * A social thread is inserted as `requested` (version 1), its seq-1 request message follows, then the
+ * stored transition(s) are replayed as guarded UPDATEs (requested → accepted|declined, and declined →
+ * accepted for a version-3 thread), and only then the later messages. Blocks are inserted active and
+ * lifted afterwards; reports are inserted open and closed afterwards. The deferred threads → messages
+ * key is satisfied at COMMIT. Runs only inside the caller's transaction.
+ */
+function insertMessagingRows(db: DatabaseSync, data: Partial<FixtureData>): void {
+  const rows = <K extends string>(table: string, cols: readonly K[], list: readonly Record<K, unknown>[]) => {
+    if (list.length === 0) return;
+    const stmt = db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
+    for (const r of list) stmt.run(...(cols.map((c) => r[c]) as (string | number | null)[]));
+  };
+  rows('member_handles', MEMBER_HANDLE_COLUMNS, data.member_handles ?? []);
+  const threads = data.threads ?? [];
+  rows(
+    'threads',
+    THREAD_COLUMNS,
+    threads.map((t) =>
+      t.kind === 'social' ? { ...t, state: 'requested' as const, decided_by: null, decided_at: null, version: 1, updated_at: t.created_at } : t,
+    ),
+  );
+  const messages = [...(data.messages ?? [])].sort((a, b) => a.thread_id.localeCompare(b.thread_id) || a.seq - b.seq);
+  rows('messages', MESSAGE_COLUMNS, messages.filter((m) => m.seq === 1));
+  // Statements are prepared only when there is something to replay: in an earlier upgrade step the M08
+  // tables do not exist yet and must not even be prepared (as for every other fixture part).
+  const transitions = threads.filter((t) => t.kind === 'social' && t.state !== 'requested');
+  const step = transitions.length > 0 ? db.prepare('UPDATE threads SET state = ?, decided_by = ?, decided_at = ?, version = ?, updated_at = ? WHERE id = ?') : undefined;
+  for (const t of transitions) {
+    if (!step) break;
+    if (t.version === 2) step.run(t.state, t.decided_by, t.decided_at, 2, t.updated_at, t.id);
+    else if (t.version === 3 && t.state === 'accepted') {
+      step.run('declined', t.decided_by, t.decided_at, 2, t.updated_at, t.id);
+      step.run('accepted', t.decided_by, t.decided_at, 3, t.updated_at, t.id);
+    } else throw new Error(`insertMessagingRows: thread ${t.id} has no replayable transition path`);
+  }
+  rows('messages', MESSAGE_COLUMNS, messages.filter((m) => m.seq > 1));
+  rows('thread_reads', THREAD_READ_COLUMNS, data.thread_reads ?? []);
+  const blocks = data.blocks ?? [];
+  rows('blocks', BLOCK_COLUMNS, blocks.map((b) => ({ ...b, lifted_at: null })));
+  const lifted = blocks.filter((b) => b.lifted_at !== null);
+  if (lifted.length > 0) {
+    const lift = db.prepare('UPDATE blocks SET lifted_at = ? WHERE id = ?');
+    for (const b of lifted) lift.run(b.lifted_at, b.id);
+  }
+  const reports = data.message_reports ?? [];
+  rows('message_reports', MESSAGE_REPORT_COLUMNS, reports.map((r) => ({ ...r, status: 'open' as const, outcome: null, closed_by: null, closed_at: null })));
+  const closed = reports.filter((r) => r.status === 'closed');
+  if (closed.length > 0) {
+    const close = db.prepare("UPDATE message_reports SET status = 'closed', outcome = ?, closed_by = ?, closed_at = ? WHERE id = ?");
+    for (const r of closed) close.run(r.outcome, r.closed_by, r.closed_at, r.id);
+  }
 }
 
 /** Column orders of the M07 tables. */
@@ -1645,6 +1753,269 @@ export const M07_COHERENCE_SQL: Readonly<Record<string, string>> = {
 export function coherenceProblems(db: DatabaseSync): string[] {
   const out: string[] = [];
   for (const [rule, sql] of Object.entries(M07_COHERENCE_SQL)) {
+    for (const r of db.prepare(sql).all() as { id: string }[]) out.push(`${rule}:${r.id}`);
+  }
+  return out;
+}
+
+// ---- M08 fixture-v8 (M08_PLAN.md §E.1–§E.2; IC-M8-5; AUTH-M08-B1 T2) ------------------------------
+
+/** ISO-8601 UTC with milliseconds, as produced by Date#toISOString. */
+const ISO_MS = "'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'";
+const H = '[0-9a-f]';
+/** A lowercase UUID v4 (the client message id). */
+const UUID4 = `'${H.repeat(8)}-${H.repeat(4)}-4${H.repeat(3)}-[89ab]${H.repeat(3)}-${H.repeat(12)}'`;
+/** SQL: the persona is a login-capable account (NULL-safe: a missing persona is not an account). */
+const ACCOUNT = (x: string) => `(SELECT kind FROM personas WHERE id = ${x}) IS 'account'`;
+/**
+ * SQL: `acct` is a STORED participant of thread `th` — a social member, or a booking's stored companion,
+ * requester or recipient self-account. STRUCTURAL ONLY: this is not live authorization (manager
+ * revocation, restriction, blocks and phases are checked by the trusted store; L-M8-10).
+ */
+const STORED_MEMBER = (th: string, acct: string) =>
+  `EXISTS (SELECT 1 FROM threads t WHERE t.id = ${th} AND (
+     (t.kind = 'social' AND ${acct} IN (t.member_lo, t.member_hi))
+     OR (t.kind = 'booking' AND EXISTS (SELECT 1 FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id
+          WHERE b.id = t.booking_id AND (${acct} IN (b.companion_account_id, b.requester_account_id) OR ${acct} IS r.self_account_id)))))`;
+const MAX_SEQ = (th: string) => `(SELECT coalesce(max(seq), 0) FROM messages WHERE thread_id = ${th})`;
+
+/**
+ * M08 fixture-v8 schema (applied after V7). Six STRICT tables; every M08 index and trigger is defined on
+ * an M08 table. Every compound CHECK and every trigger condition is wrapped in coalesce(…) so that a
+ * NULL-valued expression FAILS instead of silently passing (a NULL CHECK passes and a NULL trigger WHEN
+ * does not fire in SQLite). Every insert guard rejects an existing key (no REPLACE). Deletes happen only
+ * under the fixture-reset lock. The social thread → request-message key is DEFERRED: a social thread
+ * cannot commit without its seq-1 request message (IC-M8-5).
+ */
+export const V8_SCHEMA = `
+CREATE TABLE IF NOT EXISTS member_handles (
+  account_id TEXT NOT NULL PRIMARY KEY REFERENCES personas(id),
+  handle     TEXT NOT NULL UNIQUE CHECK (handle GLOB 'mb-${HEX16}')
+) STRICT;
+CREATE TABLE IF NOT EXISTS threads (
+  id                   TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'th-${HEX16}'),
+  kind                 TEXT NOT NULL CHECK (kind IN ('social', 'booking')),
+  member_lo            TEXT REFERENCES personas(id),
+  member_hi            TEXT REFERENCES personas(id),
+  requester_account_id TEXT REFERENCES personas(id),
+  state                TEXT CHECK (state IS NULL OR state IN ${sqlIn(SOCIAL_STATES)}),
+  decided_by           TEXT REFERENCES personas(id),
+  decided_at           TEXT CHECK (decided_at IS NULL OR decided_at GLOB ${ISO_MS}),
+  request_seq          INTEGER CHECK (request_seq IS NULL OR request_seq = 1),
+  booking_id           TEXT UNIQUE REFERENCES bookings(id),
+  version              INTEGER NOT NULL CHECK (version >= 1),
+  created_at           TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  updated_at           TEXT NOT NULL CHECK (updated_at GLOB ${ISO_MS}),
+  CHECK (coalesce(updated_at >= created_at, 0)),
+  CHECK (coalesce(CASE kind
+    WHEN 'social' THEN member_lo IS NOT NULL AND member_hi IS NOT NULL AND member_lo < member_hi
+      AND requester_account_id IS NOT NULL AND requester_account_id IN (member_lo, member_hi)
+      AND state IS NOT NULL AND request_seq IS NOT NULL AND booking_id IS NULL
+      AND ((state = 'requested') = (decided_by IS NULL AND decided_at IS NULL))
+      AND (decided_by IS NULL OR (decided_by IN (member_lo, member_hi) AND decided_by <> requester_account_id))
+      AND (decided_at IS NULL OR decided_at >= created_at)
+    WHEN 'booking' THEN booking_id IS NOT NULL AND member_lo IS NULL AND member_hi IS NULL AND requester_account_id IS NULL
+      AND state IS NULL AND decided_by IS NULL AND decided_at IS NULL AND request_seq IS NULL AND version = 1
+    ELSE 0 END, 0)),
+  FOREIGN KEY (id, request_seq) REFERENCES messages(thread_id, seq) DEFERRABLE INITIALLY DEFERRED
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS one_social_thread_per_pair ON threads (member_lo, member_hi) WHERE kind = 'social';
+CREATE TABLE IF NOT EXISTS messages (
+  id                TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'ms-${HEX16}'),
+  thread_id         TEXT NOT NULL REFERENCES threads(id),
+  seq               INTEGER NOT NULL CHECK (seq BETWEEN 1 AND ${SEQ_MAX}),
+  sender_account_id TEXT NOT NULL REFERENCES personas(id),
+  body              TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND ${BODY_MAX_CHARS} AND instr(body, char(13)) = 0 AND instr(CAST(body AS BLOB), x'00') = 0),
+  client_msg_id     TEXT NOT NULL CHECK (client_msg_id GLOB ${UUID4}),
+  created_at        TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  UNIQUE (thread_id, seq),
+  UNIQUE (sender_account_id, client_msg_id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS thread_reads (
+  thread_id     TEXT NOT NULL REFERENCES threads(id),
+  account_id    TEXT NOT NULL REFERENCES personas(id),
+  last_read_seq INTEGER NOT NULL CHECK (last_read_seq BETWEEN 0 AND ${SEQ_MAX}),
+  updated_at    TEXT NOT NULL CHECK (updated_at GLOB ${ISO_MS}),
+  PRIMARY KEY (thread_id, account_id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS blocks (
+  id                 TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'bl-${HEX16}'),
+  blocker_account_id TEXT NOT NULL REFERENCES personas(id),
+  blocked_account_id TEXT NOT NULL REFERENCES personas(id),
+  created_at         TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  lifted_at          TEXT CHECK (lifted_at IS NULL OR lifted_at GLOB ${ISO_MS}),
+  CHECK (blocker_account_id <> blocked_account_id),
+  CHECK (coalesce(lifted_at IS NULL OR lifted_at >= created_at, 0))
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_block ON blocks (blocker_account_id, blocked_account_id) WHERE lifted_at IS NULL;
+CREATE TABLE IF NOT EXISTS message_reports (
+  id                  TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'mr-${HEX16}'),
+  message_id          TEXT NOT NULL REFERENCES messages(id),
+  reporter_account_id TEXT NOT NULL REFERENCES personas(id),
+  category            TEXT NOT NULL CHECK (category IN ${sqlIn(REPORT_CATEGORIES)}),
+  status              TEXT NOT NULL CHECK (status IN ${sqlIn(REPORT_STATUSES)}),
+  outcome             TEXT CHECK (outcome IS NULL OR outcome IN ${sqlIn(REPORT_OUTCOMES)}),
+  closed_by           TEXT REFERENCES personas(id),
+  created_at          TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  closed_at           TEXT CHECK (closed_at IS NULL OR closed_at GLOB ${ISO_MS}),
+  UNIQUE (message_id, reporter_account_id),
+  CHECK (coalesce((status = 'closed') = (outcome IS NOT NULL AND closed_by IS NOT NULL AND closed_at IS NOT NULL), 0)),
+  CHECK (coalesce(closed_at IS NULL OR closed_at >= created_at, 0))
+) STRICT;
+
+CREATE TRIGGER IF NOT EXISTS mh_insert_guard BEFORE INSERT ON member_handles
+  WHEN coalesce(EXISTS (SELECT 1 FROM member_handles WHERE account_id = NEW.account_id OR handle = NEW.handle)
+    OR NOT ${ACCOUNT('NEW.account_id')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid member handle'); END;
+CREATE TRIGGER IF NOT EXISTS mh_no_update BEFORE UPDATE ON member_handles
+  BEGIN SELECT RAISE(ABORT, 'member_handles is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS mh_delete_guard BEFORE DELETE ON member_handles
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'member_handles is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS th_insert_guard BEFORE INSERT ON threads
+  WHEN coalesce(EXISTS (SELECT 1 FROM threads WHERE id = NEW.id)
+    OR NEW.version IS NOT 1 OR NEW.created_at IS NOT NEW.updated_at
+    OR (NEW.kind = 'social' AND (NEW.state IS NOT 'requested' OR NOT ${ACCOUNT('NEW.member_lo')} OR NOT ${ACCOUNT('NEW.member_hi')}))
+    OR (NEW.kind = 'booking' AND NOT EXISTS (SELECT 1 FROM bookings WHERE id = NEW.booking_id)), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid thread'); END;
+CREATE TRIGGER IF NOT EXISTS th_update_guard BEFORE UPDATE ON threads
+  WHEN NOT coalesce(
+    NEW.id = OLD.id AND NEW.kind = OLD.kind AND OLD.kind = 'social'
+    AND NEW.member_lo = OLD.member_lo AND NEW.member_hi = OLD.member_hi AND NEW.requester_account_id = OLD.requester_account_id
+    AND NEW.request_seq IS OLD.request_seq AND NEW.booking_id IS NULL AND NEW.created_at = OLD.created_at
+    AND NEW.version = OLD.version + 1 AND NEW.updated_at >= OLD.updated_at AND NEW.decided_at IS NEW.updated_at
+    AND ((OLD.state = 'requested' AND NEW.state IN ('accepted', 'declined'))
+      OR (OLD.state = 'declined' AND NEW.state = 'accepted' AND NEW.decided_by = OLD.decided_by))
+    AND EXISTS (SELECT 1 FROM messages m WHERE m.thread_id = OLD.id AND m.seq = 1 AND m.sender_account_id = OLD.requester_account_id), 0)
+  BEGIN SELECT RAISE(ABORT, 'a thread changes only by a legal request transition'); END;
+CREATE TRIGGER IF NOT EXISTS th_delete_guard BEFORE DELETE ON threads
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'threads are deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS msg_insert_guard BEFORE INSERT ON messages
+  WHEN coalesce(EXISTS (SELECT 1 FROM messages WHERE id = NEW.id)
+    OR NOT ${ACCOUNT('NEW.sender_account_id')}
+    OR NEW.seq IS NOT ${MAX_SEQ('NEW.thread_id')} + 1
+    OR NEW.created_at < coalesce((SELECT max(created_at) FROM messages WHERE thread_id = NEW.thread_id), '')
+    OR NOT EXISTS (SELECT 1 FROM threads t WHERE t.id = NEW.thread_id AND NEW.created_at >= t.created_at AND (
+      (t.kind = 'social' AND (
+         (NEW.seq = 1 AND t.state = 'requested' AND NEW.sender_account_id = t.requester_account_id)
+         OR (NEW.seq > 1 AND t.state = 'accepted' AND NEW.sender_account_id IN (t.member_lo, t.member_hi))))
+      OR (t.kind = 'booking' AND EXISTS (SELECT 1 FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id
+           WHERE b.id = t.booking_id AND b.status IN ('pending', 'confirmed')
+             AND (NEW.sender_account_id = b.companion_account_id OR NEW.sender_account_id IS r.self_account_id
+               OR (NEW.sender_account_id = b.requester_account_id AND ${REL_SQL('b.id')})))))), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid message'); END;
+CREATE TRIGGER IF NOT EXISTS msg_no_update BEFORE UPDATE ON messages
+  BEGIN SELECT RAISE(ABORT, 'messages are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS msg_delete_guard BEFORE DELETE ON messages
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'messages are deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS tr_insert_guard BEFORE INSERT ON thread_reads
+  WHEN coalesce(EXISTS (SELECT 1 FROM thread_reads WHERE thread_id = NEW.thread_id AND account_id = NEW.account_id)
+    OR NOT ${ACCOUNT('NEW.account_id')}
+    OR NEW.last_read_seq > ${MAX_SEQ('NEW.thread_id')}
+    OR NOT ${STORED_MEMBER('NEW.thread_id', 'NEW.account_id')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid read marker'); END;
+CREATE TRIGGER IF NOT EXISTS tr_update_guard BEFORE UPDATE ON thread_reads
+  WHEN NOT coalesce(NEW.thread_id = OLD.thread_id AND NEW.account_id = OLD.account_id
+    AND NEW.last_read_seq >= OLD.last_read_seq AND NEW.last_read_seq <= ${MAX_SEQ('NEW.thread_id')}
+    AND NEW.updated_at >= OLD.updated_at, 0)
+  BEGIN SELECT RAISE(ABORT, 'a read marker only moves forward'); END;
+CREATE TRIGGER IF NOT EXISTS tr_delete_guard BEFORE DELETE ON thread_reads
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'thread_reads is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS bl_insert_guard BEFORE INSERT ON blocks
+  WHEN coalesce(EXISTS (SELECT 1 FROM blocks WHERE id = NEW.id)
+    OR NEW.lifted_at IS NOT NULL
+    OR NOT ${ACCOUNT('NEW.blocker_account_id')} OR NOT ${ACCOUNT('NEW.blocked_account_id')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid block'); END;
+CREATE TRIGGER IF NOT EXISTS bl_update_guard BEFORE UPDATE ON blocks
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.blocker_account_id = OLD.blocker_account_id
+    AND NEW.blocked_account_id = OLD.blocked_account_id AND NEW.created_at = OLD.created_at
+    AND OLD.lifted_at IS NULL AND NEW.lifted_at IS NOT NULL, 0)
+  BEGIN SELECT RAISE(ABORT, 'a block is only ever lifted, once'); END;
+CREATE TRIGGER IF NOT EXISTS bl_delete_guard BEFORE DELETE ON blocks
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'blocks are deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS mr_insert_guard BEFORE INSERT ON message_reports
+  WHEN coalesce(EXISTS (SELECT 1 FROM message_reports WHERE id = NEW.id)
+    OR NEW.status IS NOT 'open'
+    OR NOT ${ACCOUNT('NEW.reporter_account_id')}
+    OR NOT EXISTS (SELECT 1 FROM messages m WHERE m.id = NEW.message_id AND m.sender_account_id <> NEW.reporter_account_id
+                   AND NEW.created_at >= m.created_at AND ${STORED_MEMBER('m.thread_id', 'NEW.reporter_account_id')}), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid message report'); END;
+CREATE TRIGGER IF NOT EXISTS mr_update_guard BEFORE UPDATE ON message_reports
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.message_id = OLD.message_id AND NEW.reporter_account_id = OLD.reporter_account_id
+    AND NEW.category = OLD.category AND NEW.created_at = OLD.created_at
+    AND OLD.status = 'open' AND NEW.status = 'closed'
+    AND ${ACCOUNT('NEW.closed_by')}
+    AND EXISTS (SELECT 1 FROM role_grants g WHERE g.persona_id = NEW.closed_by AND g.role = 'moderator')
+    AND NEW.closed_by <> NEW.reporter_account_id
+    AND NEW.closed_by <> (SELECT sender_account_id FROM messages WHERE id = NEW.message_id), 0)
+  BEGIN SELECT RAISE(ABORT, 'a message report is closed once, by a moderator who is neither party'); END;
+CREATE TRIGGER IF NOT EXISTS mr_delete_guard BEFORE DELETE ON message_reports
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'message_reports is deleted only by the fixture reset'); END;
+`;
+
+/** Names of every M08 index and trigger (all on M08 tables). */
+export const V8_OBJECTS = [
+  'one_social_thread_per_pair',
+  'one_active_block',
+  'mh_insert_guard',
+  'mh_no_update',
+  'mh_delete_guard',
+  'th_insert_guard',
+  'th_update_guard',
+  'th_delete_guard',
+  'msg_insert_guard',
+  'msg_no_update',
+  'msg_delete_guard',
+  'tr_insert_guard',
+  'tr_update_guard',
+  'tr_delete_guard',
+  'bl_insert_guard',
+  'bl_update_guard',
+  'bl_delete_guard',
+  'mr_insert_guard',
+  'mr_update_guard',
+  'mr_delete_guard',
+] as const;
+
+/** Applies the fixture-v8 layer on top of an exact fixture-v7 schema (nothing earlier is replaced). */
+export function applyV8Schema(db: DatabaseSync): void {
+  db.exec(V8_SCHEMA);
+}
+
+/**
+ * M08_COHERENCE_SQL (M08_PLAN.md §E.2; IC-M8-5): cross-row M08 invariants, run on every open and after
+ * every reset. Each query returns the offending ids; empty everywhere = coherent.
+ */
+export const M08_COHERENCE_SQL: Readonly<Record<string, string>> = {
+  social_thread_without_request_message: `SELECT t.id AS id FROM threads t WHERE t.kind = 'social' AND NOT EXISTS (
+     SELECT 1 FROM messages m WHERE m.thread_id = t.id AND m.seq = 1 AND m.sender_account_id = t.requester_account_id)`,
+  message_seq_gap: `SELECT m.thread_id AS id FROM messages m GROUP BY m.thread_id HAVING max(m.seq) <> count(*)`,
+  social_message_while_not_accepted: `SELECT m.id AS id FROM messages m JOIN threads t ON t.id = m.thread_id
+     WHERE t.kind = 'social' AND m.seq > 1 AND t.state IS NOT 'accepted'`,
+  booking_thread_without_booking: `SELECT t.id AS id FROM threads t WHERE t.kind = 'booking' AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.id = t.booking_id)`,
+  read_beyond_last_message: `SELECT r.thread_id || '/' || r.account_id AS id FROM thread_reads r
+     WHERE r.last_read_seq > (SELECT coalesce(max(seq), 0) FROM messages m WHERE m.thread_id = r.thread_id)`,
+  read_by_non_member: `SELECT r.thread_id || '/' || r.account_id AS id FROM thread_reads r WHERE NOT ${STORED_MEMBER('r.thread_id', 'r.account_id')}`,
+  report_by_non_member_or_sender: `SELECT x.id AS id FROM message_reports x JOIN messages m ON m.id = x.message_id
+     WHERE x.reporter_account_id = m.sender_account_id OR NOT ${STORED_MEMBER('m.thread_id', 'x.reporter_account_id')}`,
+  account_without_handle: `SELECT p.id AS id FROM personas p WHERE p.kind = 'account' AND NOT EXISTS (SELECT 1 FROM member_handles h WHERE h.account_id = p.id)`,
+  handle_for_non_account: `SELECT h.account_id AS id FROM member_handles h WHERE NOT ${ACCOUNT('h.account_id')}`,
+};
+
+/** Every M08 coherence violation, as `rule:id` strings (empty = coherent). */
+export function m08CoherenceProblems(db: DatabaseSync): string[] {
+  const out: string[] = [];
+  for (const [rule, sql] of Object.entries(M08_COHERENCE_SQL)) {
     for (const r of db.prepare(sql).all() as { id: string }[]) out.push(`${rule}:${r.id}`);
   }
   return out;

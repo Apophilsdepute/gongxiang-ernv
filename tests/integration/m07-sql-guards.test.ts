@@ -375,12 +375,12 @@ describe('N19/N20: closed-world v7 structure and coherence at open (OD-M7-26)', 
     }
   };
   for (const [label, sqls, pattern] of [
-    ['an extra trigger on visits', ['CREATE TRIGGER sneaky AFTER UPDATE ON visits BEGIN SELECT 1; END'], /fixture-v7 schema mismatch.*unexpected trigger sneaky/],
-    ['the cascade weakened', ['DROP TRIGGER vst_cascade', 'CREATE TRIGGER vst_cascade AFTER INSERT ON visit_settlements BEGIN SELECT 1; END'], /fixture-v7 schema mismatch.*vst_cascade differs/],
+    ['an extra trigger on visits', ['CREATE TRIGGER sneaky AFTER UPDATE ON visits BEGIN SELECT 1; END'], /fixture-v8 schema mismatch.*unexpected trigger sneaky/],
+    ['the cascade weakened', ['DROP TRIGGER vst_cascade', 'CREATE TRIGGER vst_cascade AFTER INSERT ON visit_settlements BEGIN SELECT 1; END'], /fixture-v8 schema mismatch.*vst_cascade differs/],
     ['the payout guard dropped', ['DROP TRIGGER mpo_insert_guard'], /missing mpo_insert_guard/],
-    ['the M06 release guard restored to its v6 body', ['DROP TRIGGER ml_insert_guard', "CREATE TRIGGER ml_insert_guard BEFORE INSERT ON mock_ledger_entries BEGIN SELECT 1; END"], /fixture-v7 schema mismatch.*ml_insert_guard differs/],
+    ['the M06 release guard restored to its v6 body', ['DROP TRIGGER ml_insert_guard', "CREATE TRIGGER ml_insert_guard BEFORE INSERT ON mock_ledger_entries BEGIN SELECT 1; END"], /fixture-v8 schema mismatch.*ml_insert_guard differs/],
     ['an extra index on visit_settlements', ['CREATE INDEX vst_extra ON visit_settlements (basis)'], /unexpected index vst_extra/],
-    ['a case-variant M07 name', ['DROP TRIGGER vs_update_guard', 'CREATE TRIGGER VS_UPDATE_GUARD BEFORE UPDATE ON visits WHEN 0 BEGIN SELECT 1; END'], /fixture-v7 (schema mismatch|database is missing vs_update_guard)/],
+    ['a case-variant M07 name', ['DROP TRIGGER vs_update_guard', 'CREATE TRIGGER VS_UPDATE_GUARD BEFORE UPDATE ON visits WHEN 0 BEGIN SELECT 1; END'], /fixture-v8 (schema mismatch|database is missing vs_update_guard)/],
   ] as const) {
     it(`N19: ${label} makes open refuse`, () => {
       tamper([...sqls]);
@@ -550,7 +550,7 @@ describe('fresh-review regressions (M07 B1 AI code and security reviews)', () =>
       const db = new DatabaseSync(join(dir, 'demo.sqlite'));
       db.exec(sql);
       db.close();
-      expect(() => openStore(dir), tbl).toThrow(/fixture-v7 schema mismatch.*unexpected trigger sticky/);
+      expect(() => openStore(dir), tbl).toThrow(/fixture-v8 schema mismatch.*unexpected trigger sticky/);
       const db2 = new DatabaseSync(join(dir, 'demo.sqlite'));
       db2.exec('DROP TRIGGER sticky');
       db2.close();

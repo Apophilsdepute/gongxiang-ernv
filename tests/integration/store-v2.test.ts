@@ -27,7 +27,7 @@ afterEach(() => {
 describe('fixture-v2 seed', () => {
   it('seeds all fixture tables exactly and labels the database with the current fixture (fixture-v4; OD-14, M04 OD-M4-2)', () => {
     expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
-    expect(store.meta('fixture_version')).toBe('fixture-v7'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(store.meta('fixture_version')).toBe('fixture-v8'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents()).toEqual([]);
   });
@@ -185,7 +185,7 @@ describe('reset over fixture-v2 (AC9, P-17)', () => {
       expect(checksum({ [t]: store.dumpFixtureTables()[t] }), t).not.toBe(checksum({ [t]: fixtureV2()[t] }));
     }
     const result = resetToFixture(store, { actor: 'operator' });
-    expect(result).toEqual({ fixtureVersion: 'fixture-v7', resetEpoch: 1 }); // OD-14: current baseline; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(result).toEqual({ fixtureVersion: 'fixture-v8', resetEpoch: 1 }); // OD-14: current baseline; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents().map((e) => e.operation)).toEqual(['demo_reset']);

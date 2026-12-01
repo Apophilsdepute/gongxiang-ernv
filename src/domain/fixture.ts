@@ -13,9 +13,13 @@
 // venues) and three EMPTY tables (bookings, visit_consents, mock_ledger_entries). No date changes
 // (OD-M6-12). Every venue text is marked 虚构/Fictional; public labels never name a person (F2). FROZEN.
 // fixture-v7 (M07) = fixture-v6 unchanged + eleven EMPTY visit-lifecycle tables and the single
-// demo_clock row (offset 0, high-water 0). No bookings, visits or dates are seeded (OD-M7-13).
+// demo_clock row (offset 0, high-water 0). No bookings, visits or dates are seeded (OD-M7-13). FROZEN.
+// fixture-v8 (M08) = fixture-v7 unchanged + six messaging tables: one opaque member handle per account,
+// one pending stranger request (小林 → 小陈) and one accepted conversation (小林 ↔ 王阿姨) with two
+// fictional messages (OD-M8-24). No blocks, reads, reports or booking threads are seeded.
 import type { BookingRow, ConsentRow, LedgerRow, MeetingPlaceRow } from './booking.ts';
 import type { CompanionProfileRow } from './companions.ts';
+import type { BlockRow, MemberHandleRow, MessageReportRow, MessageRow, ThreadReadRow, ThreadRow } from './messaging.ts';
 import type { AcceptanceRow, ProposalRow, RevisionRow } from './negotiation.ts';
 import type {
   ArrivalConsentRow,
@@ -44,8 +48,9 @@ export const FIXTURE_V4_VERSION = 'fixture-v4';
 export const FIXTURE_V5_VERSION = 'fixture-v5';
 export const FIXTURE_V6_VERSION = 'fixture-v6';
 export const FIXTURE_V7_VERSION = 'fixture-v7';
+export const FIXTURE_V8_VERSION = 'fixture-v8';
 /** The current baseline that seeding and reset restore. */
-export const FIXTURE_VERSION = FIXTURE_V7_VERSION;
+export const FIXTURE_VERSION = FIXTURE_V8_VERSION;
 
 /**
  * Every table restored by reset, in insertion order (parents first).
@@ -82,6 +87,12 @@ export const FIXTURE_TABLES = [
   'visit_late_records',
   'mock_notifications',
   'demo_clock',
+  'member_handles',
+  'threads',
+  'messages',
+  'thread_reads',
+  'blocks',
+  'message_reports',
 ] as const;
 export type FixtureTable = (typeof FIXTURE_TABLES)[number];
 
@@ -114,6 +125,11 @@ export const V7_TABLES = [
   'mock_notifications',
   'demo_clock',
 ] as const;
+/**
+ * Tables that fixture-v8 adds on top of fixture-v7 (M08), parents first. Every M08 index and trigger is
+ * defined on one of these tables (M08_BATCH1_REPORT.md §0.2), so dropping them removes every M08 object.
+ */
+export const V8_TABLES = ['member_handles', 'threads', 'messages', 'thread_reads', 'blocks', 'message_reports'] as const;
 
 export type AccountStatusRow = { persona_id: string; status: AccountStatus; reason_code: string | null; since: string };
 export type MockVerificationRow = {
@@ -203,8 +219,8 @@ export type FixtureV6Data = FixtureV5Data & {
   visit_consents: ConsentRow[];
   mock_ledger_entries: LedgerRow[];
 };
-/** The current fixture shape (fixture-v7). */
-export type FixtureData = FixtureV6Data & {
+/** The fixture-v7 shape (M07). */
+export type FixtureV7Data = FixtureV6Data & {
   booking_authority: BookingAuthorityRow[];
   visits: VisitRow[];
   arrival_consents: ArrivalConsentRow[];
@@ -216,6 +232,15 @@ export type FixtureData = FixtureV6Data & {
   visit_late_records: LateRecordRow[];
   mock_notifications: NotificationRow[];
   demo_clock: DemoClockRow[];
+};
+/** The current fixture shape (fixture-v8). */
+export type FixtureData = FixtureV7Data & {
+  member_handles: MemberHandleRow[];
+  threads: ThreadRow[];
+  messages: MessageRow[];
+  thread_reads: ThreadReadRow[];
+  blocks: BlockRow[];
+  message_reports: MessageReportRow[];
 };
 
 /** FROZEN fixture-v1 baseline (M01). Fresh deep copy. */
@@ -634,8 +659,8 @@ export function fixtureV6(): FixtureV6Data {
 /** The single seeded demo-clock row (OD-M7-5): no offset, no high-water mark. */
 export const v7DemoClock = (): DemoClockRow[] => [{ id: 1, offset_ms: 0, high_water_ms: 0 }];
 
-/** fixture-v7 baseline (M07): fixture-v6 unchanged plus empty M07 tables and the demo-clock row. */
-export function fixtureV7(): FixtureData {
+/** FROZEN fixture-v7 baseline (M07): fixture-v6 unchanged plus empty M07 tables and the demo-clock row. */
+export function fixtureV7(): FixtureV7Data {
   return {
     ...fixtureV6(),
     booking_authority: [],
@@ -650,4 +675,97 @@ export function fixtureV7(): FixtureData {
     mock_notifications: [],
     demo_clock: v7DemoClock(),
   };
+}
+
+/** The opaque member handles (OD-M8-10, D1): one per account, never derived from a persona id. */
+export const V8_MEMBER_HANDLES: Readonly<Record<string, string>> = {
+  'p-wang': 'mb-3a7d1c9e5b0f2486',
+  'p-li-daughter': 'mb-9e4b2f6a1d7c0358',
+  'p-chen': 'mb-5c0e8a3f7b2d9164',
+  'p-zhou': 'mb-d1f6b3a8c4e70259',
+  'p-community': 'mb-7b2a9d4e0c6f1835',
+  'p-moderator': 'mb-0f8c5e1b9a3d6742',
+};
+
+/** The two seeded social threads (OD-M8-24). Members are stored as the canonical pair (lo < hi). */
+export const V8_SEED_THREADS = {
+  request: 'th-4c9a2e7f1b6d0835',
+  conversation: 'th-8e1d5b3a9c7f2064',
+} as const;
+
+/** The fixture-v8 messaging seeds (OD-M8-24). Every text is fictional and marked （虚构）. */
+export function v8MessagingSeeds(): Pick<FixtureData, 'member_handles' | 'threads' | 'messages' | 'thread_reads' | 'blocks' | 'message_reports'> {
+  const t = FIXTURE_TIME;
+  return {
+    member_handles: Object.entries(V8_MEMBER_HANDLES).map(([account_id, handle]) => ({ account_id, handle })),
+    threads: [
+      {
+        id: V8_SEED_THREADS.request,
+        kind: 'social',
+        member_lo: 'p-chen',
+        member_hi: 'p-community',
+        requester_account_id: 'p-community',
+        state: 'requested',
+        decided_by: null,
+        decided_at: null,
+        request_seq: 1,
+        booking_id: null,
+        version: 1,
+        created_at: t,
+        updated_at: t,
+      },
+      {
+        id: V8_SEED_THREADS.conversation,
+        kind: 'social',
+        member_lo: 'p-community',
+        member_hi: 'p-wang',
+        requester_account_id: 'p-community',
+        state: 'accepted',
+        decided_by: 'p-wang',
+        decided_at: t,
+        request_seq: 1,
+        booking_id: null,
+        version: 2,
+        created_at: t,
+        updated_at: t,
+      },
+    ],
+    messages: [
+      {
+        id: 'ms-2b7e4a9c1d5f0386',
+        thread_id: V8_SEED_THREADS.request,
+        seq: 1,
+        sender_account_id: 'p-community',
+        body: '你好！我在社区看到你会教长辈用智能手机，想请教一下怎么教家里老人视频通话。（虚构）',
+        client_msg_id: '6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b',
+        created_at: t,
+      },
+      {
+        id: 'ms-9d3f6b1e8a2c4057',
+        thread_id: V8_SEED_THREADS.conversation,
+        seq: 1,
+        sender_account_id: 'p-community',
+        body: '王阿姨好，我是社区的小林。周六下午活动室有麻将交流，您有兴趣一起来吗？（虚构）',
+        client_msg_id: '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d',
+        created_at: t,
+      },
+      {
+        id: 'ms-5a8c0e2f7b4d9163',
+        thread_id: V8_SEED_THREADS.conversation,
+        seq: 2,
+        sender_account_id: 'p-wang',
+        body: '好呀，周六下午我有空，到时候见。（虚构）',
+        client_msg_id: '4e5f6a7b-8c9d-4e0f-a1b2-c3d4e5f6a7b8',
+        created_at: t,
+      },
+    ],
+    thread_reads: [],
+    blocks: [],
+    message_reports: [],
+  };
+}
+
+/** fixture-v8 baseline (M08): fixture-v7 unchanged plus the messaging seeds. */
+export function fixtureV8(): FixtureData {
+  return { ...fixtureV7(), ...v8MessagingSeeds() };
 }
