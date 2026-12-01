@@ -1,5 +1,20 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M07 COMPLETE — FORMALLY ACCEPTED, MERGED INTO MAIN AND POST-MERGE VERIFIED (MERGE-M07, 2026-12-01, Beijing time).**
+
+- **Accepted:** ACC-M07-B1, ACC-M07-B2, ACC-M07-B3, ACC-M07-B4 and final ACC-M07; WIN-M07-EVID (owner-reported W1–W10, all PASS). Accepted tested code `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`).
+- **Merged:** PR #10 (`claude/upbeat-allen-6d3vq4` → `main`; 39 feature commits, 102 files, +15,719 / −145), merged 2026-12-01 15:39:49 UTC with a normal merge commit.
+  - Merge commit `e5e8656` (`e5e865675e55b098a740626f21fe39ff67e7d5b9`): first parent `0d49d62` (previous `main`), second parent `19bfeaf` (accepted feature head); full feature history preserved.
+  - Merged tree `7eefe37e2270c10d250fa9365e1ddf5cff52de24` = the accepted feature head = PR test merge `85cc00f`. Every non-documentation file is identical to `8c867ac`.
+  - Feature branch kept at `19bfeaf`. The MERGE-M07 commit that adds this paragraph is documentation only.
+- **CI:** PR CI `46655595409` (all three jobs), `main` push CI `46681794361` (Linux and Windows unit; smoke skipped on push) and `main` manual dispatch `46684370297` (all three jobs) passed on attempt 1, on `e5e8656` for both post-merge runs. Vitest 1941/1941; Playwright 312/312; Windows smoke 26/26.
+- **Isolated post-merge verification (executed by Claude on disposable databases; distinct from the owner's W1–W10):** fresh fixture-v7 initialization, fixture-v6 → fixture-v7 migration, SQLite backup with logically identical content, booking and profile preservation, reset and demo-clock restoration, loopback-only operation and no observed outbound effects: all PASS. No owner Windows installation, database or backup was accessed; no further owner W1–W10 is required.
+- **Limitations (all binding):** L-B4-2 (classroom environment only; reconsider before multi-device or remote deployment); L-B4-6/L-B4-7 (accepted visual limitations); L-B4-8 (owner W10 satisfied); **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4 (remediation required before real operation); O-05/O-06 OPEN; M01 AC8 PENDING; all other inherited limitations and accepted deviations.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR M07 CLASSROOM PROTOTYPE UNDER CR-009 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** This is not production certification or approval for real-world operation.
+- **Next milestone:** M08. **NOT authorized:** M08 planning or implementation, branch creation, design integration, loyalty work, deployment, real-world integrations, and any access to the owner's Windows installations or databases.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 MILESTONE FORMALLY ACCEPTED (ACC-M07, 2026-12-01, Beijing time). ACC-M07-B1, ACC-M07-B2, ACC-M07-B3 and ACC-M07-B4 remain valid.**
 
 - **Accepted:** M07 as a whole, within the isolated, fictional classroom prototype scope.
