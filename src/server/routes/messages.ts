@@ -78,31 +78,43 @@ function fail(c: Context, viewer: string | null, e: Refusal) {
 /** Every key=value of the query string, in order, including repeats (strict pagination parsing). */
 const queryEntries = (c: Context): [string, string][] => [...new URL(c.req.url).searchParams.entries()];
 
-export function messageRoutes({ store, now, realNow }: AppServices) {
+export function messageRoutes({ store, now, realNow, sessions }: AppServices) {
   const routes = new Hono<AppEnv>();
   const limiter = new MessagingLimiter(realNow);
 
-  /** The acting account and its handle, or null (→ 401). The limiter follows the reset epoch. */
-  const who = (c: Context<AppEnv>) => {
-    limiter.syncEpoch(store.meta('reset_epoch') ?? '0');
+  type Who = { account: { id: string; status: string }; viewer: string; epoch: string };
+  /** The acting account, its handle and the reset epoch, or null (→ 401). The limiter follows the reset epoch. */
+  const who = (c: Context<AppEnv>): Who | null => {
+    const epoch = store.meta('reset_epoch') ?? '0';
+    limiter.syncEpoch(epoch);
     const account = actingAccount(c.get('session'), store);
     if (!account) return null;
     const viewer = handleOf(store, account.id);
-    return viewer ? { account, viewer } : null;
+    return viewer ? { account, viewer, epoch } : null;
   };
   const unauth = (c: Context) => c.json({ error: 'no_persona' }, 401);
-  const writer = (account: { id: string; status: string }) => ({ store, caller: account.id, callerActive: account.status === 'active', now: new Date(now()) });
+  const writer = (account: { id: string }) => ({ store, caller: account.id, now: new Date(now()) });
 
   /**
-   * §D.4 step 2: a write body must carry a well-formed `expected_viewer` (else 400) equal to the session's
-   * own handle (else 409 viewer_changed) — checked BEFORE any lookup, so it reveals nothing.
+   * §D.4 step 2, re-evaluated AFTER the asynchronous body read (AUTH-M08-B1-FIX-1): the session object held
+   * by this request may have been switched, deleted (login/logout) or cleared (reset) while the body was
+   * arriving, so the identity is resolved again from the LIVE session store before anything else:
+   *   - the request's session is no longer the live one for its cookie, or has no acting persona → 401;
+   *   - the acting account or the reset epoch differs from when the request began → 409 viewer_changed;
+   *   - `expected_viewer` is malformed → 400, or differs from the fresh handle → 409 viewer_changed.
+   * All of these precede any lookup, so they reveal nothing. Returns the FRESH identity, which is the only
+   * one a handler may use after this point; the restriction state is re-read inside the write transaction.
    */
-  async function writeBody(c: Context<AppEnv>, viewer: string): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; res: Response }> {
+  async function writeBody(c: Context<AppEnv>, start: Who): Promise<{ ok: true; body: Record<string, unknown>; w: Who } | { ok: false; res: Response }> {
     const body = await readObjectBody(c);
+    if (sessions.get(c.get('sid')) !== c.get('session')) return { ok: false, res: unauth(c) };
+    const w = who(c);
+    if (!w) return { ok: false, res: unauth(c) };
+    if (w.account.id !== start.account.id || w.epoch !== start.epoch) return { ok: false, res: fail(c, w.viewer, { ok: false, error: 'viewer_changed' }) };
     const v = readExpectedViewer(body);
-    if (!v.ok) return { ok: false, res: fail(c, viewer, v) };
-    if (v.expectedViewer !== viewer) return { ok: false, res: fail(c, viewer, { ok: false, error: 'viewer_changed' }) };
-    return { ok: true, body: body! };
+    if (!v.ok) return { ok: false, res: fail(c, w.viewer, v) };
+    if (v.expectedViewer !== w.viewer) return { ok: false, res: fail(c, w.viewer, { ok: false, error: 'viewer_changed' }) };
+    return { ok: true, body: body!, w };
   }
 
   // ---- Reads ------------------------------------------------------------------------------------------
@@ -158,10 +170,11 @@ export function messageRoutes({ store, now, realNow }: AppServices) {
   // ---- Writes -----------------------------------------------------------------------------------------
 
   routes.post('/requests', async (c) => {
-    const w = who(c);
-    if (!w) return unauth(c);
-    const b = await writeBody(c, w.viewer);
+    const s = who(c);
+    if (!s) return unauth(c);
+    const b = await writeBody(c, s);
     if (!b.ok) return b.res;
+    const w = b.w; // fresh identity (FIX-1)
     const p = parseRequestBody(b.body);
     if (!p.ok) return fail(c, w.viewer, p);
     const id = w.account.id;
@@ -177,10 +190,11 @@ export function messageRoutes({ store, now, realNow }: AppServices) {
 
   for (const action of ['accept', 'decline', 'reconsider'] as const satisfies readonly Transition[]) {
     routes.post(`/threads/:id/${action}`, async (c) => {
-      const w = who(c);
-      if (!w) return unauth(c);
-      const b = await writeBody(c, w.viewer);
+      const s = who(c);
+      if (!s) return unauth(c);
+      const b = await writeBody(c, s);
       if (!b.ok) return b.res;
+      const w = b.w; // fresh identity (FIX-1)
       const r = transition(writer(w.account), c.req.param('id'), action, () => parseTransitionBody(b.body));
       if (!r.ok) return fail(c, w.viewer, r);
       return c.json({ viewer: w.viewer, ...readThread(store, w.account.id, r.threadId, { limit: 30 })! });
@@ -188,10 +202,11 @@ export function messageRoutes({ store, now, realNow }: AppServices) {
   }
 
   routes.post('/threads/:id/messages', async (c) => {
-    const w = who(c);
-    if (!w) return unauth(c);
-    const b = await writeBody(c, w.viewer);
+    const s = who(c);
+    if (!s) return unauth(c);
+    const b = await writeBody(c, s);
     if (!b.ok) return b.res;
+    const w = b.w; // fresh identity (FIX-1)
     const r = sendMessage(writer(w.account), c.req.param('id'), () => parseSendBody(b.body), limiter.messageAllowed(w.account.id));
     if (!r.ok) return fail(c, w.viewer, r);
     if (!r.replay) limiter.recordMessage(w.account.id); // committed new messages only
@@ -199,20 +214,22 @@ export function messageRoutes({ store, now, realNow }: AppServices) {
   });
 
   routes.post('/threads/:id/read', async (c) => {
-    const w = who(c);
-    if (!w) return unauth(c);
-    const b = await writeBody(c, w.viewer);
+    const s = who(c);
+    if (!s) return unauth(c);
+    const b = await writeBody(c, s);
     if (!b.ok) return b.res;
+    const w = b.w; // fresh identity (FIX-1)
     const r = markRead(writer(w.account), c.req.param('id'), () => parseReadBody(b.body));
     if (!r.ok) return fail(c, w.viewer, r);
     return c.json({ viewer: w.viewer, last_read_seq: r.lastReadSeq });
   });
 
   routes.post('/blocks', async (c) => {
-    const w = who(c);
-    if (!w) return unauth(c);
-    const b = await writeBody(c, w.viewer);
+    const s = who(c);
+    if (!s) return unauth(c);
+    const b = await writeBody(c, s);
     if (!b.ok) return b.res;
+    const w = b.w; // fresh identity (FIX-1)
     const p = parseBlockBody(b.body);
     if (!p.ok) return fail(c, w.viewer, p);
     const r = block(writer(w.account), p.handle);
@@ -221,10 +238,11 @@ export function messageRoutes({ store, now, realNow }: AppServices) {
   });
 
   routes.post('/blocks/:handle/lift', async (c) => {
-    const w = who(c);
-    if (!w) return unauth(c);
-    const b = await writeBody(c, w.viewer);
+    const s = who(c);
+    if (!s) return unauth(c);
+    const b = await writeBody(c, s);
     if (!b.ok) return b.res;
+    const w = b.w; // fresh identity (FIX-1)
     const p = parseLiftBody(b.body);
     if (!p.ok) return fail(c, w.viewer, p);
     const r = liftBlock(writer(w.account), c.req.param('handle'));

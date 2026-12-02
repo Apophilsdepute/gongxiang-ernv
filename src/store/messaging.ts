@@ -231,7 +231,8 @@ export function readThread(store: Store, caller: string, id: string, q: PageQuer
 
 // ---- Writes (each one transactionStrict) -----------------------------------------------------------------
 
-type W = { store: Store; caller: string; callerActive: boolean; now: Date };
+/** The caller's restriction state is NOT carried here: it is read inside each transaction (AUTH-M08-B1-FIX-1). */
+type W = { store: Store; caller: string; now: Date };
 const audit = (store: Store, actor: string, operation: string, detail: Record<string, string>, at: number) =>
   appendAudit(store.db, { actor, operation, detail: JSON.stringify(detail), at: iso(at) });
 
@@ -271,7 +272,9 @@ export function createRequest(
     }
     if (p.refusalLocked) return { ...refuse('rate_limited'), counted: false };
     const existing = pairThread(store, caller, target);
-    const d = decideCreateRequest({ caller, callerActive: w.callerActive, thread: existing ? asSocial(existing) : undefined, blocks: pairBlocks(store, caller, target) });
+    // The caller's CURRENT restriction state, read inside this transaction (AUTH-M08-B1-FIX-1).
+    const callerActive = store.getAccountState(caller)?.status === 'active';
+    const d = decideCreateRequest({ caller, callerActive, thread: existing ? asSocial(existing) : undefined, blocks: pairBlocks(store, caller, target) });
     if (d.kind === 'refuse') return { ...refuse(d.error, d.threadId ? { threadId: d.threadId } : {}), counted: d.error !== 'blocked_by_you' };
     if (!p.creationAllowed) return { ...refuse('rate_limited'), counted: false };
     const pending = (store.db.prepare("SELECT count(*) AS n FROM threads WHERE kind = 'social' AND state = 'requested' AND requester_account_id = ?").get(caller) as { n: number }).n;
