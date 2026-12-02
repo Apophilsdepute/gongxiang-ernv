@@ -16,6 +16,8 @@ const FORMAT = /[\p{Cf}]/u;
 const ZWJ = '\u200d';
 /** Well-formed UTF-16: no unpaired surrogate (checked without the `u` flag, code unit by code unit). */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+/** Characters that render as nothing on their own: whitespace, ZWJ, combining marks, Hangul fillers. */
+const INVISIBLE = /^[\s\u200d\p{M}\u115f\u1160\u3164\uffa0]$/u;
 /** Line/paragraph separators (Zl/Zp). */
 const SEPARATORS = /[\u2028\u2029]/u;
 /** Noncharacters: U+FDD0–U+FDEF and the last two code points of every plane. */
@@ -33,19 +35,23 @@ export type TextResult = { ok: true; body: string } | { ok: false };
 export function normalizeBody(input: unknown): TextResult {
   if (typeof input !== 'string') return { ok: false };
   if (LONE_SURROGATE.test(input)) return { ok: false };
-  const text = input.replace(/\r\n/g, '\n').trim();
-  if (text.length === 0) return { ok: false };
-  const codePoints = [...text];
-  if (codePoints.length > BODY_MAX_CHARS) return { ok: false };
-  if (text.split('\n').length > BODY_MAX_LINES) return { ok: false };
-  for (const ch of codePoints) {
+  const normalized = input.replace(/\r\n/g, '\n');
+  // Every character is validated BEFORE trimming, so a leading or trailing BOM, separator or control
+  // character is refused instead of being silently removed (B1 code review finding 5).
+  for (const ch of normalized) {
     if (ch === '\n') continue;
     if (CONTROL.test(ch)) return { ok: false };
     if (FORMAT.test(ch) && ch !== ZWJ) return { ok: false };
     if (SEPARATORS.test(ch)) return { ok: false };
     if (isNoncharacter(ch.codePointAt(0)!)) return { ok: false };
   }
-  if (text.split('\n').every((line) => line.trim().length === 0)) return { ok: false };
+  const text = normalized.trim();
+  if (text.length === 0) return { ok: false };
+  const codePoints = [...text];
+  if (codePoints.length > BODY_MAX_CHARS) return { ok: false };
+  if (text.split('\n').length > BODY_MAX_LINES) return { ok: false };
+  // Nothing visible: only whitespace, ZWJ, combining marks or Hangul filler characters.
+  if (codePoints.every((ch) => INVISIBLE.test(ch))) return { ok: false };
   return { ok: true, body: text };
 }
 

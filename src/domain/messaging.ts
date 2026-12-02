@@ -179,10 +179,11 @@ export type TransitionDecision =
   | { kind: 'replay' }
   | { kind: 'refuse'; error: 'invalid_transition' | 'stale_version' };
 
-const EDGES: Record<Transition, { from: SocialState; to: SocialState }> = {
-  accept: { from: 'requested', to: 'accepted' },
-  decline: { from: 'requested', to: 'declined' },
-  reconsider: { from: 'declined', to: 'accepted' },
+/** Each edge, with the version it starts from: a requested thread is always version 1, a declined one version 2. */
+const EDGES: Record<Transition, { from: SocialState; to: SocialState; fromVersion: number }> = {
+  accept: { from: 'requested', to: 'accepted', fromVersion: 1 },
+  decline: { from: 'requested', to: 'declined', fromVersion: 1 },
+  reconsider: { from: 'declined', to: 'accepted', fromVersion: 2 },
 };
 
 /**
@@ -193,7 +194,10 @@ const EDGES: Record<Transition, { from: SocialState; to: SocialState }> = {
 export function decideTransition(t: SocialThread, caller: string, action: Transition, expectedVersion: number): TransitionDecision {
   const edge = EDGES[action];
   const actorOk = isMember(t, caller) && caller !== t.requester_account_id && (action !== 'reconsider' || t.decided_by === caller);
-  if (actorOk && t.version === expectedVersion + 1 && t.state === edge.to && t.decided_by === caller) return { kind: 'replay' };
+  // A replay only when THIS edge produced the current state: from its own start version, by the same member.
+  if (actorOk && expectedVersion === edge.fromVersion && t.version === expectedVersion + 1 && t.state === edge.to && t.decided_by === caller) {
+    return { kind: 'replay' };
+  }
   if (!actorOk || t.state !== edge.from) return { kind: 'refuse', error: 'invalid_transition' };
   if (t.version !== expectedVersion) return { kind: 'refuse', error: 'stale_version' };
   return { kind: 'apply', to: edge.to };
@@ -343,6 +347,7 @@ export class MessagingLimiter {
     return until !== undefined && this.#now() < until;
   }
   recordRefusal(account: string): void {
+    if (this.refusalLocked(account)) return; // probes during a lockout neither count nor extend it
     const now = this.#now();
     const w = RATE_LIMITS.refusedRequests;
     MessagingLimiter.#record(this.#refusals, account, now, w.windowMs);

@@ -75,3 +75,14 @@ describe('N106: cursors and pagination', () => {
     }
   });
 });
+
+describe('B1 code review finding 5: nothing invisible, nothing silently trimmed', () => {
+  it('refuses bodies made only of ZWJ, combining marks or Hangul fillers, and a leading/trailing BOM', () => {
+    for (const s of ['\u200d', '\u200d\u200d\n\u200d', '\u0301', '\u3164', '\u115f\u1160', '\uffa0', '\ufeffhi', 'hi\ufeff']) bad(s);
+  });
+  it('still accepts visible text with combining marks and emoji ZWJ sequences', () => {
+    expect(ok('e\u0301t\u00e9')).toBe('e\u0301t\u00e9');
+    expect(ok('\ud83d\udc68\u200d\ud83d\udc69')).toBe('\ud83d\udc68\u200d\ud83d\udc69');
+  });
+});
+

@@ -106,8 +106,9 @@ describe('N92–N93: projection allowlists', () => {
     for (const r of (inbox.requests as { outgoing: Record<string, unknown>[] }).outgoing) expect(Object.keys(r).sort()).toEqual(['status', 'thread_id', 'to_handle', 'to_name']);
     for (const r of ((await get(chen, '/inbox')).body.requests as { incoming: Record<string, unknown>[] }).incoming) expect(Object.keys(r).sort()).toEqual(['at', 'from_handle', 'from_name', 'thread_id']);
     const th = (await thread(lin, SEED.conversation)).body;
-    expect(Object.keys(th).sort()).toEqual(['has_more', 'messages', 'thread', 'viewer']);
-    expect(Object.keys(th.thread as object).sort()).toEqual(['can_send', 'counterpart_handle', 'counterpart_read_seq', 'id', 'kind', 'read_only_reason', 'status', 'title', 'version']);
+    expect(Object.keys(th).sort()).toEqual(['can_send', 'counterpart_read_seq', 'has_more', 'members', 'messages', 'read_only_reason', 'thread', 'viewer']);
+    expect(Object.keys(th.thread as object).sort()).toEqual(['counterpart_handle', 'id', 'kind', 'status', 'title', 'version']);
+    for (const m of th.members as Record<string, unknown>[]) expect(Object.keys(m)).toEqual(['label']);
     for (const m of th.messages as Record<string, unknown>[]) expect(Object.keys(m).sort()).toEqual(['at', 'body', 'id', 'mine', 'sender_label', 'seq']);
     for (const body of [inbox, th, (await get(chen, '/inbox')).body]) {
       const s = JSON.stringify(body);

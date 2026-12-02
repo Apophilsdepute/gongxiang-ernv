@@ -197,7 +197,7 @@ describe('N74–N78, N80, N82: messages', () => {
     refused(() => message(a, 2, 'p-wang', { key: randomUUID().toUpperCase() }), /CHECK constraint failed/);
     const key = randomUUID();
     message(a, 2, 'p-wang', { key, at: T1 });
-    refused(() => message(a, 3, 'p-wang', { key, at: T1 }), /UNIQUE constraint failed/);
+    refused(() => message(a, 3, 'p-wang', { key, at: T1 }), /UNIQUE constraint failed|invalid message/);
     const m = get<{ id: string }>('SELECT id FROM messages WHERE thread_id = ? AND seq = 2', a).id;
     refused(() => run("INSERT OR REPLACE INTO messages VALUES (?, ?, 2, 'p-wang', 'x', ?, ?)", m, a, randomUUID(), T1));
   });
@@ -243,7 +243,7 @@ describe('N85: blocks', () => {
     refused(() => run('INSERT INTO blocks VALUES (?, ?, ?, ?, NULL)', hid('bl'), 'p-wang', 'p-li-recipient', T0), /invalid block/);
     run('INSERT INTO blocks VALUES (?, ?, ?, ?, NULL)', id, 'p-wang', 'p-zhou', T0);
     run('INSERT INTO blocks VALUES (?, ?, ?, ?, NULL)', hid('bl'), 'p-zhou', 'p-wang', T0); // the other direction is independent
-    refused(() => run('INSERT INTO blocks VALUES (?, ?, ?, ?, NULL)', hid('bl'), 'p-wang', 'p-zhou', T0), /UNIQUE constraint failed/);
+    refused(() => run('INSERT INTO blocks VALUES (?, ?, ?, ?, NULL)', hid('bl'), 'p-wang', 'p-zhou', T0), /UNIQUE constraint failed|invalid block/);
     refused(() => run('UPDATE blocks SET lifted_at = ? WHERE id = ?', '2026-11-01T00:00:00.000Z', id), /CHECK constraint failed|only ever lifted/);
     run('UPDATE blocks SET lifted_at = ? WHERE id = ?', T1, id);
     refused(() => run('UPDATE blocks SET lifted_at = ? WHERE id = ?', T2, id), /only ever lifted/);
@@ -322,5 +322,53 @@ describe('N87/N117: closed world and coherence at open', () => {
     tamper('PRAGMA ignore_check_constraints = ON', `INSERT INTO blocks VALUES ('bl-00000000000000f2', 'p-wang', 'p-wang', '${T0}', NULL)`);
     expect(() => (store = openStore(dir))).toThrow(/integrity check failed/);
     store = openStore(mkdtempSync(join(tmpdir(), 'gx-m08-sql-x-')));
+  });
+});
+
+describe('B1 code review findings 1 and 2: REPLACE through any unique key; decided fields both-or-none', () => {
+  it('finding 1: INSERT OR REPLACE can never delete a row through a secondary unique key', () => {
+    const c = V8_SEED_THREADS.conversation;
+    const seq2 = get<{ client_msg_id: string; sender_account_id: string }>('SELECT client_msg_id, sender_account_id FROM messages WHERE thread_id = ? AND seq = 2', c);
+    // messages: (sender, client_msg_id) and (thread, seq)
+    refused(() => run('INSERT OR REPLACE INTO messages VALUES (?, ?, 3, ?, ?, ?, ?)', hid('ms'), c, seq2.sender_account_id, 'replaced', seq2.client_msg_id, T1), /invalid message/);
+    refused(() => run("INSERT OR REPLACE INTO messages VALUES (?, ?, 2, 'p-wang', 'replaced', ?, ?)", hid('ms'), c, randomUUID(), T1), /invalid message/);
+    expect(get<{ n: number }>('SELECT count(*) AS n FROM messages WHERE thread_id = ?', c).n).toBe(2);
+    // blocks: an active row for the same direction
+    run('INSERT INTO blocks VALUES (?, ?, ?, ?, NULL)', hid('bl'), 'p-wang', 'p-zhou', T0);
+    refused(() => run('INSERT OR REPLACE INTO blocks VALUES (?, ?, ?, ?, NULL)', hid('bl'), 'p-wang', 'p-zhou', T1), /invalid block/);
+    expect(get<{ n: number }>('SELECT count(*) AS n FROM blocks').n).toBe(1);
+    // message_reports: (message, reporter)
+    const m = get<{ id: string }>('SELECT id FROM messages WHERE thread_id = ? AND seq = 1', c).id;
+    run("INSERT INTO message_reports VALUES (?, ?, 'p-wang', 'spam', 'open', NULL, NULL, ?, NULL)", hid('mr'), m, T1);
+    refused(() => run("INSERT OR REPLACE INTO message_reports VALUES (?, ?, 'p-wang', 'other', 'open', NULL, NULL, ?, NULL)", hid('mr'), m, T1), /invalid message report/);
+    // threads: the social pair and the booking id
+    const p = canonicalPair('p-community', 'p-wang')!;
+    refused(
+      () =>
+        tx(() => {
+          run(
+            "INSERT OR REPLACE INTO threads VALUES (?, 'social', ?, ?, 'p-wang', 'requested', NULL, NULL, 1, NULL, 1, ?, ?)",
+            'th-00000000000000c1',
+            p.lo,
+            p.hi,
+            T1,
+            T1,
+          );
+        }),
+      /invalid thread/,
+    );
+    expect(get<{ state: string }>('SELECT state FROM threads WHERE id = ?', c).state).toBe('accepted');
+    const b = book(store, agreedPathA(store), PLACES.haidian);
+    tx(() => void thread({ id: 'th-00000000000000c2', kind: 'booking', lo: null, hi: null, req: null, state: null, rs: null, bk: b.id }));
+    refused(() => tx(() => void thread({ id: 'th-00000000000000c3', kind: 'booking', lo: null, hi: null, req: null, state: null, rs: null, bk: b.id })), /invalid thread|UNIQUE/);
+  });
+
+  it('finding 2: a decided thread needs both decided_by and decided_at; an open report carries no outcome', () => {
+    const a = request();
+    refused(() => run("UPDATE threads SET state = 'accepted', decided_by = NULL, decided_at = ?, version = 2, updated_at = ? WHERE id = ?", T1, T1, a), /CHECK constraint failed|legal request transition/);
+    refused(() => run("UPDATE threads SET state = 'declined', decided_by = 'p-wang', decided_at = NULL, version = 2, updated_at = ? WHERE id = ?", T1, a), /CHECK constraint failed|legal request transition/);
+    const m = get<{ id: string }>('SELECT id FROM messages WHERE thread_id = ? AND seq = 1', V8_SEED_THREADS.conversation).id;
+    refused(() => run("INSERT INTO message_reports VALUES (?, ?, 'p-wang', 'spam', 'open', 'reviewed_noted', NULL, ?, NULL)", hid('mr'), m, T1), /CHECK constraint failed/);
+    refused(() => run("INSERT INTO message_reports VALUES (?, ?, 'p-wang', 'spam', 'open', NULL, 'p-moderator', ?, NULL)", hid('mr'), m, T1), /CHECK constraint failed/);
   });
 });

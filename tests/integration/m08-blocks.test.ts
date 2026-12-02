@@ -27,7 +27,7 @@ describe('directional blocks on an accepted conversation', () => {
     expect((await get(lin, '/summary')).body.unread_total).toBe(0);
     const w = await thread(wang, SEED.conversation);
     expect(w.status).toBe(200);
-    expect(w.body.thread).toMatchObject({ can_send: false, read_only_reason: 'send_not_allowed' });
+    expect(w.body).toMatchObject({ can_send: false, read_only_reason: 'send_not_allowed' });
     expect((await send(wang, SEED.conversation)).body).toEqual({ error: 'send_not_allowed', viewer: HANDLE['p-wang'] });
     expect((await send(lin, SEED.conversation)).status).toBe(404);
     // Blocking again is idempotent; lifting restores everything, and history is kept.

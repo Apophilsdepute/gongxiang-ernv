@@ -115,33 +115,30 @@ const messageItem = (store: Store, caller: string, m: { id: string; seq: number;
   at: m.created_at,
 });
 
-export type ThreadHeader = {
-  id: string;
-  kind: 'social';
-  title: string;
-  counterpart_handle: string;
-  status: SocialStatus;
-  version: number;
+export type ThreadHeader = { id: string; kind: 'social'; title: string; counterpart_handle: string; status: SocialStatus; version: number };
+/** The per-viewer send state and social read receipt (OD-M8-21), returned at the top level (§E.4). */
+export type ThreadAccess = {
   can_send: boolean;
   read_only_reason: 'request_not_accepted' | 'send_not_allowed' | null;
-  /** Social read receipts only (OD-M8-21): the counterpart's read marker, once the conversation is accepted. */
+  /** The counterpart's read marker, once the conversation is accepted; null otherwise. */
   counterpart_read_seq: number | null;
 };
 
 function header(store: Store, caller: string, r: NonNullable<ReturnType<typeof readableSocial>>): ThreadHeader {
+  return { id: r.t.id, kind: 'social', title: nameOf(store, r.other), counterpart_handle: handleOf(store, r.other) ?? '', status: statusFor(r.t, caller), version: r.t.version };
+}
+function access(store: Store, caller: string, r: NonNullable<ReturnType<typeof readableSocial>>): ThreadAccess {
   const send = decideSocialSend(r.t, caller, r.blocks);
   return {
-    id: r.t.id,
-    kind: 'social',
-    title: nameOf(store, r.other),
-    counterpart_handle: handleOf(store, r.other) ?? '',
-    status: statusFor(r.t, caller),
-    version: r.t.version,
     can_send: send.ok,
     read_only_reason: send.ok ? null : send.error,
     counterpart_read_seq: r.t.state === 'accepted' ? lastRead(store, r.t.id, r.other) : null,
   };
 }
+
+/** A request's status as its REQUESTER sees it (IC-M8-2): never "declined", only "not accepted". */
+export type RequestStatus = 'pending' | 'accepted' | 'not_accepted';
+const requestStatus = (s: SocialStatus): RequestStatus => (s === 'accepted' ? 'accepted' : s === 'pending_outgoing' ? 'pending' : 'not_accepted');
 
 // ---- Reads ------------------------------------------------------------------------------------------
 
@@ -166,6 +163,7 @@ export function inbox(store: Store, caller: string) {
     const st = statusFor(r.t, caller);
     if (st === 'accepted') {
       const h = header(store, caller, r);
+      const a = access(store, caller, r);
       conversations.push({
         thread_id: r.t.id,
         kind: 'social',
@@ -173,8 +171,8 @@ export function inbox(store: Store, caller: string) {
         counterpart_handle: h.counterpart_handle,
         unread: unreadOf(store, r.t.id, caller),
         last_seq: maxSeq(store, r.t.id),
-        can_send: h.can_send,
-        read_only_reason: h.read_only_reason,
+        can_send: a.can_send,
+        read_only_reason: a.read_only_reason,
       });
     } else if (st === 'pending_incoming') {
       incoming.push({ thread_id: r.t.id, from_handle: handleOf(store, r.other) ?? '', from_name: nameOf(store, r.other), at: r.row.created_at });
@@ -222,7 +220,13 @@ export function readThread(store: Store, caller: string, id: string, q: PageQuer
       rows = desc.slice(0, q.limit).reverse();
     }
   }
-  return { thread: header(store, caller, r), messages: rows.map((m) => messageItem(store, caller, m)), has_more: hasMore };
+  return {
+    thread: header(store, caller, r),
+    members: [r.t.member_lo, r.t.member_hi].map((a) => ({ label: nameOf(store, a) })),
+    messages: rows.map((m) => messageItem(store, caller, m)),
+    has_more: hasMore,
+    ...access(store, caller, r),
+  };
 }
 
 // ---- Writes (each one transactionStrict) -----------------------------------------------------------------
@@ -235,7 +239,7 @@ const audit = (store: Store, actor: string, operation: string, detail: Record<st
 const writeTime = (store: Store, now: Date, floors: readonly (string | null | undefined)[]) => effectiveTimeInTx(store, now.getTime(), floors);
 
 export type CreateRequestResult =
-  | { ok: true; replay: boolean; threadId: string; status: SocialStatus }
+  | { ok: true; replay: boolean; threadId: string; status: RequestStatus }
   | (Refusal & { counted: boolean });
 
 /**
@@ -263,7 +267,7 @@ export function createRequest(
       if (!exact) return { ...refuse('idempotency_key_reused'), counted: false };
       const r = readableSocial(store, caller, prior.thread_id);
       if (!r) return { ...refuse('request_not_allowed'), counted: false };
-      return { ok: true, replay: true, threadId: r.t.id, status: statusFor(r.t, caller) };
+      return { ok: true, replay: true, threadId: r.t.id, status: requestStatus(statusFor(r.t, caller)) };
     }
     if (p.refusalLocked) return { ...refuse('rate_limited'), counted: false };
     const existing = pairThread(store, caller, target);
@@ -286,7 +290,7 @@ export function createRequest(
       .prepare('INSERT INTO messages (id, thread_id, seq, sender_account_id, body, client_msg_id, created_at) VALUES (?, ?, 1, ?, ?, ?, ?)')
       .run(newId('ms'), id, caller, p.body, p.clientMsgId, iso(t));
     audit(store, caller, 'message_request_created', { thread_id: id }, t);
-    return { ok: true, replay: false, threadId: id, status: 'pending_outgoing' };
+    return { ok: true, replay: false, threadId: id, status: 'pending' };
   });
 }
 

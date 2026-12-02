@@ -18,7 +18,7 @@ const V = (m: MC) => HANDLE[m.persona]!;
 async function requested(R: MC, k = key()) {
   const r = await request(R, 'p-wang', '王阿姨您好（虚构）', k);
   expect(r.status).toBe(201);
-  expect(r.body).toMatchObject({ viewer: V(R), status: 'pending_outgoing' });
+  expect(r.body).toMatchObject({ viewer: V(R), status: 'pending' });
   return r.body.thread_id as string;
 }
 
@@ -38,7 +38,7 @@ describe('N62–N66: requested', () => {
     const id = await requested(R, k);
     expect((await request(R, 'p-wang')).body).toEqual({ error: 'request_pending', viewer: V(R), thread_id: id });
     const before = countOf(t, 'messages');
-    expect(await noWrite(t, () => request(R, 'p-wang', '王阿姨您好（虚构）', k))).toEqual({ status: 200, body: { viewer: V(R), thread_id: id, status: 'pending_outgoing' } });
+    expect(await noWrite(t, () => request(R, 'p-wang', '王阿姨您好（虚构）', k))).toEqual({ status: 200, body: { viewer: V(R), thread_id: id, status: 'pending' } });
     expect(countOf(t, 'messages')).toBe(before);
     expect((await request(R, 'p-wang', '不同的内容', k)).body).toMatchObject({ error: 'idempotency_key_reused' });
     expect((await request(R, 'p-chen', '王阿姨您好（虚构）', k)).body).toMatchObject({ error: 'idempotency_key_reused' });
@@ -163,7 +163,7 @@ describe('N110–N114: exact replays never reopen, unblock or create anything (I
     const k = key();
     const id = await requested(R, k);
     restrict(t, 'p-zhou');
-    expect((await noWrite(t, () => request(R, 'p-wang', '王阿姨您好（虚构）', k))).body).toEqual({ viewer: V(R), thread_id: id, status: 'pending_outgoing' });
+    expect((await noWrite(t, () => request(R, 'p-wang', '王阿姨您好（虚构）', k))).body).toEqual({ viewer: V(R), thread_id: id, status: 'pending' });
   });
 });
 

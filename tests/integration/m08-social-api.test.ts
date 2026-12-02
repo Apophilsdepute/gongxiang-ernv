@@ -44,11 +44,14 @@ describe('N1–N5 / AT-09: a stranger request is quarantined until acceptance', 
     const lin = await as(t, 'p-community');
     const r = await thread(chen, SEED.request);
     expect(r.status).toBe(200);
-    expect(r.body.thread).toMatchObject({ status: 'pending_incoming', can_send: false, read_only_reason: 'request_not_accepted', counterpart_read_seq: null });
+    expect(r.body.thread).toMatchObject({ status: 'pending_incoming' });
+    expect(r.body).toMatchObject({ can_send: false, read_only_reason: 'request_not_accepted', counterpart_read_seq: null, members: [{ label: '小陈' }, { label: '小林' }] });
     expect((r.body.messages as unknown[]).length).toBe(1);
     expect((await send(chen, SEED.request)).body).toEqual({ error: 'request_not_accepted', viewer: HANDLE['p-chen'] });
     expect((await send(lin, SEED.request)).status).toBe(409);
-    expect((await thread(lin, SEED.request)).body.thread).toMatchObject({ status: 'pending_outgoing', can_send: false });
+    const own = (await thread(lin, SEED.request)).body;
+    expect(own.thread).toMatchObject({ status: 'pending_outgoing' });
+    expect(own.can_send).toBe(false);
   });
 
   it('after acceptance both send; messages persist across reloads; unread and receipts follow the read markers', async () => {
@@ -57,7 +60,8 @@ describe('N1–N5 / AT-09: a stranger request is quarantined until acceptance', 
     const lin = await as(t, 'p-community');
     const a = await act(chen, SEED.request, 'accept', 1);
     expect(a.status).toBe(200);
-    expect(a.body.thread).toMatchObject({ status: 'accepted', can_send: true, counterpart_read_seq: 0, version: 2 });
+    expect(a.body.thread).toMatchObject({ status: 'accepted', version: 2 });
+    expect(a.body).toMatchObject({ can_send: true, counterpart_read_seq: 0 });
     const s1 = await send(chen, SEED.request, '可以，周三下午有空。（虚构）');
     expect(s1.status).toBe(201);
     expect(s1.body).toMatchObject({ viewer: HANDLE['p-chen'], message: { seq: 2, mine: true, sender_label: '小陈', body: '可以，周三下午有空。（虚构）' } });
@@ -73,7 +77,7 @@ describe('N1–N5 / AT-09: a stranger request is quarantined until acceptance', 
     expect((await get(chen, '/summary')).body.unread_total).toBe(2); // seq 1 and 3 from 小林
     expect((await markRead(chen, SEED.request, 3)).body).toEqual({ viewer: HANDLE['p-chen'], last_read_seq: 3 });
     expect((await get(chen, '/summary')).body.unread_total).toBe(0);
-    expect((await thread(lin, SEED.request)).body.thread).toMatchObject({ counterpart_read_seq: 3 }); // social read receipt
+    expect((await thread(lin, SEED.request)).body).toMatchObject({ counterpart_read_seq: 3 }); // social read receipt
     // Monotonic: a lower value keeps the marker; beyond the last message is refused.
     expect((await markRead(chen, SEED.request, 1)).body.last_read_seq).toBe(3);
     expect((await markRead(chen, SEED.request, 4)).body).toEqual({ error: 'invalid_body', viewer: HANDLE['p-chen'], field: 'seq' });

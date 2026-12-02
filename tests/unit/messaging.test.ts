@@ -226,3 +226,25 @@ describe('IC-M8-7: MessagingLimiter', () => {
     expect(RATE_LIMITS.refusedRequests.max).toBe(10);
   });
 });
+
+describe('B1 code review findings 3 and 7', () => {
+  it('finding 3: a replay is recognised only for the edge that produced the state', () => {
+    // requested → declined (v2) → reconsidered (v3): an accept "replay" at v2 was never a legal accept
+    const r = thread({ state: 'accepted', decided_by: B, version: 3 });
+    expect(decideTransition(r, B, 'accept', 2)).toEqual({ kind: 'refuse', error: 'invalid_transition' });
+    expect(decideTransition(r, B, 'reconsider', 2)).toEqual({ kind: 'replay' });
+    expect(decideTransition(thread({ state: 'accepted', decided_by: B, version: 2 }), B, 'reconsider', 1)).toEqual({ kind: 'refuse', error: 'invalid_transition' });
+  });
+  it('finding 7: probes during a lockout neither count nor extend it', () => {
+    let now = 1_000_000;
+    const l = new MessagingLimiter(() => now);
+    l.syncEpoch('0');
+    for (let i = 0; i < 10; i++) l.recordRefusal(A);
+    expect(l.refusalLocked(A)).toBe(true);
+    now += 9 * 60_000;
+    for (let i = 0; i < 20; i++) l.recordRefusal(A); // ignored while locked
+    now += 60_000 + 1;
+    expect(l.refusalLocked(A)).toBe(false);
+  });
+});
+

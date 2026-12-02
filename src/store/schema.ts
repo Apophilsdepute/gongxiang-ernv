@@ -1783,7 +1783,9 @@ const MAX_SEQ = (th: string) => `(SELECT coalesce(max(seq), 0) FROM messages WHE
  * M08 fixture-v8 schema (applied after V7). Six STRICT tables; every M08 index and trigger is defined on
  * an M08 table. Every compound CHECK and every trigger condition is wrapped in coalesce(…) so that a
  * NULL-valued expression FAILS instead of silently passing (a NULL CHECK passes and a NULL trigger WHEN
- * does not fire in SQLite). Every insert guard rejects an existing key (no REPLACE). Deletes happen only
+ * does not fire in SQLite). Every insert guard rejects a row that conflicts on ANY unique key (primary, UNIQUE
+ * or partial-unique), so INSERT OR REPLACE can never silently delete a row (its implicit delete fires no
+ * delete guard while recursive_triggers is off; B1 code review finding 1). Deletes happen only
  * under the fixture-reset lock. The social thread → request-message key is DEFERRED: a social thread
  * cannot commit without its seq-1 request message (IC-M8-5).
  */
@@ -1811,7 +1813,8 @@ CREATE TABLE IF NOT EXISTS threads (
     WHEN 'social' THEN member_lo IS NOT NULL AND member_hi IS NOT NULL AND member_lo < member_hi
       AND requester_account_id IS NOT NULL AND requester_account_id IN (member_lo, member_hi)
       AND state IS NOT NULL AND request_seq IS NOT NULL AND booking_id IS NULL
-      AND ((state = 'requested') = (decided_by IS NULL AND decided_at IS NULL))
+      AND (CASE WHEN state = 'requested' THEN decided_by IS NULL AND decided_at IS NULL
+                ELSE decided_by IS NOT NULL AND decided_at IS NOT NULL END)
       AND (decided_by IS NULL OR (decided_by IN (member_lo, member_hi) AND decided_by <> requester_account_id))
       AND (decided_at IS NULL OR decided_at >= created_at)
     WHEN 'booking' THEN booking_id IS NOT NULL AND member_lo IS NULL AND member_hi IS NULL AND requester_account_id IS NULL
@@ -1859,7 +1862,8 @@ CREATE TABLE IF NOT EXISTS message_reports (
   created_at          TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
   closed_at           TEXT CHECK (closed_at IS NULL OR closed_at GLOB ${ISO_MS}),
   UNIQUE (message_id, reporter_account_id),
-  CHECK (coalesce((status = 'closed') = (outcome IS NOT NULL AND closed_by IS NOT NULL AND closed_at IS NOT NULL), 0)),
+  CHECK (coalesce(CASE WHEN status = 'closed' THEN outcome IS NOT NULL AND closed_by IS NOT NULL AND closed_at IS NOT NULL
+                       ELSE outcome IS NULL AND closed_by IS NULL AND closed_at IS NULL END, 0)),
   CHECK (coalesce(closed_at IS NULL OR closed_at >= created_at, 0))
 ) STRICT;
 
@@ -1875,6 +1879,8 @@ CREATE TRIGGER IF NOT EXISTS mh_delete_guard BEFORE DELETE ON member_handles
 
 CREATE TRIGGER IF NOT EXISTS th_insert_guard BEFORE INSERT ON threads
   WHEN coalesce(EXISTS (SELECT 1 FROM threads WHERE id = NEW.id)
+    OR EXISTS (SELECT 1 FROM threads WHERE booking_id = NEW.booking_id)
+    OR EXISTS (SELECT 1 FROM threads WHERE kind = 'social' AND NEW.kind = 'social' AND member_lo = NEW.member_lo AND member_hi = NEW.member_hi)
     OR NEW.version IS NOT 1 OR NEW.created_at IS NOT NEW.updated_at
     OR (NEW.kind = 'social' AND (NEW.state IS NOT 'requested' OR NOT ${ACCOUNT('NEW.member_lo')} OR NOT ${ACCOUNT('NEW.member_hi')}))
     OR (NEW.kind = 'booking' AND NOT EXISTS (SELECT 1 FROM bookings WHERE id = NEW.booking_id)), 1)
@@ -1895,6 +1901,8 @@ CREATE TRIGGER IF NOT EXISTS th_delete_guard BEFORE DELETE ON threads
 
 CREATE TRIGGER IF NOT EXISTS msg_insert_guard BEFORE INSERT ON messages
   WHEN coalesce(EXISTS (SELECT 1 FROM messages WHERE id = NEW.id)
+    OR EXISTS (SELECT 1 FROM messages WHERE thread_id = NEW.thread_id AND seq = NEW.seq)
+    OR EXISTS (SELECT 1 FROM messages WHERE sender_account_id = NEW.sender_account_id AND client_msg_id = NEW.client_msg_id)
     OR NOT ${ACCOUNT('NEW.sender_account_id')}
     OR NEW.seq IS NOT ${MAX_SEQ('NEW.thread_id')} + 1
     OR NEW.created_at < coalesce((SELECT max(created_at) FROM messages WHERE thread_id = NEW.thread_id), '')
@@ -1930,6 +1938,7 @@ CREATE TRIGGER IF NOT EXISTS tr_delete_guard BEFORE DELETE ON thread_reads
 
 CREATE TRIGGER IF NOT EXISTS bl_insert_guard BEFORE INSERT ON blocks
   WHEN coalesce(EXISTS (SELECT 1 FROM blocks WHERE id = NEW.id)
+    OR EXISTS (SELECT 1 FROM blocks WHERE blocker_account_id = NEW.blocker_account_id AND blocked_account_id = NEW.blocked_account_id AND lifted_at IS NULL)
     OR NEW.lifted_at IS NOT NULL
     OR NOT ${ACCOUNT('NEW.blocker_account_id')} OR NOT ${ACCOUNT('NEW.blocked_account_id')}, 1)
   BEGIN SELECT RAISE(ABORT, 'invalid block'); END;
@@ -1944,6 +1953,7 @@ CREATE TRIGGER IF NOT EXISTS bl_delete_guard BEFORE DELETE ON blocks
 
 CREATE TRIGGER IF NOT EXISTS mr_insert_guard BEFORE INSERT ON message_reports
   WHEN coalesce(EXISTS (SELECT 1 FROM message_reports WHERE id = NEW.id)
+    OR EXISTS (SELECT 1 FROM message_reports WHERE message_id = NEW.message_id AND reporter_account_id = NEW.reporter_account_id)
     OR NEW.status IS NOT 'open'
     OR NOT ${ACCOUNT('NEW.reporter_account_id')}
     OR NOT EXISTS (SELECT 1 FROM messages m WHERE m.id = NEW.message_id AND m.sender_account_id <> NEW.reporter_account_id

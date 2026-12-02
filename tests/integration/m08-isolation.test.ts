@@ -46,17 +46,20 @@ describe('N88: messaging mutations never touch M01–M07 data or the demo clock'
     const zhou = await as(t, 'p-zhou');
     const wang = await as(t, 'p-wang');
     const r = await request(zhou, 'p-wang', SECRET);
+    expect(r.status).toBe(201);
     const id = r.body.thread_id as string;
-    await act(wang, id, 'decline', 1);
-    await act(wang, id, 'reconsider', 2);
-    await send(zhou, id, SECRET);
-    await markRead(wang, id, 2);
+    // Every step is status-checked so a silent failure cannot make this test pass (B1 review finding 6).
+    expect((await act(wang, id, 'decline', 1)).status).toBe(200);
+    expect((await act(wang, id, 'reconsider', 2)).status).toBe(200);
+    expect((await send(zhou, id, SECRET)).status).toBe(201);
+    expect((await markRead(wang, id, 2)).body.last_read_seq).toBe(2);
     const chen = await as(t, 'p-chen');
-    await act(chen, SEED.request, 'accept', 1);
-    await blockP(chen, 'p-community');
-    await liftP(chen, 'p-community');
+    expect((await act(chen, SEED.request, 'accept', 1)).status).toBe(200);
+    expect((await blockP(chen, 'p-community')).body.active).toBe(true);
+    expect((await liftP(chen, 'p-community')).body.active).toBe(false);
     const { id: id2, a } = await accepted(t, 'p-li-daughter', 'p-zhou');
-    await send(a, id2, SECRET);
+    expect((await send(a, id2, SECRET)).status).toBe(201);
+    expect(t.store.db.prepare('SELECT last_read_seq FROM thread_reads WHERE thread_id = ? AND account_id = ?').get(id, 'p-wang')).toEqual({ last_read_seq: 2 });
 
     expect(earlier(t)).toBe(before);
     expect(t.store.db.prepare('SELECT * FROM demo_clock').get()).toEqual(clockBefore);
