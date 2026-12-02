@@ -10,6 +10,7 @@ import type { Store } from '../store/db.ts';
 import type { Config } from './config.ts';
 import { allowedHostsOnly, sameOriginJson } from './guards.ts';
 import { meRoutes } from './routes/me.ts';
+import { messageRoutes } from './routes/messages.ts';
 import { companionRoutes } from './routes/companions.ts';
 import { discoverRoutes } from './routes/discover.ts';
 import { modRoutes } from './routes/mod.ts';
@@ -100,6 +101,8 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   });
 
   app.route('/api/me', meRoutes(services));
+  // M08 Batch 1 (AUTH-M08-B1): social messaging; booking chat, reports and moderation are not mounted.
+  app.route('/api/messages', messageRoutes(services));
   app.route('/api/recipients', recipientRoutes(services));
   // M05 Batch 2 (B2-D1): E03 applicant list, behind the exact M03 canReadOrder gate.
   app.get('/api/orders/:id/proposals', orderProposalsHandler(services.store, services.now));
