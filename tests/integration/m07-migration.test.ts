@@ -102,15 +102,15 @@ describe('successful v6→v7 upgrade preserves all M06 data', () => {
     expect(coherenceProblems(s.db)).toEqual([]);
     // Verified backup of the exact fixture-v6 database.
     const [name] = v6Backups();
-    expect(backups()).toEqual([name]);
+    expect(backups().filter((f) => !f.startsWith('demo-fixture-v7-'))).toEqual([name]);
     const file = join(backupsDir(), name!);
     expect(fingerprintOf(file)).toBe(before);
     expect(withRaw(file, (db) => (db.prepare("SELECT value FROM meta WHERE key = 'fixture_version'").get() as { value: string }).value)).toBe('fixture-v6');
     expect(s.meta(V7_BACKUP_META.file)).toBe(`backups/${name}`);
     expect(s.meta(V7_BACKUP_META.sha256)).toBe(sha256(file));
     const events = s.auditEvents();
-    expect(events).toHaveLength(rows.audit_events!.length + 1);
-    expect(JSON.parse(events.at(-1)!.detail)).toEqual({
+    expect(events).toHaveLength(rows.audit_events!.length + 2);
+    expect(JSON.parse(events.at(-2)!.detail)).toEqual({
       from: 'fixture-v6',
       to: 'fixture-v7',
       backup_file: `backups/${name}`,
@@ -141,7 +141,7 @@ describe('deterministic binding back-fill (OD-M7-19): ambiguity and gaps fail sa
     withRaw(dbFile(), (db) => db.prepare("UPDATE manager_authorizations SET effective_at = '2026-12-31T00:00:00.000Z' WHERE id = 'ma-li-1'").run(), false);
     const s = openV7();
     expect(one(s, 'SELECT relation, manager_auth_id FROM booking_authority WHERE booking_id = ?', ids.confirmedB)).toEqual({ relation: 'unbound', manager_auth_id: null });
-    expect(JSON.parse(s.auditEvents().at(-1)!.detail).bindings).toEqual({ self: 1, manager: 0, unbound: 1 });
+    expect(JSON.parse(s.auditEvents().at(-2)!.detail).bindings).toEqual({ self: 1, manager: 0, unbound: 1 });
     // N95 (unbound): the requester of an unbound booking can file only a non-blocking history report …
     const b = fresh(s, ids.confirmedB);
     refused(s, () => incident(s, b, { role: 'requester', reporter: 'p-li-daughter', blocking: 1 }), /invalid incident/);

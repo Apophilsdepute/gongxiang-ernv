@@ -74,15 +74,15 @@ describe('successful v5→v6 upgrade preserves all M05 data', () => {
     for (const t of ['bookings', 'visit_consents', 'mock_ledger_entries']) expect(rowsOf(dbFile(), t), t).toEqual([]);
     expect(foreignKeyViolations(s.db)).toEqual([]);
     const [name] = v5Backups();
-    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-'))).toEqual([name]); // M07 baseline (DV-5)
+    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-') && !f.startsWith('demo-fixture-v7-'))).toEqual([name]); // M07 baseline (DV-5)
     const file = join(backupsDir(), name!);
     expect(fingerprintOf(file)).toBe(before);
     expect(metaOf(file, 'fixture_version')).toBe('fixture-v5');
     expect(s.meta(V6_BACKUP_META.file)).toBe(`backups/${name}`);
     expect(s.meta(V6_BACKUP_META.sha256)).toBe(sha256(file));
     const events = s.auditEvents();
-    expect(events).toHaveLength(audits.length + 2); // M07 baseline (DV-5)
-    expect(JSON.parse(events.at(-2)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
+    expect(events).toHaveLength(audits.length + 3); // M07 baseline (DV-5)
+    expect(JSON.parse(events.at(-3)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
   });
 
   it('is a no-op on the next open; a fresh database is seeded directly at fixture-v6 with every M06 object', () => {

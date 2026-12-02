@@ -138,9 +138,20 @@ describe('fixture-v7 → fixture-v8 upgrade', () => {
     stripToFixtureV6(dbFile());
     const t = openV8();
     expect(t.meta('fixture_version')).toBe('fixture-v8');
-    expect(backups().map((f) => f.split('-').slice(0, 3).join('-'))).toEqual(['demo-fixture-v6', 'demo-fixture-v7']);
-    const tos = t.auditEvents().filter((e) => e.operation === 'fixture_upgrade').map((e) => JSON.parse(e.detail).to);
-    expect(tos).toEqual(['fixture-v7', 'fixture-v8']);
+    // AUTH-M08-B1-ADAPT-2 complement to m07-migration:105: the EXACT backup inventory of a v6 → v8 chain is
+    // one fixture-v6 backup and one fixture-v7 backup, nothing else; the new v7 backup and its v7 → v8 audit
+    // event are verified completely (version, recorded file and SHA-256, exact audit detail and order).
+    const all = backups();
+    expect(all).toHaveLength(2);
+    expect(all.map((f) => f.split('-').slice(0, 3).join('-'))).toEqual(['demo-fixture-v6', 'demo-fixture-v7']);
+    const v7file = join(backupsDir(), v7Backups()[0]!);
+    expect(versionOf(v7file)).toBe('fixture-v7');
+    expect(t.meta(V8_BACKUP_META.file)).toBe(`backups/${v7Backups()[0]}`);
+    expect(t.meta(V8_BACKUP_META.sha256)).toBe(sha256(v7file));
+    const ups = t.auditEvents().filter((e) => e.operation === 'fixture_upgrade');
+    expect(ups.map((e) => JSON.parse(e.detail).to)).toEqual(['fixture-v7', 'fixture-v8']);
+    expect(t.auditEvents().at(-1)!.operation).toBe('fixture_upgrade');
+    expect(JSON.parse(ups.at(-1)!.detail)).toEqual({ from: 'fixture-v7', to: 'fixture-v8', backup_file: `backups/${v7Backups()[0]}`, backup_sha256: sha256(v7file) });
     expect(m08CoherenceProblems(t.db)).toEqual([]);
   }, BUDGET);
 });

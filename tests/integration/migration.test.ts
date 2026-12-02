@@ -82,7 +82,7 @@ describe('successful upgrade (MIG-8)', () => {
     expect(s.meta('upgrade_backup_sha256')).toBe(sha256(file));
 
     const audit = s.auditEvents();
-    expect(audit.map((e) => e.operation)).toEqual(['fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade']); // OD-14: v1→v2, then v2→v3; // M04 baseline (OD-M4-2/OD-M4-13): then v3→v4; // M05 baseline (OD-M5-13): then v4→v5 // M06 baseline (OD-M6-12): + v5→v6 // M07 baseline (DV-5)
+    expect(audit.map((e) => e.operation)).toEqual(['fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade']); // OD-14: v1→v2, then v2→v3; // M04 baseline (OD-M4-2/OD-M4-13): then v3→v4; // M05 baseline (OD-M5-13): then v4→v5 // M06 baseline (OD-M6-12): + v5→v6 // M07 baseline (DV-5)
     expect(JSON.parse(audit[0]!.detail)).toEqual({
       from: 'fixture-v1',
       to: 'fixture-v2',
@@ -98,7 +98,7 @@ describe('successful upgrade (MIG-8)', () => {
     const fp = fingerprintOf(dbFile());
     const s = upgrade();
     expect(backups()).toEqual(files);
-    expect(s.auditEvents()).toHaveLength(6); // OD-14: the upgrade events, nothing new; // M04 baseline (OD-M4-2/OD-M4-13): three steps; // M05 baseline (OD-M5-13): four steps // M07 baseline (DV-5)
+    expect(s.auditEvents()).toHaveLength(7); // OD-14: the upgrade events, nothing new; // M04 baseline (OD-M4-2/OD-M4-13): three steps; // M05 baseline (OD-M5-13): four steps // M07 baseline (DV-5)
     s.close();
     open = undefined;
     expect(fingerprintOf(dbFile())).toBe(fp);

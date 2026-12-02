@@ -125,7 +125,7 @@ describe('successful v4→v5 upgrade preserves all M04 data (MIG5-1)', () => {
 
     const [name] = v4Backups();
     expect(name).toMatch(V4_BACKUP_NAME);
-    expect(backups().filter((f) => !f.startsWith('demo-fixture-v5-') && !f.startsWith('demo-fixture-v6-'))).toEqual([name]); // M06: + the v5→v6 step's backup // M07 baseline (DV-5)
+    expect(backups().filter((f) => !f.startsWith('demo-fixture-v5-') && !f.startsWith('demo-fixture-v6-') && !f.startsWith('demo-fixture-v7-'))).toEqual([name]); // M06: + the v5→v6 step's backup // M07 baseline (DV-5)
     const file = join(backupsDir(), name!);
     expect(fingerprintOf(file)).toBe(before);
     expect(metaOf(file, 'fixture_version')).toBe('fixture-v4');
@@ -135,9 +135,9 @@ describe('successful v4→v5 upgrade preserves all M04 data (MIG5-1)', () => {
     expect(s.meta(V4_BACKUP_META.file)).toMatch(/^backups\/demo-fixture-v3-/); // the M04 record is kept
 
     const events = s.auditEvents();
-    expect(events).toHaveLength(rowsBefore.audit_events!.length + 3); // M06: + the v5→v6 upgrade event // M07 baseline (DV-5)
-    expect(events.at(-3)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' }); // M07 baseline (DV-5)
-    expect(JSON.parse(events.at(-3)!.detail)).toEqual({ from: 'fixture-v4', to: 'fixture-v5', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
+    expect(events).toHaveLength(rowsBefore.audit_events!.length + 4); // M06: + the v5→v6 upgrade event // M07 baseline (DV-5)
+    expect(events.at(-4)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' }); // M07 baseline (DV-5)
+    expect(JSON.parse(events.at(-4)!.detail)).toEqual({ from: 'fixture-v4', to: 'fixture-v5', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
   });
 
   it('is a no-op on the next open: no new backup, no new audit event, unchanged', () => {
