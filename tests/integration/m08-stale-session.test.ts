@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { type C, json, makeBookingApp, operatorOnly, restrict, type T } from '../support/bookings-http.ts';
 import { ORIGIN } from '../support/client.ts';
-import { as, countOf, HANDLE, key, SEED } from '../support/m08.ts';
+import { as, countOf, generationOf, HANDLE, key, SEED } from '../support/m08.ts';
 
 const opened: T[] = [];
 afterEach(() => {
@@ -29,26 +29,29 @@ function parked(t: T, c: C, path: string, body: Record<string, unknown>) {
   const gate = new Promise<void>((r) => (open = r));
   let sent = false;
   const bytes = new TextEncoder().encode(JSON.stringify(body));
-  const stream = new ReadableStream<Uint8Array>({
-    async pull(ctrl) {
-      if (sent) return;
-      started();
-      await gate;
-      sent = true;
-      ctrl.enqueue(bytes);
-      ctrl.close();
-    },
+  // Batch 3 (approved header-only update): the generation token of the operation's original identity
+  // snapshot is captured first; the gated stream and the request are then created in ONE synchronous
+  // block, so `reading` (the stream's first pull) cannot resolve before the request has been dispatched.
+  const res = generationOf(c).then((generation) => {
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(ctrl) {
+        if (sent) return;
+        started();
+        await gate;
+        sent = true;
+        ctrl.enqueue(bytes);
+        ctrl.close();
+      },
+    });
+    return t.app.request(
+      new Request(ORIGIN + path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'content-length': String(bytes.length), origin: ORIGIN, cookie: `gx_sid=${c.sid}`, 'x-expected-generation': generation },
+        body: stream,
+        duplex: 'half',
+      } as RequestInit),
+    );
   });
-  // A declared content-length (as browsers and @hono/node-server send) lets bodyLimit pass the stream through
-  // unread, so the handler itself is what waits for the bytes — the window under investigation.
-  const res = t.app.request(
-    new Request(ORIGIN + path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'content-length': String(bytes.length), origin: ORIGIN, cookie: `gx_sid=${c.sid}` },
-      body: stream,
-      duplex: 'half',
-    } as RequestInit),
-  );
   return { reading, release: () => open(), response: async () => json(await res) };
 }
 
@@ -163,18 +166,19 @@ describe('AUTH-M08-B1-FIX-1: no mutation under a stale identity', () => {
     expect((await c.post(`/api/messages/threads/${SEED.conversation}/messages`, sendBody(HANDLE['p-wang']!))).status).toBe(201);
   });
 
-  it('documented residual: A → B → A within the pending window commits as A (A is the identity at commit time)', async () => {
+  it('A → B → A within the pending window is refused (session generation; L-M8-15 remediated, AUTH-M08-B3-T0-DECISIONS)', async () => {
     const t = app();
     const c = await lin(t);
+    const before = { m: conversationMessages(t), a: audits(t), dump: JSON.stringify(t.store.dumpM08Tables()) };
     const p = parked(t, c, `/api/messages/threads/${SEED.conversation}/messages`, sendBody(HANDLE['p-community']!));
     await p.reading;
     expect((await c.post('/api/ops/switch', { personaId: 'p-wang' })).status).toBe(200);
     expect((await c.post('/api/ops/switch', { personaId: 'p-community' })).status).toBe(200);
     p.release();
-    const r = await p.response();
-    expect(r.status).toBe(201);
-    expect(r.body.viewer).toBe(HANDLE['p-community']);
-    expect((t.store.db.prepare('SELECT sender_account_id FROM messages WHERE thread_id = ? ORDER BY seq DESC LIMIT 1').get(SEED.conversation) as { sender_account_id: string }).sender_account_id).toBe('p-community');
+    expect(await p.response()).toEqual({ status: 409, body: { error: 'viewer_changed', viewer: HANDLE['p-community'] } });
+    expect(conversationMessages(t)).toBe(before.m);
+    expect(audits(t)).toBe(before.a);
+    expect(JSON.stringify(t.store.dumpM08Tables())).toBe(before.dump);
   });
 
   it('operator-only sessions remain unauthenticated for messaging (no acting persona)', async () => {

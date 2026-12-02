@@ -18,7 +18,7 @@ import { coherenceProblems, foreignKeyViolations, m08CoherenceProblems } from '.
 import { agreedPathB, confirmBooking, KEY2, NOW, PLACES } from '../support/bookings.ts';
 import { type C, json, pathA, pathB, restrict, revokeLi, type T } from '../support/bookings-http.ts';
 import { ORIGIN } from '../support/client.ts';
-import { as, HANDLE, key, SEED } from '../support/m08.ts';
+import { as, generationOf, HANDLE, key, SEED } from '../support/m08.ts';
 import { cleanupApps, m8app, reportMsg, sent, threadFor } from '../support/m08-booking.ts';
 
 const RACE_TIMEOUT = 60_000; // explicit per-test budget for worker races (as in the accepted M07/M08 suites)
@@ -163,24 +163,29 @@ function parked(t: T, c: C, path: string, body: Record<string, unknown>) {
   const gate = new Promise<void>((r) => (open = r));
   let sent = false;
   const bytes = new TextEncoder().encode(JSON.stringify(body));
-  const stream = new ReadableStream<Uint8Array>({
-    async pull(ctrl) {
-      if (sent) return;
-      started();
-      await gate;
-      sent = true;
-      ctrl.enqueue(bytes);
-      ctrl.close();
-    },
+  // Batch 3 (approved header-only update): the generation token of the operation's original identity
+  // snapshot is captured first; the gated stream and the request are then created in ONE synchronous
+  // block, so `reading` (the stream's first pull) cannot resolve before the request has been dispatched.
+  const res = generationOf(c).then((generation) => {
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(ctrl) {
+        if (sent) return;
+        started();
+        await gate;
+        sent = true;
+        ctrl.enqueue(bytes);
+        ctrl.close();
+      },
+    });
+    return t.app.request(
+      new Request(ORIGIN + path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'content-length': String(bytes.length), origin: ORIGIN, cookie: `gx_sid=${c.sid}`, 'x-expected-generation': generation },
+        body: stream,
+        duplex: 'half',
+      } as RequestInit),
+    );
   });
-  const res = t.app.request(
-    new Request(ORIGIN + path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'content-length': String(bytes.length), origin: ORIGIN, cookie: `gx_sid=${c.sid}` },
-      body: stream,
-      duplex: 'half',
-    } as RequestInit),
-  );
   return { reading, release: () => open(), response: async () => json(await res) };
 }
 const count = (t: T, table: string) => (t.store.db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;

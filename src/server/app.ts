@@ -98,6 +98,11 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
 
   app.get('/api/session', (c) => {
     const s = c.get('session');
+    // M08 Batch 3 (AUTH-M08-B3-T0-DECISIONS, Option B): the authoritative generation synchronization point.
+    // Read synchronously from the same live session object as the body, so the token always matches the
+    // identity this response reports (JSON contract unchanged).
+    const generation = sessions.generationToken(s);
+    if (generation) c.header('X-Session-Generation', generation);
     return c.json({ operator: s.operator, actingPersonaId: s.actingPersonaId });
   });
 

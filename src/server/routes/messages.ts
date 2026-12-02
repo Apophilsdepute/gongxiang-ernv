@@ -42,6 +42,7 @@ import {
   transition,
 } from '../../store/messaging.ts';
 import { actingAccount } from '../acting.ts';
+import { GENERATION_TOKEN_RE } from '../session.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { readObjectBody } from './orders.ts';
 
@@ -49,6 +50,7 @@ const STATUS: Record<string, 400 | 401 | 403 | 404 | 409 | 429> = {
   no_persona: 401,
   invalid_body: 400,
   invalid_query: 400,
+  generation_required: 400,
   self_request: 400,
   self_block: 400,
   self_report: 400,
@@ -90,39 +92,63 @@ export function fail(c: Context, viewer: string | null, e: Refusal) {
 /** Every key=value of the query string, in order, including repeats (strict pagination parsing). */
 export const queryEntries = (c: Context): [string, string][] => [...new URL(c.req.url).searchParams.entries()];
 
-export type Who = { account: { id: string; status: string }; viewer: string; epoch: string };
+export type Who = { account: { id: string; status: string }; viewer: string; epoch: string; generation: string };
+
+/** Request header carrying the client's identity snapshot for a mutation (Option B). */
+const EXPECTED_GENERATION = 'x-expected-generation';
+/** Response header: the generation token of the identity snapshot THIS response represents. */
+const SESSION_GENERATION = 'X-Session-Generation';
 
 /**
  * The live caller identity shared by every M08 route (messaging and moderator reports).
  *
- * `who` = the acting account, its handle and the reset epoch, or null (→ 401).
+ * `who` = the acting account, its handle, the reset epoch and the session's generation token (or null →
+ * 401). It stamps the response with that snapshot's token, so a response never carries a newer token
+ * than the identity it was computed for.
  *
- * `writeBody` is §D.4 step 2, re-evaluated AFTER the asynchronous body read (AUTH-M08-B1-FIX-1): the
- * session object held by this request may have been switched, deleted (login/logout) or cleared (reset)
- * while the body was arriving, so the identity is resolved again from the LIVE session store first:
- *   - the request's session is no longer the live one for its cookie, or has no acting persona → 401;
- *   - the acting account or the reset epoch differs from when the request began → 409 viewer_changed;
+ * `writeBody` is §D.4 step 2, re-evaluated AFTER the asynchronous body read (AUTH-M08-B1-FIX-1, and the
+ * session generation of AUTH-M08-B3-T0-DECISIONS): the session object held by this request may have been
+ * switched (even A → B → A), re-selected, deleted (login/logout) or cleared (reset) while the body was
+ * arriving, so the identity is resolved again from the LIVE session store first:
+ *   - the request's session is no longer the live one for its cookie → 401 (and no generation token is
+ *     returned for the deleted session); no acting persona → 401;
+ *   - the acting account, the reset epoch or the session generation differs from when the request began
+ *     → 409 viewer_changed;
+ *   - the `X-Expected-Generation` header is missing or malformed → 400 generation_required (fail closed),
+ *     or differs from the fresh generation → 409 viewer_changed;
  *   - `expected_viewer` is malformed → 400, or differs from the fresh handle → 409 viewer_changed.
  * All of these precede any lookup, so they reveal nothing. It returns the FRESH identity, the only one a
- * handler may use afterwards; restriction, membership and moderator authority are re-read inside the write
- * transaction. (A → B → A inside the window remains L-M8-15.)
+ * handler may use afterwards; no `await` follows it before the synchronous store transaction, where
+ * restriction, membership, blocks, phase and moderator authority are re-read. The header is a
+ * stale-operation safeguard, not a credential and not a substitute for live authorization.
  */
 export function liveIdentity({ store, sessions }: Pick<AppServices, 'store' | 'sessions'>, onEpoch: (epoch: string) => void = () => {}) {
   const who = (c: Context<AppEnv>): Who | null => {
     const epoch = store.meta('reset_epoch') ?? '0';
     onEpoch(epoch);
-    const account = actingAccount(c.get('session'), store);
-    if (!account) return null;
+    const session = c.get('session');
+    const generation = sessions.generationToken(session);
+    if (generation) c.header(SESSION_GENERATION, generation);
+    const account = actingAccount(session, store);
+    if (!account || !generation) return null;
     const viewer = handleOf(store, account.id);
-    return viewer ? { account, viewer, epoch } : null;
+    return viewer ? { account, viewer, epoch, generation } : null;
   };
   const unauth = (c: Context) => c.json({ error: 'no_persona' }, 401);
   async function writeBody(c: Context<AppEnv>, start: Who): Promise<{ ok: true; body: Record<string, unknown>; w: Who } | { ok: false; res: Response }> {
     const body = await readObjectBody(c);
-    if (sessions.get(c.get('sid')) !== c.get('session')) return { ok: false, res: unauth(c) };
+    if (sessions.get(c.get('sid')) !== c.get('session')) {
+      c.header(SESSION_GENERATION, undefined); // the deleted session's token is never presented as current
+      return { ok: false, res: unauth(c) };
+    }
     const w = who(c);
     if (!w) return { ok: false, res: unauth(c) };
-    if (w.account.id !== start.account.id || w.epoch !== start.epoch) return { ok: false, res: fail(c, w.viewer, { ok: false, error: 'viewer_changed' }) };
+    if (w.account.id !== start.account.id || w.epoch !== start.epoch || w.generation !== start.generation) {
+      return { ok: false, res: fail(c, w.viewer, { ok: false, error: 'viewer_changed' }) };
+    }
+    const expected = c.req.header(EXPECTED_GENERATION);
+    if (expected === undefined || !GENERATION_TOKEN_RE.test(expected)) return { ok: false, res: fail(c, w.viewer, { ok: false, error: 'generation_required' }) };
+    if (expected !== w.generation) return { ok: false, res: fail(c, w.viewer, { ok: false, error: 'viewer_changed' }) };
     const v = readExpectedViewer(body);
     if (!v.ok) return { ok: false, res: fail(c, w.viewer, v) };
     if (v.expectedViewer !== w.viewer) return { ok: false, res: fail(c, w.viewer, { ok: false, error: 'viewer_changed' }) };

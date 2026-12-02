@@ -9,8 +9,36 @@ export const SEED = V8_SEED_THREADS;
 export type MC = { c: C; viewer: string; persona: string };
 export type J = { status: number; body: Record<string, unknown> };
 
+/** M08 mutation paths that require `X-Expected-Generation` (AUTH-M08-B3-T0-DECISIONS, Option B). */
+const M08_WRITE = /^\/api\/(messages|mod\/message-reports)(\/|$)/;
+
+/** The caller's current session-generation token, read from the authoritative `/api/session` response. */
+export async function generationOf(c: C): Promise<string> {
+  return (await c.get('/api/session')).headers.get('x-session-generation') ?? '';
+}
+
+/**
+ * Mechanical Batch 3 header support (approved): a client whose POSTs to M08 mutation paths carry the
+ * generation token of the identity snapshot at the moment the operation is created (unless the call sets
+ * the header itself). Every other request, and every assertion, is unchanged.
+ */
+export function bound(c: C): C {
+  return new Proxy(c, {
+    get(target, prop, receiver) {
+      if (prop === 'post') {
+        return async (path: string, body?: unknown, opts?: { headers?: Record<string, string>; cookie?: string }) => {
+          if (!M08_WRITE.test(path) || opts?.headers?.['x-expected-generation'] !== undefined) return target.post(path, body, opts);
+          const generation = await generationOf(target);
+          return target.post(path, body, { ...opts, headers: { ...opts?.headers, 'x-expected-generation': generation } });
+        };
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+}
+
 export async function as(t: T, persona: string): Promise<MC> {
-  return { c: await actingAs(t, persona), viewer: HANDLE[persona]!, persona };
+  return { c: bound(await actingAs(t, persona)), viewer: HANDLE[persona]!, persona };
 }
 let n = 0;
 /** A fresh lowercase UUID v4 for a client message id (deterministic per test run). */
