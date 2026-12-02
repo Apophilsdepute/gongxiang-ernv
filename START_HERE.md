@@ -1,5 +1,18 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M08 FORMALLY ACCEPTED IN ITS ENTIRETY (ACC-M08, 2026-12-02, Beijing time); OWNER WINDOWS W1–W10 ALL PASS (WIN-M08-EVID, owner-reported). NOT MERGED — AWAITING A SEPARATE AUTH-M08-MERGE.**
+
+- **Accepted:** M08 as a whole, for the isolated, fictional classroom prototype: ACC-M08-B1, ACC-M08-B2, ACC-M08-B3 and final ACC-M08.
+  - Tested code `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`); documentation close-out `845033d` (`845033d9274cdaf90d8ed81305f5ab41b9f901ac`); ACC-M08-B3 checkpoint `02be8f0` (`02be8f0020e62499d6db632a01ec97fb129770b1`, push CI `46953639439` passed on attempt 1); fixture-v8; branch `claude/determined-bohr-b2931m`; `main` = `a4a6f87` (unchanged). The commit that adds this paragraph is documentation only.
+  - Automated evidence: Vitest 2196/2196, Playwright 376/376, Windows smoke 30/30; typecheck, build, audit passed; push CI `46940217005`, manual dispatch `46943600134` and documentation CI `46948915376` passed on attempt 1.
+- **WIN-M08-EVID:** W1–W10 all PASS, **executed and reported by the owner** in `C:\gx-m08-sandbox` (port 8798), W1 from `a4a6f87` (fixture-v7) to `7640f50` (fixture-v8). Not executed, observed or independently verified by the implementing agent; no screenshots or logs claimed. Previous installations, databases and backups untouched (owner statement). Record: `docs/engineering/M08_WINDOWS_RUNBOOK.md` §5, `docs/engineering/M08_IMPLEMENTATION_REPORT.md` §5–§6.
+- **Limitations (all binding):** L-M8-15 remediated within the demonstrated M08 server-side scope; L-M8-16 unresolved; **L-M8-17 OPEN** (temporary classroom-only); L-M8-18; L-B3-1…4 (classroom scope); **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all other inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** Not production readiness, security certification, public-launch or multi-device deployment authorization.
+- **NOT authorized:** a PR, a merge or any change to `main` (separate AUTH-M08-MERGE); M09 planning or implementation; the comprehensive redesign, rewards, deployment; application, test, schema, fixture, dependency or workflow changes; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Next:** a separate AUTH-M08-MERGE.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 BATCH 3 FORMALLY ACCEPTED (ACC-M08-B3, 2026-12-02, Beijing time). ALL THREE M08 ENGINEERING BATCHES ACCEPTED (ACC-M08-B1, ACC-M08-B2, ACC-M08-B3). FINAL ACC-M08 PENDING THE OWNER'S WINDOWS W1–W10.**
 
 - **Accepted:** ACC-M08-B3 — tested code `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`), documentation head `845033d` (`845033d9274cdaf90d8ed81305f5ab41b9f901ac`) on `claude/determined-bohr-b2931m`; fixture-v8; `main` = `a4a6f87` (unchanged). The commit that adds this paragraph is documentation only.

@@ -84,3 +84,23 @@ OPS → 账户状态: restrict 小林. As 小林: existing conversations still o
 
 ## 4. Reporting
 For each check: PASS / FAIL, what you saw, a screenshot for any FAIL, and "original installations untouched: yes/no". A FAIL is reported, not worked around; nothing is retried or edited without a decision.
+
+## 5. Owner results record (WIN-M08-EVID, 2026-12-02, Beijing time)
+**Owner-executed and owner-reported.** The implementing agent did not execute, observe or independently verify these checks; no screenshots or logs are claimed. Executed personally by the owner in the isolated sandbox `C:\gx-m08-sandbox`, port 8798. W1 started from accepted M07 code `a4a6f87` (fixture-v7) and upgraded to accepted M08 tested code `7640f50` (fixture-v8).
+
+| Check | Result |
+|---|---|
+| W1 — Migration, backup and existing data preservation | PASS |
+| W2 — Seeded message request and acceptance | PASS |
+| W3 — New request, decline and reconsideration | PASS |
+| W4 — Block and unblock | PASS |
+| W5 — Path A booking conversation and non-binding chat | PASS |
+| W6 — Family booking and authorization revocation | PASS |
+| W7 — Cancelled booking and read-only conversation | PASS |
+| W8 — Message reporting, moderation and evidence clearing | PASS |
+| W9 — Action-specific account restriction | PASS |
+| W10 — Identity safeguards, offline operation, reset and responsive layout | PASS |
+
+W10 included: cross-tab draft invalidation; cross-tab logout; local messaging without internet; reset to fixture-v8 seeded data; messaging entry following A → B, A → B → A and logout; Chinese and English mobile layout; literal HTML rendering, line breaks and long-message wrapping.
+
+All ten checks PASS. All previous installations, databases and backups remained untouched (owner statement). The procedure in §0–§4 is unchanged.

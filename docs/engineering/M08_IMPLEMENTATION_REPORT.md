@@ -1,6 +1,12 @@
 # M08 implementation report — messaging (social and booking communication)
 
+**Status (2026-12-02, Beijing time): M08 FORMALLY ACCEPTED IN ITS ENTIRETY (ACC-M08) for the isolated, fictional classroom prototype. ACC-M08-B1, ACC-M08-B2 and ACC-M08-B3 accepted; owner Windows W1–W10 all PASS (WIN-M08-EVID, owner-reported). Not merged: `main` = `a4a6f87` (unchanged); the merge needs a separate AUTH-M08-MERGE.**
+
+<details><summary>Earlier status line (historical)</summary>
+
 **Status (2026-12-02, Beijing time): Batches 1 and 2 FORMALLY ACCEPTED (ACC-M08-B1, ACC-M08-B2). Batch 3 FORMALLY ACCEPTED (ACC-M08-B3; tested code `7640f50`, documentation `845033d`). ALL THREE ENGINEERING BATCHES ACCEPTED; FINAL ACC-M08 PENDING THE OWNER'S WINDOWS W1–W10.** Final ACC-M08 additionally requires the owner's Windows W1–W10 (`M08_WINDOWS_RUNBOOK.md`) and a separate owner decision. `main` = `a4a6f87` (unchanged).
+
+</details>
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** This is a fictional, isolated, local-only classroom prototype; nothing here is production readiness or security certification.
 
@@ -29,5 +35,36 @@
 - Client safeguards are best effort within one browser profile (BroadcastChannel is same-origin and best effort); the server remains the enforcement for every write.
 - Inherited: L-M8-1…14 as dispositioned; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; the 30 s Windows default.
 
-## 5. Not authorized
-Final ACC-M08 (pending W1–W10 and a separate decision); a PR, a merge or any change to `main`; M09; the comprehensive redesign, rewards, deployment; real data or integrations; any access to the owner's Windows installations, databases or backups.
+## 5. Owner Windows acceptance (WIN-M08-EVID)
+**Owner-executed and owner-reported.** The implementing agent did not execute, observe or independently verify these checks; no screenshots or logs are claimed. Sandbox `C:\gx-m08-sandbox`, port 8798; W1 from `a4a6f87` (fixture-v7) to `7640f50` (fixture-v8).
+
+| Check | Result |
+|---|---|
+| W1 — Migration, backup and existing data preservation | PASS |
+| W2 — Seeded message request and acceptance | PASS |
+| W3 — New request, decline and reconsideration | PASS |
+| W4 — Block and unblock | PASS |
+| W5 — Path A booking conversation and non-binding chat | PASS |
+| W6 — Family booking and authorization revocation | PASS |
+| W7 — Cancelled booking and read-only conversation | PASS |
+| W8 — Message reporting, moderation and evidence clearing | PASS |
+| W9 — Action-specific account restriction | PASS |
+| W10 — Identity safeguards, offline operation, reset and responsive layout | PASS |
+
+W10 included: cross-tab draft invalidation; cross-tab logout; local messaging without internet; reset to fixture-v8 seeded data; messaging entry following A → B, A → B → A and logout; Chinese and English mobile layout; literal HTML rendering, line breaks and long-message wrapping. All previous installations, databases and backups remained untouched (owner statement). Record: `M08_WINDOWS_RUNBOOK.md` §5.
+
+## 6. Final acceptance (ACC-M08, owner, 2026-12-02, Beijing time)
+- **M08 accepted in its entirety** for the isolated, fictional classroom prototype.
+- **References:** tested code `7640f50b3ba5e3619334e050b5f713bc4cbc1e62`; documentation close-out `845033d9274cdaf90d8ed81305f5ab41b9f901ac`; ACC-M08-B3 checkpoint `02be8f0020e62499d6db632a01ec97fb129770b1` (push CI `46953639439`, attempt 1, passed); fixture-v8; branch `claude/determined-bohr-b2931m`; `main` = `a4a6f87` (unchanged).
+- **Automated evidence:** Vitest 2196/2196; Playwright 376/376; Windows smoke 30/30; typecheck, build, audit passed. Tested-code push CI `46940217005`, the single manual dispatch `46943600134` and documentation CI `46948915376` all passed on attempt 1.
+- **Limitations (all binding):**
+  - L-M8-15 remediated within the demonstrated M08 server-side scope;
+  - L-M8-16 unresolved; **L-M8-17 OPEN** (temporary classroom-only disposition); L-M8-18 accepted at classroom scale;
+  - L-B3-1…4 accepted within classroom scope;
+  - **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4 inherited;
+  - O-05/O-06 OPEN; M01 AC8 PENDING;
+  - all other inherited limitations and decisions unchanged.
+- CR-010 remains binding. **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** This acceptance is not production readiness, security certification, public-launch authorization or multi-device deployment authorization.
+
+## 7. Not authorized
+A PR, a merge or any change to `main` (pending a separate AUTH-M08-MERGE); M09; the comprehensive redesign, rewards, deployment; real data or integrations; any access to the owner's Windows installations, databases or backups.
