@@ -6,6 +6,7 @@
 // Each decision simulates a consent obtained independently outside the app; it is never real.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import { announceIdentityChange } from '../identity.ts';
 import { ActionConfirm } from '../components/ActionConfirm.tsx';
 import { badgeOf, isUncertain, type OpsDecision, type OpsItem, type OpsList } from '../booking.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
@@ -32,6 +33,7 @@ export function OpsVisitConsent({ session, refreshSession }: ScreenProps) {
       setItems(res.data.items);
       setLoadError(false);
     } else setLoadError(true);
+    if (res.status === 200) announceIdentityChange(); // M08 IC-M8-4: the server cleared the acting persona
     await refreshSession(); // the acting persona is now cleared on the server
   }
   useEffect(() => {

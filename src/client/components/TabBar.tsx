@@ -2,9 +2,17 @@ import { useI18n } from '../i18n.ts';
 import { type Route, TABS } from '../router.ts';
 
 /** Sub-screens that belong to a tab (M04: C03/C05 belong to 发现). */
-const TAB_OF: Partial<Record<Route, Route>> = { listing: 'discover', companion: 'discover', 'companion-profile': 'discover' };
+const TAB_OF: Partial<Record<Route, Route>> = {
+  listing: 'discover',
+  companion: 'discover',
+  'companion-profile': 'discover',
+  // M08 (Batch 3)
+  conversation: 'messages',
+  'booking-chat': 'messages',
+};
 
-export function TabBar({ current }: { current: Route }) {
+/** `badges`: a count shown on a tab (M08: unread messages and incoming requests; never a preview). */
+export function TabBar({ current, badges = {} }: { current: Route; badges?: Partial<Record<Route, number>> }) {
   const { t } = useI18n();
   const active = TAB_OF[current] ?? current;
   return (
@@ -17,6 +25,11 @@ export function TabBar({ current }: { current: Route }) {
           aria-current={tab.route === active ? 'page' : undefined}
         >
           {t(tab.key)}
+          {(badges[tab.route] ?? 0) > 0 && (
+            <span class="tab-badge" data-testid={`tab-badge-${tab.route}`} aria-label={t('messages.badgeAria', { n: badges[tab.route]! })}>
+              {badges[tab.route]! > 99 ? '99+' : badges[tab.route]}
+            </span>
+          )}
         </a>
       ))}
     </nav>

@@ -32,7 +32,11 @@ export type Route =
   | 'ops-visit-consent'
   // M07 (Batch 4)
   | 'notices'
-  | 'ops-visits';
+  | 'ops-visits'
+  // M08 (Batch 3)
+  | 'conversation'
+  | 'booking-chat'
+  | 'mod-messages';
 
 export const TABS = [
   { route: 'community', key: 'tab.community' },
@@ -59,6 +63,7 @@ const SIMPLE_ROUTES: ReadonlySet<string> = new Set<Route>([
   'ops-visit-consent',
   'notices',
   'ops-visits',
+  'mod-messages',
 ]);
 
 /** Routes with exactly one record id after them ("#/family/<id>", "#/order/<id>", "#/mod/<id>"). */
@@ -73,6 +78,9 @@ const PARAM_ROUTES: Readonly<Record<string, Route>> = {
   proposal: 'proposal',
   // M06 (T5): A01 booking detail by opaque bk- id.
   booking: 'booking',
+  // M08 (Batch 3): a conversation by opaque th- id; the booking's chat by its bk- id.
+  conversation: 'conversation',
+  'booking-chat': 'booking-chat',
 };
 
 /** Record ids are simple: letters, digits and '-' (the server's id convention). */
@@ -128,7 +136,7 @@ export function navigate(route: Route): void {
 }
 
 /** Hash for a route that takes an id (only simple ids are ever produced). */
-export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' | 'companion' | 'proposal' | 'booking', id: string): string {
+export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' | 'companion' | 'proposal' | 'booking' | 'conversation' | 'booking-chat', id: string): string {
   if (!ID_RE.test(id)) return '#/me';
   switch (route) {
     case 'order':
@@ -145,6 +153,10 @@ export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' |
       return `#/proposal/${id}`;
     case 'booking':
       return `#/booking/${id}`;
+    case 'conversation':
+      return `#/conversation/${id}`;
+    case 'booking-chat':
+      return `#/booking-chat/${id}`;
   }
 }
 

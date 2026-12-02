@@ -179,6 +179,13 @@ function NegotiationsEntry() {
         </span>
         <span class="chevron">›</span>
       </a>
+      {/* M08 (Batch 3): messages, requests and the block list. */}
+      <a class="list-item" href="#/messages" data-testid="entry-messages">
+        <span>
+          <strong>{t('me.messagesLink')}</strong>
+        </span>
+        <span class="chevron">›</span>
+      </a>
     </div>
   );
 }
