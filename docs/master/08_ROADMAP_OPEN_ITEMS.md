@@ -1,5 +1,32 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M08 BATCH 1 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M08-B1 (2026-12-02, Beijing time); NOT ACCEPTED. ACC-M08-PLAN-DOC remains valid.**
+
+- **Tested code:** `f7897de` (`f7897debbd5c0ae088528e0c5f0b6da2d3c75850`) on `claude/determined-bohr-b2931m` (T0 `8ecc29d`); `main` = `a4a6f87` (unchanged). Report: `docs/engineering/M08_BATCH1_REPORT.md`. The commit that adds this paragraph is documentation only.
+- **Scope delivered:** M08 Batch 1 (T0–T3):
+  - pure messaging domain;
+  - fixture-v8 (six STRICT tables with NULL-safe structural guards, a deferred request-message key and a closed-world v8 check including views);
+  - verified v7→v8 migration with backup and rollback; reset;
+  - the social messaging store and `/api/messages/*` API: requests (R2-S), accept, decline and reconsider, accepted conversations, unread counts and social read receipts, directional blocks, exact replay, rate limits, and a caller-only `viewer` on every response.
+  - Booking-thread, report and moderator runtime remain unavailable (structural tables only; booking threads answer 404).
+- **Evidence:**
+  - Local and CI Vitest 2086/2086 (1941 accepted + 145 new), Playwright 312/312.
+  - Push CI `46814060242` and the single manual dispatch `46815593742` (Windows smoke 26/26) passed on attempt 1.
+  - Fresh AI code review and adversarial security review (about 330 probes): no Critical or High open; every Medium and Low finding fixed with regression tests, or recorded.
+- **Accepted-test adaptations:** only §I.4(a)–(e), AUTH-M08-B1-T0-ADAPT and AUTH-M08-B1-ADAPT-2 (22 migration-chain lines).
+- **For owner decision:** ACC-M08-B1, including the proposed L-M8-11…14 and the five implementation deviations (report §9–§10).
+- **NOT authorized:**
+  - Batch 2 or 3; booking-chat, report or moderator runtime; messaging UI; BroadcastChannel handler changes;
+  - M09; the visual redesign, rewards, deployment;
+  - a PR, a merge or any change to `main`;
+  - new dependencies, CI, timeout or SQLite busy-timeout changes;
+  - real messages or integrations;
+  - any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; L-M8-1…10; all inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M08-B1 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 BATCH 1 AUTHORIZED (AUTH-M08-B1, 2026-12-02, Beijing time); NOT ACCEPTED. M08 PLANNING CHECKPOINT ACCEPTED (ACC-M08-PLAN-DOC).**
 
 - **Accepted:** ACC-M08-PLAN-DOC — planning checkpoint `b5c1f99` (`b5c1f99c65840520ff31e064ef115fde93356bd9`) on `claude/determined-bohr-b2931m`; push CI `46703368565` passed (Linux and Windows unit; smoke skipped on push). OD-M8-ALL, CR-010 and IC-M8-1…8 are binding. `main` = `a4a6f87` (unchanged).

@@ -367,7 +367,16 @@ Every M08 index and trigger lives on an M08 table. `v8SchemaProblems` is closed-
 - The new SQL-integrity, migration, reset, concurrency, isolation and no-network suites are all included and pass.
 
 ## 8. CI (strictly sequential; `ci-<ref>` cancels in-progress runs)
-*(filled in from the actual runs)*
+
+| Run | Event | SHA | Attempt | Jobs | Result |
+|---|---|---|---|---|---|
+| `46708959794` | push (T0 documentation) | `8ecc29d` | 1 | Linux `142862830758`, Windows unit `142862830330`, Windows smoke `142862832974` (skipped) | **success** |
+| `46814060242` | push (tested code) | `f7897de` | 1 | Linux `143231142952`: Vitest 2086/2086 and Playwright 312/312; Windows unit `143231143392`: 2086/2086 (30 s default unchanged); Windows smoke `143231144849`: skipped on push, as expected | **success** |
+| `46815593742` | workflow_dispatch (the single manual dispatch) | `f7897de` (unchanged) | 1 | Linux `143236305058`: 2086/2086 and 312/312; Windows unit `143236304731`: 2086/2086; Windows smoke `143236305095`: **26/26** | **success** |
+
+- No run failed, was cancelled or was re-run.
+- The local commits before `f7897de` were never pushed individually: `b41bad6`, `9956ba3`, `c1eeb2e`, `25c1bab`, `4c75e67` and `73bf580` reached the remote only together, as the history of the single tested-code push.
+- The documentation push of this report (`d49433d` and the close-out commit) follows the dispatch; its CI is recorded in the final handover and the decision log.
 
 ## 9. Clarifications requested by AUTH-M08-B1-ADAPT-2 §4
 
