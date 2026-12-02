@@ -1,5 +1,7 @@
 # M08 Batch 3 report — minimal bilingual messaging UI, client identity safeguards, integration
 
+**Status (2026-12-02, Beijing time): FORMALLY ACCEPTED (ACC-M08-B3, §10).** Accepted tested code `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`); documentation head `845033d9274cdaf90d8ed81305f5ab41b9f901ac`. Final ACC-M08 pending the owner's Windows W1–W10.
+
 **Status (2026-12-02, Beijing time): IMPLEMENTED AND VERIFIED under AUTH-M08-B3 and AUTH-M08-B3-T0-DECISIONS; PRESENTED FOR ACC-M08-B3; NOT ACCEPTED.** Tested code **`7640f50`** (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`) after AUTH-M08-B3-FIX-1 (§9); earlier tested code `81ed219` (`81ed21972081a9b77e3905f24b18a4a77d27838a`) stays in the record; T0 `2208bb1`. Baseline: accepted Batch 2 tested code `d06433e`, documentation head `ec3e78f`. `main` = `a4a6f87` (unchanged). §0 is the T0 record as submitted (its "NOT implemented" labels describe the T0 state).
 
 <details><summary>T0 status line (historical)</summary>
@@ -332,4 +334,16 @@ The supervisor verified `81ed219`, `45a4ec6` and CI `46919389646`, `46922070615`
 - **L-B3-1…3** unchanged.
 - **New L-B3-4 (Low):** while the session read keeps failing (offline or 5xx), an entered messaging screen shows the loading state, fail-closed, and retries every 2 s. After an identity change seen on a non-messaging screen, the badge shows no count until the session is next read (fail-closed).
 - **L-M8-15:** remediated within the demonstrated M08 server-side scope.
+
+## 10. ACC-M08-B3 — formal acceptance (owner, 2026-12-02, Beijing time)
+- **Accepted** for the isolated, fictional classroom prototype, including AUTH-M08-B3-FIX-1, after independent supervisor verification of the references, the final changed-file inventory, the corrected source, the browser regression tests, the bounded test-proxy retry, the documentation close-out and all three CI conclusions.
+- **References:** tested code `7640f50b3ba5e3619334e050b5f713bc4cbc1e62`; documentation head `845033d9274cdaf90d8ed81305f5ab41b9f901ac`; fixture-v8; `main` = `a4a6f87` (unchanged).
+- **Verification:** Vitest 2196/2196; Playwright 376/376; Windows smoke 30/30; typecheck, build, audit. Push CI `46940217005`, manual dispatch `46943600134` and documentation CI `46948915376`, each attempt 1, passed (job ids in the decision log).
+- **Scope:** T1–T4; Proposal S; mandatory Option B generation binding; Proposal C; all approved test adaptations; the minimal bilingual messaging UI; the documented review corrections; AUTH-M08-B3-FIX-1 (route-entry identity synchronization, single-flight session retry, identity-bound badge validation, out-of-order badge protection, five unit tests, sixteen browser executions) and the bounded `route.fetch({ maxRetries: 3 })` test-proxy network retry (not permission to retry assertions, weaken accepted tests or change application networking behaviour; the historical failed local runs and the connection-reset diagnosis stay in the record).
+- **Decisions:**
+  - D-B3-1 and D-B3-2 (as amended in §9.5) and D-B3-3 are accepted. D-B3-2, precisely: before the viewer is established, the badge relies on the matching authoritative session-generation token; once the viewer is known, it additionally requires the exact viewer match; the badge never adopts the viewer itself.
+  - L-B3-1…4 are accepted within classroom scope.
+  - L-M8-15 remediated within the demonstrated M08 server-side scope (this does not establish generation binding for M01–M07 mutations or instantaneous cross-tab display clearing).
+- **Preserved:** L-M8-16 unresolved, **L-M8-17 OPEN**, L-M8-18, and every inherited limitation (**L-B2-2 OPEN**, B1-L10/B1-L11 unresolved, B1-L3/B1-L4, O-05/O-06 OPEN, M01 AC8 PENDING, the 30 s Windows default). CR-010 binding; no independent human review performed.
+- **Next:** the owner's personal W1–W10 with `M08_WINDOWS_RUNBOOK.md` against `7640f50` in `C:\gx-m08-sandbox`, port 8798; final ACC-M08 is a separate decision. Not authorized: final ACC-M08, a PR, a merge, M09, the comprehensive redesign, rewards, deployment.
 

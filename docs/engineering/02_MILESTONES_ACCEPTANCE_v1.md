@@ -1,5 +1,18 @@
 # 共享儿女 | Independently Testable Development Milestones
 
+**CURRENT STATUS — M08 BATCH 3 FORMALLY ACCEPTED (ACC-M08-B3, 2026-12-02, Beijing time). ALL THREE M08 ENGINEERING BATCHES ACCEPTED (ACC-M08-B1, ACC-M08-B2, ACC-M08-B3). FINAL ACC-M08 PENDING THE OWNER'S WINDOWS W1–W10.**
+
+- **Accepted:** ACC-M08-B3 — tested code `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`), documentation head `845033d` (`845033d9274cdaf90d8ed81305f5ab41b9f901ac`) on `claude/determined-bohr-b2931m`; fixture-v8; `main` = `a4a6f87` (unchanged). The commit that adds this paragraph is documentation only.
+  - Evidence: Vitest 2196/2196, Playwright 376/376, Windows smoke 30/30; typecheck, build, audit passed. Push CI `46940217005`, manual dispatch `46943600134` and documentation CI `46948915376` passed on attempt 1.
+  - Scope: T1–T4; Proposal S; mandatory Option B generation binding; Proposal C; the approved test adaptations; the minimal bilingual messaging UI; the review corrections; AUTH-M08-B3-FIX-1 (route-entry identity synchronization, single-flight session retry, identity-bound badge validation, out-of-order badge protection, 5 unit tests, 16 browser executions) and the bounded `route.fetch({ maxRetries: 3 })` test-proxy network retry (not permission to retry assertions, weaken accepted tests or change application networking behaviour; the historical failed local runs and the connection-reset diagnosis stay in the record).
+  - Decisions: D-B3-1 and D-B3-2 as amended (`M08_BATCH3_REPORT.md` §9.5) and D-B3-3 accepted. D-B3-2 precisely: before the viewer is established, the badge relies on the matching authoritative session-generation token; once the viewer is known, it additionally requires the exact viewer match; the badge never adopts the viewer itself. L-B3-1…4 accepted within classroom scope. L-M8-15 remediated within the demonstrated M08 server-side scope (this does not establish generation binding for M01–M07 mutations or instantaneous cross-tab display clearing).
+- **Owner Windows W1–W10:** PENDING. The owner runs `docs/engineering/M08_WINDOWS_RUNBOOK.md` against `7640f50` in the new isolated `C:\gx-m08-sandbox`, port 8798.
+- **NOT authorized:** final ACC-M08; a PR, a merge or any change to `main`; M09; the comprehensive redesign, rewards, deployment; application, test, schema, fixture, dependency, workflow or runbook-procedure changes; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010 (no independent human review performed); L-M8-16 unresolved; **L-M8-17 OPEN**; L-M8-18; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default.
+- **Next:** the owner's W1–W10 results, then a separate final ACC-M08 decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 BATCH 3 CORRECTED UNDER AUTH-M08-B3-FIX-1 (2026-12-02, Beijing time); PRESENTED FOR ACC-M08-B3; NOT ACCEPTED. ACC-M08-B1 and ACC-M08-B2 remain valid. M08 AS A WHOLE NOT ACCEPTED.**
 
 - **Tested code:** `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`) on `claude/determined-bohr-b2931m`; earlier Batch 3 tested code `81ed219` stays in the record; `main` = `a4a6f87` (unchanged). Record: `docs/engineering/M08_BATCH3_REPORT.md` §9; runbook `docs/engineering/M08_WINDOWS_RUNBOOK.md` updated to `7640f50`. The commit that adds this paragraph is documentation only.
