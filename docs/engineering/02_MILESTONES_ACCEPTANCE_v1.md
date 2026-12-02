@@ -1,5 +1,18 @@
 # 共享儿女 | Independently Testable Development Milestones
 
+**CURRENT STATUS — M08 BATCH 2 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M08-B2 (2026-12-02, Beijing time); NOT ACCEPTED. ACC-M08-B1 remains valid. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Tested code:** `d06433e` (`d06433e415eddc4492ea131d9632a556755ce5bc`) on `claude/determined-bohr-b2931m` (T0 `379d9d7`); `main` = `a4a6f87` (unchanged). Report: `docs/engineering/M08_BATCH2_REPORT.md`; security notes: `docs/engineering/M08_SECURITY_NOTES.md`. The commit that adds this paragraph is documentation only.
+- **Scope delivered:** booking-thread readers (companion; recipient self-account; requester only while REL_ACTOR; ∩ `bookingViewFor`) and senders (active, sendable phase from the accepted enums, no block with another reader); GET never creates, creation needs send eligibility; role labels only; the unified inbox; multi-party blocks; message reports; `/api/mod/message-reports` list, detail and close with the historical-involvement conflict of interest; the FIX-1 live identity on every new write.
+- **AUTH-M08-B2-ADAPT-1:** the approved adaptation of the accepted `m08-social-privacy.test.ts:48–61` (Batch 1-only expectation) applied in `5166fa1`; exact diff in report §6.
+- **Evidence:** local and CI Vitest 2166/2166 (2095 accepted + 71 new), Playwright 312/312; push CI `46859202307` passed on attempt 1; no manual dispatch for Batch 2 (§I.3). Fresh AI code review and adversarial security review: no Critical or High; the code-review Medium (conflict-of-interest test gap) fixed and mutation-checked.
+- **For owner decision (ACC-M08-B2):** deviations D-B2-1…7; **L-M8-17** (Medium: identity correlation through block probing; temporary classroom-only acceptance proposed; not resolved); **L-M8-18** (per-request query cost; classroom scale only).
+- **NOT authorized:** Batch 3, messaging UI; session-infrastructure, schema, migration or fixture changes; accepted M06/M07 application changes; blocking-policy changes; other accepted-test edits; dependencies, CI, timeout or SQLite busy-timeout changes; M09; the visual redesign, rewards, deployment; a PR, a merge or any change to `main`; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-1…16 as dispositioned (L-M8-15 temporarily accepted, session-generation proposal due at Batch 3 T0; L-M8-16 unresolved); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M08-B2 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 BATCH 1 FORMALLY ACCEPTED (ACC-M08-B1); M08 BATCH 2 AUTHORIZED (AUTH-M08-B2, 2026-12-02, Beijing time); NOT ACCEPTED. M08 AS A WHOLE NOT ACCEPTED.**
 
 - **Accepted:** ACC-M08-B1 — tested code `6b5037e` (`6b5037ee8cb89e375b5d5d0a58abe89df7d658b6`), documentation head `b41c113` (`b41c11320764beafd25ad201fd6ba8fc892fc282`) on `claude/determined-bohr-b2931m`; `main` = `a4a6f87` (unchanged). Vitest 2095, Playwright 312, Windows smoke 26; push CI `46821805152`; dispatch `46823382733` (attempt 1 failed, attempt 2 rerun passed; the failure stays recorded); documentation CI `46830371485`. Record: `docs/master/09_DECISION_LOG.md` (ACC-M08-B1).

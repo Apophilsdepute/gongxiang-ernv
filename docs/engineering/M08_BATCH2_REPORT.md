@@ -1,6 +1,6 @@
 # M08 Batch 2 report — booking communication, live authorization, reports and moderation
 
-**Status (2026-12-02, Beijing time): IMPLEMENTED AND VERIFIED LOCALLY; NOT PUSHED — ONE ACCEPTED-TEST ADAPTATION AWAITS OWNER APPROVAL (§6); NOT ACCEPTED.** Baseline: accepted Batch 1 tested code `6b5037e`, documentation head `b41c113`; T0 `379d9d7` (push CI `46848939036` passed). `main` = `a4a6f87` (unchanged).
+**Status (2026-12-02, Beijing time): IMPLEMENTED AND VERIFIED; TESTED CODE `d06433e` PUSHED; PRESENTED FOR ACC-M08-B2; NOT ACCEPTED.** Tested code `d06433e` (`d06433e415eddc4492ea131d9632a556755ce5bc`); baseline: accepted Batch 1 code `6b5037e`, documentation `b41c113`; T0 `379d9d7`. `main` = `a4a6f87` (unchanged). The accepted-test adaptation was approved and applied (AUTH-M08-B2-ADAPT-1, §6).
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 
@@ -147,18 +147,18 @@ The Batch 1 FIX-1 logic is now a shared, exported helper `liveIdentity` in `src/
 
 **Tests (new):** `tests/integration/m08-{booking-chat,booking-lifecycle,booking-revocation,reports,moderator-privacy,idor-sweep,m07-compat,booking-concurrency}.test.ts`; `tests/support/m08-booking.ts`; `tests/support/m08-booking-race-worker.ts`.
 
-**Tests (existing):** only the T0 diagnostic line (§0.5). The accepted `tests/integration/m08-social-privacy.test.ts:48–61` is **not edited** (see §6).
+**Tests (existing):** only the T0 diagnostic line (§0.5) and the approved AUTH-M08-B2-ADAPT-1 adaptation of `tests/integration/m08-social-privacy.test.ts:48–61` (§6).
 
 **Documentation:** this report; `docs/engineering/M08_SECURITY_NOTES.md`; the governance and status files.
 
 ## 3. Test evidence
 | Suite | Tests | Covers |
 |---|---|---|
-| `m08-booking-chat` | 14 | R(K) on Path A, Path B and the distinct recipient; GET never writes; creation and idempotency; strict bodies; projections and key allowlists; inert free text; restriction; multi-party blocks; replay after a block |
+| `m08-booking-chat` | 15 | R(K) on Path A, Path B and the distinct recipient; GET never writes; creation and idempotency; strict bodies; projections and key allowlists; inert free text; restriction; multi-party blocks; replay after a block; D-B2-2 read-only POST on an existing thread |
 | `m08-booking-lifecycle` | 8 | the real-enum phase matrix, history retention, replay in a read-only phase |
 | `m08-booking-revocation` | 7 | revoked, generation-B, replacement and unbound managers; unselected applicant; unrelated personas; replay after lost permission |
 | `m08-reports` | 6 | eligibility, duplicates, self-report, cross-thread ids, blocked-out party, strict categories, restriction, no effects |
-| `m08-moderator-privacy` | 8 | 401/403 order, OPS separation, restricted moderator, evidence allowlist, close-only triage, conflicts via membership, bound/revoked/generation-B manager, replacement manager not involved, historical sender or reader after unlinking, reporter |
+| `m08-moderator-privacy` | 9 | 401/403 order, OPS separation, restricted moderator, evidence allowlist, close-only triage, conflicts via membership, bound/revoked/generation-B manager, replacement manager not involved, historical sender or reader after unlinking, reporter; D-B2-3/D-B2-4 added fields and stale-identity precedence |
 | `m08-idor-sweep` | 4 | six personas × every Batch 2 route × own, foreign, unknown and malformed ids; moderator routes |
 | `m08-m07-compat` | 10 | N88 isolation after every M08 mutation type; STOP, emergency, incident, dispute, cancel and venue flows identical with and without blocks; static no-network scan of the Batch 2 files |
 | `m08-booking-concurrency` | 12 | worker races (revoke/block/cancel vs send, create vs create, parallel sends) with coherence checks; FIX-1 interleavings on every new mutation route |
@@ -191,19 +191,34 @@ The Batch 1 FIX-1 logic is now a shared, exported helper `liveIdentity` in `src/
 | S3 | Info | The conflict set reads `self_account_id` live (no runtime writer exists) | Recorded in the security notes |
 | S4 | Info | Extra non-identifying keys (`outcome`, `closed_at`, `booking_id`, `last_seq`); 500 paths carry no `viewer` | Recorded: D-B2-3, D-B2-5; 500 follows L-M8-14 |
 
-## 5. Implementation deviations (for decision at ACC-M08-B2)
-1. **D-B2-1 — read signatures take `now`:** `inbox`, `summary` and `readThread` take the request time, because booking phases come from the accepted time-dependent booking projection (the same clock as the booking GET routes).
-2. **D-B2-2 — opening an existing booking thread** (`POST …/thread` when it exists) returns 200 to any current reader with no write, including restricted, blocked or read-only readers; only *creation* requires S(K) (§C.3 "opens an existing thread read-only").
-3. **D-B2-3 — evidence and inbox keys:** moderator evidence adds `outcome` and `closed_at` (review metadata); booking inbox items add `booking_id` (to reach the existing structured routes) and `last_seq` (as social items already do). None identifies a person.
-4. **D-B2-4 — close precedence:** `expected_viewer` (400/409) is checked before 403 `not_moderator`, as for every M08 write (IC-M8-3, §D.4 step 2); the §F.3 order applies after it.
-5. **D-B2-5 — booking error extras:** `thread_read_only` carries `reason`; new caller-own codes `self_report` (400) and `report_exists` (409).
-6. **D-B2-6 — `app.ts` comment:** the existing M08 comment beside the mount was updated so it does not state that reports are unmounted.
-7. **D-B2-7 — booking titles:** a party sees the companion alias; the companion sees the start time (its projection shows no counterpart name).
+## 5. Implementation deviations (for decision at ACC-M08-B2; none is implicitly approved)
+1. **D-B2-1 — read signatures take `now`.** `inbox`, `summary` and `readThread` (store) take the request time, because a booking's chat phase comes from the accepted, time-dependent booking projection (`bookingViewFor`; `sub_stage = stale` once the start has passed). The routes pass the same clock as the accepted booking GET routes. Effect: none on social behaviour; booking phases agree with the booking screens.
+2. **D-B2-2 — POST on an EXISTING booking thread by a read-only reader.**
+   - **GET** `…/bookings/:bookingId/thread` never writes and never creates; a current reader learns `thread_id` (or null), `can_send` and `read_only_reason`.
+   - **POST** `…/bookings/:bookingId/thread` creates a thread only for a caller with **current send eligibility** S(K) (active, sendable phase, no block with another reader); otherwise 403 `account_restricted`, 409 `thread_read_only` or 403 `send_not_allowed`, and nothing is written. The creation policy is unchanged.
+   - **Departure from the plan's POST wording:** `M08_PLAN.md` §E.4 lists the POST caller as "member of S(K)". When a thread **already exists**, the implementation returns it (200, `can_send: false` with the reason) to any **current reader**, including a restricted, blocked or read-only-phase reader. This follows §C.3 ("a reader not in S(K) opens an existing thread read-only") and is presented for explicit decision.
+   - **Demonstrated** (`m08-booking-chat`, "D-B2-2"): for a restricted reader, a reader involved in a block, and both readers after cancellation, the POST returns the existing thread with no database or audit change (independent-connection snapshot); a non-reader gets the identical 404 with no write; the booking still has exactly one thread. Read authority is checked first in the transaction (`bookingChat(...).readers`), so this path cannot bypass current read authorization or create a thread.
+3. **D-B2-3 — additional response fields.**
+   | Field | Location | Content | Privacy rationale |
+   |---|---|---|---|
+   | `outcome` | moderator evidence (`GET /api/mod/message-reports`, `/:id`, close response) | `null` or a `REPORT_OUTCOMES` enum value | review metadata only; no person, account or booking |
+   | `closed_at` | moderator evidence | `null` or an ISO timestamp | review metadata only; `closed_by` is never returned |
+   | `booking_id` | booking inbox items (`GET /api/messages/inbox`) | the booking id the caller already holds in their own accepted booking projection | identifies the caller's own booking, needed to reach the existing structured booking routes; never a person, handle or account id; social items never carry it |
+   | `last_seq` | booking inbox items | an integer message count marker | already present on social items; no identity |
+   
+   **Demonstrated:** `leaksNothing` asserts no member handle, persona id (`p-`), thread id in evidence, booking id in evidence, message id in evidence, or any fixture display name in the moderator list, detail and closed-report evidence (`m08-moderator-privacy`, including "D-B2-3 / D-B2-4"), and no handle, persona id or counterpart name in booking inbox items and thread views (`m08-booking-chat`).
+4. **D-B2-4 — close precedence.** On `POST /api/mod/message-reports/:id/close`, the live-identity and `expected_viewer` check (400 malformed / 409 `viewer_changed`) runs **before** 403 `not_moderator`, as for every M08 write (IC-M8-3, §D.4 step 2); the §F.3 order (403 `not_moderator` → 403 `conflict_of_interest` → 404) applies after it. **Demonstrated:** a stale-identity close answers the identical 409 (with the caller's own `viewer` only) for a real and an unknown report id, for a moderator and a non-moderator, with no write — so it reveals neither the report's existence nor moderator-only information.
+5. **D-B2-5 — booking error extras.** `thread_read_only` carries a viewer-visible `reason` (`pending_stale`, `booking_ended`, `booking_closed`, `under_review`); new caller-own codes `self_report` (400) and `report_exists` (409). Effect: the caller learns only facts about their own action.
+6. **D-B2-6 — `app.ts` comment.** The existing M08 comment beside the route mounts was corrected so it no longer states that reports and moderation are unmounted (comment only; the code change is one import and one mount line).
+7. **D-B2-7 — booking titles.** A party sees the companion alias from their own booking projection; the companion sees the booking start time (their projection shows no counterpart name). Effect: no new identity disclosure in either direction.
 
-## 6. Accepted-test adaptation requested (NOT applied; owner approval required)
-The accepted Batch 1 test `tests/integration/m08-social-privacy.test.ts:48–61` asserts Batch 1-only behaviour ("booking threads exist structurally but are unreachable in Batch 1": both parties get 404 on their own booking thread). AUTH-M08-B2 authorizes exactly that access, so this is the only failing test in the full run. It was not edited. Proposed exact adaptation (validated only in a scratch copy, 9/9 in that file):
+## 6. Accepted-test adaptation — APPROVED (AUTH-M08-B2-ADAPT-1) and APPLIED in `5166fa1`
+The accepted Batch 1 test `tests/integration/m08-social-privacy.test.ts:48–61` asserted Batch 1-only behaviour ("booking threads exist structurally but are unreachable in Batch 1": both parties got 404 on their own booking thread). AUTH-M08-B2 authorizes exactly that access; the stage-specific requirement is superseded. Exact applied diff (`git diff 61aa687 5166fa1`):
 
 ```diff
+-// inaccessible booking threads (Batch 2 runtime not authorized). Scratch databases only.
++// booking threads reachable only by their current readers (AUTH-M08-B2-ADAPT-1). Scratch databases only.
+@@
 -describe('Booking threads exist structurally but are unreachable in Batch 1', () => {
 -  it('a booking thread (inserted directly) is 404 to its own parties and never listed', async () => {
 +describe('Booking threads are reachable only by their current readers (AUTH-M08-B2 supersedes the Batch 1-only expectation)', () => {
@@ -225,20 +240,43 @@ The accepted Batch 1 test `tests/integration/m08-social-privacy.test.ts:48–61`
      }
 ```
 
-The privacy intent is kept and strengthened: every unrelated persona (now four, previously none) still gets the identical 404 on every thread route with no write and no inbox listing; only the two genuine readers' expectation changes from 404 to 200, as Batch 2 requires.
+**Semantic justification:** the test still builds a genuine booking and its booking thread. The two genuine readers (requester-self and companion) now read it (200, with no database or audit change) and see it in their inboxes, as Batch 2 requires. The refusal side is retained and strengthened: four unrelated personas (previously none) receive the identical 404 on every applicable thread route (read, paged read, send, mark-read, accept, decline, reconsider), each verified to cause no database or audit mutation, and never see the thread in their inbox. The test count is unchanged (a stage-compatibility adaptation, not a deletion). The rest of the file is unchanged. Before the adaptation it was the only failing test; afterwards the file passes 9/9.
 
-## 7. Proposed new limitations (classroom only; for ACC-M08-B2)
-- **L-M8-17 (linkage oracle, S1):** a booking party can link the other party's booking alias to a social handle and display name by scanning block/lift and watching their own `can_send`. Consequence of the approved OD-M8-14 rule. Options for the owner: accept for the classroom; booking-scoped blocks; apply booking blocks only between accounts with a social thread; rate-limit block/lift.
-- **L-M8-18 (per-request cost, L2/S2):** inbox, summary and the moderator list re-derive booking authority per thread or report on every request (linear growth, no moderator pagination). Negligible at classroom scale.
+## 7. Proposed limitations (classroom only; for ACC-M08-B2)
+- **L-M8-17 — identity correlation through block probing (Medium; open; preferred disposition: temporary classroom-only acceptance).**
+  - **Mechanism:** under the approved combination of cross-context blocking (blocks are by social handle, OD-M8-13) and booking-chat send eligibility (a block in either direction with any other current reader bars sending, OD-M8-14), a booking party who blocks a social handle sees their own `can_send` change on the booking thread (GET `…/thread`, inbox items, thread view, the 403 on send) exactly when that handle belongs to another current reader. Scanning the directory with block, check, lift links the counterpart's booking alias to their social handle and display name, in either direction (requester-self ↔ companion; companion ↔ family manager).
+  - **Affected guarantee:** separation of social identity from protected booking identity (§C.1, §C.7; OD-M8-10). **Structural** identifier separation still holds (no booking projection carries a handle, account id or counterpart name); this is an **indirect behavioural inference**, not a field leak. It is not harmless, not resolved and not suitable for genuine sensitive data.
+  - **Remediation alternatives (each needs owner approval; none applied):** booking-scoped blocks that never take a social handle; applying booking-chat blocks only between accounts that already share a social thread; rate-limiting block and lift (reduces probing frequency only — it does **not** eliminate the inference). No weakening of safety-related blocking is proposed. Remediation and an independent security and privacy review are mandatory before genuine public operation.
+- **L-M8-18 — per-request query cost (Low; classroom scale only).**
+  - **Pattern:** for every booking thread a caller is a structural party to, `inbox` (and therefore `summary`, which the client polls every ≤ 3 s) runs `loadVisitCtx` (which loads every manager authorization) and `bookingViewFor` once per candidate reader (up to three; the companion's view also evaluates `meetingDetail`), then block lookups for each reader pair. `GET /threads/:id` derives the booking context twice (probe, then page). `GET /api/mod/message-reports` scans every report and computes `involvedIn` plus the sender's role per report, with no pagination.
+  - **Measured:** about 167 extra prepared statements per booking thread per summary call (security review), about 9.7 ms and 320 statements per inbox call with two booking threads (code review).
+  - **Scaling concern:** linear growth with booking threads per caller and with total reports; polling multiplies it. No production scalability is claimed from the fictional fixture. No optimization or schema change is made.
 
-## 8. Local verification on the final tree (Node 24.22.3; Chromium 1243 via `PW_CHROMIUM_PATH`)
+## 8. Final local verification on the tested code `d06433e` (Node 24.22.3; Chromium 1243 via `PW_CHROMIUM_PATH`)
 - `npm run typecheck`: passed. `npm run build`: passed. `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities.
-- `npx vitest run`: **2163 passed, 1 failed of 2164** (114 files) = the 2095 accepted tests + 69 new Batch 2 tests. The single failure is the superseded accepted test of §6; nothing else fails.
-- `npx playwright test --trace off`: **312/312** (8.8 min).
-- No dependency, workflow, timeout, SQLite busy-timeout, schema, fixture, migration or session-infrastructure change; no accepted M01–M07 application file changed.
+- `npx vitest run`: **2166/2166** (114 files) = the 2095 accepted tests (including the 9 FIX-1 regressions and the adapted `m08-social-privacy` test) + 71 new Batch 2 tests. The previously failing stage-specific test passes (`m08-social-privacy` 9/9). The SQL-integrity, migration, authorization, concurrency and isolation suites are all included and pass; the L-M8-16 diagnostic message is preserved.
+- `npx playwright test --trace off`: **312/312** (9.0 min).
+- The working tree was clean at `d06433e` throughout the run. No dependency, workflow, timeout, SQLite-setting, schema, fixture, migration or session-infrastructure change; no accepted M01–M07 application file changed; the only accepted-test changes are the T0 diagnostic line and the approved §6 adaptation.
 
-## 9. Status and CI plan
-- **Not pushed.** Following the Batch 1 precedent, the tested code is held locally while a known failing test remains; it is pushed once, as tested code, only after the owner decides on §6 (and, if approved, the adaptation is applied and the full gates re-run).
-- Then, strictly sequentially: the tested-code push CI (Linux incl. Playwright, Windows unit; no manual dispatch is planned for Batch 2 per `M08_PLAN.md` §I.3), then the documentation close-out push and its CI.
-- **For owner decision:** the §6 accepted-test adaptation; ACC-M08-B2, including D-B2-1…7 (§5), proposed L-M8-17 and L-M8-18 (§7), and the S1 options.
-- **Still binding:** CR-010; L-M8-1…16 as dispositioned at ACC-M08-B1 (L-M8-15 temporarily accepted, session-generation proposal due at Batch 3 T0; L-M8-16 unresolved); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; the 30 s Windows default.
+## 9. Checkpoints and CI (strictly sequential)
+| Commit | Content |
+|---|---|
+| `379d9d7` | T0: governance (ACC-M08-B1, AUTH-M08-B2) and the L-M8-16 diagnostic line |
+| `37e2166` | T1–T3: booking chat, reports, moderator review, eight new suites |
+| `61aa687` | Batch 2 report and security notes (pending decision) |
+| `5166fa1` | AUTH-M08-B2-ADAPT-1: the approved accepted-test adaptation |
+| `d06433e` | additive tests demonstrating D-B2-2, D-B2-3 and D-B2-4 — **tested code** |
+
+| Run | Event | SHA | Attempt | Jobs | Result |
+|---|---|---|---|---|---|
+| `46848939036` | push (T0) | `379d9d7` | 1 | Linux `143348308546`: 2095/2095, Playwright 312/312; Windows unit `143348308129`: 2095/2095; Windows smoke `143348310967`: skipped on push | **success** |
+| `46859202307` | push (tested code) | `d06433e` | 1 | Linux `143383677552` (10:14:59–10:26:28 UTC): Vitest 2166/2166, Playwright 312/312; Windows unit `143383679434` (10:15:00–10:28:45 UTC): 2166/2166 (30 s default unchanged; `m08-concurrency` passed, no L-M8-16 recurrence); Windows smoke `143383680447`: skipped on push, as expected | **success** |
+
+The local commits `37e2166`, `61aa687` and `5166fa1` reached the remote only with the single tested-code push. The documentation close-out push that adds this table follows; its CI is recorded in the final handover and the decision log.
+
+- No manual dispatch was run for Batch 2 (`M08_PLAN.md` §I.3; AUTH-M08-B2-ADAPT-1 §8).
+
+## 10. For owner decision and still binding
+- **For decision at ACC-M08-B2:** D-B2-1…7 (§5); L-M8-17 (Medium; temporary classroom-only acceptance proposed) and L-M8-18 (§7).
+- **Security review evidence retained** (§4): fixed findings (code review M1, L1, L5) are distinguished from recorded deviations (L3, L4, I1) and from proposed residual limitations (S1 → L-M8-17; L2/S2 → L-M8-18). The implementation is **not** claimed to be free of privacy risk.
+- **Still binding:** CR-010; L-M8-1…16 as dispositioned at ACC-M08-B1 (L-M8-15 temporarily accepted with the session-generation proposal due at Batch 3 T0; L-M8-16 unresolved); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default.
