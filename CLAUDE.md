@@ -1,5 +1,24 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M08 BATCH 1 STALE-SESSION DEFECT REMEDIATED (AUTH-M08-B1-FIX-1, AUTH-M08-B1-FIX-1-CI, 2026-12-02, Beijing time); PRESENTED FOR ACC-M08-B1; NOT ACCEPTED. ACC-M08-PLAN-DOC remains valid.**
+
+- **Corrected tested code:** `6b5037e` (`6b5037ee8cb89e375b5d5d0a58abe89df7d658b6`) on `claude/determined-bohr-b2931m`; earlier tested code `f7897de` stays in the record; `main` = `a4a6f87` (unchanged). Record: `docs/engineering/M08_BATCH1_REPORT.md` §11. The commit that adds this paragraph is documentation only.
+- **FIX-1:** a confirmed High (classroom scope) stale-session defect in the messaging mutation routes — a persona switch, logout, reset or restriction change while the request body was being read could commit a stale write.
+  - Deterministic reproduction (gated request stream with a declared `content-length`; the first harness without it never opened the window and was corrected): 7 of 9 new tests failed before the fix, 9/9 after.
+  - Correction in `src/server/routes/messages.ts` and `src/store/messaging.ts` only: fresh session, account, handle and reset-epoch resolution after the body read; deleted session → 401; account or epoch change → 409 `viewer_changed`; restriction read inside the creation transaction.
+  - Targeted fresh code and security review: no Critical, High or Medium.
+- **Evidence:** local Vitest 2095/2095 and Playwright 312/312; push CI `46821805152` passed. Single manual dispatch `46823382733`: attempt 1 failed (Windows unit 2094/2095, `m08-concurrency.test.ts:121`; cause **unconfirmed**, contention a hypothesis only); attempt 2, the one authorized rerun of the failed job, passed 2095/2095; Linux and Windows smoke 26/26 passed in attempt 1.
+- **For owner decision (ACC-M08-B1):** proposed L-M8-11…14, the five implementation deviations, and the new L-M8-15 (A → B → A stale operation; session-generation design due at Batch 3 T0, separately authorized) and L-M8-16 (unconfirmed Windows concurrency failure).
+- **NOT authorized:**
+  - Batch 2 or 3; session-infrastructure changes; the proposed diagnostic test change; further CI retries;
+  - booking-chat, report or moderator runtime; messaging UI; M09; the visual redesign, rewards, deployment;
+  - a PR, a merge or any change to `main`; new dependencies, CI, timeout or SQLite busy-timeout changes;
+  - real messages or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; L-M8-1…10; all inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M08-B1 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 BATCH 1 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M08-B1 (2026-12-02, Beijing time); NOT ACCEPTED. ACC-M08-PLAN-DOC remains valid.**
 
 - **Tested code:** `f7897de` (`f7897debbd5c0ae088528e0c5f0b6da2d3c75850`) on `claude/determined-bohr-b2931m` (T0 `8ecc29d`); `main` = `a4a6f87` (unchanged). Report: `docs/engineering/M08_BATCH1_REPORT.md`. The commit that adds this paragraph is documentation only.

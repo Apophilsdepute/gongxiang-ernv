@@ -1,6 +1,6 @@
 # M08 Batch 1 report — social messaging foundations
 
-**Status (2026-12-02, Beijing time): IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M08-B1; NOT ACCEPTED.** Tested code `f7897de` (`f7897debbd5c0ae088528e0c5f0b6da2d3c75850`). `main` = `a4a6f87` (unchanged).
+**Status (2026-12-02, Beijing time): IMPLEMENTED AND VERIFIED; STALE-SESSION DEFECT REMEDIATED (AUTH-M08-B1-FIX-1, AUTH-M08-B1-FIX-1-CI); PRESENTED FOR ACC-M08-B1; NOT ACCEPTED.** Corrected tested code `6b5037e` (`6b5037ee8cb89e375b5d5d0a58abe89df7d658b6`); the earlier tested code `f7897de` (`f7897debbd5c0ae088528e0c5f0b6da2d3c75850`) and its evidence (§7, §8) stay in the record. `main` = `a4a6f87` (unchanged). The FIX-1 record is §11.
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 
@@ -413,6 +413,7 @@ Every M08 index and trigger lives on an M08 table. `v8SchemaProblems` is closed-
 6. **Local status map.** The accepted `sendError` in `orders.ts` builds `{error[, field]}` and cannot add `viewer`. IC-M8-3 requires `viewer` on every messaging error except 401, and `thread_id` on the approved refusals. Extending or exporting the shared map would have changed `orders.ts` beyond a STATUS-only edit. A local map in the new route file keeps every accepted route's behaviour unchanged.
 
 ## 10. Remaining limitations and unresolved issues
+- **Added by AUTH-M08-B1-FIX-1 (§11):** the stale-session defect is remediated in `6b5037e`; proposed L-M8-15 (A → B → A) and L-M8-16 (unconfirmed Windows concurrency failure) join the items below.
 - **For decision at ACC-M08-B1:** proposed L-M8-11…14 (§6) and the five implementation deviations:
   1. the local status map;
   2. response shapes aligned with §E.4 after review;
@@ -421,6 +422,68 @@ Every M08 index and trigger lives on an M08 table. `v8SchemaProblems` is closed-
   5. the projection tests living in `m08-social-privacy` instead of a separate `m08-projections` file.
 - **Still binding:** L-M8-1…10 (`M08_PLAN.md` §L.3), L-B4-2, **L-B2-2 OPEN**, B1-L10/B1-L11 unresolved, B1-L3/B1-L4, O-05/O-06 OPEN, M01 AC8 PENDING, CR-010, and all inherited limitations.
 - **Unavailable by design in Batch 1:** booking-thread, message-report and moderator runtime. Their tables exist only structurally, and booking threads answer 404 to everyone.
+
+## 11. AUTH-M08-B1-FIX-1 and AUTH-M08-B1-FIX-1-CI — stale-session defect (2026-12-02, Beijing time)
+
+### 11.1 Finding (supervisor) and classification
+- **Finding:** in `src/server/routes/messages.ts`, every mutation handler resolved the acting account with `who(c)` **before** awaiting the request body (`writeBody`) and then mutated with that captured account. The session object held by the request context is a shared, mutable reference (`src/server/session.ts`):
+  - `/api/ops/switch` changes `actingPersonaId` in place;
+  - login and logout delete the session, but an in-flight request still holds the deleted object, with its persona;
+  - reset clears every persona in place and increments `reset_epoch`.
+  - Separately, `callerActive` (the restriction state) was read before the request-creation transaction.
+- **Severity: High** (classroom scope): a write could commit under an identity that was no longer current, through a deleted session, or after a reset. **Status: remediated in `6b5037e`, subject to the remaining acceptance gates.** This historical High finding stays in the record.
+
+### 11.2 Deterministic reproduction
+- New suite `tests/integration/m08-stale-session.test.ts`. Each test parks a real mutation request at the handler's own body read with a gated request stream (no timing sleeps), changes the session or account through the real routes, then releases the body.
+- **Harness issue found and corrected before any claim was made:** the first version sent the stream without `content-length`. In that case Hono's `bodyLimit` buffers the whole body **before** the session middleware runs, so the window was never opened and 8 of 9 tests passed against the uncorrected code. With a declared `content-length` (as browsers and `@hono/node-server` send it), `bodyLimit` passes the stream through and the handler's own read is the window.
+- **Before FIX-1, 7 of 9 tests failed** (every stale mutation committed, 200/201). **After FIX-1, 9/9 pass.**
+
+| Case | Before FIX-1 | After FIX-1 |
+|---|---|---|
+| A → B switch while a send is pending | committed as A (201) | 409 `viewer_changed`, with B's own viewer; nothing written |
+| Logout (session deleted) | committed (201) | 401 `no_persona` (no viewer); nothing written |
+| Reset while pending | committed into the reset fixture (201) | 401; only the seeds remain |
+| Reset, then the same persona selected again | committed (201) | 409 (reset epoch changed); nothing written |
+| Account restricted before request creation | created (201) | 403 `account_restricted`; no thread |
+| accept, decline, read, block, lift after A → B | committed | 409; M08 tables and audit count unchanged |
+| Rate budget of a refused stale send | consumed | neither account's budget used |
+| A → B → A (documented residual, L-M8-15) | commits as A | commits as A (unchanged) |
+| Operator-only session | 401 | 401 |
+
+### 11.3 Correction (`6b5037e`; only the two allowlisted files)
+- **`src/server/routes/messages.ts`:** after the asynchronous body read, `writeBody` re-resolves the identity from the **live** session store and returns it; each handler then uses only this fresh identity for authorization, limiter keys, `viewer` and store calls. In order:
+  1. the request's session is no longer the live one for its cookie (deleted by login or logout), or has no acting persona → 401;
+  2. the acting account or the reset epoch differs from when the request began → 409 `viewer_changed`;
+  3. a malformed `expected_viewer` → 400; one that differs from the fresh handle → 409 `viewer_changed`.
+  All precede any lookup; responses carry only the caller's own fresh `viewer` (none on 401). Body validation is unchanged.
+- **`src/store/messaging.ts`:** `createRequest` reads the caller's restriction state **inside** its transaction; `callerActive` is no longer passed in. In Batch 1 the restriction gates only request creation (IC-M8-1), so no other write needed it.
+- Unchanged: read routes; block, membership, replay and error-precedence rules; every M01–M07 route; the session infrastructure.
+- Effects of a refused stale mutation: none — no message, thread, read marker, block, audit event, sequence number or rate-counter change.
+
+### 11.4 Review and verification
+- **Targeted fresh code and security review** (independent AI agent; read-only): no Critical, High or Medium. It independently re-ran the suite against the pre-fix code (7 of 9 failed) and confirmed with a probe that the race window is really exercised. Low/Info notes, none requiring a change: a malformed body that races with a switch answers 409 rather than 400; the harness relies on the request stream being read lazily; `tests/support/m08-race-worker.ts` still passes an unused `callerActive` field (harmless).
+- **Local (Node 24.22.3; Chromium 1243 via `PW_CHROMIUM_PATH`):** typecheck and build passed; audit 0 vulnerabilities; Vitest **2095/2095** (106 files: the 1941 accepted tests, 145 Batch 1 tests and 9 FIX-1 tests); Playwright **312/312**. No accepted test, dependency, workflow, timeout or SQLite setting changed.
+
+### 11.5 CI on `6b5037e` (strictly sequential)
+
+| Run | Event | Attempt | Jobs | Result |
+|---|---|---|---|---|
+| `46821805152` | push | 1 | Linux `143257111091`: Vitest 2095/2095, Playwright 312/312 (06:04–06:15 UTC); Windows unit `143257111350`: 2095/2095 (06:04–06:11); Windows smoke `143257113520`: skipped on push | **success** |
+| `46823382733` | workflow_dispatch (the single manual dispatch) | 1 | Linux `143262354586`: 2095/2095, 312/312 (06:16–06:28); Windows smoke `143262354872`: **26/26** (06:16–06:18); Windows unit `143262355097`: **1 failed, 2094 passed** (Vitest duration 651.8 s; 06:16–06:28) | **failure** |
+| `46823382733` | rerun of failed jobs only (AUTH-M08-B1-FIX-1-CI; the one authorized rerun) | 2 | Windows unit `143280947148`: **2095/2095** (Vitest duration 452.4 s; `m08-concurrency` 6/6; 06:59–07:07); Linux and Windows smoke carried over from attempt 1 as `143280949015` and `143280992742` | **success** |
+
+- **Attempt-1 failure (preserved):** `tests/integration/m08-concurrency.test.ts:121`, "eight parallel sends to one thread get contiguous, unique sequence numbers" — `expect(rs.every((r) => r.ok)).toBe(true)` received `false`: one of eight worker-thread sends returned a non-ok result.
+- **Facts:** FIX-1 did not modify `sendMessage`; the test calls the store directly from worker threads (each with its own connection) and bypasses the HTTP handlers; the same SHA passed this test in the Windows push CI; it passed 25/25 local repetitions.
+- **Cause: unconfirmed.** The worker captures the refusal or exception but the test does not print it. SQLite lock contention is a **hypothesis only**, not a diagnosis. The passing rerun does not establish the failure as harmless or purely infrastructural. Recorded as limitation **L-M8-16** and as a reported recurrence of the B1-L10 / L-B2-2 class.
+- **Bounded diagnostic proposal (NOT authorized; for a later decision):** in `tests/integration/m08-concurrency.test.ts`, attach the workers' already captured results to the failing assertions (e.g. `expect(rs.filter((r) => !r.ok), JSON.stringify(rs)).toEqual([])`), without changing any assertion's meaning, worker count, barrier, busy timeout or test budget.
+
+### 11.6 New proposed limitations (classroom only; for ACC-M08-B1)
+- **L-M8-15 (A → B → A stale operation):** a mutation pending at its body read still commits if the operator switches the same session from A to B and back to A before it resumes. A is the session's genuine identity at commit time, so this is not the original wrong-current-identity defect, but it remains a stale-operation concern. A reset in between is refused (epoch check). Preferred remediation: a bounded server-side **session-generation** mechanism, considered with the Batch 3 identity safeguards. **At Batch 3 T0** the following will be submitted for separate authorization: the exact session-generation design; the required accepted-file changes (e.g. `src/server/session.ts`, `src/server/routes/ops.ts`); its interaction with login, logout, switch and reset; regression and compatibility tests; and the distinction between server-side mutation protection and client-side response invalidation (IC-M8-4). No session-infrastructure change is authorized now. No genuine sensitive data or multi-device deployment is permitted under this limitation.
+- **L-M8-16 (unconfirmed Windows concurrency failure):** the attempt-1 failure in §11.5 remains undiagnosed; any recurrence must be reported and investigated without weakening tests or changing timeouts, API contracts or database settings.
+
+### 11.7 Status
+- Still pending formal ACC-M08-B1: L-M8-11…14 and the five implementation deviations (§10), and the new L-M8-15 and L-M8-16.
+- The documentation close-out commit that adds this section is documentation only; its push CI is recorded in the final handover.
 
 ## Appendix A — exact AUTH-M08-B1-ADAPT-2 diff (`git diff -U0 73bf580 f7897de`, trailing provenance comments elided)
 
