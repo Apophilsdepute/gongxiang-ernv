@@ -118,7 +118,7 @@ describe('ordering under concurrency', () => {
       Array.from({ length: 8 }, (_, i) => ({ op: 'send', actorId: i % 2 ? 'p-wang' : 'p-community', target: V8_SEED_THREADS.conversation, body: `并发${i}（虚构）`, key: keyN(30 + i) })),
     );
     reopen();
-    expect(rs.every((r) => r.ok)).toBe(true);
+    expect(rs.every((r) => r.ok), `L-M8-16: ${JSON.stringify(rs.map((r, i) => (r.ok ? null : { worker: i, error: r.error, message: (r as { message?: string }).message })))}`).toBe(true);
     const seqs = (store.db.prepare('SELECT seq FROM messages WHERE thread_id = ? ORDER BY seq').all(V8_SEED_THREADS.conversation) as { seq: number }[]).map((r) => r.seq);
     expect(seqs).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     coherent();

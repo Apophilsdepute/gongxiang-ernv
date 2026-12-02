@@ -1,5 +1,20 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M08 BATCH 1 FORMALLY ACCEPTED (ACC-M08-B1); M08 BATCH 2 AUTHORIZED (AUTH-M08-B2, 2026-12-02, Beijing time); NOT ACCEPTED. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Accepted:** ACC-M08-B1 — tested code `6b5037e` (`6b5037ee8cb89e375b5d5d0a58abe89df7d658b6`), documentation head `b41c113` (`b41c11320764beafd25ad201fd6ba8fc892fc282`) on `claude/determined-bohr-b2931m`; `main` = `a4a6f87` (unchanged). Vitest 2095, Playwright 312, Windows smoke 26; push CI `46821805152`; dispatch `46823382733` (attempt 1 failed, attempt 2 rerun passed; the failure stays recorded); documentation CI `46830371485`. Record: `docs/master/09_DECISION_LOG.md` (ACC-M08-B1).
+  - L-M8-11…14 accepted (L-M8-14 with mandatory Batch 3 fail-closed handling); **L-M8-15 temporarily accepted, classroom only — a server-side session-generation proposal is mandatory at Batch 3 T0**; **L-M8-16 unresolved**; the five Batch 1 deviations accepted.
+- **Authorized:** M08 Batch 2 (T0–T3) — booking-thread reader/sender sets, creation, send and read; the unified inbox; multi-party blocks; reports and `/api/mod/message-reports` with the historical-involvement conflict of interest; FIX-1 protection on every new mutation route; the single L-M8-16 diagnostic assertion message. Report: `docs/engineering/M08_BATCH2_REPORT.md` (allowlist §0.2). The T0 commit that adds this paragraph is governance plus that one test line.
+- **NOT authorized:**
+  - Batch 3, messaging UI; session-infrastructure changes; schema, migration or fixture changes; changes to accepted M06/M07 application files; other accepted-test edits;
+  - new dependencies, CI, timeout or SQLite busy-timeout changes; a manual dispatch without reported evidence;
+  - M09; the visual redesign, rewards, deployment; a PR, a merge or any change to `main`;
+  - real messages, data, payments or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-1…16 as dispositioned; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M08-B2 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 BATCH 1 STALE-SESSION DEFECT REMEDIATED (AUTH-M08-B1-FIX-1, AUTH-M08-B1-FIX-1-CI, 2026-12-02, Beijing time); PRESENTED FOR ACC-M08-B1; NOT ACCEPTED. ACC-M08-PLAN-DOC remains valid.**
 
 - **Corrected tested code:** `6b5037e` (`6b5037ee8cb89e375b5d5d0a58abe89df7d658b6`) on `claude/determined-bohr-b2931m`; earlier tested code `f7897de` stays in the record; `main` = `a4a6f87` (unchanged). Record: `docs/engineering/M08_BATCH1_REPORT.md` §11. The commit that adds this paragraph is documentation only.
