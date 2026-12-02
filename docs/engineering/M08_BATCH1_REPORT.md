@@ -1,6 +1,6 @@
 # M08 Batch 1 report — social messaging foundations
 
-**Status (2026-12-02, Beijing time): T0 CHECKPOINT — AUTHORIZED (AUTH-M08-B1), NOT ACCEPTED.** This report grows with each checkpoint. It is presented for ACC-M08-B1 only after T3 and every gate are complete.
+**Status (2026-12-02, Beijing time): IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M08-B1; NOT ACCEPTED.** Tested code `f7897de` (`f7897debbd5c0ae088528e0c5f0b6da2d3c75850`). `main` = `a4a6f87` (unchanged).
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 
@@ -196,6 +196,8 @@ Any further failure found in the T2/T3 full runs is reported with exact lines, r
 | T3 | `c1eeb2e` | Social messaging store and HTTP API; integration suites | `9956ba3` |
 | Review fixes | `25c1bab` | Fresh AI code-review findings 1–7 | `c1eeb2e` |
 | Security fixes | `4c75e67` | Adversarial security-review findings 3 and 4 | `25c1bab` |
+| Report draft | `73bf580` | Documentation only (local) | `4c75e67` |
+| **Tested code** | **`f7897de`** | AUTH-M08-B1-ADAPT-2 adaptations and the m08-migration complement; pushed once | `73bf580` |
 
 ## 2. Changed-file inventory (`git diff --name-only 8ecc29d HEAD`)
 
@@ -210,7 +212,7 @@ Any further failure found in the T2/T3 full runs is reported with exact lines, r
 - `tests/support/m08.ts`, `tests/support/m08-fixture-v7.ts`, `tests/support/m08-race-worker.ts`.
 - The allowlisted `m08-projections.test.ts` was not created: the projection-contract tests (N92–N93) live in `m08-social-privacy.test.ts`.
 
-**Accepted tests and support (approved adaptations only, §3):** 18 test files and the two approved helpers.
+**Accepted tests and support (approved adaptations only, §3):** the §I.4(a)–(e), T0-ADAPT and ADAPT-2 lines across 18 accepted test files, and the two approved helpers. No other accepted test changed.
 
 ## 3. Accepted-test adaptation inventory
 
@@ -223,8 +225,9 @@ Any further failure found in the T2/T3 full runs is reported with exact lines, r
 | §I.4(e) | `m07-sql-guards:378,379,381,383,553`; `proposals-sql-guards:478`; `migration-v6:167,170,172` | Message pattern `fixture-v7` → `fixture-v8` only (the database under test is genuinely v8); tamper SQL and refusal reasons unchanged. `m07-migration:233` (historical v6→v7 step) keeps v7; `m07-cascade:115` unchanged and passing |
 | §I.4(f) | `tests/support/fixture-v6.ts`, `tests/support/fixture-v5.ts` | Exactly as approved: comment, `V8_TABLES` import, reversed drop loop before the V7 loop |
 | T0-ADAPT | `tests/unit/domain.test.ts:6, 32` | `fixtureV7` → `fixtureV8` |
+| ADAPT-2 | 6 migration suites, 22 lines (§3.1, Appendix A) | One more chained backup and audit event: counts +1, `at(-k)` shifted, backup filters extended |
 
-### 3.1 Further adaptation found at T2 — NOT applied; owner approval requested
+### 3.1 Migration-chain adaptations — APPROVED (AUTH-M08-B1-ADAPT-2, 2026-12-02) and APPLIED in `f7897de`
 
 The v7→v8 step writes one more verified backup (`demo-fixture-v7-…`) and one more `fixture_upgrade` audit event in every chained upgrade. Eight accepted migration tests count those exactly. Their failures are the only failures in the full suite.
 
@@ -256,7 +259,20 @@ That is 22 single-line edits across 6 files:
 | `m07-migration.test.ts` | 112 | `+ 1` → `+ 2` |
 | `m07-migration.test.ts` | 113, 144 | `at(-1)` → `at(-2)` |
 
-Every assertion keeps its meaning: the same upgrade step's event is checked, with the same expected content. The edits were validated in a scratch copy of the repository (all 92 migration tests pass), not in the repository itself.
+Every assertion keeps its meaning: the same upgrade step's event is checked, with the same expected content. The edits were first validated in a scratch copy of the repository (all 92 migration tests passed there).
+
+**Applying them:**
+- The applied diff was verified line by line against the approved semantic inventory before it was applied: exactly 22 lines in the 6 files.
+- The six files were unchanged since `c1eeb2e`, the commit the scratch copy was built from.
+- The exact diff is in Appendix A.
+
+**Complement for `m07-migration:105`:** the new `m08-migration` v6 → v8 chain test asserts:
+- the exact backup inventory: exactly two files, one `demo-fixture-v6-*` and one `demo-fixture-v7-*`;
+- that the v7 backup is labelled `fixture-v7`;
+- that its file and SHA-256 are recorded in the v8 meta;
+- the exact v7 → v8 audit detail and its position.
+
+The first `m08-migration` test also verifies the v7 backup's fingerprint against the live database before the upgrade. All eight previously failing historical tests pass.
 
 ## 4. Implemented scope
 
@@ -334,7 +350,7 @@ Every M08 index and trigger lives on an M08 table. `v8SchemaProblems` is closed-
 - **L-M8-13:** the D1 directory lists every fictional account, including the moderator persona, by display name.
 - **L-M8-14:** the API error envelopes of the accepted middleware (403 `cross_origin_rejected`, 415, 413, unmatched routes) carry no `viewer`. This is accepted infrastructure, unchanged.
 
-## 7. Local verification on `4c75e67` (Node 24.22.3; Chromium 1243 via `PW_CHROMIUM_PATH`, B1-L1 precedent)
+## 7a. Earlier local verification on `4c75e67` (before AUTH-M08-B1-ADAPT-2) (Node 24.22.3; Chromium 1243 via `PW_CHROMIUM_PATH`, B1-L1 precedent)
 - `npm run typecheck`: passed.
 - `npx vitest run`: **2078 passed, 8 failed of 2086** (105 files).
   - The 8 failures are exactly the §3.1 migration-chain assertions awaiting approval; nothing else fails.
@@ -343,8 +359,140 @@ Every M08 index and trigger lives on an M08 table. `v8SchemaProblems` is closed-
 - `npx playwright test --trace off`: **312/312** (8.4 min). The guest `#/messages` smoke check (`demo.spec.ts`) passes unchanged.
 - No dependency, workflow, timeout, SQLite busy-timeout or accepted-test change beyond §3. New worker races and migration tests carry explicit per-test budgets (60 s and 20 s), like the accepted M07 suites.
 
-## 8. CI — not yet run (deliberately)
-No tested-code push yet. The 8 known failures would make the push CI fail certainly. After the §3.1 decision, the plan is a single push of the tested code, then exactly one manual dispatch on the same SHA, then this report's documentation push, each strictly after the previous run completes (the `ci-<ref>` concurrency group cancels in-progress runs).
+## 7. Final local verification on the tested code `f7897de` (Node 24.22.3; Chromium 1243 via `PW_CHROMIUM_PATH`)
+- `npm run typecheck`: passed.
+- `npx vitest run`: **2086/2086** (105 files) — all 1941 accepted tests plus 145 new M08 tests; the eight formerly failing migration-chain tests pass.
+- `npm run build`: passed. `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities.
+- `npx playwright test --trace off`: **312/312** (8.4 min).
+- The new SQL-integrity, migration, reset, concurrency, isolation and no-network suites are all included and pass.
 
-## 9. Status
-**Batch 1 implementation and reviews are complete. Presentation for ACC-M08-B1 is BLOCKED on the owner's decision on §3.1.** `main` = `a4a6f87`, unchanged.
+## 8. CI (strictly sequential; `ci-<ref>` cancels in-progress runs)
+*(filled in from the actual runs)*
+
+## 9. Clarifications requested by AUTH-M08-B1-ADAPT-2 §4
+
+1. **Pre-acceptance read receipts (L-M8-12).**
+   - The only thing disclosed is the recipient's `last_read_seq` number, as `counterpart_read_seq`.
+   - It is null until the conversation is accepted.
+   - The marker's `updated_at` time, the moment of reading and any other read detail are never returned.
+   - After acceptance, a value of 1 tells the requester that the recipient had marked the request message read; nothing more.
+2. **Identical refusals vs inbox inference (L-M8-11).**
+   - Every HTTP refusal a blocked or declined requester can trigger is byte-identical: `POST /requests` → 403 `{error: 'request_not_allowed', viewer}`, and thread routes → 404 `{error: 'not_found', viewer}`.
+   - What differs is state the approved §C.6 read rule makes visible to the requester:
+     - after a plain decline, the requester can still read their own request and sees it in the outbox as `not_accepted`;
+     - after a block, they lose read access, so the thread disappears from their inbox.
+   - That inference follows from the approved policy, not from a response difference. It is recorded, not removed.
+3. **Moderator in the directory (L-M8-13).**
+   - The directory returns only `{handle, display_name, blocked_by_me}` for every fictional account (D1).
+   - Being listed grants nothing: every thread read and write requires live membership (`readableSocial`), and the moderator role is not consulted anywhere in the messaging store.
+   - `m08-social-privacy` verifies that the moderator persona gets the identical 404 on a seeded thread and sees an empty inbox.
+   - The moderator can message only as an ordinary member (OD-M8-25).
+4. **Inherited responses without `viewer` (L-M8-14).** Exactly:
+   - 421 `host_not_allowed` (`guards.ts:78`);
+   - 403 `cross_origin_rejected` and 415 `json_required` (`guards.ts:12, 15`);
+   - 413 `payload_too_large` and 500 `server_error` (`app.ts:129–130`);
+   - 404 `not_found` for unmatched paths (`app.ts:124`);
+   - by design, 401 `no_persona`;
+   - also the messaging route's own 500 `server_error` for an unmapped code.
+
+   **Batch 3 obligation:** the client must treat any response without `viewer` as not confirming identity. It applies no data from it, keeps no draft or pending send bound to it, and shows only a generic, neutral error; on 401 it clears messaging state. A missing `viewer` must never be read as a match.
+5. **Refused-request limits after lockout.**
+   - While an account is locked, every request attempt that reaches the lockout check answers 429 `rate_limited`, with nothing written.
+   - Attempts during the lockout are not counted and do not extend it (code-review finding 7, with a unit test).
+   - Following the approved §D.4 order, an unknown handle (404) and a self-request (400) are answered before the lockout check, and an exact replay is answered as a replay. None of them writes or reveals anything beyond the public directory.
+   - The lockout ends exactly 10 minutes after it began, unaffected by attempts during it.
+6. **Local status map.** The accepted `sendError` in `orders.ts` builds `{error[, field]}` and cannot add `viewer`. IC-M8-3 requires `viewer` on every messaging error except 401, and `thread_id` on the approved refusals. Extending or exporting the shared map would have changed `orders.ts` beyond a STATUS-only edit. A local map in the new route file keeps every accepted route's behaviour unchanged.
+
+## 10. Remaining limitations and unresolved issues
+- **For decision at ACC-M08-B1:** proposed L-M8-11…14 (§6) and the five implementation deviations:
+  1. the local status map;
+  2. response shapes aligned with §E.4 after review;
+  3. the caller-own codes `blocked_by_you`, `self_request`, `self_block` and `invalid_query`;
+  4. the lockout checked after the handle lookup, as the §D.4 order specifies;
+  5. the projection tests living in `m08-social-privacy` instead of a separate `m08-projections` file.
+- **Still binding:** L-M8-1…10 (`M08_PLAN.md` §L.3), L-B4-2, **L-B2-2 OPEN**, B1-L10/B1-L11 unresolved, B1-L3/B1-L4, O-05/O-06 OPEN, M01 AC8 PENDING, CR-010, and all inherited limitations.
+- **Unavailable by design in Batch 1:** booking-thread, message-report and moderator runtime. Their tables exist only structurally, and booking threads answer 404 to everyone.
+
+## Appendix A — exact AUTH-M08-B1-ADAPT-2 diff (`git diff -U0 73bf580 f7897de`, trailing provenance comments elided)
+
+```diff
+diff --git a/tests/integration/m07-migration.test.ts b/tests/integration/m07-migration.test.ts
+index f0f5b41..e10e515 100644
+--- a/tests/integration/m07-migration.test.ts
++++ b/tests/integration/m07-migration.test.ts
+@@ -105 +105 @@ describe('successful v6→v7 upgrade preserves all M06 data', () => {
+-    expect(backups()).toEqual([name]);
++    expect(backups().filter((f) => !f.startsWith('demo-fixture-v7-'))).toEqual([name]);
+@@ -112,2 +112,2 @@ describe('successful v6→v7 upgrade preserves all M06 data', () => {
+-    expect(events).toHaveLength(rows.audit_events!.length + 1);
+-    expect(JSON.parse(events.at(-1)!.detail)).toEqual({
++    expect(events).toHaveLength(rows.audit_events!.length + 2);
++    expect(JSON.parse(events.at(-2)!.detail)).toEqual({
+@@ -144 +144 @@ describe('deterministic binding back-fill (OD-M7-19): ambiguity and gaps fail sa
+-    expect(JSON.parse(s.auditEvents().at(-1)!.detail).bindings).toEqual({ self: 1, manager: 0, unbound: 1 });
++    expect(JSON.parse(s.auditEvents().at(-2)!.detail).bindings).toEqual({ self: 1, manager: 0, unbound: 1 });
+diff --git a/tests/integration/migration-v3.test.ts b/tests/integration/migration-v3.test.ts
+index 4fc693a..19d9bcd 100644
+--- a/tests/integration/migration-v3.test.ts
++++ b/tests/integration/migration-v3.test.ts
+@@ -116,5 +116,5 @@ describe('successful v2→v3 upgrade (MIG3-7, MIG3-8)', () => {
+-    expect(events).toHaveLength(auditBefore.n + 5);
+-    expect(events.at(-5)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' });
+-    expect(JSON.parse(events.at(-4)!.detail)).toMatchObject({ from: 'fixture-v3', to: 'fixture-v4' });
+-    expect(JSON.parse(events.at(-3)!.detail)).toMatchObject({ from: 'fixture-v4', to: 'fixture-v5' });
+-    expect(JSON.parse(events.at(-5)!.detail)).toEqual({
++    expect(events).toHaveLength(auditBefore.n + 6);
++    expect(events.at(-6)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' });
++    expect(JSON.parse(events.at(-5)!.detail)).toMatchObject({ from: 'fixture-v3', to: 'fixture-v4' });
++    expect(JSON.parse(events.at(-4)!.detail)).toMatchObject({ from: 'fixture-v4', to: 'fixture-v5' });
++    expect(JSON.parse(events.at(-6)!.detail)).toEqual({
+diff --git a/tests/integration/migration-v4.test.ts b/tests/integration/migration-v4.test.ts
+index 572de94..a1fd13f 100644
+--- a/tests/integration/migration-v4.test.ts
++++ b/tests/integration/migration-v4.test.ts
+@@ -172,4 +172,4 @@ describe('successful v3→v4 upgrade preserves all M03 data (MIG4-1)', () => {
+-    expect(events).toHaveLength(rowsBefore.audit_events!.length + 4);
+-    expect(events.at(-4)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' });
+-    expect(JSON.parse(events.at(-4)!.detail)).toEqual({ from: 'fixture-v3', to: 'fixture-v4', backup_file: `backups/${name}`, backup_sha256: sha256(file) });
+-    expect(JSON.parse(events.at(-3)!.detail)).toMatchObject({ from: 'fixture-v4', to: 'fixture-v5' });
++    expect(events).toHaveLength(rowsBefore.audit_events!.length + 5);
++    expect(events.at(-5)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' });
++    expect(JSON.parse(events.at(-5)!.detail)).toEqual({ from: 'fixture-v3', to: 'fixture-v4', backup_file: `backups/${name}`, backup_sha256: sha256(file) });
++    expect(JSON.parse(events.at(-4)!.detail)).toMatchObject({ from: 'fixture-v4', to: 'fixture-v5' });
+diff --git a/tests/integration/migration-v5.test.ts b/tests/integration/migration-v5.test.ts
+index 41d11d4..2782a58 100644
+--- a/tests/integration/migration-v5.test.ts
++++ b/tests/integration/migration-v5.test.ts
+@@ -128 +128 @@ describe('successful v4→v5 upgrade preserves all M04 data (MIG5-1)', () => {
+-    expect(backups().filter((f) => !f.startsWith('demo-fixture-v5-') && !f.startsWith('demo-fixture-v6-'))).toEqual([name]);
++    expect(backups().filter((f) => !f.startsWith('demo-fixture-v5-') && !f.startsWith('demo-fixture-v6-') && !f.startsWith('demo-fixture-v7-'))).toEqual([name]);
+@@ -138,3 +138,3 @@ describe('successful v4→v5 upgrade preserves all M04 data (MIG5-1)', () => {
+-    expect(events).toHaveLength(rowsBefore.audit_events!.length + 3);
+-    expect(events.at(-3)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' });
+-    expect(JSON.parse(events.at(-3)!.detail)).toEqual({ from: 'fixture-v4', to: 'fixture-v5', backup_file: `backups/${name}`, backup_sha256: sha256(file) });
++    expect(events).toHaveLength(rowsBefore.audit_events!.length + 4);
++    expect(events.at(-4)).toMatchObject({ actor: 'system', operation: 'fixture_upgrade' });
++    expect(JSON.parse(events.at(-4)!.detail)).toEqual({ from: 'fixture-v4', to: 'fixture-v5', backup_file: `backups/${name}`, backup_sha256: sha256(file) });
+diff --git a/tests/integration/migration-v6.test.ts b/tests/integration/migration-v6.test.ts
+index 4cd454c..41172f8 100644
+--- a/tests/integration/migration-v6.test.ts
++++ b/tests/integration/migration-v6.test.ts
+@@ -77 +77 @@ describe('successful v5→v6 upgrade preserves all M05 data', () => {
+-    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-'))).toEqual([name]);
++    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-') && !f.startsWith('demo-fixture-v7-'))).toEqual([name]);
+@@ -84,2 +84,2 @@ describe('successful v5→v6 upgrade preserves all M05 data', () => {
+-    expect(events).toHaveLength(audits.length + 2);
+-    expect(JSON.parse(events.at(-2)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) });
++    expect(events).toHaveLength(audits.length + 3);
++    expect(JSON.parse(events.at(-3)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) });
+diff --git a/tests/integration/migration.test.ts b/tests/integration/migration.test.ts
+index ad9d27c..fd14d09 100644
+--- a/tests/integration/migration.test.ts
++++ b/tests/integration/migration.test.ts
+@@ -85 +85 @@ describe('successful upgrade (MIG-8)', () => {
+-    expect(audit.map((e) => e.operation)).toEqual(['fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade']);
++    expect(audit.map((e) => e.operation)).toEqual(['fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade']);
+@@ -101 +101 @@ describe('successful upgrade (MIG-8)', () => {
+-    expect(s.auditEvents()).toHaveLength(6);
++    expect(s.auditEvents()).toHaveLength(7);
+```
