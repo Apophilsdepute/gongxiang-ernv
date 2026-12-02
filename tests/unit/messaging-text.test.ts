@@ -86,3 +86,23 @@ describe('B1 code review finding 5: nothing invisible, nothing silently trimmed'
   });
 });
 
+describe('B1 adversarial review finding 4: smuggling and stacking characters', () => {
+  it('refuses the braille blank, private-use characters, stray or repeated variation selectors and mark floods', () => {
+    for (const s of [
+      '\u2800',
+      'a\ue000b',
+      'a\u{f0000}',
+      '\ufe0fhi',
+      'a\ufe0f\ufe0f',
+      'a\u{e0100}\u{e0101}\u{e0102}',
+      'hi \u{e0100}',
+      'e\u0301\u0301\u0301\u0301\u0301',
+    ]) bad(s);
+  });
+  it('accepts real emoji presentation, keycaps, ZWJ sequences and stacked Vietnamese diacritics', () => {
+    for (const s of ['\u2764\ufe0f', '1\ufe0f\u20e3', '\ud83d\udc69\u200d\u2764\ufe0f\u200d\ud83d\udc68', 'Vi\u00ea\u0323t', 'e\u0301\u0302\u0323\u0304']) {
+      expect(normalizeBody(s).ok, JSON.stringify(s)).toBe(true);
+    }
+  });
+});
+

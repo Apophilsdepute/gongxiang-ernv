@@ -835,8 +835,14 @@ const V8_WATCHED_TRIGGER_TABLES = new Set(['role_grants']);
 /** Every trigger that reaches into an M08 table by name. */
 const V8_RELEVANT_SQL = /\b(member_handles|threads|messages|thread_reads|blocks|message_reports)\b/i;
 const v8ExpectedCache = new Map<string, Map<string, SchemaObj>>();
+/**
+ * Views are part of the closed world too (B1 adversarial review finding 3): a view over an M08 table would
+ * let a trigger elsewhere read or copy message content without naming the table. The reference schema has
+ * no view, so any view whose SQL names an M08 table is reported as unexpected.
+ */
 const v8Relevant = (o: SchemaObj) =>
   M08_OWNED.has(o.tbl_name.toLowerCase()) ||
+  (o.type === 'view' && V8_RELEVANT_SQL.test(o.sql ?? '')) ||
   (o.type === 'trigger' && (V8_RELEVANT_SQL.test(o.sql ?? '') || V8_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase())));
 
 /**

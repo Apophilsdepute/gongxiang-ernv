@@ -372,3 +372,19 @@ describe('B1 code review findings 1 and 2: REPLACE through any unique key; decid
     refused(() => run("INSERT INTO message_reports VALUES (?, ?, 'p-wang', 'spam', 'open', NULL, 'p-moderator', ?, NULL)", hid('mr'), m, T1), /CHECK constraint failed/);
   });
 });
+
+describe('B1 adversarial review finding 3: views are part of the closed world', () => {
+  it('a view over messages (used by a trigger elsewhere to copy bodies into the audit log) makes open refuse', () => {
+    store.close();
+    const raw = new DatabaseSync(join(dir, 'demo.sqlite'), { enableForeignKeyConstraints: true });
+    try {
+      raw.exec('CREATE VIEW vv AS SELECT body FROM messages');
+      raw.exec("CREATE TRIGGER zz AFTER INSERT ON audit_events WHEN NEW.operation <> 'leak' BEGIN INSERT INTO audit_events(at, actor, operation, detail) SELECT NEW.at, NEW.actor, 'leak', group_concat(body, '|') FROM vv; END");
+    } finally {
+      raw.close();
+    }
+    expect(() => (store = openStore(dir))).toThrow(/fixture-v8 schema mismatch.*unexpected view vv/);
+    store = openStore(mkdtempSync(join(tmpdir(), 'gx-m08-sql-x-')));
+  });
+});
+

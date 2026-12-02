@@ -17,7 +17,15 @@ const ZWJ = '\u200d';
 /** Well-formed UTF-16: no unpaired surrogate (checked without the `u` flag, code unit by code unit). */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 /** Characters that render as nothing on their own: whitespace, ZWJ, combining marks, Hangul fillers. */
-const INVISIBLE = /^[\s\u200d\p{M}\u115f\u1160\u3164\uffa0]$/u;
+const INVISIBLE = /^[\s\u200d\p{M}\u115f\u1160\u3164\uffa0\u2800]$/u;
+/** Private-use characters (no meaning shared between users; a smuggling channel). */
+const PRIVATE_USE = /^\p{Co}$/u;
+/** Variation selectors (BMP and supplementary). */
+const VARIATION_SELECTOR = /^[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]$/u;
+/** Combining marks. */
+const MARK = /^\p{M}$/u;
+/** At most this many combining marks may follow one base character. */
+export const MAX_MARKS_PER_BASE = 4;
 /** Line/paragraph separators (Zl/Zp). */
 const SEPARATORS = /[\u2028\u2029]/u;
 /** Noncharacters: U+FDD0–U+FDEF and the last two code points of every plane. */
@@ -50,8 +58,22 @@ export function normalizeBody(input: unknown): TextResult {
   const codePoints = [...text];
   if (codePoints.length > BODY_MAX_CHARS) return { ok: false };
   if (text.split('\n').length > BODY_MAX_LINES) return { ok: false };
-  // Nothing visible: only whitespace, ZWJ, combining marks or Hangul filler characters.
+  // Nothing visible: only whitespace, ZWJ, combining marks, Hangul fillers or the braille blank.
   if (codePoints.every((ch) => INVISIBLE.test(ch))) return { ok: false };
+  // Smuggling and stacking (B1 adversarial review finding 4): no private-use character; a variation
+  // selector only directly after a visible base character and never two in a row; at most
+  // MAX_MARKS_PER_BASE combining marks (variation selectors included) after one base character.
+  let prev: string | undefined;
+  let marks = 0;
+  for (const ch of codePoints) {
+    if (PRIVATE_USE.test(ch)) return { ok: false };
+    const vs = VARIATION_SELECTOR.test(ch);
+    const mark = vs || MARK.test(ch);
+    if (vs && (prev === undefined || VARIATION_SELECTOR.test(prev) || INVISIBLE.test(prev))) return { ok: false };
+    marks = mark ? marks + 1 : 0;
+    if (marks > MAX_MARKS_PER_BASE) return { ok: false };
+    prev = ch;
+  }
   return { ok: true, body: text };
 }
 
