@@ -1,6 +1,6 @@
 // M08 Batch 1 T3 (AUTH-M08-B1; M08_PLAN.md §C.1, §C.7, §D.1, §E.4; P-11, P-12; N6–N15, N60 social part, N92–N93):
 // direct-object references, impersonation keys, existence oracles, projection allowlists and the
-// inaccessible booking threads (Batch 2 runtime not authorized). Scratch databases only.
+// booking threads reachable only by their current readers (AUTH-M08-B2-ADAPT-1). Scratch databases only.
 import { afterEach, describe, expect, it } from 'vitest';
 import { json, makeBookingApp, noWrite, pathA, type T } from '../support/bookings-http.ts';
 import { act, as, blockP, get, HANDLE, key, type MC, post, request, SEED, send, thread } from '../support/m08.ts';
@@ -45,8 +45,8 @@ describe('P-11 / N6–N7: an unrelated member reads or writes nothing by id', ()
   });
 });
 
-describe('Booking threads exist structurally but are unreachable in Batch 1', () => {
-  it('a booking thread (inserted directly) is 404 to its own parties and never listed', async () => {
+describe('Booking threads are reachable only by their current readers (AUTH-M08-B2 supersedes the Batch 1-only expectation)', () => {
+  it('a booking thread (inserted directly) is readable and listed for its own parties, and the identical 404 for everyone else', async () => {
     const t = app();
     const { bookingId } = pathA.pending(t);
     const at = new Date(t.clock.ms).toISOString();
@@ -55,7 +55,12 @@ describe('Booking threads exist structurally but are unreachable in Batch 1', ()
       .run(bookingId, at, at);
     for (const persona of ['p-wang', 'p-chen']) {
       const m = await as(t, persona);
-      for (const call of routesFor(m, 'th-00000000000000b1')) expect(await call()).toEqual(notFound(m));
+      expect((await noWrite(t, () => thread(m, 'th-00000000000000b1'))).status).toBe(200);
+      expect(JSON.stringify((await get(m, '/inbox')).body)).toContain('th-00000000000000b1');
+    }
+    for (const persona of ['p-zhou', 'p-community', 'p-li-daughter', 'p-moderator']) {
+      const m = await as(t, persona);
+      for (const call of routesFor(m, 'th-00000000000000b1')) expect(await noWrite(t, call)).toEqual(notFound(m));
       expect(JSON.stringify((await get(m, '/inbox')).body)).not.toContain('th-00000000000000b1');
     }
   });
