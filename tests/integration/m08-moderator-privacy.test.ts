@@ -95,6 +95,29 @@ describe('N39 / N100: evidence is one message fragment and review metadata', () 
   });
 });
 
+describe('D-B2-3 / D-B2-4: added fields and stale-identity precedence reveal nothing', () => {
+  it('closed evidence adds only an outcome enum and a timestamp; a stale-identity close is the identical 409 for real and unknown reports, before any authority or lookup', async () => {
+    const t = m8app();
+    const id = await seededReport(t);
+    const mod = await as(t, 'p-moderator');
+    expect((await modClose(mod, id, 'reviewed_no_action')).status).toBe(200);
+    const d = await modGet(mod, id);
+    const report = d.body.report as Record<string, unknown>;
+    expect(report.outcome).toBe('reviewed_no_action');
+    expect(String(report.closed_at)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    leaksNothing(d.body, mod.viewer, ['p-', 'th-', 'bk-', 'ms-', 'closed_by', ...NAMES]);
+    for (const [who, persona] of [
+      [mod, 'p-moderator'],
+      [await as(t, 'p-chen'), 'p-chen'],
+    ] as const) {
+      const real = await noWrite(t, () => modClose(who, id, 'reviewed_noted', HANDLE['p-zhou']));
+      const unknown = await noWrite(t, () => modClose(who, 'mr-0000000000000000', 'reviewed_noted', HANDLE['p-zhou']));
+      expect(real).toEqual({ status: 409, body: { error: 'viewer_changed', viewer: HANDLE[persona] } });
+      expect(unknown).toEqual(real);
+    }
+  });
+});
+
 describe('N39: close-only triage', () => {
   it('close is strict, audited by id, changes nothing else, replays exactly and refuses any other change', async () => {
     const t = m8app();

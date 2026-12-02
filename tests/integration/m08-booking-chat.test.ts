@@ -3,6 +3,7 @@
 // manager with an accountless recipient, Path B with a distinct account-holding recipient). N27–N31,
 // N92–N93, N102, N107–N109. Scratch databases only.
 import { afterEach, describe, expect, it } from 'vitest';
+import { cancel } from '../support/bookings.ts';
 import { noWrite, pathA, pathB, restrict } from '../support/bookings-http.ts';
 import { as, blockP, countOf, get, HANDLE, key, liftP, markRead, post, thread } from '../support/m08.ts';
 import {
@@ -110,6 +111,28 @@ describe('N27 / §C.3: creation requires current send eligibility and is idempot
     expect((await openBT(wang, bookingId, { booking_id: bookingId })).body).toMatchObject({ error: 'invalid_body', field: 'body' });
     expect((await post(wang, `/bookings/${bookingId}/thread`, {}, HANDLE['p-chen']!)).body).toEqual({ error: 'viewer_changed', viewer: HANDLE['p-wang'] });
     expect(countOf(t, 'threads')).toBe(2);
+  });
+
+  it('D-B2-2: POST on an EXISTING thread by a read-only reader (restricted, blocked or read-only phase) returns that thread with no write; a non-reader gets 404 and no thread is ever created', async () => {
+    const t = m8app();
+    const { bookingId } = pathA.confirmed(t);
+    const wang = await as(t, 'p-wang');
+    const chen = await as(t, 'p-chen');
+    const id = await threadFor(wang, bookingId);
+    const expectOpen = async (m: typeof chen, reason: string) =>
+      expect(await noWrite(t, () => openBT(m, bookingId))).toEqual({ status: 200, body: { viewer: m.viewer, thread_id: id, can_send: false, read_only_reason: reason } });
+    restrict(t, 'p-chen');
+    await expectOpen(chen, 'account_restricted');
+    t.store.setAccountStatus({ personaId: 'p-chen', status: 'active', reasonCode: null, since: 'x' });
+    await blockP(wang, 'p-chen');
+    await expectOpen(chen, 'send_not_allowed');
+    await liftP(wang, 'p-chen');
+    expect(cancel(t.store, bookingId, 'p-wang').ok).toBe(true);
+    await expectOpen(chen, 'booking_ended');
+    await expectOpen(wang, 'booking_ended');
+    const zhou = await as(t, 'p-zhou');
+    expect(await noWrite(t, () => openBT(zhou, bookingId))).toEqual(notFound(zhou));
+    expect((t.store.db.prepare("SELECT count(*) AS n FROM threads WHERE kind = 'booking'").get() as { n: number }).n).toBe(1);
   });
 
   it('a restricted reader cannot create (403 account_restricted, nothing written) but may still read', async () => {
