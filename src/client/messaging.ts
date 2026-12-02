@@ -9,7 +9,7 @@
 // - Nothing here is authorization: the server decides everything; this only keeps stale private data off
 //   the screen and stale operations off the wire.
 import { useEffect, useState } from 'preact/hooks';
-import { api } from './api.ts';
+import { api, createApi } from './api.ts';
 import { advance, canMutate, type Capture, capture, checkResponse, currentViewer, isCurrent, onIdentityChange, requestResync } from './identity.ts';
 import { LIVE_INTERVAL_MS } from './live.ts';
 
@@ -178,8 +178,36 @@ export function newClientMsgId(): string {
 /** Client-side length check mirroring the server (code points); the server remains authoritative. */
 export const bodyLength = (s: string) => [...s.replace(/\r\n/g, '\n').trim()].length;
 
-/** Unread total for the tab badge, only while a persona acts. */
+/**
+ * Unread total for the tab badge, only while a persona acts. It polls through its OWN api instance and has
+ * no side effects: it never advances the identity, re-reads the session or reports an epoch change, so
+ * the accepted M01–M07 screens behave exactly as before. A count from an earlier identity is discarded.
+ */
+const badgeApi = createApi();
 export function useUnread(enabled: boolean): number {
-  const live = useMsgLive<Summary>(enabled ? '/api/messages/summary' : null, 6000);
-  return enabled && live.status === 200 && live.data ? live.data.unread_total + live.data.requests_incoming : 0;
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    setCount(0);
+    if (!enabled) return;
+    let alive = true;
+    const load = async () => {
+      const cap = capture();
+      const res = await badgeApi.get<Summary>('/api/messages/summary');
+      if (!alive || !isCurrent(cap)) return;
+      const ok = res.status === 200 && res.data && typeof res.data.viewer === 'string';
+      setCount(ok ? res.data!.unread_total + res.data!.requests_incoming : 0);
+    };
+    void load();
+    const timer = setInterval(load, 6000);
+    const off = onIdentityChange(() => {
+      setCount(0);
+      void load();
+    });
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      off();
+    };
+  }, [enabled]);
+  return count;
 }

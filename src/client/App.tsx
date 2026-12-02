@@ -5,7 +5,7 @@ import { NavBar } from './components/NavBar.tsx';
 import { TabBar } from './components/TabBar.tsx';
 import { advance, applySync, beginSync, identityGeneration, markUncertain, onIdentityChange, setResync } from './identity.ts';
 import { I18nContext, type Locale, localeSearch, type MessageKey, parseLocale, translate } from './i18n.ts';
-import { navigate, type Route, startRoute, useRoute } from './router.ts';
+import { navigate, parseRoute, type Route, startRoute, useRoute } from './router.ts';
 import { CompanionProfile, OwnCompanionProfile } from './screens/Companion.tsx';
 import { D00 } from './screens/D00.tsx';
 import { Discover } from './screens/Discover.tsx';
@@ -211,7 +211,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    setResync(() => void refreshSession());
+    // Identity re-establishment refreshes the global session only while a messaging screen is open, so
+    // accepted M01–M07 screens keep their behaviour (e.g. a stale tab learns of a reset on its next action).
+    const onMessagingRoute = () => MESSAGING_ROUTES.has(parseRoute(location.hash));
+    setResync(() => {
+      if (onMessagingRoute()) void refreshSession();
+    });
     const offIdentity = onIdentityChange(() => {
       setIdentity(identityGeneration());
       if (location.hash.startsWith('#/conversation/') || location.hash.startsWith('#/booking-chat/')) navigate('messages');
@@ -227,7 +232,7 @@ export function App() {
     });
     const onVisible = () => document.visibilityState === 'visible' && void refreshSession();
     document.addEventListener('visibilitychange', onVisible);
-    const onFocus = () => void refreshSession(); // a side-by-side window regaining focus revalidates too (review L7)
+    const onFocus = () => onMessagingRoute() && void refreshSession(); // messaging screens revalidate on focus too (review L7)
     addEventListener('focus', onFocus);
     return () => {
       removeEventListener('focus', onFocus);
