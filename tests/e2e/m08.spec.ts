@@ -192,6 +192,103 @@ for (const lang of LANGS) {
       await noOverflow(page);
     });
 
+    // AUTH-M08-B3-FIX-1, finding 1: an identity change observed on a non-messaging screen; entering
+    // messaging later (in-app navigation only: no switch, reload, focus or visibility event) must
+    // re-establish the authoritative session first.
+    const goHash = (page: Page, hash: string) => page.evaluate((h) => (location.hash = h), hash);
+    /**
+     * Resolves after the page has received `n` identity signals. The probe channel is created after the
+     * app's own, and BroadcastChannel delivers to a page's channels in creation order, so the app has
+     * handled each signal before the probe sees it (deterministic; no fixed wait).
+     */
+    const armSignals = async (page: Page, n: number) => {
+      await page.evaluate((count) => {
+        const w = window as unknown as { __gxSignals: Promise<void> };
+        w.__gxSignals = new Promise<void>((resolve) => {
+          let seen = 0;
+          const probe = new BroadcastChannel('gx-identity');
+          probe.onmessage = () => ++seen === count && (probe.close(), resolve());
+        });
+      }, n);
+      return () => page.evaluate(() => (window as unknown as { __gxSignals: Promise<void> }).__gxSignals);
+    };
+
+    test('entering messaging after another tab switched A → B: the session is re-established and the first send works', async ({ page, baseURL, context }) => {
+      await actAs(page, baseURL!, 'p-wang');
+      await page.goto(url(lang, 'me'));
+      await expect(page.getByRole('heading', { name: '王阿姨' })).toBeVisible();
+      const received = await armSignals(page, 1);
+      const tab2 = await secondTab(context);
+      await switchViaUi(tab2, lang, /小林/);
+      await received();
+      await tab2.close();
+      await goHash(page, `#/conversation/${SEED.conversation}`);
+      await expect(page.getByTestId('msg')).toHaveCount(2);
+      await sendViaUi(page, '进入消息后第一次发送（虚构）');
+      await expect(page.getByTestId('outbox-item')).toHaveCount(0);
+      await goHash(page, '#/me');
+      await expect(page.getByRole('heading', { name: '小林' })).toBeVisible(); // no obsolete identity left behind
+    });
+
+    test('entering messaging after another tab switched A → B → A: the first send works', async ({ page, baseURL, context }) => {
+      await actAs(page, baseURL!, 'p-wang');
+      await page.goto(url(lang, 'me'));
+      await expect(page.getByRole('heading', { name: '王阿姨' })).toBeVisible();
+      const received = await armSignals(page, 2);
+      const tab2 = await secondTab(context);
+      await switchViaUi(tab2, lang, /小林/);
+      await switchViaUi(tab2, lang, /王阿姨/);
+      await received();
+      await tab2.close();
+      await goHash(page, `#/conversation/${SEED.conversation}`);
+      await expect(page.getByTestId('msg')).toHaveCount(2);
+      await sendViaUi(page, 'A→B→A 之后发送（虚构）');
+      await expect(page.getByTestId('outbox-item')).toHaveCount(0);
+    });
+
+    test('entering messaging after a logout in another tab shows the sign-in prompt without rendering private screens', async ({ page, baseURL, context }) => {
+      await actAs(page, baseURL!, 'p-wang');
+      await page.goto(url(lang, 'me'));
+      await expect(page.getByRole('heading', { name: '王阿姨' })).toBeVisible();
+      await page.route('**/api/messages/inbox', () => {}); // never answered: the screen must not depend on it
+      const received = await armSignals(page, 1);
+      const tab2 = await secondTab(context);
+      await tab2.goto(url(lang, 'ops'));
+      await tab2.getByRole('button', { name: T(lang, 'ops.logout') }).click();
+      await received();
+      await tab2.close();
+      await goHash(page, '#/messages');
+      await expect(page.getByTestId('messages-sign-in')).toBeVisible({ timeout: 5_000 });
+      await expect(page.getByTestId('seg-chats')).toHaveCount(0);
+    });
+
+    // AUTH-M08-B3-FIX-1, finding 2: the tab badge applies a count only for the established identity.
+    test('the unread badge shows a count only when the response generation and viewer match the established identity', async ({ page, baseURL }) => {
+      await actAs(page, baseURL!, 'p-wang');
+      let mode: 'count' | 'generation' | 'viewer' = 'count';
+      let served = 0;
+      await page.route('**/api/messages/summary', async (route) => {
+        // The 6 s badge poll outlives the server's keep-alive; retry a reset pooled connection.
+        const res = await route.fetch({ maxRetries: 3 });
+        const body = (await res.json()) as { viewer: string };
+        const headers = { ...res.headers() };
+        if (mode === 'generation') headers['x-session-generation'] = 'ffffffffffffffff.9';
+        const viewer = mode === 'viewer' ? 'mb-ffffffffffffffff' : body.viewer;
+        served += 1;
+        await route.fulfill({ status: 200, headers, json: { viewer, unread_total: 42, requests_incoming: 0 } });
+      });
+      await openMessages(page, lang); // the messaging screen establishes the viewer
+      await expect(page.getByTestId('tab-badge-messages')).toContainText('42'); // positive control
+      for (const m of ['generation', 'viewer'] as const) {
+        mode = m;
+        const before = served;
+        await expect(page.getByTestId('tab-badge-messages')).toHaveCount(0, { timeout: 15_000 });
+        expect(served).toBeGreaterThan(before);
+        mode = 'count';
+        await expect(page.getByTestId('tab-badge-messages')).toContainText('42', { timeout: 15_000 });
+      }
+    });
+
     test('guests see a neutral sign-in prompt on 消息', async ({ page }) => {
       await page.goto(url(lang, 'messages'));
       await expect(page.getByTestId('messages-sign-in')).toHaveText(T(lang, 'messages.signIn'));

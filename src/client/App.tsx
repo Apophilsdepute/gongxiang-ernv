@@ -3,7 +3,7 @@ import { api } from './api.ts';
 import { DemoBanner } from './components/DemoBanner.tsx';
 import { NavBar } from './components/NavBar.tsx';
 import { TabBar } from './components/TabBar.tsx';
-import { advance, applySync, beginSync, identityGeneration, markUncertain, onIdentityChange, setResync } from './identity.ts';
+import { advance, applySync, beginSync, identityGeneration, isSynced, markUncertain, onIdentityChange, onSync, setResync } from './identity.ts';
 import { I18nContext, type Locale, localeSearch, type MessageKey, parseLocale, translate } from './i18n.ts';
 import { navigate, parseRoute, type Route, startRoute, useRoute } from './router.ts';
 import { CompanionProfile, OwnCompanionProfile } from './screens/Companion.tsx';
@@ -193,6 +193,7 @@ export function App() {
   // M08 Batch 3: the identity generation keys the messaging screens, so every identity change discards
   // their private state (conversations, drafts, pending sends, retries, moderator evidence).
   const [identity, setIdentity] = useState(identityGeneration());
+  const [syncs, setSyncs] = useState(0); // re-renders when the identity is re-established (FIX-1 review L2)
   const latest = useRef<SessionInfo>(GUEST);
 
   const refreshSession = useCallback(async () => {
@@ -217,6 +218,7 @@ export function App() {
     setResync(() => {
       if (onMessagingRoute()) void refreshSession();
     });
+    const offSync = onSync(() => setSyncs((n) => n + 1));
     const offIdentity = onIdentityChange(() => {
       setIdentity(identityGeneration());
       if (location.hash.startsWith('#/conversation/') || location.hash.startsWith('#/booking-chat/')) navigate('messages');
@@ -238,6 +240,7 @@ export function App() {
       removeEventListener('focus', onFocus);
       off();
       offIdentity();
+      offSync();
       setResync(null);
       document.removeEventListener('visibilitychange', onVisible);
     };
@@ -246,6 +249,27 @@ export function App() {
   useEffect(() => {
     if (route !== 'ops') setResetNotice(false);
   }, [route]);
+
+  // AUTH-M08-B3-FIX-1: entering a messaging screen after an identity change seen elsewhere (where no
+  // session re-read happens, to keep accepted M01–M07 behaviour) re-reads the authoritative session first.
+  const messaging = MESSAGING_ROUTES.has(route);
+  // Until the read succeeds (e.g. offline or 5xx), it is retried while a messaging screen is open (review M1).
+  useEffect(() => {
+    if (!messaging || isSynced()) return;
+    let pending = false; // one read at a time: a hanging server never piles reads up (review L-new)
+    const attempt = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        await refreshSession();
+      } finally {
+        pending = false;
+      }
+    };
+    void attempt();
+    const timer = setInterval(() => void attempt(), 2000);
+    return () => clearInterval(timer);
+  }, [messaging, identity, syncs]);
 
   const unread = useUnread(Boolean(session?.actingPersonaId));
   const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm' || route === 'ops-visit-consent' || route === 'ops-visits';
@@ -260,7 +284,7 @@ export function App() {
               {t('notice.reset')}
             </div>
           )}
-          {session ? (
+          {session && !(messaging && !isSynced()) ? (
             <Screen
               key={`${generation}-${MESSAGING_ROUTES.has(route) ? identity : ''}-${route}-${param}`}
               route={route}

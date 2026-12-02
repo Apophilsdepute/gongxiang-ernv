@@ -10,7 +10,7 @@
 //   the screen and stale operations off the wire.
 import { useEffect, useState } from 'preact/hooks';
 import { api, createApi } from './api.ts';
-import { advance, canMutate, type Capture, capture, checkResponse, currentViewer, isCurrent, onIdentityChange, requestResync } from './identity.ts';
+import { advance, canMutate, type Capture, capture, checkResponse, currentViewer, isCurrent, onIdentityChange, onSync, requestResync } from './identity.ts';
 import { LIVE_INTERVAL_MS } from './live.ts';
 
 // ---- Server shapes (all carry the caller's own `viewer`) -------------------------------------------------
@@ -179,6 +179,26 @@ export function newClientMsgId(): string {
 export const bodyLength = (s: string) => [...s.replace(/\r\n/g, '\n').trim()].length;
 
 /**
+ * The badge count of one summary response (AUTH-M08-B3-FIX-1), or null when the answer belongs to an
+ * earlier identity and must be dropped. A count is applied only for an ESTABLISHED identity (a known,
+ * current, confirmed generation token) whose token the response carries, and whose viewer — when the
+ * identity's viewer is already known — matches; anything else yields no private count (0). Pure: it never
+ * adopts a viewer or advances the identity.
+ */
+export function badgeCount(cap: Capture, res: { status: number; data: unknown; generation?: string | null }): number | null {
+  if (!isCurrent(cap)) return null;
+  if (!canMutate(cap) || res.status !== 200 || res.generation !== cap.server) return 0;
+  const d = res.data as Partial<Summary> | null;
+  if (!d || typeof d.viewer !== 'string' || d.viewer.length === 0) return 0;
+  const known = currentViewer();
+  if (known !== null && known !== d.viewer) return 0;
+  const part = (v: unknown) => (Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : null);
+  const a = part(d.unread_total);
+  const b = part(d.requests_incoming);
+  return a === null || b === null ? 0 : a + b;
+}
+
+/**
  * Unread total for the tab badge, only while a persona acts. It polls through its OWN api instance and has
  * no side effects: it never advances the identity, re-reads the session or reports an epoch change, so
  * the accepted M01–M07 screens behave exactly as before. A count from an earlier identity is discarded.
@@ -190,12 +210,17 @@ export function useUnread(enabled: boolean): number {
     setCount(0);
     if (!enabled) return;
     let alive = true;
+    let issued = 0;
+    let applied = 0;
     const load = async () => {
+      const seq = ++issued;
       const cap = capture();
       const res = await badgeApi.get<Summary>('/api/messages/summary');
-      if (!alive || !isCurrent(cap)) return;
-      const ok = res.status === 200 && res.data && typeof res.data.viewer === 'string';
-      setCount(ok ? res.data!.unread_total + res.data!.requests_incoming : 0);
+      if (!alive || seq < applied) return; // out of order
+      const n = badgeCount(cap, res);
+      if (n === null) return; // an earlier identity's answer
+      applied = seq;
+      setCount(n);
     };
     void load();
     const timer = setInterval(load, 6000);
@@ -203,10 +228,12 @@ export function useUnread(enabled: boolean): number {
       setCount(0);
       void load();
     });
+    const offSync = onSync(() => void load()); // a read only: the count reappears once the identity is re-established
     return () => {
       alive = false;
       clearInterval(timer);
       off();
+      offSync();
     };
   }, [enabled]);
   return count;

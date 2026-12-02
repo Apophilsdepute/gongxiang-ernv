@@ -24,7 +24,10 @@ let viewer: string | null = null;
 let lastSnapshot: string | null = null;
 let issued = 0;
 let applied = 0;
+/** True once an authoritative session read has been applied since the last identity change. */
+let synced = false;
 const listeners = new Set<Listener>();
+const syncListeners = new Set<Listener>();
 let resync: (() => void) | null = null;
 
 const CHANNEL = 'gx-identity';
@@ -50,12 +53,19 @@ export function markUncertain(): void {
   uncertain = true;
 }
 export const currentViewer = (): string | null => viewer;
+/**
+ * Whether the session has been re-read since the last identity change (AUTH-M08-B3-FIX-1). Messaging
+ * screens are not rendered until it is, so an identity change observed on another screen is followed by
+ * an authoritative read when messaging is entered.
+ */
+export const isSynced = (): boolean => synced;
 export const identityGeneration = (): number => local;
 
 /** Invalidates every private messaging state; the identity must be re-established before mutating. */
 export function advance(): void {
   local += 1;
   applied = issued; // a session read issued before this change can no longer restore the old token (review L4)
+  synced = false;
   server = null;
   viewer = null;
   for (const l of [...listeners]) l();
@@ -65,6 +75,12 @@ export function advance(): void {
 export function announceIdentityChange(): void {
   advance();
   channel?.postMessage({ type: 'identity' });
+}
+
+/** Notified when an authoritative session read re-establishes the identity after a change (read-only use). */
+export function onSync(l: Listener): () => void {
+  syncListeners.add(l);
+  return () => syncListeners.delete(l);
 }
 
 export function onIdentityChange(l: Listener): () => void {
@@ -90,10 +106,16 @@ export function applySync(seq: number, snapshot: string, generation: string | nu
   if (seq <= applied) return false;
   applied = seq;
   uncertain = false;
-  const changed = (lastSnapshot !== null && snapshot !== lastSnapshot) || (server !== null && generation !== server);
+  // After an identity change (not synced) every earlier state is already invalidated and no messaging screen
+  // is rendered, so this read only establishes the new identity (AUTH-M08-B3-FIX-1); a change detected
+  // while synced (e.g. A → B → A missed elsewhere) advances it.
+  const changed = synced && ((lastSnapshot !== null && snapshot !== lastSnapshot) || (server !== null && generation !== server));
   if (changed) advance();
   lastSnapshot = snapshot;
   server = generation;
+  const was = synced;
+  synced = true;
+  if (!was) for (const l of [...syncListeners]) l(); // the identity is (re-)established (also after a change detected here)
   return true;
 }
 
@@ -132,6 +154,8 @@ export function __resetIdentityForTests(): void {
   lastSnapshot = null;
   issued = 0;
   applied = 0;
+  synced = false;
   listeners.clear();
+  syncListeners.clear();
   resync = null;
 }

@@ -16,12 +16,14 @@ import {
   currentViewer,
   identityGeneration,
   isCurrent,
+  isSynced,
   markUncertain,
   onIdentityChange,
+  onSync,
   setResync,
 } from '../../src/client/identity.ts';
 import { messagingErrorKey, readOnlyKey, roleKey } from '../../src/client/messages.ts';
-import { bodyLength, mutate, newClientMsgId, readOnce } from '../../src/client/messaging.ts';
+import { badgeCount, bodyLength, mutate, newClientMsgId, readOnce } from '../../src/client/messaging.ts';
 
 const TOKEN_A = '0123456789abcdef.4';
 const TOKEN_B = '0123456789abcdef.6';
@@ -217,3 +219,86 @@ describe('neutral copy and helpers', () => {
     expect(bodyLength('  😀😀 \r\n')).toBe(2);
   });
 });
+
+// AUTH-M08-B3-FIX-1
+describe('route-entry synchronization flag', () => {
+  it('is false until a session read is applied, after every identity change, and true again after the next read', () => {
+    expect(isSynced()).toBe(false);
+    sync('true|p-wang', TOKEN_A);
+    expect(isSynced()).toBe(true);
+    announceIdentityChange(); // e.g. a BroadcastChannel signal seen on a non-messaging screen
+    expect(isSynced()).toBe(false);
+    const g = identityGeneration();
+    const established = vi.fn();
+    onSync(established);
+    sync('true|p-community', TOKEN_B); // the first read after a change only establishes the new identity
+    expect(identityGeneration()).toBe(g); // no second advance (an entered messaging screen is not discarded)
+    expect(isSynced()).toBe(true);
+    expect(established).toHaveBeenCalledTimes(1);
+    sync('true|p-community', TOKEN_B);
+    expect(established).toHaveBeenCalledTimes(1); // notified on re-establishment only
+    sync('true|p-community', TOKEN_A); // a change detected while synced (A → B → A elsewhere) still advances
+    expect(identityGeneration()).toBe(g + 1);
+    expect(isSynced()).toBe(true);
+    sync('true|p-wang', TOKEN_A); // a changed persona while synced also advances
+    expect(identityGeneration()).toBe(g + 2);
+    const older = beginSync();
+    advance();
+    expect(applySync(older, 'true|p-community', TOKEN_B)).toBe(false); // a read issued before the change does not count
+    expect(isSynced()).toBe(false);
+  });
+});
+
+describe('side-effect-free unread badge', () => {
+  const VIEWER = 'mb-0000000000000001';
+  const ok = (over: Record<string, unknown> = {}) => ({ status: 200, generation: TOKEN_A, data: { viewer: VIEWER, unread_total: 3, requests_incoming: 1, ...over } });
+
+  it('applies a count only for the established identity whose token the response carries', () => {
+    sync('true|p-wang', TOKEN_A);
+    expect(badgeCount(capture(), ok())).toBe(4);
+    expect(badgeCount(capture(), { ...ok(), generation: TOKEN_B })).toBe(0); // another generation
+    expect(badgeCount(capture(), { ...ok(), generation: null })).toBe(0); // no token
+    expect(badgeCount(capture(), { ...ok(), status: 401 })).toBe(0);
+    expect(badgeCount(capture(), ok({ viewer: undefined }))).toBe(0); // missing viewer
+    expect(badgeCount(capture(), ok({ unread_total: -9 }))).toBe(0);
+    expect(badgeCount(capture(), ok({ unread_total: 'x' }))).toBe(0);
+    expect(badgeCount(capture(), ok({ unread_total: -1, requests_incoming: 5 }))).toBe(0); // each part validated
+    expect(badgeCount(capture(), ok({ unread_total: 0.5, requests_incoming: 0.5 }))).toBe(0);
+  });
+
+  it('a viewer different from the established viewer yields no count', () => {
+    sync('true|p-wang', TOKEN_A);
+    expect(checkResponse(capture(), { viewer: VIEWER }, TOKEN_A)).toBe('ok');
+    expect(badgeCount(capture(), ok({ viewer: 'mb-ffffffffffffffff' }))).toBe(0);
+    expect(badgeCount(capture(), ok())).toBe(4);
+  });
+
+  it('unknown identity (before the first read, after a change, while uncertain) yields no count', () => {
+    expect(badgeCount(capture(), ok())).toBe(0);
+    sync('true|p-wang', TOKEN_A);
+    const before = capture();
+    advance();
+    expect(badgeCount(before, ok())).toBeNull(); // an earlier identity's answer is dropped
+    expect(badgeCount(capture(), ok())).toBe(0);
+    sync('true|p-wang', TOKEN_A);
+    markUncertain();
+    expect(badgeCount(capture(), ok())).toBe(0);
+  });
+
+  it('has no side effects: no identity advance, no viewer adoption, no resync', () => {
+    const resync = vi.fn();
+    setResync(resync);
+    const changed = vi.fn();
+    onIdentityChange(changed);
+    sync('true|p-wang', TOKEN_A);
+    const g = identityGeneration();
+    badgeCount(capture(), ok());
+    badgeCount(capture(), { ...ok(), generation: TOKEN_B });
+    badgeCount(capture(), ok({ viewer: 'mb-ffffffffffffffff' }));
+    expect(identityGeneration()).toBe(g);
+    expect(currentViewer()).toBeNull();
+    expect(resync).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
+  });
+});
+
