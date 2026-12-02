@@ -1,6 +1,12 @@
 # M08 Batch 3 report — minimal bilingual messaging UI, client identity safeguards, integration
 
+**Status (2026-12-02, Beijing time): IMPLEMENTED AND VERIFIED under AUTH-M08-B3 and AUTH-M08-B3-T0-DECISIONS; PRESENTED FOR ACC-M08-B3; NOT ACCEPTED.** Tested code `81ed219` (`81ed21972081a9b77e3905f24b18a4a77d27838a`); T0 `2208bb1`. Baseline: accepted Batch 2 tested code `d06433e`, documentation head `ec3e78f`. `main` = `a4a6f87` (unchanged). §0 is the T0 record as submitted (its "NOT implemented" labels describe the T0 state).
+
+<details><summary>T0 status line (historical)</summary>
+
 **Status (2026-12-02, Beijing time): AUTHORIZED (AUTH-M08-B3) FOR T0 ONLY; T0 STOP GATE — the server session-generation change (§0.3) and the accepted identity-handler changes (§0.4) await owner approval. No application code changed.** Baseline: accepted Batch 2 tested code `d06433e` (`d06433e415eddc4492ea131d9632a556755ce5bc`), documentation head `ec3e78f` (`ec3e78f37d8226b3bc19bbb3e0ef882811bcf150`). `main` = `a4a6f87` (unchanged).
+
+</details>
 
 **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
 
@@ -172,3 +178,98 @@ Accepted baselines preserved: 2166 Vitest, 312 Playwright, 26 Windows smoke (new
 3. Approve the Proposal C accepted-handler changes (five screens, one import and one call each) and the App wiring.
 4. Approve the §0.7 adaptation of `m08-stale-session.test.ts:166–178`.
 5. Confirm the updated allowlist (§0.6).
+
+---
+
+## 1. AUTH-M08-B3-T0-DECISIONS (owner, 2026-12-02, Beijing time)
+Proposal S approved; **Option B approved with a strengthened contract** (an opaque per-session token, a header that is **mandatory** on every M08 mutation and fails closed when missing or malformed, a response token that matches the response's identity snapshot); Proposal C approved with stale-response, out-of-order-refresh and generation-binding requirements; the `m08-stale-session.test.ts:166–178` adaptation approved; mechanical header-only updates approved in `tests/support/m08.ts`, `tests/support/m08-booking.ts` and the gated-stream harnesses of `m08-stale-session.test.ts` and `m08-booking-concurrency.test.ts`; the updated allowlist approved (`src/server/session.ts`, `src/server/routes/messages.ts` liveIdentity, `src/server/app.ts` generation metadata, `src/client/api.ts`, the five handler screens, the new suite). T1–T4 proceed without routine stops.
+
+## 2. Implementation
+### 2.1 Server (T1, `5d3da2e`)
+- **`src/server/session.ts`:** every store-created session has a private generation; `actingPersonaId` is an enumerable accessor whose setter advances it on every assignment (switch, same-persona re-selection, clearing, `clearActingPersonas` on reset, the OPS recipient-confirmation and visit-consent contexts). A failed switch performs no assignment. Login and logout replace the session object, which carries a new random 16-hex instance id. `generationToken(session)` returns `<instance>.<counter>` (never the cookie or any secret) or null for a foreign object. The public `Session` type and every accepted OPS handler are unchanged.
+- **`src/server/app.ts`:** `GET /api/session` adds `X-Session-Generation`, read synchronously from the same live session object as the JSON body (the authoritative synchronization point; JSON contract unchanged).
+- **`src/server/routes/messages.ts` (`liveIdentity`):** `who()` captures the token and stamps the response with the token of the identity snapshot it computed; `writeBody()` after the body read: deleted session → 401 **with the stamped header removed** (a replaced session's token is never presented as current); fresh identity; account, reset epoch **or generation** changed → 409 `viewer_changed`; `X-Expected-Generation` missing or malformed → 400 `generation_required` (fail closed, before any lookup); different from the fresh token → 409 `viewer_changed`; then `expected_viewer` as before. No `await` follows before the synchronous store transaction (checked statically by a test).
+- Every M08 mutation (`/api/messages/*`, `/api/mod/message-reports/*`) therefore requires the header; M01–M07 endpoints and all reads do not.
+
+### 2.2 Client (T2–T3, `7eb1a68`, `0358a74`)
+- **`src/client/identity.ts`:** the client identity generation; ordered `/api/session` syncs (`beginSync`/`applySync`: an older read never wins; a changed persona snapshot or generation token advances the identity — this also detects A → B → A done elsewhere); `checkResponse` (stale capture dropped; missing viewer never a match; a different viewer or a newer token on a current answer advances the identity and requests a resync); BroadcastChannel `gx-identity` carrying only `{ type: 'identity' }`, posted only by `announceIdentityChange()` after server success, never re-broadcast (unref'd under Node).
+- **`src/client/messaging.ts`:** identity-bound polling (`useMsgLive`), one-shot reads (`readOnce`) and mutations (`mutate`): a mutation needs an established identity (known token and viewer) and is sent with the capture's `X-Expected-Generation` and `expected_viewer`; a retry passes the ORIGINAL capture, so it is never re-bound to a newer identity; a 401 or `viewer_changed` advances the identity; results arriving after an identity change are discarded.
+- **`src/client/api.ts` (additive):** results carry the response's `generation`; `postBound(path, body, generation)`. Every M01–M07 call behaves as before.
+- **`App.tsx`:** ordered `refreshSession` (out-of-order completions ignored); the messaging screens are keyed by the identity generation, so every identity change discards their state (conversations, drafts, pending sends, retries, evidence) and leaves an open conversation for the inbox; a reset-epoch change advances the identity; BroadcastChannel receipt advances the messaging identity and re-reads the session only while a messaging screen is open (§5.1); tab badge (unread + incoming requests; no previews; side-effect free).
+- **Accepted handlers** (one import and one call each, only on server success): `D00.tsx` login and switch, `OPS.tsx` reset and logout, `OpsVisitConsent.tsx`, `RecipientConfirm.tsx`, `OpsVisits.tsx`.
+- **Screens:** `Messages.tsx` (聊天 / 消息请求 incl. declined and reconsider / 成员 with one-message request and block / 屏蔽列表), `Conversation.tsx` (history with older pages, mark-read, social request actions, social `已读` only, plain-text bodies with `white-space: pre-wrap`, outbox with sending / failed / exact retry, report sheet, non-binding banner, link to the booking's formal controls, accountless explanation, neutral read-only reasons, block), `BookingChat` (`#/booking-chat/<bk>`: opens or, only when eligible, creates), `ModMessages.tsx` (list, single-message evidence, close-only). Entry links in `Booking.tsx`, `Me.tsx`, `Mod.tsx`. Bilingual copy in `i18n.ts`; neutral error mapping in `messages.ts`; minimal styles.
+
+## 3. Accepted-test adaptations (all authorized by AUTH-M08-B3-T0-DECISIONS)
+1. **`tests/integration/m08-stale-session.test.ts:166–178`:** renamed "A → B → A within the pending window is refused (session generation; L-M8-15 remediated, …)"; it now expects 409 `viewer_changed` with the caller's own viewer and asserts, against an explicitly captured pre-operation state, that no message, no audit row and no M08 table change occurred.
+2. **`tests/support/m08.ts`:** `as()` returns a client (`bound`) whose POSTs to M08 mutation paths attach the token read from `/api/session` at the moment the operation is created; `generationOf()` helper. No assertion, setup or scenario changed. (`tests/support/m08-booking.ts` needed no change: all its writes go through `as()` clients.)
+3. **Gated-stream harnesses** (`parked`) in `m08-stale-session.test.ts` and `m08-booking-concurrency.test.ts`: the token of the operation's original identity snapshot is captured first; the gated stream and the request are then created in one synchronous block. (A first version created the stream before the asynchronous token read; because a `ReadableStream` pulls on construction, `reading` resolved before the request was dispatched and one test observed the reset before the request started — found by the run and corrected; the race windows are now exactly the accepted ones.)
+
+No other accepted test and no shared M01–M07 support file changed.
+
+## 4. Test evidence (local)
+| Suite | Tests | Covers |
+|---|---|---|
+| `m08-session-generation` (new) | 12 | SessionStore generation (assignments, re-selection, clear, reset, distinct instances, unchanged shape); `/api/session` token (own, opaque, not the cookie, per session and identity); reads stamped; failed switch does not advance; correct, missing and malformed tokens (400 before any lookup, no write); stale tokens after A → B → A, re-selection, reset + re-selection and from a replaced session (409, no write); no rate-budget use; every booking, report and moderator mutation route; M01–M07 writes and reads need no header; static no-await check |
+| `m08-client` (new, unit) | 13 | identity generation, ordered syncs, A → B → A via the token, missing/mismatched viewer, BroadcastChannel payload and no re-broadcast, mutations unavailable before identity, generation binding of retries, delayed answers discarded, 409/401 handling, neutral copy, ids |
+| `m08.spec.ts` (new, browser) | 12 × zh/en × 375/1280 = 48 | the scenarios of §0.9 incl. two `@smoke` (social conversation; cross-tab A → B → A) |
+
+**Effectiveness against the original implementation:** with `src/server/{session.ts,app.ts,routes/messages.ts}` restored to their T0 versions, 8 of the 19 tests in `m08-session-generation` + `m08-stale-session` fail (including the in-flight A → B → A case); all pass with the Batch 3 code.
+
+## 5. Review findings and dispositions
+**Fresh AI code review** (independent agent; read-only; probes in a scratch copy): no Critical or High. It confirmed that `m08-session-generation` fails 7/10 on the pre-Batch-3 server, that every M08 POST goes through `writeBody`, i18n parity and dynamic keys, and hook hygiene.
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| M1 | Medium | The App-level unread badge stopped polling after a persona-to-persona change | **Fixed:** the polling hook restarts for the new identity |
+| M2 | Medium | An operation refused locally as `unavailable` (identity not yet re-established) silently dropped the typed message; report, request and booking-chat entry gave no feedback; mark-read recorded before success | **Fixed:** the text stays as a failed outbox item for an exact retry; neutral copy and a resync; a capture without a server token may adopt the token of the SAME identity generation only; mark-read recorded only after success |
+| M3 | Medium/Low | "A deleted session's token is never stamped" was untested | **Fixed:** new test (logout during a parked body read → 401 without the header); mutation-checked |
+| L4 | Low | A session read issued before an announced change could restore the old token briefly | **Fixed:** every advance invalidates in-flight reads; unit test |
+| L5 | Low | Message times shown in UTC | **Fixed:** Beijing time via the existing helper |
+| L6 | Low | A failed session read looked like a sign-out | **Fixed** (same as security L2) |
+| L7 | Low | Revalidation only on `visibilitychange` | **Fixed, scoped to the messaging screens:** also on window focus while a messaging screen is open (see §5.1) |
+| L8 | Low | Read marks sent while the tab was hidden | **Fixed:** only while visible |
+| L9 | Low | Accessibility: badge label, textarea labels, tab roles, dialog semantics | **Fixed:** hidden badge text, `aria-label`s, `aria-pressed` segments, `aria-modal` |
+| I | Info | Redundant generation comparison; 409-before-400 when both apply; 9-digit counter bound; weak static no-await check; `bound()` always fetches a fresh token; hand-built booking-chat link | Kept (defence in depth; both refuse before lookup; unreachable bound); **static check strengthened** to the `liveIdentity` body; the helper's freshness is intended (stale tokens are covered by the new suite); the link uses a router-validated id |
+
+**Adversarial security review** (independent agent; about 70 probes: about 60 HTTP probes with the gated-stream harness and 3 client probes): no Critical, High or Medium. The binding held for missing, empty, oversized, duplicated, malformed, forged and cross-session tokens, A → B → A, re-selection, every OPS context, reset, logout/login, oversized and understated bodies; no existence oracle (identical 400/409 across unreadable, unknown, unrelated and foreign targets); no method or path bypass; no token or cookie disclosure; no XSS (text nodes only, no `dangerouslySetInnerHTML`); BroadcastChannel spoofing only advances the local identity.
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| S-L1 | Low | Unread badge stopped after A → B (fails closed) | **Fixed** (= code review M1) |
+| S-L2 | Low | A transient `/api/session` failure counted as an identity change (drafts discarded) | **Fixed:** the identity is only marked uncertain (mutations wait); unit test |
+| S-I | Info | Whitespace-padded token accepted (Fetch trims); counter bound; viewer adopted before the first token (mutations still blocked); same-origin script can force a local identity reset; non-ASCII header values cannot be sent | Recorded; no change |
+
+### 5.1 Regression found by the full browser run and corrected (accepted behaviour preserved)
+The full Playwright run on `be515cd` failed 4 of 360: the accepted `tests/e2e/demo.spec.ts:129` "@smoke a reset in one tab clears stale state in another tab" (zh/en × 375/1280). The accepted M01 behaviour is that a stale tab learns of a reset **on its own next action** (the server refuses it). In `be515cd` three new App-wide effects re-read the session in the stale tab before that action and changed the accepted screen: the window-focus revalidation (L7), the BroadcastChannel receipt → resync, and the tab-badge poll's 401 → resync.
+
+Correction (client only, `App.tsx` and `messaging.ts`; no accepted test edited):
+- the resync after a BroadcastChannel signal, a viewer mismatch or a 401, and the focus revalidation, re-read `/api/session` **only while a messaging screen is open**; on every other screen the signal only advances the local messaging identity (all messaging state is discarded; nothing on accepted screens changes);
+- the tab badge polls through its own API instance with no side effects (it never advances the identity, re-reads the session or reports a reset epoch); a count from an earlier identity is discarded.
+
+The server binding is unaffected: a stale tab's M08 mutation is still refused by `X-Expected-Generation` (409) or 401. Result: `demo.spec.ts` + `m08.spec.ts` 70/70.
+
+## 6. CI evidence (strictly sequential; no retry)
+| Step | Run | Result |
+|---|---|---|
+| Tested-code push CI on `81ed219` | `46919389646`, attempt 1 | **passed** — Linux `143596295803` (Vitest 2191/2191, Playwright 360/360); Windows unit `143596295059` (2191/2191, 30 s default unchanged); Windows smoke skipped on push |
+| Single manual dispatch on the unchanged SHA | `46922070615`, attempt 1 | **passed** — Linux `143606202403` (2191, 360); Windows unit `143606201709` (2191); **Windows smoke `143606202190` 30/30** (26 accepted + the two M08 `@smoke` scenarios × zh/en) |
+| Documentation close-out push CI | recorded in the handover message | — |
+
+`be515cd` was never pushed (the full local browser run found the regression in §5.1 before any push), so no CI run exists for it.
+
+## 7. Deviations (for owner decision at ACC-M08-B3)
+- **D-B3-1:** the session re-read after an identity signal, a viewer mismatch or a 401, and the focus revalidation, run only while a messaging screen is open (§5.1). Reason: the accepted M01 cross-tab reset behaviour (a stale tab learns of a reset on its own next action). On other screens the signal still discards all messaging state; the server binding is unchanged.
+- **D-B3-2:** the tab badge (unread + incoming requests) polls without side effects through its own API instance; it is not part of the identity re-establishment.
+- **D-B3-3:** `tests/support/m08-booking.ts` needed no change (all its writes go through `as()` clients); the approved header-only change there was not used.
+
+## 8. Limitations and handover
+- **L-M8-15: remediated within the tested scope** (server generation binding for every M08 mutation; demonstrated by `m08-session-generation` and the adapted `m08-stale-session`; 8 of 19 fail on the T0 server). Not claimed for M01–M07 writes, which are not generation-bound.
+- **New, proposed:**
+  - **L-B3-1:** client safeguards are best effort within one browser profile (BroadcastChannel is same-origin and best effort; a tab on a non-messaging screen re-reads the session on its next action or messaging visit). Writes are enforced by the server.
+  - **L-B3-2:** a same-origin script can force a local identity reset through the channel (only advances the local identity; no data).
+  - **L-B3-3:** a whitespace-padded token is accepted because Fetch trims header values (security review S-I).
+- Unchanged: L-M8-16 unresolved; **L-M8-17 OPEN** (classroom only); L-M8-18 accepted; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; the 30 s Windows default.
+- **No change** to schema, fixture, migration, dependencies, workflow, timeouts or SQLite settings; no accepted test edited beyond the authorized adaptations; accepted server OPS handlers unchanged.
+- **Owner Windows W1–W10** (`M08_WINDOWS_RUNBOOK.md`, tested code `81ed219`, new sandbox `C:\gx-m08-sandbox`, port 8798) remain mandatory before final ACC-M08.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+

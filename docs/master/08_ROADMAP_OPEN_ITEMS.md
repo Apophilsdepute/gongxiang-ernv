@@ -1,5 +1,21 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M08 BATCH 3 IMPLEMENTED AND VERIFIED (AUTH-M08-B3, AUTH-M08-B3-T0-DECISIONS); PRESENTED FOR ACC-M08-B3 (2026-12-02, Beijing time); NOT ACCEPTED. ACC-M08-B1 and ACC-M08-B2 remain valid. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Tested code:** `81ed219` (`81ed21972081a9b77e3905f24b18a4a77d27838a`) on `claude/determined-bohr-b2931m` (T0 `2208bb1`); `main` = `a4a6f87` (unchanged). Reports: `docs/engineering/M08_BATCH3_REPORT.md`, `docs/engineering/M08_IMPLEMENTATION_REPORT.md`; owner runbook `docs/engineering/M08_WINDOWS_RUNBOOK.md`. The commit that adds this paragraph is documentation only.
+- **AUTH-M08-B3-T0-DECISIONS (owner):** Proposal S, Option B with the strengthened contract, Proposal C, the `m08-stale-session.test.ts:166–178` adaptation, the header-only support and harness updates and the updated allowlist approved.
+- **Scope delivered:**
+  - server session generation (opaque per-session token, never the cookie); `X-Expected-Generation` mandatory on every `/api/messages/*` and `/api/mod/message-reports/*` mutation (missing or malformed → 400 before any lookup; stale → 409 `viewer_changed`; deleted session → 401 without a stamped token) — **L-M8-15 remediated within the tested scope**;
+  - client identity generation, ordered session reads, generation-bound sends and retries, stale-response discard, generic-only BroadcastChannel signal after server success (never re-broadcast);
+  - the minimal bilingual UI (消息, conversations, booking chat, 消息举报审核; entry links in 预约, 我的, 审核); two M08 Windows smoke scenarios.
+- **Evidence:** local and CI Vitest 2191/2191 (2166 accepted + 25 new), Playwright 360/360 (312 accepted + 48 new), Windows smoke 30/30 (26 accepted + 4 new); push CI `46919389646` and the single manual dispatch `46922070615` passed on attempt 1. Fresh AI code review and adversarial security review: no Critical or High; every Medium fixed. A regression of the accepted `demo.spec.ts:129` cross-tab reset smoke test found by the full run was corrected in code (`81ed219`), not in the test.
+- **For owner decision (ACC-M08-B3):** the Batch 3 deliverables and dispositions in `M08_BATCH3_REPORT.md` §5–§8.
+- **NOT authorized:** final ACC-M08; a PR, a merge or any change to `main`; M09; the comprehensive redesign, rewards, deployment; schema, migration, fixture, dependency, workflow, timeout or SQLite busy-timeout changes; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-1…18 as dispositioned (L-M8-16 unresolved; L-M8-17 OPEN); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default. Owner Windows W1–W10 are mandatory before final ACC-M08.
+- **Next:** ACC-M08-B3 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 BATCH 2 FORMALLY ACCEPTED (ACC-M08-B2); M08 BATCH 3 AUTHORIZED FOR T0 (AUTH-M08-B3, 2026-12-02, Beijing time) — T0 STOP GATE OPEN. M08 AS A WHOLE NOT ACCEPTED.**
 
 - **Accepted:** ACC-M08-B2 — tested code `d06433e` (`d06433e415eddc4492ea131d9632a556755ce5bc`), documentation head `ec3e78f` (`ec3e78f37d8226b3bc19bbb3e0ef882811bcf150`) on `claude/determined-bohr-b2931m`; `main` = `a4a6f87` (unchanged). Vitest 2166, Playwright 312; push CI `46859202307` and documentation CI `46861741877` passed on attempt 1; no Batch 2 dispatch. D-B2-1…7 accepted; **L-M8-17 temporarily accepted (classroom only; Medium, OPEN, unresolved; no blocking-policy change authorized)**; L-M8-18 accepted (classroom scale). ACC-M08-B1 remains valid.
