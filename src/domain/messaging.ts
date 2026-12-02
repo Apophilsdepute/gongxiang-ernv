@@ -357,3 +357,73 @@ export class MessagingLimiter {
     }
   }
 }
+
+// ---- Batch 2 (AUTH-M08-B2): booking threads (§C.3, §D.2), reports and moderation (§F) --------------------
+
+/** Role labels shown in booking threads (§C.3): never a name, handle or account id. */
+export const BOOKING_LABELS = ['companion', 'recipient', 'requester_self', 'family_manager'] as const;
+export type BookingLabel = (typeof BOOKING_LABELS)[number];
+/** Why a current reader cannot send in a booking thread right now (viewer-visible; §D.4 step 7). */
+export const BOOKING_READ_ONLY_REASONS = ['pending_stale', 'booking_ended', 'booking_closed', 'under_review'] as const;
+export type BookingReadOnlyReason = (typeof BOOKING_READ_ONLY_REASONS)[number];
+
+/**
+ * The booking phase for chat (OD-M8-4), from the ACCEPTED enums only: `effective_status` (M07) and the M06
+ * `sub_stage`. Sendable: pending (not stale), scheduled, visit_active, awaiting_review. Everything else is
+ * read-only with a reason; an unknown value fails closed (read-only).
+ */
+export function bookingChatPhase(effectiveStatus: string, subStage: string | null): { sendable: true } | { sendable: false; reason: BookingReadOnlyReason } {
+  if (effectiveStatus === 'pending') return subStage === 'stale' || subStage === null ? { sendable: false, reason: 'pending_stale' } : { sendable: true };
+  if (effectiveStatus === 'scheduled' || effectiveStatus === 'visit_active' || effectiveStatus === 'awaiting_review') return { sendable: true };
+  if (effectiveStatus === 'void' || effectiveStatus === 'cancelled') return { sendable: false, reason: 'booking_ended' };
+  if (effectiveStatus === 'disputed' || effectiveStatus === 'needs_review') return { sendable: false, reason: 'under_review' };
+  return { sendable: false, reason: 'booking_closed' }; // closed:* and anything unexpected
+}
+
+export type BookingSendRefusal =
+  | { ok: false; error: 'account_restricted' }
+  | { ok: false; error: 'thread_read_only'; reason: BookingReadOnlyReason }
+  | { ok: false; error: 'send_not_allowed' };
+
+/**
+ * Booking-thread send or create eligibility for a CURRENT reader (§C.3 S(K); §D.4 steps 6–8): the
+ * action-specific restriction (IC-M8-1), then the phase, then a block in either direction with any other
+ * current reader (neutral: never says who blocked whom).
+ */
+export function decideBookingSend(x: { callerActive: boolean; phase: ReturnType<typeof bookingChatPhase>; blockedWithReader: boolean }): { ok: true } | BookingSendRefusal {
+  if (restrictionRefuses('send_booking', x.callerActive)) return { ok: false, error: 'account_restricted' };
+  if (!x.phase.sendable) return { ok: false, error: 'thread_read_only', reason: x.phase.reason };
+  if (x.blockedWithReader) return { ok: false, error: 'send_not_allowed' };
+  return { ok: true };
+}
+
+/** POST /bookings/:id/thread: `{expected_viewer}` only. */
+export function parseBookingThreadBody(input: unknown): { ok: true } | BodyFail {
+  if (!isRecord(input) || !onlyKeys(input, ['expected_viewer'])) return fail('body');
+  return { ok: true };
+}
+
+/** POST …/messages/:msgId/report: `{category, expected_viewer}`; the category from the closed catalogue. */
+export function parseReportBody(input: unknown): { ok: true; category: ReportCategory } | BodyFail {
+  if (!isRecord(input) || !onlyKeys(input, ['category', 'expected_viewer'])) return fail('body');
+  if (typeof input.category !== 'string' || !(REPORT_CATEGORIES as readonly string[]).includes(input.category)) return fail('category');
+  return { ok: true, category: input.category as ReportCategory };
+}
+
+export type ReportOutcome = (typeof REPORT_OUTCOMES)[number];
+/** POST /api/mod/message-reports/:id/close: `{outcome, expected_viewer}`; no sanction exists (OD-M8-17). */
+export function parseCloseBody(input: unknown): { ok: true; outcome: ReportOutcome } | BodyFail {
+  if (!isRecord(input) || !onlyKeys(input, ['outcome', 'expected_viewer'])) return fail('body');
+  if (typeof input.outcome !== 'string' || !(REPORT_OUTCOMES as readonly string[]).includes(input.outcome)) return fail('outcome');
+  return { ok: true, outcome: input.outcome as ReportOutcome };
+}
+
+/**
+ * Close-only triage (OD-M8-17): open → closed once. An exact repeat by the same moderator with the same
+ * outcome replays (no write); anything else on a closed report is an invalid transition.
+ */
+export function decideClose(r: Pick<MessageReportRow, 'status' | 'outcome' | 'closed_by'>, moderator: string, outcome: ReportOutcome): { kind: 'apply' } | { kind: 'replay' } | { kind: 'refuse'; error: 'invalid_transition' } {
+  if (r.status === 'open') return { kind: 'apply' };
+  if (r.closed_by === moderator && r.outcome === outcome) return { kind: 'replay' };
+  return { kind: 'refuse', error: 'invalid_transition' };
+}

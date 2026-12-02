@@ -1,17 +1,20 @@
-// M08 Batch 1 T3 (AUTH-M08-B1; M08_PLAN.md §D.4, §E.4, §K IC-M8-1…3, IC-M8-7): the social messaging API.
-// Thin HTTP layer over src/store/messaging.ts. Identity comes only from the session; `viewer` in every
-// response is the CALLER's own opaque handle and nothing else. Every write carries `expected_viewer`, checked
-// before any lookup (409 viewer_changed). Successes are 200/201 JSON (never 204). Errors are
-// {error, viewer[, field][, thread_id]} (401 carries no viewer). Unknown, unrelated, blocked-out and booking
-// threads are indistinguishable (404). No booking-chat, report or moderator runtime exists in Batch 1.
-// The status map is local to this file (orders.ts is untouched) because every messaging error carries `viewer`.
+// M08 Batch 1 T3 + Batch 2 (AUTH-M08-B1, AUTH-M08-B2; M08_PLAN.md §C.3, §D.4, §E.4, §F, §K IC-M8-1…3, IC-M8-7):
+// the messaging API. Thin HTTP layer over src/store/messaging.ts. Identity comes only from the session;
+// `viewer` in every response is the CALLER's own opaque handle and nothing else. Every write carries
+// `expected_viewer`, and every write re-resolves the live identity AFTER its asynchronous body read
+// (`liveIdentity`, AUTH-M08-B1-FIX-1), which the moderator report routes reuse. Successes are 200/201 JSON
+// (never 204). Errors are {error, viewer[, field][, thread_id][, reason]} (401 carries no viewer). Unknown,
+// unrelated, blocked-out, revoked and replaced callers are indistinguishable (404). The status map is local
+// to this file (orders.ts is untouched) because every messaging error carries `viewer`.
 import { type Context, Hono } from 'hono';
 import {
   COUNTED_REFUSALS,
   MessagingLimiter,
   parseBlockBody,
+  parseBookingThreadBody,
   parseLiftBody,
   parseReadBody,
+  parseReportBody,
   parseRequestBody,
   parseSendBody,
   parseTransitionBody,
@@ -22,8 +25,11 @@ import { parsePageQuery } from '../../domain/messaging-text.ts';
 import {
   block,
   blockList,
+  bookingThreadFor,
+  createBookingThread,
   createRequest,
   declinedByMe,
+  fileReport,
   handleOf,
   inbox,
   liftBlock,
@@ -45,10 +51,13 @@ const STATUS: Record<string, 400 | 401 | 403 | 404 | 409 | 429> = {
   invalid_query: 400,
   self_request: 400,
   self_block: 400,
+  self_report: 400,
   not_found: 404,
   account_restricted: 403,
   request_not_allowed: 403,
   send_not_allowed: 403,
+  not_moderator: 403,
+  conflict_of_interest: 403,
   viewer_changed: 409,
   blocked_by_you: 409,
   request_pending: 409,
@@ -57,54 +66,57 @@ const STATUS: Record<string, 400 | 401 | 403 | 404 | 409 | 429> = {
   conversation_exists: 409,
   too_many_pending_requests: 409,
   request_not_accepted: 409,
+  thread_read_only: 409,
   invalid_transition: 409,
   stale_version: 409,
   idempotency_key_reused: 409,
+  report_exists: 409,
   thread_full: 409,
   rate_limited: 429,
 };
 
-/** {error, viewer[, field][, thread_id]}; an unknown code is a 500 with no detail. */
-function fail(c: Context, viewer: string | null, e: Refusal) {
+/** {error, viewer[, field][, thread_id][, reason]}; an unknown code is a 500 with no detail. */
+export function fail(c: Context, viewer: string | null, e: Refusal) {
   const status = STATUS[e.error];
   if (status === undefined) return c.json({ error: 'server_error' }, 500);
   const body: Record<string, string> = { error: e.error };
   if (viewer !== null && status !== 401) body.viewer = viewer;
   if (e.field !== undefined) body.field = e.field;
   if (e.threadId !== undefined) body.thread_id = e.threadId;
+  if (e.reason !== undefined) body.reason = e.reason;
   return c.json(body, status);
 }
 
 /** Every key=value of the query string, in order, including repeats (strict pagination parsing). */
-const queryEntries = (c: Context): [string, string][] => [...new URL(c.req.url).searchParams.entries()];
+export const queryEntries = (c: Context): [string, string][] => [...new URL(c.req.url).searchParams.entries()];
 
-export function messageRoutes({ store, now, realNow, sessions }: AppServices) {
-  const routes = new Hono<AppEnv>();
-  const limiter = new MessagingLimiter(realNow);
+export type Who = { account: { id: string; status: string }; viewer: string; epoch: string };
 
-  type Who = { account: { id: string; status: string }; viewer: string; epoch: string };
-  /** The acting account, its handle and the reset epoch, or null (→ 401). The limiter follows the reset epoch. */
+/**
+ * The live caller identity shared by every M08 route (messaging and moderator reports).
+ *
+ * `who` = the acting account, its handle and the reset epoch, or null (→ 401).
+ *
+ * `writeBody` is §D.4 step 2, re-evaluated AFTER the asynchronous body read (AUTH-M08-B1-FIX-1): the
+ * session object held by this request may have been switched, deleted (login/logout) or cleared (reset)
+ * while the body was arriving, so the identity is resolved again from the LIVE session store first:
+ *   - the request's session is no longer the live one for its cookie, or has no acting persona → 401;
+ *   - the acting account or the reset epoch differs from when the request began → 409 viewer_changed;
+ *   - `expected_viewer` is malformed → 400, or differs from the fresh handle → 409 viewer_changed.
+ * All of these precede any lookup, so they reveal nothing. It returns the FRESH identity, the only one a
+ * handler may use afterwards; restriction, membership and moderator authority are re-read inside the write
+ * transaction. (A → B → A inside the window remains L-M8-15.)
+ */
+export function liveIdentity({ store, sessions }: Pick<AppServices, 'store' | 'sessions'>, onEpoch: (epoch: string) => void = () => {}) {
   const who = (c: Context<AppEnv>): Who | null => {
     const epoch = store.meta('reset_epoch') ?? '0';
-    limiter.syncEpoch(epoch);
+    onEpoch(epoch);
     const account = actingAccount(c.get('session'), store);
     if (!account) return null;
     const viewer = handleOf(store, account.id);
     return viewer ? { account, viewer, epoch } : null;
   };
   const unauth = (c: Context) => c.json({ error: 'no_persona' }, 401);
-  const writer = (account: { id: string }) => ({ store, caller: account.id, now: new Date(now()) });
-
-  /**
-   * §D.4 step 2, re-evaluated AFTER the asynchronous body read (AUTH-M08-B1-FIX-1): the session object held
-   * by this request may have been switched, deleted (login/logout) or cleared (reset) while the body was
-   * arriving, so the identity is resolved again from the LIVE session store before anything else:
-   *   - the request's session is no longer the live one for its cookie, or has no acting persona → 401;
-   *   - the acting account or the reset epoch differs from when the request began → 409 viewer_changed;
-   *   - `expected_viewer` is malformed → 400, or differs from the fresh handle → 409 viewer_changed.
-   * All of these precede any lookup, so they reveal nothing. Returns the FRESH identity, which is the only
-   * one a handler may use after this point; the restriction state is re-read inside the write transaction.
-   */
   async function writeBody(c: Context<AppEnv>, start: Who): Promise<{ ok: true; body: Record<string, unknown>; w: Who } | { ok: false; res: Response }> {
     const body = await readObjectBody(c);
     if (sessions.get(c.get('sid')) !== c.get('session')) return { ok: false, res: unauth(c) };
@@ -116,6 +128,15 @@ export function messageRoutes({ store, now, realNow, sessions }: AppServices) {
     if (v.expectedViewer !== w.viewer) return { ok: false, res: fail(c, w.viewer, { ok: false, error: 'viewer_changed' }) };
     return { ok: true, body: body!, w };
   }
+  return { who, unauth, writeBody };
+}
+
+export function messageRoutes({ store, now, realNow, sessions }: AppServices) {
+  const routes = new Hono<AppEnv>();
+  const limiter = new MessagingLimiter(realNow);
+  const { who, unauth, writeBody } = liveIdentity({ store, sessions }, (e) => limiter.syncEpoch(e));
+  const writer = (account: { id: string }) => ({ store, caller: account.id, now: new Date(now()) });
+  const clock = () => new Date(now());
 
   // ---- Reads ------------------------------------------------------------------------------------------
 
@@ -123,14 +144,14 @@ export function messageRoutes({ store, now, realNow, sessions }: AppServices) {
     const w = who(c);
     if (!w) return unauth(c);
     if (queryEntries(c).length > 0) return fail(c, w.viewer, { ok: false, error: 'invalid_query' });
-    return c.json({ viewer: w.viewer, ...summary(store, w.account.id) });
+    return c.json({ viewer: w.viewer, ...summary(store, w.account.id, clock()) });
   });
 
   routes.get('/inbox', (c) => {
     const w = who(c);
     if (!w) return unauth(c);
     if (queryEntries(c).length > 0) return fail(c, w.viewer, { ok: false, error: 'invalid_query' });
-    return c.json({ viewer: w.viewer, ...inbox(store, w.account.id) });
+    return c.json({ viewer: w.viewer, ...inbox(store, w.account.id, clock()) });
   });
 
   routes.get('/requests', (c) => {
@@ -159,11 +180,11 @@ export function messageRoutes({ store, now, realNow, sessions }: AppServices) {
     const w = who(c);
     if (!w) return unauth(c);
     // Read authorization first (§D.4 step 3), so an unreadable id answers 404 whatever the query.
-    const probe = readThread(store, w.account.id, c.req.param('id'), { limit: 1 });
+    const probe = readThread(store, w.account.id, c.req.param('id'), { limit: 1 }, clock());
     if (!probe) return fail(c, w.viewer, { ok: false, error: 'not_found' });
     const q = parsePageQuery(queryEntries(c));
     if (!q) return fail(c, w.viewer, { ok: false, error: 'invalid_query' });
-    const r = readThread(store, w.account.id, c.req.param('id'), q)!;
+    const r = readThread(store, w.account.id, c.req.param('id'), q, clock())!;
     return c.json({ viewer: w.viewer, ...r });
   });
 
@@ -197,7 +218,7 @@ export function messageRoutes({ store, now, realNow, sessions }: AppServices) {
       const w = b.w; // fresh identity (FIX-1)
       const r = transition(writer(w.account), c.req.param('id'), action, () => parseTransitionBody(b.body));
       if (!r.ok) return fail(c, w.viewer, r);
-      return c.json({ viewer: w.viewer, ...readThread(store, w.account.id, r.threadId, { limit: 30 })! });
+      return c.json({ viewer: w.viewer, ...readThread(store, w.account.id, r.threadId, { limit: 30 }, clock())! });
     });
   }
 
@@ -248,6 +269,44 @@ export function messageRoutes({ store, now, realNow, sessions }: AppServices) {
     const r = liftBlock(writer(w.account), c.req.param('handle'));
     if (!r.ok) return fail(c, w.viewer, r);
     return c.json({ viewer: w.viewer, active: r.active });
+  });
+
+  // ---- Batch 2: booking threads and reports (AUTH-M08-B2) -----------------------------------------------
+
+  /** A current reader (§C.3 R(K)) learns the thread id (or null) and whether they may send. Never creates. */
+  routes.get('/bookings/:bookingId/thread', (c) => {
+    const w = who(c);
+    if (!w) return unauth(c);
+    const r = bookingThreadFor(store, w.account.id, c.req.param('bookingId'), clock());
+    if (!r) return fail(c, w.viewer, { ok: false, error: 'not_found' });
+    if (queryEntries(c).length > 0) return fail(c, w.viewer, { ok: false, error: 'invalid_query' });
+    return c.json({ viewer: w.viewer, ...r });
+  });
+
+  /** Idempotent: an existing thread → 200 (no write); a new one needs current send eligibility → 201. */
+  routes.post('/bookings/:bookingId/thread', async (c) => {
+    const s = who(c);
+    if (!s) return unauth(c);
+    const b = await writeBody(c, s);
+    if (!b.ok) return b.res;
+    const w = b.w; // fresh identity (FIX-1)
+    const r = createBookingThread(writer(w.account), c.req.param('bookingId'), () => parseBookingThreadBody(b.body));
+    if (!r.ok) return fail(c, w.viewer, r);
+    const view = bookingThreadFor(store, w.account.id, c.req.param('bookingId'), clock());
+    if (!view) return c.json({ error: 'server_error' }, 500); // committed; never pretend otherwise
+    return c.json({ viewer: w.viewer, ...view, thread_id: r.threadId }, r.created ? 201 : 200);
+  });
+
+  /** §F.1: a current reader reports one message of that thread, once; no sanction or other effect. */
+  routes.post('/threads/:id/messages/:msgId/report', async (c) => {
+    const s = who(c);
+    if (!s) return unauth(c);
+    const b = await writeBody(c, s);
+    if (!b.ok) return b.res;
+    const w = b.w; // fresh identity (FIX-1)
+    const r = fileReport(writer(w.account), c.req.param('id'), c.req.param('msgId'), () => parseReportBody(b.body));
+    if (!r.ok) return fail(c, w.viewer, r);
+    return c.json({ viewer: w.viewer, report_id: r.reportId, category: r.category, status: 'open' }, 201);
   });
 
   return routes;

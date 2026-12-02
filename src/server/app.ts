@@ -14,6 +14,7 @@ import { messageRoutes } from './routes/messages.ts';
 import { companionRoutes } from './routes/companions.ts';
 import { discoverRoutes } from './routes/discover.ts';
 import { modRoutes } from './routes/mod.ts';
+import { modMessageRoutes } from './routes/mod-messages.ts';
 import { modVisitRoutes } from './routes/mod-visits.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { orderRoutes } from './routes/orders.ts';
@@ -101,7 +102,7 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   });
 
   app.route('/api/me', meRoutes(services));
-  // M08 Batch 1 (AUTH-M08-B1): social messaging; booking chat, reports and moderation are not mounted.
+  // M08 (AUTH-M08-B1, AUTH-M08-B2): social and booking messaging, reports; moderator review is mounted below.
   app.route('/api/messages', messageRoutes(services));
   app.route('/api/recipients', recipientRoutes(services));
   // M05 Batch 2 (B2-D1): E03 applicant list, behind the exact M03 canReadOrder gate.
@@ -109,6 +110,7 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   app.route('/api/orders', orderRoutes(services));
   app.route('/api/mod', modRoutes(services));
   app.route('/api/mod', modVisitRoutes(services)); // M07 Batch 3 (queue, V8p/V8r, V15)
+  app.route('/api/mod/message-reports', modMessageRoutes(services)); // M08 Batch 2 (message reports)
   app.route('/api/discover', discoverRoutes(services));
   app.route('/api/companions', companionRoutes(services));
   app.route('/api/proposals', proposalRoutes(services));
