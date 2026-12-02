@@ -4,7 +4,7 @@
 |---|---|
 | Who runs it | The project owner, personally. Nobody else's result counts. |
 | Starting code (W1 only) | `main` = `a4a6f87027f4aeb3ccc36db3c36c9060eb09b097` (accepted M07, **fixture-v7**) |
-| M08 code under test | Branch `claude/determined-bohr-b2931m`, commit **`81ed219`** (`81ed21972081a9b77e3905f24b18a4a77d27838a`) (the Batch 3 tested commit; see `M08_BATCH3_REPORT.md`) |
+| M08 code under test | Branch `claude/determined-bohr-b2931m`, commit **`7640f50`** (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`) (the Batch 3 tested commit after AUTH-M08-B3-FIX-1; see `M08_BATCH3_REPORT.md` §9) |
 | Expected fixture after W1 | **fixture-v8** |
 | Source | `M08_PLAN.md` §M (W1–W10) plus the Batch 3 identity checks; this file is the practical version |
 
@@ -47,7 +47,7 @@
 
 ### W1 — v7 → v8 upgrade with a verified backup; existing data preserved
 1. `git checkout a4a6f87027f4aeb3ccc36db3c36c9060eb09b097`, `npm ci`, `npm run build`, `npm start`. Open the app; OPS console shows **fixture-v7**. Book Path A as in the M07 runbook (王阿姨 + 小陈, through 预约已确认). Stop the server.
-2. `git fetch origin claude/determined-bohr-b2931m`, `git checkout 81ed21972081a9b77e3905f24b18a4a77d27838a`, `npm ci`, `npm run build`, `npm start`.
+2. `git fetch origin claude/determined-bohr-b2931m`, `git checkout 7640f50b3ba5e3619334e050b5f713bc4cbc1e62`, `npm ci`, `npm run build`, `npm start`.
 3. **Expected:** the server starts; OPS console shows **fixture-v8**; `data\backups` contains a new `demo-fixture-v7-…` file; the Path A booking is unchanged; 消息 shows the seeded conversation 王阿姨 ↔ 小林.
 
 ### W2 — seeded request: one message until accepted
@@ -79,7 +79,8 @@ OPS → 账户状态: restrict 小林. As 小林: existing conversations still o
 2. **Logout:** with 消息 open in tab 1, log out in tab 2 (OPS console → 退出). **Expected:** tab 1 shows the sign-in prompt within a few seconds.
 3. **Offline:** disconnect the network; the app keeps working on 127.0.0.1.
 4. **Reset:** OPS → 重置为初始测试数据. **Expected:** the seeded conversations return exactly; fixture-v8.
-5. **Layout:** in both 中文 and English at a narrow (≈375 px) window: 消息, a conversation and 消息举报审核 have no sideways scrolling; long messages wrap and keep their line breaks; text such as `<b>x</b>` is shown literally.
+5. **Entering 消息 after a change made in another tab:** in tab 1, as 王阿姨, stay on 我的. In tab 2, switch to 小林. Back in tab 1, **without reloading**, tap the 消息 tab and open the conversation with 王阿姨, then send a message. **Expected:** the message is sent on the first try (no 发送失败), and 我的 now shows 小林. Repeat with tab 2 switching to 小林 **and back** to 王阿姨 (the first send in tab 1 works), and with tab 2 logging out (tab 1's 消息 shows only the sign-in prompt).
+6. **Layout:** in both 中文 and English at a narrow (≈375 px) window: 消息, a conversation and 消息举报审核 have no sideways scrolling; long messages wrap and keep their line breaks; text such as `<b>x</b>` is shown literally.
 
 ## 4. Reporting
 For each check: PASS / FAIL, what you saw, a screenshot for any FAIL, and "original installations untouched: yes/no". A FAIL is reported, not worked around; nothing is retried or edited without a decision.

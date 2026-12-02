@@ -1,6 +1,6 @@
 # M08 Batch 3 report — minimal bilingual messaging UI, client identity safeguards, integration
 
-**Status (2026-12-02, Beijing time): IMPLEMENTED AND VERIFIED under AUTH-M08-B3 and AUTH-M08-B3-T0-DECISIONS; PRESENTED FOR ACC-M08-B3; NOT ACCEPTED.** Tested code `81ed219` (`81ed21972081a9b77e3905f24b18a4a77d27838a`); T0 `2208bb1`. Baseline: accepted Batch 2 tested code `d06433e`, documentation head `ec3e78f`. `main` = `a4a6f87` (unchanged). §0 is the T0 record as submitted (its "NOT implemented" labels describe the T0 state).
+**Status (2026-12-02, Beijing time): IMPLEMENTED AND VERIFIED under AUTH-M08-B3 and AUTH-M08-B3-T0-DECISIONS; PRESENTED FOR ACC-M08-B3; NOT ACCEPTED.** Tested code **`7640f50`** (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`) after AUTH-M08-B3-FIX-1 (§9); earlier tested code `81ed219` (`81ed21972081a9b77e3905f24b18a4a77d27838a`) stays in the record; T0 `2208bb1`. Baseline: accepted Batch 2 tested code `d06433e`, documentation head `ec3e78f`. `main` = `a4a6f87` (unchanged). §0 is the T0 record as submitted (its "NOT implemented" labels describe the T0 state).
 
 <details><summary>T0 status line (historical)</summary>
 
@@ -255,6 +255,8 @@ The server binding is unaffected: a stale tab's M08 mutation is still refused by
 | Single manual dispatch on the unchanged SHA | `46922070615`, attempt 1 | **passed** — Linux `143606202403` (2191, 360); Windows unit `143606201709` (2191); **Windows smoke `143606202190` 30/30** (26 accepted + the two M08 `@smoke` scenarios × zh/en) |
 | Documentation close-out push CI | recorded in the handover message | — |
 
+After AUTH-M08-B3-FIX-1, the CI evidence for the corrected tested code `7640f50` is in §9.4.
+
 `be515cd` was never pushed (the full local browser run found the regression in §5.1 before any push), so no CI run exists for it.
 
 ## 7. Deviations (for owner decision at ACC-M08-B3)
@@ -270,6 +272,64 @@ The server binding is unaffected: a stale tab's M08 mutation is still refused by
   - **L-B3-3:** a whitespace-padded token is accepted because Fetch trims header values (security review S-I).
 - Unchanged: L-M8-16 unresolved; **L-M8-17 OPEN** (classroom only); L-M8-18 accepted; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; the 30 s Windows default.
 - **No change** to schema, fixture, migration, dependencies, workflow, timeouts or SQLite settings; no accepted test edited beyond the authorized adaptations; accepted server OPS handlers unchanged.
-- **Owner Windows W1–W10** (`M08_WINDOWS_RUNBOOK.md`, tested code `81ed219`, new sandbox `C:\gx-m08-sandbox`, port 8798) remain mandatory before final ACC-M08.
+- **Owner Windows W1–W10** (`M08_WINDOWS_RUNBOOK.md`, tested code `7640f50`, new sandbox `C:\gx-m08-sandbox`, port 8798) remain mandatory before final ACC-M08.
 - **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+
+## 9. AUTH-M08-B3-FIX-1 — final client identity consistency check (owner, 2026-12-02, Beijing time)
+The supervisor verified `81ed219`, `45a4ec6` and CI `46919389646`, `46922070615`, `46924648932`, and raised two source-level findings for confirmation, limited to `src/client/{App.tsx,identity.ts,messaging.ts}` plus additive regressions in the Batch 3 client and browser suites. The supervisor recommended accepting D-B3-1…3 subject to the findings, accepting L-B3-1…3 within classroom scope, and recording L-M8-15 as remediated within the demonstrated M08 server-side scope.
+
+### 9.1 Findings: both confirmed by reproduction on `81ed219`
+- **Finding 1 (entering messaging after a cross-tab change):**
+  - Tab 1 was on 我的; tab 2 switched persona (A → B, A → B → A) or logged out; tab 1 then entered messaging by in-app navigation only (no switch, reload, focus or visibility event).
+  - On `81ed219`:
+    - the messaging screen rendered under the obsolete App session;
+    - the server token stayed unknown, so the **first send failed locally** (A → B and A → B → A);
+    - after a logout the private segments rendered until a messaging read returned 401.
+- **Finding 2 (badge validation):** the badge applied any HTTP 200 answer with a string viewer. A response carrying a foreign generation token, or a viewer different from the established one, still showed its count (42).
+- **Evidence:** the 16 new browser executions (4 scenarios × zh/en × 375/1280) **all fail on the `81ed219` client code and all pass after the correction**. The new `badgeCount` unit tests cannot run on `81ed219` because the function does not exist there.
+
+### 9.2 Correction (`7640f50`; client only)
+- **`identity.ts`:**
+  - a `synced` flag: false after every identity change, true once an authoritative `/api/session` read has been applied;
+  - `onSync` notification when the identity is re-established;
+  - the first read after a change only establishes the new identity and does not advance it again, so an entered conversation is not discarded. A change detected while synced (e.g. A → B → A missed elsewhere) still advances.
+- **`App.tsx`:**
+  - messaging routes render only when synced;
+  - entering one while not synced reads the session, retried every 2 s with one read at a time while unsuccessful;
+  - a React state bumped on `onSync` guarantees the re-render.
+  - Non-messaging screens still perform no proactive session read; the accepted `demo.spec.ts:129` behaviour is unchanged.
+- **`messaging.ts`:**
+  - the pure `badgeCount(cap, res)` applies a count only when the capture is an established identity (current, known and confirmed token, not uncertain), the response carries exactly that token, the viewer matches the identity's known viewer, and each count part is a non-negative safe integer. Otherwise it yields no count (0); an earlier identity's answer is dropped.
+  - Out-of-order answers are ignored, and the badge reloads (read only) on `onSync`.
+  - No session read, identity advance, viewer adoption, navigation or reset-epoch propagation.
+- **Tests (additive only):**
+  - `m08.spec.ts`: 4 scenarios (A → B, A → B → A, logout, badge generation and viewer mismatch with a positive control). Identity signals are awaited deterministically through a probe BroadcastChannel created after the app's. The badge proxy retries a reset pooled connection (`maxRetries`), because the 6 s poll outlives the server keep-alive (observed once as `ECONNRESET` in a full run, then 64/64 under repetition).
+  - `m08-client.test.ts`: 5 tests (sync flag; `badgeCount` acceptance, viewer mismatch, unknown identity and side-effect freedom).
+- No accepted M01–M07 test, server, schema, dependency, workflow or timeout changed.
+
+### 9.3 Targeted fresh review (independent AI agent; read-only)
+- No Critical or High.
+- **Medium M1 fixed:** messaging could stay on loading after a failed read; it is now retried while open.
+- **Lows fixed:**
+  - the render gate used module state (now a React state bumped on `onSync`);
+  - the badge stayed empty until the next poll after a change (it now reloads on `onSync`);
+  - count parts were not validated individually (now each is);
+  - the unit test did not assert the advance behaviour (it now does);
+  - fixed waits in the e2e tests (replaced by a deterministic signal wait).
+- **Re-review:** all fixes confirmed. One new Low (retry reads could pile up against a hanging server) was fixed with a single-flight guard; two Info items were addressed in a comment or need no change.
+
+### 9.4 Evidence at `7640f50`
+- **Local:** typecheck; Vitest **2196/2196** (2191 + 5); build; audit 0; Playwright **376/376** (360 + 16); `@smoke` mobile selection **30/30**.
+- **CI (strictly sequential, no retry):**
+  - Push CI `46940217005` attempt 1 passed (Linux `143672434373`: Vitest 2196/2196, Playwright 376/376; Windows unit `143672433549`: 2196/2196, 30 s default unchanged; smoke skipped on push).
+  - The single manual dispatch `46943600134` on the unchanged SHA, attempt 1, passed (Linux `143685151597`: 2196 and 376; Windows unit `143685151128`: 2196; **Windows smoke `143685151716`: 30/30**).
+  - Documentation CI: recorded in the handover.
+
+### 9.5 Dispositions proposed for ACC-M08-B3
+- **D-B3-1 (amended):** session re-reads after identity signals run only on messaging screens, **and entering a messaging screen after an identity change first re-establishes the session (§9.2)**.
+- **D-B3-2 (amended):** the side-effect-free badge, **validated against the established generation and viewer**.
+- **D-B3-3** unchanged.
+- **L-B3-1…3** unchanged.
+- **New L-B3-4 (Low):** while the session read keeps failing (offline or 5xx), an entered messaging screen shows the loading state, fail-closed, and retries every 2 s. After an identity change seen on a non-messaging screen, the badge shows no count until the session is next read (fail-closed).
+- **L-M8-15:** remediated within the demonstrated M08 server-side scope.
 

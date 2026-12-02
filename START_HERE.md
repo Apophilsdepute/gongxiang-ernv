@@ -1,5 +1,20 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M08 BATCH 3 CORRECTED UNDER AUTH-M08-B3-FIX-1 (2026-12-02, Beijing time); PRESENTED FOR ACC-M08-B3; NOT ACCEPTED. ACC-M08-B1 and ACC-M08-B2 remain valid. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Tested code:** `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`) on `claude/determined-bohr-b2931m`; earlier Batch 3 tested code `81ed219` stays in the record; `main` = `a4a6f87` (unchanged). Record: `docs/engineering/M08_BATCH3_REPORT.md` §9; runbook `docs/engineering/M08_WINDOWS_RUNBOOK.md` updated to `7640f50`. The commit that adds this paragraph is documentation only.
+- **FIX-1:** both client findings were confirmed by reproduction on `81ed219` (16 new browser executions fail there, pass after) and corrected in `src/client/{App.tsx,identity.ts,messaging.ts}` only:
+  - entering messaging after a cross-tab identity change re-establishes the session first (A → B, A → B → A, logout);
+  - the unread badge applies a count only for the established generation and viewer, stays side-effect free and ignores out-of-order answers.
+  - Non-messaging screens still perform no proactive session refresh; the accepted cross-tab reset behaviour is unchanged.
+- **Evidence:** Vitest 2196/2196, Playwright 376/376, Windows smoke 30/30; push CI `46940217005` and the single manual dispatch `46943600134` passed on attempt 1. Targeted fresh review: no Critical or High; the Medium and every Low fixed.
+- **For owner decision (ACC-M08-B3):** D-B3-1…3 (D-B3-1/2 amended), L-B3-1…4 (L-B3-4 new, Low, fail-closed), L-M8-15 remediated within the demonstrated M08 server-side scope (report §9.5).
+- **NOT authorized:** final ACC-M08; a PR, a merge or any change to `main`; M09; the redesign, rewards, deployment; schema, migration, fixture, dependency, workflow, timeout or SQLite changes; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-16 unresolved; **L-M8-17 OPEN**; L-M8-18; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default. Owner Windows W1–W10 mandatory before final ACC-M08.
+- **Next:** ACC-M08-B3 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 BATCH 3 IMPLEMENTED AND VERIFIED (AUTH-M08-B3, AUTH-M08-B3-T0-DECISIONS); PRESENTED FOR ACC-M08-B3 (2026-12-02, Beijing time); NOT ACCEPTED. ACC-M08-B1 and ACC-M08-B2 remain valid. M08 AS A WHOLE NOT ACCEPTED.**
 
 - **Tested code:** `81ed219` (`81ed21972081a9b77e3905f24b18a4a77d27838a`) on `claude/determined-bohr-b2931m` (T0 `2208bb1`); `main` = `a4a6f87` (unchanged). Reports: `docs/engineering/M08_BATCH3_REPORT.md`, `docs/engineering/M08_IMPLEMENTATION_REPORT.md`; owner runbook `docs/engineering/M08_WINDOWS_RUNBOOK.md`. The commit that adds this paragraph is documentation only.
