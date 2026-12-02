@@ -26,8 +26,9 @@ export function TabBar({ current, badges = {} }: { current: Route; badges?: Part
         >
           {t(tab.key)}
           {(badges[tab.route] ?? 0) > 0 && (
-            <span class="tab-badge" data-testid={`tab-badge-${tab.route}`} aria-label={t('messages.badgeAria', { n: badges[tab.route]! })}>
-              {badges[tab.route]! > 99 ? '99+' : badges[tab.route]}
+            <span class="tab-badge" data-testid={`tab-badge-${tab.route}`}>
+              <span aria-hidden="true">{badges[tab.route]! > 99 ? '99+' : badges[tab.route]}</span>
+              <span class="visually-hidden">{t('messages.badgeAria', { n: badges[tab.route]! })}</span>
             </span>
           )}
         </a>

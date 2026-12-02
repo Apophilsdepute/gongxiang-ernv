@@ -117,6 +117,7 @@ function MemberDirectory() {
     setNote(null);
     const r = await mutate<{ thread_id: string }>('/api/messages/requests', { to, body: text, client_msg_id: newClientMsgId() });
     setPending(false);
+    if (r.kind === 'unavailable') return setNote(t('error.msg.neutral')); // the text stays; nothing was sent (review M2)
     if (r.kind !== 'done') return;
     if (r.status === 201 || r.status === 200) {
       setText('');
@@ -145,7 +146,7 @@ function MemberDirectory() {
         ))}
       </div>
       <label class="field">
-        <textarea data-testid="request-text" value={text} maxLength={2000} placeholder={t('conv.placeholder')} onInput={(e) => setText(e.currentTarget.value)} />
+        <textarea data-testid="request-text" aria-label={t('conv.placeholder')} value={text} maxLength={2000} placeholder={t('conv.placeholder')} onInput={(e) => setText(e.currentTarget.value)} />
       </label>
       <button type="button" class="btn" data-testid="request-send" disabled={!to || pending} onClick={() => void request()}>
         {t('messages.request.send')}
@@ -189,9 +190,9 @@ export function Messages({ session }: ScreenProps) {
   ];
   return (
     <>
-      <div class="seg" role="tablist">
+      <div class="seg">
         {SEGMENTS.map(([s, key]) => (
-          <button key={s} type="button" role="tab" aria-selected={segment === s} class={segment === s ? 'seg-item active' : 'seg-item'} data-testid={`seg-${s}`} onClick={() => setSegment(s)}>
+          <button key={s} type="button" aria-pressed={segment === s} class={segment === s ? 'seg-item active' : 'seg-item'} data-testid={`seg-${s}`} onClick={() => setSegment(s)}>
             {t(key)}
           </button>
         ))}

@@ -106,6 +106,7 @@ export function useMsgLive<T>(path: string | null, intervalMs = LIVE_INTERVAL_MS
       alive = false;
       stop();
       setState({ status: null, data: null, failing: false });
+      setTick((n) => n + 1); // restart for the new identity (security review L1: a mounted badge kept polling stopped)
     });
     void load();
     timer = setInterval(load, intervalMs);

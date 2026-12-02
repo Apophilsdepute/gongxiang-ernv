@@ -3,7 +3,7 @@ import { api } from './api.ts';
 import { DemoBanner } from './components/DemoBanner.tsx';
 import { NavBar } from './components/NavBar.tsx';
 import { TabBar } from './components/TabBar.tsx';
-import { advance, applySync, beginSync, identityGeneration, onIdentityChange, setResync } from './identity.ts';
+import { advance, applySync, beginSync, identityGeneration, markUncertain, onIdentityChange, setResync } from './identity.ts';
 import { I18nContext, type Locale, localeSearch, type MessageKey, parseLocale, translate } from './i18n.ts';
 import { navigate, type Route, startRoute, useRoute } from './router.ts';
 import { CompanionProfile, OwnCompanionProfile } from './screens/Companion.tsx';
@@ -198,6 +198,11 @@ export function App() {
   const refreshSession = useCallback(async () => {
     const seq = beginSync(); // concurrent refreshes may complete out of order
     const res = await api.get<SessionInfo>('/api/session');
+    if (res.status === 0 || res.status >= 500) {
+      // A transient failure is not an identity change: block mutations until the next good read (review L2).
+      markUncertain();
+      return latest.current;
+    }
     const s = res.data ?? GUEST;
     if (!applySync(seq, `${s.operator}|${s.actingPersonaId ?? ''}`, res.status === 200 ? (res.generation ?? null) : null)) return latest.current;
     latest.current = s;
@@ -222,7 +227,10 @@ export function App() {
     });
     const onVisible = () => document.visibilityState === 'visible' && void refreshSession();
     document.addEventListener('visibilitychange', onVisible);
+    const onFocus = () => void refreshSession(); // a side-by-side window regaining focus revalidates too (review L7)
+    addEventListener('focus', onFocus);
     return () => {
+      removeEventListener('focus', onFocus);
       off();
       offIdentity();
       setResync(null);

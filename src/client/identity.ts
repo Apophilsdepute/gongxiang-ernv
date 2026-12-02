@@ -18,6 +18,8 @@ type Listener = () => void;
 
 let local = 0;
 let server: string | null = null;
+/** True after a FAILED session read (offline / 5xx): mutations wait, but nothing is discarded (security review L2). */
+let uncertain = false;
 let viewer: string | null = null;
 let lastSnapshot: string | null = null;
 let issued = 0;
@@ -41,13 +43,19 @@ export type Capture = { local: number; server: string | null };
 export const capture = (): Capture => ({ local, server });
 export const isCurrent = (c: Capture): boolean => c.local === local;
 /** Mutations need an established identity: a known server generation and a current capture. */
-export const canMutate = (c: Capture): c is { local: number; server: string } => c.server !== null && c.local === local && server === c.server;
+export const canMutate = (c: Capture): c is { local: number; server: string } => !uncertain && c.server !== null && c.local === local && server === c.server;
+
+/** A session read failed transiently: block mutations until the next successful read; keep the identity. */
+export function markUncertain(): void {
+  uncertain = true;
+}
 export const currentViewer = (): string | null => viewer;
 export const identityGeneration = (): number => local;
 
 /** Invalidates every private messaging state; the identity must be re-established before mutating. */
 export function advance(): void {
   local += 1;
+  applied = issued; // a session read issued before this change can no longer restore the old token (review L4)
   server = null;
   viewer = null;
   for (const l of [...listeners]) l();
@@ -81,6 +89,7 @@ export const beginSync = (): number => ++issued;
 export function applySync(seq: number, snapshot: string, generation: string | null): boolean {
   if (seq <= applied) return false;
   applied = seq;
+  uncertain = false;
   const changed = (lastSnapshot !== null && snapshot !== lastSnapshot) || (server !== null && generation !== server);
   if (changed) advance();
   lastSnapshot = snapshot;
@@ -118,6 +127,7 @@ export function checkResponse(c: Capture, body: unknown, generation: string | nu
 export function __resetIdentityForTests(): void {
   local = 0;
   server = null;
+  uncertain = false;
   viewer = null;
   lastSnapshot = null;
   issued = 0;

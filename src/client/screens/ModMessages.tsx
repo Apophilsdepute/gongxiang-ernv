@@ -7,6 +7,7 @@ import { useI18n } from '../i18n.ts';
 import { messagingErrorKey, roleKey } from '../messages.ts';
 import { mutate, readOnce, type ReportEvidence, REPORT_OUTCOMES, useMsgLive } from '../messaging.ts';
 import type { ScreenProps } from '../session.ts';
+import { beijingTime } from '../visit.ts';
 
 type Key = Parameters<ReturnType<typeof useI18n>['t']>[0];
 
@@ -29,6 +30,7 @@ export function ModMessages(_: ScreenProps) {
   async function close(outcome: string) {
     if (!selected) return;
     const r = await mutate<{ viewer: string; report: ReportEvidence }>(`/api/mod/message-reports/${selected.report_id}/close`, { outcome });
+    if (r.kind === 'unavailable') return setNote(t('error.msg.neutral'));
     if (r.kind !== 'done') return setSelected(null);
     if (r.status === 200 && r.data) setSelected(r.data.report);
     else setNote(t(messagingErrorKey(r.status, (r.data as { error?: string } | null)?.error)));
@@ -55,7 +57,7 @@ export function ModMessages(_: ScreenProps) {
             <small class="muted">{t('modmsg.sender')}: {t(roleKey(selected.message.sender_role))}</small>
           </p>
           <p class="msg-body" data-testid="modmsg-body">{selected.message.body}</p>
-          <small class="muted">{t('modmsg.reported')}: {selected.reported_at.slice(0, 16).replace('T', ' ')}</small>
+          <small class="muted">{t('modmsg.reported')}: {beijingTime(selected.reported_at)}</small>
           {selected.status === 'open' ? (
             REPORT_OUTCOMES.map((o) => (
               <button type="button" class="btn secondary" key={o} data-testid={`modmsg-close-${o}`} onClick={() => void close(o)}>

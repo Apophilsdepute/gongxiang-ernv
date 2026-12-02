@@ -16,6 +16,7 @@ import {
   currentViewer,
   identityGeneration,
   isCurrent,
+  markUncertain,
   onIdentityChange,
   setResync,
 } from '../../src/client/identity.ts';
@@ -51,6 +52,14 @@ describe('identity generation', () => {
     expect(capture().server).toBe(TOKEN_B);
   });
 
+  it('a session read issued before an identity change can no longer restore the old token (review L4)', () => {
+    sync('true|p-wang', TOKEN_A);
+    const inFlight = beginSync();
+    announceIdentityChange();
+    expect(applySync(inFlight, 'true|p-wang', TOKEN_A)).toBe(false);
+    expect(capture().server).toBeNull();
+  });
+
   it('a changed persona snapshot advances; A → B → A seen only as a newer generation token advances too', () => {
     let n = 0;
     onIdentityChange(() => n++);
@@ -81,6 +90,20 @@ describe('identity generation', () => {
     expect(checkResponse(c, { viewer: 'mb-000000000000000a' }, TOKEN_A)).toBe('stale');
     sync('true|p-wang', TOKEN_A);
     expect(checkResponse(capture(), { viewer: 'mb-000000000000000a' }, TOKEN_B)).toBe('mismatch'); // a newer token on a current answer
+  });
+});
+
+describe('transient session failures (security review L2)', () => {
+  it('an uncertain identity blocks mutations without advancing; the next good read restores them', () => {
+    sync('true|p-wang', TOKEN_A);
+    checkResponse(capture(), { viewer: 'mb-0000000000000001' }, TOKEN_A);
+    const g = identityGeneration();
+    markUncertain();
+    expect(identityGeneration()).toBe(g); // drafts and pending sends survive a network blip
+    expect(canMutate(capture())).toBe(false);
+    sync('true|p-wang', TOKEN_A);
+    expect(canMutate(capture())).toBe(true);
+    expect(identityGeneration()).toBe(g);
   });
 });
 

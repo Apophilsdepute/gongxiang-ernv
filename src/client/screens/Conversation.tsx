@@ -8,12 +8,13 @@
 //   a retry reuses both (exact replay), so a retry is never re-bound to a newer identity. Every identity
 //   change remounts this screen (App), discarding drafts, pending sends, retries and loaded pages.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { type Capture, capture } from '../identity.ts';
+import { type Capture, capture, isCurrent, requestResync } from '../identity.ts';
 import { useI18n } from '../i18n.ts';
 import { messagingErrorKey, readOnlyKey, roleKey } from '../messages.ts';
 import { type BookingThread, bodyLength, BODY_MAX, type Message, mutate, newClientMsgId, readOnce, REPORT_CATEGORIES, type ThreadView, useMsgLive } from '../messaging.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
+import { beijingTime } from '../visit.ts';
 
 type Outgoing = { cmid: string; body: string; cap: Capture; state: 'sending' | 'failed' };
 const errOf = (data: unknown) => (data as { error?: string } | null)?.error;
@@ -43,12 +44,16 @@ function ReportSheet({ threadId, messageId, onClose }: { threadId: string; messa
   const [done, setDone] = useState(false);
   async function submit() {
     const r = await mutate(`/api/messages/threads/${threadId}/messages/${messageId}/report`, { category });
+    if (r.kind === 'unavailable') {
+      requestResync();
+      return setNote(t('error.msg.neutral')); // kept open: nothing was sent (review M2)
+    }
     if (r.kind !== 'done') return onClose();
     if (r.status === 201) setDone(true);
     else setNote(t(messagingErrorKey(r.status, errOf(r.data))));
   }
   return (
-    <div class="card report-sheet" role="dialog" aria-label={t('conv.reportTitle')} data-testid="report-sheet">
+    <div class="card report-sheet" role="dialog" aria-modal="true" aria-label={t('conv.reportTitle')} data-testid="report-sheet">
       <h3>{t('conv.reportTitle')}</h3>
       {done ? (
         <p class="notice" data-testid="report-done">{t('conv.reportDone')}</p>
@@ -83,7 +88,7 @@ function MessageRow({ m, view, onReport }: { m: Message; view: ThreadView; onRep
       <small class="msg-sender">{sender}</small>
       <p class="msg-body" data-testid="msg-body">{m.body}</p>
       <small class="muted">
-        {m.at.slice(0, 16).replace('T', ' ')}
+        {beijingTime(m.at)}
         {read && <span data-testid="msg-read"> · {t('conv.read')}</span>}
       </small>
       {!m.mine && (
@@ -109,10 +114,13 @@ export function Conversation({ threadId }: ScreenProps & { threadId: string }) {
   const view = live.status === 200 ? live.data : null;
   const lastSeq = view?.messages.at(-1)?.seq ?? 0;
   useEffect(() => {
-    if (!view || lastSeq <= marked.current) return;
-    marked.current = lastSeq;
-    void mutate(`/api/messages/threads/${threadId}/read`, { seq: lastSeq });
-  }, [lastSeq, view !== null]);
+    // Marked read only while the user can see the page (review L8), and recorded only once the server
+    // accepted it, so a refused or unavailable mark is retried on the next poll (review M2).
+    if (!view || lastSeq <= marked.current || document.visibilityState !== 'visible') return;
+    void mutate(`/api/messages/threads/${threadId}/read`, { seq: lastSeq }).then((r) => {
+      if (r.kind === 'done' && r.status === 200) marked.current = Math.max(marked.current, lastSeq);
+    });
+  }, [lastSeq, view !== null, live.status]);
 
   if (!threadId || live.status === 404 || live.status === 403) {
     return <div class="card" data-testid="conv-unavailable"><p>{t('conv.unavailable')}</p><a class="btn secondary" href="#/messages">{t('tab.messages')}</a></div>;
@@ -130,8 +138,18 @@ export function Conversation({ threadId }: ScreenProps & { threadId: string }) {
   }
 
   async function deliver(o: Outgoing) {
-    setOutbox((list) => list.map((x) => (x.cmid === o.cmid ? { ...x, state: 'sending' } : x)));
-    const r = await mutate(`/api/messages/threads/${threadId}/messages`, { body: o.body, client_msg_id: o.cmid }, o.cap);
+    // A capture taken before the identity was established (no server token yet) may adopt the token of the
+    // SAME identity generation; a capture from an earlier generation is never re-bound (it is stale).
+    const cap = o.cap.server === null && isCurrent(o.cap) ? capture() : o.cap;
+    const item = { ...o, cap };
+    setOutbox((list) => list.map((x) => (x.cmid === o.cmid ? { ...item, state: 'sending' } : x)));
+    const r = await mutate(`/api/messages/threads/${threadId}/messages`, { body: o.body, client_msg_id: o.cmid }, cap);
+    if (r.kind === 'unavailable' && isCurrent(cap)) {
+      // Nothing was sent; the text is kept as a failed item for an exact retry (review M2).
+      setOutbox((list) => list.map((x) => (x.cmid === o.cmid ? { ...item, state: 'failed' } : x)));
+      setNote(t('error.msg.neutral'));
+      return requestResync();
+    }
     if (r.kind !== 'done') return setOutbox((list) => list.filter((x) => x.cmid !== o.cmid)); // stale identity: dropped, never re-bound
     if (r.status === 201 || r.status === 200) {
       setOutbox((list) => list.filter((x) => x.cmid !== o.cmid));
@@ -213,7 +231,7 @@ export function Conversation({ threadId }: ScreenProps & { threadId: string }) {
       {reporting && <ReportSheet threadId={threadId} messageId={reporting} onClose={() => setReporting(null)} />}
       {view.can_send ? (
         <div class="composer" data-testid="composer">
-          <textarea data-testid="composer-text" value={draft} maxLength={2000} placeholder={t('conv.placeholder')} onInput={(e) => setDraft(e.currentTarget.value)} />
+          <textarea data-testid="composer-text" aria-label={t('conv.placeholder')} value={draft} maxLength={2000} placeholder={t('conv.placeholder')} onInput={(e) => setDraft(e.currentTarget.value)} />
           <button type="button" class="btn" data-testid="composer-send" onClick={send}>
             {t('conv.send')}
           </button>
@@ -245,7 +263,12 @@ export function BookingChat({ bookingId }: ScreenProps & { bookingId: string }) 
       if (r.data.thread_id) return void (location.hash = hrefFor('conversation', r.data.thread_id));
       if (!r.data.can_send) return setState({ kind: 'readOnly', reason: r.data.read_only_reason });
       const c = await mutate<BookingThread>(`/api/messages/bookings/${bookingId}/thread`, {});
-      if (!alive || c.kind !== 'done') return;
+      if (!alive) return;
+      if (c.kind === 'unavailable') {
+        requestResync();
+        return setState({ kind: 'error', key: 'error.msg.neutral' }); // never an endless "opening" (review M2)
+      }
+      if (c.kind !== 'done') return;
       if ((c.status === 201 || c.status === 200) && c.data?.thread_id) location.hash = hrefFor('conversation', c.data.thread_id);
       else setState({ kind: 'error', key: messagingErrorKey(c.status, errOf(c.data)) });
     })();

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SessionStore } from '../../src/server/session.ts';
 import { actingAs, type C, json, pathA, type T } from '../support/bookings-http.ts';
-import { client } from '../support/client.ts';
+import { client, ORIGIN } from '../support/client.ts';
 import { as, generationOf, HANDLE, key, SEED } from '../support/m08.ts';
 import { cleanupApps, m8app, reportMsg, sent, threadFor } from '../support/m08-booking.ts';
 
@@ -174,6 +174,47 @@ describe('Option B request contract on M08 mutations', () => {
   });
 });
 
+describe('a deleted session’s token is never presented as current (review M3)', () => {
+  it('logout while a mutation is parked at its body read → 401 with NO X-Session-Generation header; nothing written', async () => {
+    const t = m8app();
+    const c = await actingAs(t, 'p-community');
+    const generation = await generationOf(c);
+    const before = state(t);
+    let started!: () => void;
+    const reading = new Promise<void>((r) => (started = r));
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    let sent = false;
+    const bytes = new TextEncoder().encode(JSON.stringify(sendBody(HANDLE['p-community']!)));
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(ctrl) {
+        if (sent) return;
+        started();
+        await gate;
+        sent = true;
+        ctrl.enqueue(bytes);
+        ctrl.close();
+      },
+    });
+    const pending = t.app.request(
+      new Request(ORIGIN + SEND, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'content-length': String(bytes.length), origin: ORIGIN, cookie: `gx_sid=${c.sid}`, 'x-expected-generation': generation },
+        body: stream,
+        duplex: 'half',
+      } as RequestInit),
+    );
+    await reading;
+    expect((await c.post('/api/ops/logout', {})).status).toBe(200);
+    open();
+    const res = await pending;
+    expect(res.status).toBe(401);
+    expect(res.headers.get('x-session-generation')).toBeNull();
+    expect(await res.json()).toEqual({ error: 'no_persona' });
+    expect(state(t)).toBe(before);
+  });
+});
+
 describe('no asynchronous gap after the final identity check', () => {
   it('in every M08 write handler, `writeBody` is the only await before the synchronous store call', () => {
     for (const f of ['src/server/routes/messages.ts', 'src/server/routes/mod-messages.ts']) {
@@ -185,5 +226,10 @@ describe('no asynchronous gap after the final identity check', () => {
         expect(awaits.every((a) => /await writeBody\(/.test(a)), `${f}: ${awaits.join(' | ')}`).toBe(true);
       }
     }
+  });
+  it('inside liveIdentity, the body read is the only await (no gap after the fresh identity checks)', () => {
+    const src = readFileSync(join(process.cwd(), 'src/server/routes/messages.ts'), 'utf8');
+    const fn = src.slice(src.indexOf('export function liveIdentity('), src.indexOf('export function messageRoutes('));
+    expect(fn.match(/\bawait\b[^;]*/g)).toEqual(['await readObjectBody(c)']);
   });
 });
