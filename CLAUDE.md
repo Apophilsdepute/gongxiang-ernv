@@ -1,5 +1,20 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M08 BATCH 2 FORMALLY ACCEPTED (ACC-M08-B2); M08 BATCH 3 AUTHORIZED FOR T0 (AUTH-M08-B3, 2026-12-02, Beijing time) — T0 STOP GATE OPEN. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Accepted:** ACC-M08-B2 — tested code `d06433e` (`d06433e415eddc4492ea131d9632a556755ce5bc`), documentation head `ec3e78f` (`ec3e78f37d8226b3bc19bbb3e0ef882811bcf150`) on `claude/determined-bohr-b2931m`; `main` = `a4a6f87` (unchanged). Vitest 2166, Playwright 312; push CI `46859202307` and documentation CI `46861741877` passed on attempt 1; no Batch 2 dispatch. D-B2-1…7 accepted; **L-M8-17 temporarily accepted (classroom only; Medium, OPEN, unresolved; no blocking-policy change authorized)**; L-M8-18 accepted (classroom scale). ACC-M08-B1 remains valid.
+- **Authorized (T0 only):** Batch 3 investigation, governance and the technical proposals in `docs/engineering/M08_BATCH3_REPORT.md` §0: the server session-generation design (L-M8-15), the accepted identity-handler changes (OD-M8-30, IC-M8-4), the allowlist, checkpoints and test matrix. The T0 commit that adds this paragraph is documentation only.
+- **Awaiting owner decision (T0 stop gate):** Proposal S; Option B (header-based request-generation binding); Proposal C handler changes; the `m08-stale-session.test.ts:166–178` adaptation; the updated allowlist.
+- **NOT authorized:**
+  - any application change before the T0 stop gate is resolved; session-infrastructure or accepted identity-handler changes;
+  - schema, migration, fixture, dependency, workflow, timeout or SQLite busy-timeout changes; accepted-test edits;
+  - M09; the comprehensive visual redesign, rewards, mascot or branding work, deployment; a PR, a merge or any change to `main`;
+  - real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-1…18 as dispositioned (L-M8-15 temporarily accepted pending Batch 3 remediation; L-M8-16 unresolved; L-M8-17 OPEN); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default. Owner Windows verification is mandatory before final ACC-M08.
+- **Next:** the owner's T0 decisions, then T1–T4 under AUTH-M08-B3.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 BATCH 2 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M08-B2 (2026-12-02, Beijing time); NOT ACCEPTED. ACC-M08-B1 remains valid. M08 AS A WHOLE NOT ACCEPTED.**
 
 - **Tested code:** `d06433e` (`d06433e415eddc4492ea131d9632a556755ce5bc`) on `claude/determined-bohr-b2931m` (T0 `379d9d7`); `main` = `a4a6f87` (unchanged). Report: `docs/engineering/M08_BATCH2_REPORT.md`; security notes: `docs/engineering/M08_SECURITY_NOTES.md`. The commit that adds this paragraph is documentation only.
