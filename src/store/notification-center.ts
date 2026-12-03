@@ -26,6 +26,7 @@ export type SocialItem = {
   actor: { handle: string; display_name: string } | null;
   target: Target | null;
   excerpt: string | null;
+  reason?: string | null;
   at: string;
   read: boolean;
 };
@@ -45,6 +46,10 @@ const ownExcerpt = (store: Store, viewer: string, postId: string | null): string
   const r = store.db.prepare('SELECT body FROM post_revisions WHERE post_id = ? AND rev = ?').get(p.id, p.current_rev) as { body: string };
   return excerpt(r.body);
 };
+
+/** The removal reason category of the decision a content_removed notice names (dedup `removed:<decision>`). */
+const removalReasonOf = (store: Store, key: string) =>
+  (store.db.prepare('SELECT reason_code FROM content_decisions WHERE id = ?').get(key.slice('removed:'.length)) as { reason_code: string | null } | undefined)?.reason_code ?? null;
 
 /** The single §F.2 projection: null = hidden (omitted from the list AND the count). */
 export function projectSocial(store: Store, viewer: string, n: SocialNotificationRow): SocialItem | null {
@@ -93,6 +98,7 @@ export function projectSocial(store: Store, viewer: string, n: SocialNotificatio
     actor: hasActor ? { handle: handleOf(store, n.actor_account_id!)!, display_name: store.getPersona(n.actor_account_id!)?.display_name ?? '' } : null,
     target,
     excerpt: n.kind === 'new_follower' ? null : ownExcerpt(store, viewer, n.post_id),
+    ...(n.kind === 'content_removed' ? { reason: removalReasonOf(store, n.dedup_key) } : {}),
     at: n.created_at,
     read: n.read_at !== null,
   };

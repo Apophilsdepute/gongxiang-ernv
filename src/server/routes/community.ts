@@ -28,9 +28,8 @@ import {
   readQuery,
   setFollow,
   setLike,
-  commentRow,
 } from '../../store/community.ts';
-import { isVersion, mediaOptions, type Refusal } from '../../store/media-auth.ts';
+import { mediaOptions, type Refusal } from '../../store/media-auth.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { liveIdentity, queryEntries, type Who } from './messages.ts';
 
@@ -238,14 +237,9 @@ export function communityRoutes({ store, sessions, now, realNow }: AppServices) 
   routes.post('/comments/:id/delete', async (c) => {
     const r = await write(c);
     if (!r.ok) return r.res;
-    const b = r.body;
-    const keys = Object.keys(b);
-    if (keys.some((k) => k !== 'expected_viewer' && k !== 'expected_version') || (b.expected_version !== undefined && !isVersion(b.expected_version)))
-      return m09Fail(c, r.w.viewer, { ok: false, error: 'invalid_body', field: 'body' });
-    // `expected_version` is optional (§E.4 lists `{}`); without it the current version of the caller's own comment is used.
-    const own = commentRow(store, c.req.param('id'));
-    const version = (b.expected_version as number | undefined) ?? (own && own.author_account_id === r.w.account.id ? own.version : 0);
-    const res = deleteComment(writer(r.w), c.req.param('id'), version);
+    const p = parseVersionOnly(r.body);
+    if (!p.ok) return m09Fail(c, r.w.viewer, p);
+    const res = deleteComment(writer(r.w), c.req.param('id'), p.expectedVersion);
     if (!res.ok) return m09Fail(c, r.w.viewer, res);
     if (res.refused !== undefined) return m09Fail(c, r.w.viewer, { ok: false, error: 'server_error' });
     return c.json({ viewer: r.w.viewer, comment: commentProjection(res.comment) });

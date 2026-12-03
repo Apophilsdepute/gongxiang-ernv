@@ -11,6 +11,9 @@ const P = V9_SEED.posts;
 const C = V9_SEED.comments;
 const A = V9_SEED.assets;
 const decide = (m: M, kind: string, id: string, body: Record<string, unknown>) => p9(m, `/api/mod/community/${kind}/${id}/decide`, body);
+/** Makes a visible post a moderation target (I-6): a member files a report on it. */
+const reported = async (t: T, id: string) =>
+  expect((await p9(await as9(t, 'p-zhou'), '/api/community/reports', { client_id: uuid(), target_kind: 'post', target_id: id, category: 'spam' })).status).toBe(201);
 const status = (t: T, id: string) => (t.store.db.prepare('SELECT status FROM community_posts WHERE id = ?').get(id) as { status: string }).status;
 
 describe('N30–N31: moderator role and the queue', () => {
@@ -43,7 +46,7 @@ describe('N32–N36, N108: historical conflict of interest (§C.3)', () => {
     // The moderator reports a post, and comments on another (then deletes the comment: still involved).
     await p9(mod, '/api/community/reports', { client_id: uuid(), target_kind: 'post', target_id: P.linCooking, category: 'spam' });
     const cm = await p9(mod, `/api/community/posts/${P.linScenery}/comments`, { client_id: uuid(), body: '好看（虚构）' });
-    await p9(mod, `/api/community/comments/${(cm.body.comment as { id: string }).id}/delete`);
+    await p9(mod, `/api/community/comments/${(cm.body.comment as { id: string }).id}/delete`, { expected_version: 1 });
     const zhou = await as9(t, 'p-zhou');
     await p9(zhou, '/api/community/reports', { client_id: uuid(), target_kind: 'post', target_id: P.linScenery, category: 'spam' });
     const keys = ((await g(mod.c, '/api/mod/community')).body.items as { id: string }[]).map((i) => i.id);
@@ -87,7 +90,7 @@ describe('N25–N28, N106–N107: decisions and approval preconditions', () => {
   it('keep requires open reports on a visible target and closes them as no_action', async () => {
     const t = makeBookingApp();
     const mod = await as9(t, 'p-moderator');
-    expect((await decide(mod, 'post', P.linCooking, { expected_version: 1, action: 'keep' })).status).toBe(400);
+    expect((await decide(mod, 'post', P.linCooking, { expected_version: 1, action: 'keep' })).status).toBe(404); // not a moderation target (I-6)
     const r = await decide(mod, 'comment', C.linOnChenPark, { expected_version: 1, action: 'keep' });
     expect(r.status).toBe(200);
     expect(t.store.db.prepare('SELECT outcome FROM content_reports WHERE id = ?').get(V9_SEED.report)).toEqual({ outcome: 'no_action' });
@@ -96,6 +99,7 @@ describe('N25–N28, N106–N107: decisions and approval preconditions', () => {
   it('N107: restore is refused on live media failure (409) and approve on a prohibited live re-screen is impossible', async () => {
     const t = makeBookingApp();
     const mod = await as9(t, 'p-moderator');
+    await reported(t, P.chenTea);
     expect((await decide(mod, 'post', P.chenTea, { expected_version: 1, action: 'remove', reason_code: 'other' })).status).toBe(200);
     const ops = await ops9(t);
     expect((await ops.post(`/api/ops/media-authorizations/${V9_SEED.auths.liToChen}/revoke`, { expected_version: 1, ...OPS_CTX })).status).toBe(200);
@@ -110,7 +114,8 @@ describe('N25–N28, N106–N107: decisions and approval preconditions', () => {
   it('a removed post is terminal for the author; the author sees only the removal reason category', async () => {
     const t = makeBookingApp();
     const mod = await as9(t, 'p-moderator');
-    await decide(mod, 'post', P.linCooking, { expected_version: 1, action: 'remove', reason_code: 'private_information' });
+    await reported(t, P.linCooking);
+    expect((await decide(mod, 'post', P.linCooking, { expected_version: 1, action: 'remove', reason_code: 'private_information' })).status).toBe(200);
     const lin = await as9(t, 'p-community');
     const own = await g(lin.c, `/api/community/posts/${P.linCooking}`);
     expect(own.body.post).toMatchObject({ own_status: 'removed', removal_reason: 'private_information' });
@@ -149,5 +154,35 @@ describe('§C.3 evidence projection', () => {
       expect.objectContaining({ asset_id: A.lake, depicts_fictional_recipient: false, authorization: 'none' }),
     ]);
     expect(JSON.stringify(e)).not.toMatch(/p-chen|mb-|r-li|李奶奶|小陈|reporter/);
+  });
+});
+
+describe('review regressions (M3, M4, L5)', () => {
+  it('M3: a comment on an author-deleted post leaves the queue, answers 404 and cannot be approved', async () => {
+    const t = makeBookingApp();
+    const lin = await as9(t, 'p-community');
+    expect((await p9(lin, `/api/community/posts/${P.linScenery}/delete`, { expected_version: 1 })).status).toBe(200);
+    const mod = await as9(t, 'p-moderator');
+    expect(((await g(mod.c, '/api/mod/community')).body.items as { id: string }[]).map((i) => i.id)).not.toContain(C.zhouHeld);
+    expect((await g(mod.c, `/api/mod/community/comment/${C.zhouHeld}`)).body.error).toBe('not_found');
+    expect((await decide(mod, 'comment', C.zhouHeld, { expected_version: 1, action: 'approve', finding: 'false_positive', ack_codes: ['R-CONTACT-OFFPLATFORM'] })).body.error).toBe('not_found');
+    expect(nOf(t, "SELECT count(*) AS n FROM social_notifications WHERE comment_id = ? AND kind = 'post_commented'", C.zhouHeld)).toBe(0);
+  });
+
+  it('M4: a moderator sees no evidence or media for a target that is not held, reported or decided', async () => {
+    const t = makeBookingApp();
+    const mod = await as9(t, 'p-moderator');
+    expect((await g(mod.c, `/api/mod/community/post/${P.chenTea}`)).body.error).toBe('not_found');
+    expect((await mod.c.get(`/api/media/${A.liTea}?mod=post:${P.chenTea}`)).status).toBe(404);
+    expect((await decide(mod, 'post', P.chenTea, { expected_version: 1, action: 'remove', reason_code: 'other' })).body.error).toBe('not_found');
+  });
+
+  it('L5: a content_removed notice carries the removal reason category only', async () => {
+    const t = makeBookingApp();
+    const mod = await as9(t, 'p-moderator');
+    await decide(mod, 'post', P.heldPrivate, { expected_version: 1, action: 'remove', reason_code: 'private_information' });
+    const zhou = await as9(t, 'p-zhou');
+    const items = (await g(zhou.c, '/api/me/notification-center?category=social')).body.items as Record<string, unknown>[];
+    expect(items.find((i) => i.kind === 'content_removed')).toMatchObject({ actor: null, reason: 'private_information' });
   });
 });

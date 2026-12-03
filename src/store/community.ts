@@ -482,8 +482,8 @@ export function editPost(w: W, id: string, v: { expectedVersion: number; body: s
       const cleanup = p.media_withdrawn_at !== null && v.body === cur.body && v.media.every((a) => curMedia.includes(a)) && clearsWithdrawal(v.media, withdrawnSet);
       if (!cleanup) return refuse('account_restricted');
     }
-    if (p.status !== 'visible' && p.status !== 'held_review') return refuse('invalid_transition');
     if (p.version !== v.expectedVersion) return refuse('version_conflict', { current: ownPost(store, p) });
+    if (p.status !== 'visible' && p.status !== 'held_review') return refuse('invalid_transition');
     if (ineligibleFor(store, caller, v.media).length > 0) return refuse('media_not_authorized');
     const atIso = at(w, p.updated_at);
     const s = screenCommunityText(v.body);
@@ -527,7 +527,7 @@ export function setLike(w: W, id: string, liked: boolean, rateOk: boolean): Like
     const row = store.db.prepare('SELECT active, updated_at FROM post_likes WHERE post_id = ? AND account_id = ?').get(p.id, caller) as { active: number; updated_at: string } | undefined;
     const current = row?.active === 1;
     if (current === liked) return { ok: true, liked, like_count: likeCount(store, caller, p.id), changed: false };
-    if (!rateOk) return refuse('rate_limited');
+    if (liked && !rateOk) return refuse('rate_limited'); // unlike is self-cleanup: never limited
     const atIso = at(w, row?.updated_at ?? '');
     if (!row) store.db.prepare('INSERT INTO post_likes (post_id, account_id, active, updated_at) VALUES (?, ?, 1, ?)').run(p.id, caller, atIso);
     else store.db.prepare('UPDATE post_likes SET active = ?, updated_at = ? WHERE post_id = ? AND account_id = ?').run(liked ? 1 : 0, atIso, p.id, caller);
@@ -667,7 +667,8 @@ function targetOf(store: Store, kind: TargetKind, id: string): Target | undefine
   }
   const c = commentRow(store, id);
   const p = c ? postRow(store, c.post_id) : undefined;
-  return c && p ? { kind, id, author: c.author_account_id, status: c.status, version: c.version, created_at: c.created_at, post: p } : undefined;
+  // A comment whose post the author deleted is gone with it (§C.1: nobody sees a deleted post's content).
+  return c && p && p.status !== 'deleted' ? { kind, id, author: c.author_account_id, status: c.status, version: c.version, created_at: c.created_at, post: p } : undefined;
 }
 
 /** Assets in ANY revision of the post. */
@@ -744,7 +745,7 @@ export function evidence(store: Store, t: Target) {
     body: bodyOf(store, t),
     last_visible_body: lastVisible,
     parent_post_excerpt: t.kind === 'comment' ? cut(revisionOf(store, p).body, 200) : null,
-    parent_comment_excerpt: parent ? cut(parent.body, 200) : null,
+    parent_comment_excerpt: parent && parent.status !== 'deleted' ? cut(parent.body, 200) : null,
     rule_ids: { stored, live },
     report_categories: categories,
     media:
@@ -815,6 +816,10 @@ export function modTarget(store: Store, moderator: string, kind: TargetKind, id:
   const t = targetOf(store, kind, id);
   if (t && contentInvolved(store, t).has(moderator)) return 'conflict';
   if (!t || t.status === 'deleted') return undefined;
+  // I-6: a moderator sees only moderation targets — held, with an open report, or already decided (restore).
+  const col = t.kind === 'post' ? 'target_post_id' : 'target_comment_id';
+  const decided = store.db.prepare(`SELECT 1 FROM content_decisions WHERE ${col} = ?`).get(t.id) !== undefined;
+  if (t.status !== 'held_review' && openReports(store, t).length === 0 && !decided) return undefined;
   return t;
 }
 export const modEvidenceFor = (store: Store, moderator: string, kind: TargetKind, id: string) => {
@@ -841,9 +846,7 @@ export function decide(w: W, kind: TargetKind, id: string, v: DecideInput): Deci
       // §C.3 approval preconditions, re-checked inside this transaction.
       const live = screenCommunityText(bodyOf(store, t));
       if (live.outcome === 'hold_prohibited') return refuse('content_prohibited');
-      if (!mediaLiveOk(store, t) && (t.kind === 'post' || v.action !== 'keep')) {
-        if (t.kind === 'post') return refuse('media_not_authorized');
-      }
+      if (t.kind === 'post' && !mediaLiveOk(store, t)) return refuse('media_not_authorized');
       const ruleIds = v.action === 'keep' ? live.rule_ids : [...new Set([...storedRuleIds(store, t), ...live.rule_ids])];
       const missing = missingAcknowledgements({ ruleIds, reportCategories: reports.map((r) => r.category), protectedRuleIds: PROTECTED_RULE_IDS, finding: v.finding, ackCodes: v.ack });
       if (missing.length > 0) return refuse('finding_required');

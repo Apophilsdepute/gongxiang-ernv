@@ -124,6 +124,8 @@ const titlesOf = (store: Store, authId: string) =>
   (store.db.prepare('SELECT asset_id FROM media_authorization_assets WHERE authorization_id = ? ORDER BY asset_id').all(authId) as { asset_id: string }[]).map(
     (x) => catalogEntry(x.asset_id)?.title ?? { zh: '', en: '' },
   );
+const pinsOf = (store: Store, id: string) =>
+  (store.db.prepare('SELECT asset_id FROM media_authorization_assets WHERE authorization_id = ? ORDER BY asset_id').all(id) as { asset_id: string }[]).map((x) => x.asset_id);
 const authRow = (store: Store, id: string) => store.db.prepare('SELECT * FROM media_authorizations WHERE id = ?').get(id) as MediaAuthorizationRow | undefined;
 
 /** Recipient self, an active manager or the OPS simulation: the full allow-listed view. */
@@ -242,7 +244,8 @@ export function grant(w: AuthWriter, v: GrantInput, rateOk: boolean): GrantResul
         prior.recipient_id === v.recipientId &&
         prior.publisher_account_id === publisher &&
         prior.kinds === v.kinds &&
-        prior.media_scope === v.scope;
+        prior.media_scope === v.scope &&
+        (v.scope !== 'selected' || JSON.stringify(pinsOf(store, prior.id)) === JSON.stringify([...new Set(v.assetIds)].sort()));
       return same ? { ok: true, replay: true, authorization: prior } : refuse('idempotency_key_reused');
     }
     const r = recipientOf(store, v.recipientId);
@@ -296,9 +299,11 @@ export type RevokeResult = { ok: true; replay: boolean; authorization: MediaAuth
 export function revoke(w: AuthWriter, id: string, expectedVersion: number): RevokeResult {
   const { store, caller } = w;
   return store.transactionStrict((): RevokeResult => {
-    const at = isoOf(w.now);
     const a = /^pa-[0-9a-f]{16}$/.test(id) ? authRow(store, id) : undefined;
     if (!a) return refuse('not_found');
+    // Floored like every other write: never before the grant or before any of the publisher's post updates.
+    const latest = (store.db.prepare("SELECT max(updated_at) AS m FROM community_posts WHERE author_account_id = ? AND status <> 'deleted'").get(a.publisher_account_id) as { m: string | null }).m ?? '';
+    const at = [isoOf(w.now), a.granted_at, latest].reduce((m, x) => (x > m ? x : m));
     const r = recipientOf(store, a.recipient_id)!;
     let via: 'recipient_self' | 'manager_withdrawal' | 'ops_simulated_recipient';
     if (caller === null) {

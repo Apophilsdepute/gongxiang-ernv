@@ -41,6 +41,11 @@ describe('N40–N47: who may grant (OD-M9-18)', () => {
     expect((await p9(wang, '/api/media-authorizations', body)).status).toBe(200);
     expect((await p9(wang, '/api/media-authorizations', grantBody())).body.error).toBe('authorization_exists');
     expect((await p9(wang, '/api/media-authorizations', { ...body, publisher_handle: H['p-zhou'] })).body.error).toBe('idempotency_key_reused');
+    // L2: a selected-scope replay with other assets is a different request.
+    const sel = grantBody({ publisher_handle: H['p-zhou'], media_scope: 'selected', asset_ids: [A.wangPark] });
+    expect((await p9(wang, '/api/media-authorizations', sel)).status).toBe(201);
+    expect((await p9(wang, '/api/media-authorizations', sel)).status).toBe(200);
+    expect((await p9(wang, '/api/media-authorizations', { ...sel, asset_ids: [A.wangMahjong] })).body.error).toBe('idempotency_key_reused');
   });
 
   it('a manager can never grant; nor a stranger; nor a grant naming a moderator as publisher; selected scope is validated', async () => {

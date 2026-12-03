@@ -99,7 +99,7 @@ describe('N1–N12: guest and member reads', () => {
     const t = makeBookingApp();
     const chen = await as9(t, 'p-chen');
     // Cause 1: the author deleted it.
-    expect((await p9(chen, `/api/community/comments/${C.chenOnWang}/delete`)).status).toBe(200);
+    expect((await p9(chen, `/api/community/comments/${C.chenOnWang}/delete`, { expected_version: 1 })).status).toBe(200);
     const shown = (await g(guest(t), `/api/community/posts/${P.wangMahjong}/comments`)).body.items as Record<string, unknown>[];
     expect(shown).toEqual([{ id: C.chenOnWang, placeholder: true, replies: [expect.objectContaining({ id: C.wangReply })] }]);
   });
@@ -336,5 +336,26 @@ describe('N67–N69: blocks (read-only reuse of M08 blocks; L-M9-5 neutral error
     const card = ((await g(wang.c, '/api/community/feed')).body.items as { id: string; like_count: number }[]).find((i) => i.id === P.wangMahjong)!;
     expect(card.like_count).toBe(1); // p-chen's like is not counted for the blocker
     expect(((await g(guest(t), '/api/community/feed')).body.items as { id: string; like_count: number }[]).find((i) => i.id === P.wangMahjong)!.like_count).toBe(2);
+  });
+});
+
+describe('review regressions (M2, L1)', () => {
+  it('M2: comment delete requires expected_version; a stale version is 409 and deletes nothing', async () => {
+    const t = makeBookingApp();
+    const chen = await as9(t, 'p-chen');
+    expect((await p9(chen, `/api/community/comments/${C.chenOnWang}/delete`)).body).toMatchObject({ error: 'invalid_body' });
+    expect((await p9(chen, `/api/community/comments/${C.chenOnWang}/delete`, { expected_version: 2 })).body.error).toBe('version_conflict');
+    expect(t.store.db.prepare('SELECT status FROM post_comments WHERE id = ?').get(C.chenOnWang)).toEqual({ status: 'visible' });
+  });
+
+  it('L1: unlike is never rate limited (self-cleanup)', async () => {
+    const t = makeBookingApp();
+    const zhou = await as9(t, 'p-zhou');
+    for (let i = 0; i < 30; i++) newPost(t.store.db, { author: 'p-community', at: `2026-11-24T11:${String(i).padStart(2, '0')}:00.000Z` });
+    const posts = (t.store.db.prepare("SELECT id FROM community_posts WHERE author_account_id = 'p-community' AND status = 'visible' AND media_withdrawn_at IS NULL").all() as { id: string }[]).map((r) => r.id);
+    let limited = false;
+    for (const id of posts) if ((await p9(zhou, `/api/community/posts/${id}/like`)).status === 429) limited = true;
+    expect(limited).toBe(true);
+    expect((await p9(zhou, `/api/community/posts/${posts[0]}/unlike`)).status).toBe(200);
   });
 });

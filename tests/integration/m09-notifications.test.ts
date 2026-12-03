@@ -77,7 +77,7 @@ describe('N80–N86: live visibility (hidden items are omitted, never redacted o
     const wang = await as9(t, 'p-wang');
     expect((await social(wang)).filter((i) => i.kind === 'post_liked')).toHaveLength(1);
     const chen = await as9(t, 'p-chen');
-    await p9(chen, `/api/community/comments/${V9_SEED.comments.chenOnWang}/delete`);
+    await p9(chen, `/api/community/comments/${V9_SEED.comments.chenOnWang}/delete`, { expected_version: 1 });
     expect((await social(wang)).filter((i) => i.kind === 'post_commented')).toHaveLength(0);
     await p9(wang, `/api/community/posts/${P.wangMahjong}/delete`, { expected_version: 1 });
     expect(await social(wang)).toEqual([]);
