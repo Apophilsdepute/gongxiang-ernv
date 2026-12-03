@@ -1,5 +1,16 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M09 BATCH 1 FORMALLY ACCEPTED (ACC-M09-B1); M09 BATCH 2 AUTHORIZED (AUTH-M09-B2, 2026-12-03, Beijing time); T0 COMPLETE, IMPLEMENTATION IN PROGRESS. NOT ACCEPTED.**
+
+- **Accepted (ACC-M09-B1):** tested code `be83aff` (`be83aff8749df285411e1dbbc60e7f48c7c618fa`); documentation head `c623ac4` (`c623ac4fa0ec87ea243f6288f009e5b058559ef2`); fixture-v9; Vitest 2272/2272, Playwright 376/376; implementation CI `47109360125`, documentation CI `47111856454`. D-M9-B1-1…3 and the review dispositions accepted; notification target-state enforcement is required in Batch 2. The 87 approved accepted-test adaptations (21 files) are preserved. Runs `47109103895` and `47107865648` were cancelled by the concurrency rule (superseded, not failed). `main` = `614c7d1` (unchanged).
+- **T0 (report `docs/engineering/M09_BATCH2_REPORT.md` §0):** baseline verified (typecheck passed; Vitest 2272/2272 on `c623ac4`); Batch 2 allowlist fixed (`M09_PLAN.md` §I.1); **no accepted-test adaptation and no unresolved architectural decision is required**, so implementation proceeds without a further owner confirmation. The T0 commit is documentation only.
+- **CI rule:** no commit is pushed while a preceding mandatory CI run is active.
+- **NOT authorized:** Batch 3; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`; dependency, workflow, timeout or SQLite changes; accepted-test edits; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-011 (independent human review not performed); L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; all other inherited limitations; the 30 s Windows default.
+- **Next:** Batch 2 implementation, verification and review, then ACC-M09-B2 (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M09 BATCH 1 T1–T3 IMPLEMENTED AND VERIFIED (OD-M9-37 approved; AUTH-M09-B1-T1–T3, 2026-12-03, Beijing time); PRESENTED FOR ACC-M09-B1; NOT ACCEPTED.**
 
 - **Tested code:** `be83aff` (`be83aff8749df285411e1dbbc60e7f48c7c618fa`) on `claude/focused-pasteur-d3l5iw`. T0 rollback point `a3f863d`; `main` = `614c7d1` (unchanged). Report: `docs/engineering/M09_BATCH1_REPORT.md` §1. The commit that adds this paragraph is documentation only.
