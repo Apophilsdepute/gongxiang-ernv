@@ -52,7 +52,7 @@
 | Vitest (local, `2c641e3`) | **2340/2340** (2272 accepted + 68 new) |
 | Race file repeated | 5/5 runs passed after correction M1 |
 | Playwright | 376 accepted (CI; no client change) |
-| Push CI | `47162782936` on `2c641e3` — see §1.6 |
+| Push CI | `47162782936` on `2c641e3`: passed, attempt 1 (§1.6) |
 
 ### 1.4 Review (one independent AI agent, code and security)
 No Critical or High. Dispositions:
@@ -79,3 +79,6 @@ No Critical or High. Dispositions:
 **Limitations:** no new limitation. L-M9-1…9 cover the residuals (L-M9-5 OPEN; L-M9-6 in-memory limits; L-M9-9 no recusal).
 
 ### 1.6 CI
+Push CI `47162782936` on `2c641e3` (the single push of T0, implementation and review corrections) **passed on attempt 1**: Linux Vitest **2340/2340** and Playwright **376/376**; Windows unit **2340/2340** (unchanged 30 s default); Windows smoke skipped on push. No other push was made while it ran. The documentation commit that records this is not tested code.
+
+**For owner decision (ACC-M09-B2):** D-M9-B2-1…4 and the review dispositions in §1.4. **NOT authorized:** Batch 3, M10, redesign, rewards, deployment, a PR, a merge or any change to `main`. CR-011: independent human review not performed.
