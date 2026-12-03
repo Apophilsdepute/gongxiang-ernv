@@ -29,6 +29,8 @@ export type MediaAuthorizationRow = {
   kinds: string;
   visibility_scope: typeof VISIBILITY_SCOPE;
   media_scope: MediaScope;
+  /** The number of assets pinned at grant (OD-M9-41): the pin set can never grow afterwards. */
+  asset_count: number;
   status: (typeof AUTH_STATUSES)[number];
   granted_via: GrantedVia;
   grantor_account_id: string | null;
@@ -79,7 +81,7 @@ export function revokeRouteAllowed(x: {
 
 /**
  * The asset ids pinned at grant time (OD-M9-41): `all_depicting_at_grant` = every asset depicting the
- * recipient now; `selected` = the requested ids, each of which must depict the recipient. Null = invalid.
+ * recipient now (the caller passes only assets of the granted kinds; the store refuses any other pin); `selected` = the requested ids, each of which must depict the recipient. Null = invalid.
  */
 export function pinnedAssets(scope: MediaScope, depictingNow: readonly string[], selected: readonly string[] | undefined): string[] | null {
   if (scope === 'all_depicting_at_grant') return selected === undefined && depictingNow.length > 0 ? [...depictingNow].sort() : null;

@@ -2159,6 +2159,7 @@ CREATE TABLE IF NOT EXISTS media_authorizations (
   kinds                 TEXT NOT NULL CHECK (kinds IN ${KINDS_JSON}),
   visibility_scope      TEXT NOT NULL CHECK (visibility_scope = '${VISIBILITY_SCOPE}'),
   media_scope           TEXT NOT NULL CHECK (media_scope IN ${sqlIn(MEDIA_SCOPES)}),
+  asset_count           INTEGER NOT NULL CHECK (asset_count >= 1),
   status                TEXT NOT NULL CHECK (status IN ${sqlIn(AUTH_STATUSES)}),
   granted_via           TEXT NOT NULL CHECK (granted_via IN ${sqlIn(GRANTED_VIA)}),
   grantor_account_id    TEXT REFERENCES personas(id),
@@ -2204,6 +2205,7 @@ CREATE TABLE IF NOT EXISTS post_revisions (
   outcome       TEXT NOT NULL CHECK (outcome IN ${sqlIn(STORED_OUTCOMES)}),
   rule_ids      TEXT NOT NULL CHECK (json_valid(rule_ids) AND json_type(rule_ids) = 'array'),
   rules_version TEXT NOT NULL CHECK (rules_version = '${COMMUNITY_SCREENING_VERSION}'),
+  media_count   INTEGER NOT NULL CHECK (media_count BETWEEN 0 AND ${POST_MEDIA_MAX}),
   created_at    TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
   PRIMARY KEY (post_id, rev),
   CHECK (coalesce((outcome = 'pass') = (rule_ids = '[]'), 0))
@@ -2346,7 +2348,7 @@ CREATE TRIGGER IF NOT EXISTS pa_insert_guard BEFORE INSERT ON media_authorizatio
   BEGIN SELECT RAISE(ABORT, 'invalid media authorization'); END;
 CREATE TRIGGER IF NOT EXISTS pa_update_guard BEFORE UPDATE ON media_authorizations
   WHEN NOT coalesce(NEW.id = OLD.id AND NEW.recipient_id = OLD.recipient_id AND NEW.publisher_account_id = OLD.publisher_account_id
-    AND NEW.kinds = OLD.kinds AND NEW.visibility_scope = OLD.visibility_scope AND NEW.media_scope = OLD.media_scope
+    AND NEW.kinds = OLD.kinds AND NEW.visibility_scope = OLD.visibility_scope AND NEW.media_scope = OLD.media_scope AND NEW.asset_count = OLD.asset_count
     AND NEW.granted_via = OLD.granted_via AND NEW.grantor_account_id IS OLD.grantor_account_id AND NEW.client_id = OLD.client_id
     AND NEW.granted_at = OLD.granted_at AND NEW.mock_evidence = OLD.mock_evidence
     AND OLD.status = 'active' AND NEW.status = 'revoked' AND NEW.version = OLD.version + 1
@@ -2363,8 +2365,11 @@ CREATE TRIGGER IF NOT EXISTS pa_delete_guard BEFORE DELETE ON media_authorizatio
 CREATE TRIGGER IF NOT EXISTS paa_insert_guard BEFORE INSERT ON media_authorization_assets
   WHEN coalesce(EXISTS (SELECT 1 FROM media_authorization_assets WHERE authorization_id = NEW.authorization_id AND asset_id = NEW.asset_id)
     OR NOT EXISTS (SELECT 1 FROM media_authorizations a JOIN media_asset_subjects s ON s.recipient_id = a.recipient_id
-      WHERE a.id = NEW.authorization_id AND a.status = 'active' AND s.asset_id = NEW.asset_id), 1)
-  BEGIN SELECT RAISE(ABORT, 'an authorization pins only assets depicting its recipient, while active'); END;
+      WHERE a.id = NEW.authorization_id AND a.status = 'active' AND s.asset_id = NEW.asset_id
+        AND instr(a.kinds, '"' || (SELECT kind FROM media_assets WHERE id = NEW.asset_id) || '"') > 0)
+    OR (SELECT count(*) FROM media_authorization_assets WHERE authorization_id = NEW.authorization_id)
+       >= (SELECT asset_count FROM media_authorizations WHERE id = NEW.authorization_id), 1)
+  BEGIN SELECT RAISE(ABORT, 'an authorization pins only its declared assets depicting its recipient, of an authorized kind, while active'); END;
 CREATE TRIGGER IF NOT EXISTS paa_no_update BEFORE UPDATE ON media_authorization_assets
   BEGIN SELECT RAISE(ABORT, 'media_authorization_assets is immutable'); END;
 CREATE TRIGGER IF NOT EXISTS paa_delete_guard BEFORE DELETE ON media_authorization_assets
@@ -2423,6 +2428,8 @@ CREATE TRIGGER IF NOT EXISTS pm_insert_guard BEFORE INSERT ON post_media
   WHEN coalesce(EXISTS (SELECT 1 FROM post_media WHERE post_id = NEW.post_id AND rev = NEW.rev AND (position = NEW.position OR asset_id = NEW.asset_id))
     OR NEW.rev IS NOT (SELECT max(rev) FROM post_revisions WHERE post_id = NEW.post_id)
     OR NEW.position IS NOT (SELECT count(*) FROM post_media WHERE post_id = NEW.post_id AND rev = NEW.rev)
+    OR NEW.position >= (SELECT media_count FROM post_revisions WHERE post_id = NEW.post_id AND rev = NEW.rev)
+    OR (SELECT status FROM community_posts WHERE id = NEW.post_id) IS 'deleted'
     OR EXISTS (SELECT 1 FROM media_asset_subjects s WHERE s.asset_id = NEW.asset_id AND NOT EXISTS (
       SELECT 1 FROM media_authorizations a JOIN media_authorization_assets x ON x.authorization_id = a.id AND x.asset_id = NEW.asset_id
       WHERE a.recipient_id = s.recipient_id AND a.status = 'active'
@@ -2444,7 +2451,7 @@ CREATE TRIGGER IF NOT EXISTS pc_insert_guard BEFORE INSERT ON post_comments
     OR NOT ${POST_READABLE('NEW.post_id')}
     OR NEW.created_at < (SELECT created_at FROM community_posts WHERE id = NEW.post_id)
     OR (NEW.parent_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM post_comments c WHERE c.id = NEW.parent_id
-      AND c.post_id = NEW.post_id AND c.parent_id IS NULL AND NEW.created_at >= c.created_at))
+      AND c.post_id = NEW.post_id AND c.parent_id IS NULL AND c.status = 'visible' AND NEW.created_at >= c.created_at))
     OR ${BAD_RULE_IDS('NEW.rule_ids')}, 1)
   BEGIN SELECT RAISE(ABORT, 'invalid comment'); END;
 CREATE TRIGGER IF NOT EXISTS pc_update_guard BEFORE UPDATE ON post_comments
@@ -2615,6 +2622,7 @@ export const MEDIA_AUTH_COLUMNS = [
   'kinds',
   'visibility_scope',
   'media_scope',
+  'asset_count',
   'status',
   'granted_via',
   'grantor_account_id',
@@ -2639,7 +2647,7 @@ export const POST_COLUMNS = [
   'published_at',
   'updated_at',
 ] as const satisfies readonly (keyof CommunityPostRow)[];
-export const POST_REVISION_COLUMNS = ['post_id', 'rev', 'body', 'outcome', 'rule_ids', 'rules_version', 'created_at'] as const satisfies readonly (keyof PostRevisionRow)[];
+export const POST_REVISION_COLUMNS = ['post_id', 'rev', 'body', 'outcome', 'rule_ids', 'rules_version', 'media_count', 'created_at'] as const satisfies readonly (keyof PostRevisionRow)[];
 export const POST_MEDIA_COLUMNS = ['post_id', 'rev', 'position', 'asset_id'] as const satisfies readonly (keyof PostMediaRow)[];
 export const COMMENT_COLUMNS = [
   'id',
@@ -2807,7 +2815,10 @@ function insertCommunityRows(db: DatabaseSync, data: Partial<FixtureData>): void
 export const M09_COHERENCE_SQL: Readonly<Record<string, string>> = {
   identifiable_asset_without_subject: `SELECT a.id AS id FROM media_assets a WHERE a.depicts_identifiable = 1
      AND NOT EXISTS (SELECT 1 FROM media_asset_subjects s WHERE s.asset_id = a.id)`,
-  authorization_without_assets: `SELECT a.id AS id FROM media_authorizations a WHERE NOT EXISTS (SELECT 1 FROM media_authorization_assets x WHERE x.authorization_id = a.id)`,
+  authorization_pin_count_mismatch: `SELECT a.id AS id FROM media_authorizations a
+     WHERE a.asset_count <> (SELECT count(*) FROM media_authorization_assets x WHERE x.authorization_id = a.id)`,
+  revision_media_count_mismatch: `SELECT r.post_id || '#' || r.rev AS id FROM post_revisions r
+     WHERE r.media_count <> (SELECT count(*) FROM post_media m WHERE m.post_id = r.post_id AND m.rev = r.rev)`,
   post_revision_gap: `SELECT p.id AS id FROM community_posts p WHERE p.current_rev <> (SELECT count(*) FROM post_revisions r WHERE r.post_id = p.id)
      OR p.current_rev <> (SELECT max(rev) FROM post_revisions r WHERE r.post_id = p.id)`,
   unauthorized_media_served: `SELECT DISTINCT p.id AS id FROM community_posts p

@@ -91,6 +91,9 @@ describe('community screening (§C.3)', () => {
     ['English address', 'Room 502', ['R-PRIVATE-ADDRESS']],
     ['harassment word', '你这个白痴', ['R-HARASS']],
     ['off-platform contact', '加我微信聊', ['R-CONTACT-OFFPLATFORM']],
+    ['phone followed by other digits (review L4)', '联系电话 13812345678 9点以后打', ['R-PRIVATE-PHONE']],
+    ['dashed phone followed by digits (review L4)', '手机：138-1234-5678 / 3天内回复', ['R-PRIVATE-PHONE']],
+    ['English insult as a word', 'you are a LOSER', ['R-HARASS']],
     ['VX mention', '我的VX是12345', ['R-CONTACT-OFFPLATFORM']],
   ];
   for (const [what, text, ids] of cases) {
@@ -103,7 +106,7 @@ describe('community screening (§C.3)', () => {
   }
 
   it('passes ordinary fictional text; a longer digit run is not a phone; vx inside a word is not a mention', () => {
-    for (const t of ['今天去公园散步（虚构）', '订单号 213812345678901', 'the vxlan setup', '一起打麻将吧']) {
+    for (const t of ['今天去公园散步（虚构）', '订单号 213812345678901', 'the vxlan setup', '一起打麻将吧', 'I live closer to the park']) {
       expect(screenCommunityText(t)).toEqual({ rules_version: COMMUNITY_SCREENING_VERSION, outcome: 'pass', rule_ids: [] });
     }
   });

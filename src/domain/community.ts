@@ -67,6 +67,8 @@ export type PostRevisionRow = {
   /** JSON array of rule ids only. */
   rule_ids: string;
   rules_version: string;
+  /** The number of media items declared for this revision; post_media must match it exactly. */
+  media_count: number;
   created_at: string;
 };
 export type PostMediaRow = { post_id: string; rev: number; position: number; asset_id: string };
@@ -227,7 +229,8 @@ export function decodeFeedCursor(value: string): FeedCursor | null {
   if (!Array.isArray(parsed) || parsed.length !== 2) return null;
   const [at, id] = parsed as unknown[];
   if (typeof at !== 'string' || typeof id !== 'string' || !ISO_MS_RE.test(at) || !POST_ID_RE.test(id)) return null;
-  if (Number.isNaN(Date.parse(at))) return null;
+  // A real instant only: Date.parse rolls impossible dates over (2026-02-30 → 03-02), so require a round trip.
+  if (Number.isNaN(Date.parse(at)) || new Date(at).toISOString() !== at) return null;
   const c = { published_at: at, id };
   return encodeFeedCursor(c) === value ? c : null;
 }

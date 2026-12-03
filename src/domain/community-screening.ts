@@ -12,7 +12,11 @@ export const COMMUNITY_RULES_VERSION = 'community-rules-v1';
 /** Stored on every post revision and comment (§C.1). */
 export const COMMUNITY_SCREENING_VERSION = `${COMMUNITY_RULES_VERSION}+${RULES_VERSION}`;
 
-type CommunityRule = { id: string; phrases: readonly string[]; patterns: readonly RegExp[] };
+/**
+ * `phrases` and `patterns` run on the normalized text (no whitespace or punctuation); `rawPatterns` run on the
+ * NFKC-lowercased original, where word and digit-group boundaries still exist (review L4/L5).
+ */
+type CommunityRule = { id: string; phrases: readonly string[]; patterns: readonly RegExp[]; rawPatterns?: readonly RegExp[] };
 
 /**
  * Community review-tier rules, written against the normalized text (NFKC, lowercase, no whitespace,
@@ -20,7 +24,13 @@ type CommunityRule = { id: string; phrases: readonly string[]; patterns: readonl
  */
 const COMMUNITY_RULES: readonly CommunityRule[] = [
   // Mainland mobile number: 11 digits starting 13–19, not part of a longer digit run.
-  { id: 'R-PRIVATE-PHONE', phrases: [], patterns: [/(?<![0-9])1[3-9][0-9]{9}(?![0-9])/] },
+  // On the raw text too, so a number directly followed by other digits after a separator is still matched.
+  {
+    id: 'R-PRIVATE-PHONE',
+    phrases: [],
+    patterns: [/(?<![0-9])1[3-9][0-9]{9}(?![0-9])/],
+    rawPatterns: [/(?<![0-9])1[3-9][0-9](?:[\s\-.]?[0-9]){8}(?![0-9])/],
+  },
   // 18-character resident identity number (last character a digit or x).
   {
     id: 'R-PRIVATE-ID',
@@ -36,8 +46,10 @@ const COMMUNITY_RULES: readonly CommunityRule[] = [
   // A short, transparent fixture word list (zh/en).
   {
     id: 'R-HARASS',
-    phrases: ['滚开', '闭嘴', '白痴', '蠢货', '废物', '傻瓜', 'idiot', 'stupid', 'shutup', 'loser'],
+    phrases: ['滚开', '闭嘴', '白痴', '蠢货', '废物', '傻瓜'],
     patterns: [],
+    // English words only as whole words ("closer" is not "loser").
+    rawPatterns: [/(?<![a-z])(?:idiot|stupid|shut\s*up|loser)(?![a-z])/],
   },
   // Off-platform contact mentions (PR-036: a mention is reviewed, not prohibited).
   {
@@ -60,9 +72,12 @@ export type CommunityScreening = { rules_version: string; outcome: ScreeningOutc
 export function screenCommunityText(input: string): CommunityScreening {
   const base = screenFreeText(input);
   const text = normalizeForScreening(input);
+  const raw = input.normalize('NFKC').toLowerCase();
   const ids = [...base.rule_ids];
   for (const rule of COMMUNITY_RULES) {
-    if (rule.phrases.some((p) => text.includes(p)) || rule.patterns.some((re) => re.test(text))) ids.push(rule.id);
+    if (rule.phrases.some((p) => text.includes(p)) || rule.patterns.some((re) => re.test(text)) || (rule.rawPatterns ?? []).some((re) => re.test(raw))) {
+      ids.push(rule.id);
+    }
   }
   const outcome: ScreeningOutcome = base.outcome === 'hold_prohibited' ? 'hold_prohibited' : ids.length > 0 ? 'hold_review' : 'pass';
   return { rules_version: COMMUNITY_SCREENING_VERSION, outcome, rule_ids: ids };

@@ -903,13 +903,14 @@ export function v9CommunitySeeds(): Pick<FixtureData, (typeof V9_TABLES)[number]
     updated_at: at(20, n),
     ...extra,
   });
-  const rev = (post_id: string, n: number, body: string, rule_ids: string[] = []): PostRevisionRow => ({
+  const rev = (post_id: string, n: number, body: string, rule_ids: string[] = [], media_count = 0): PostRevisionRow => ({
     post_id,
     rev: 1,
     body,
     outcome: rule_ids.length === 0 ? 'pass' : 'hold_review',
     rule_ids: JSON.stringify(rule_ids),
     rules_version: COMMUNITY_SCREENING_VERSION,
+    media_count,
     created_at: at(20, n),
   });
   const comment = (id: string, post_id: string, author: string, n: number, body: string, parent_id: string | null = null, rule_ids: string[] = []): PostCommentRow => ({
@@ -934,6 +935,7 @@ export function v9CommunitySeeds(): Pick<FixtureData, (typeof V9_TABLES)[number]
     kinds: '["photo"]',
     visibility_scope: VISIBILITY_SCOPE,
     media_scope: 'selected',
+    asset_count: 1,
     status: 'active',
     granted_via: 'recipient_self',
     grantor_account_id: 'p-wang',
@@ -961,7 +963,7 @@ export function v9CommunitySeeds(): Pick<FixtureData, (typeof V9_TABLES)[number]
     ...catalogRows(),
     media_authorizations: [
       auth(V9_SEED.auths.wangToChen, 'r-wang', 'p-chen', 1, {}),
-      auth(V9_SEED.auths.liToChen, 'r-li', 'p-chen', 2, { media_scope: 'all_depicting_at_grant', granted_via: 'ops_simulated_recipient', grantor_account_id: null }),
+      auth(V9_SEED.auths.liToChen, 'r-li', 'p-chen', 2, { media_scope: 'all_depicting_at_grant', asset_count: 2, granted_via: 'ops_simulated_recipient', grantor_account_id: null }),
       auth(V9_SEED.auths.wangToLinRevoked, 'r-wang', 'p-community', 3, {
         status: 'revoked',
         revoked_via: 'recipient_self',
@@ -989,13 +991,13 @@ export function v9CommunitySeeds(): Pick<FixtureData, (typeof V9_TABLES)[number]
     ],
     post_revisions: [
       rev(P.wangMahjong, 1, '周六下午在活动室打了一场麻将，认识了两位新朋友，很开心！（虚构）'),
-      rev(P.chenPark, 2, '今天陪王阿姨在公园散步，她给我讲了很多老北京的故事。（虚构）'),
-      rev(P.chenTea, 3, '和李奶奶一起喝茶聊天，学会了泡茉莉花茶。（虚构）'),
-      rev(P.linScenery, 4, '周末去湖边走了走，秋天的风景真好看。（虚构）'),
-      rev(P.linCooking, 5, '参加了社区烹饪课，做了两道家常菜。（虚构）'),
+      rev(P.chenPark, 2, '今天陪王阿姨在公园散步，她给我讲了很多老北京的故事。（虚构）', [], 1),
+      rev(P.chenTea, 3, '和李奶奶一起喝茶聊天，学会了泡茉莉花茶。（虚构）', [], 1),
+      rev(P.linScenery, 4, '周末去湖边走了走，秋天的风景真好看。（虚构）', [], 1),
+      rev(P.linCooking, 5, '参加了社区烹饪课，做了两道家常菜。（虚构）', [], 1),
       rev(P.heldPrivate, 6, '有需要的可以联系我：13812345678，住在幸福路18号3单元502室。（虚构）', ['R-PRIVATE-PHONE', 'R-PRIVATE-ADDRESS']),
       rev(P.heldBenign, 7, '周六下午虚构社区活动中心2号楼活动室有书法交流，欢迎大家来。（虚构）', ['R-PRIVATE-ADDRESS']),
-      rev(P.linWithdrawn, 8, '和王阿姨在活动室打麻将的照片。（虚构）'),
+      rev(P.linWithdrawn, 8, '和王阿姨在活动室打麻将的照片。（虚构）', [], 1),
       rev(P.zhouDeleted, 9, '这是一条已删除的帖子。（虚构）'),
     ],
     post_media: [

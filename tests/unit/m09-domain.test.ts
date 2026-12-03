@@ -97,6 +97,8 @@ describe('feed cursor (N16–N19)', () => {
     }
     expect(decodeFeedCursor(Buffer.from(JSON.stringify([c.published_at, c.id, 1])).toString('base64url'))).toBeNull();
     expect(decodeFeedCursor(Buffer.from(JSON.stringify({ a: 1 })).toString('base64url'))).toBeNull();
+    // Review L6: an impossible date is refused even though Date.parse accepts it.
+    expect(decodeFeedCursor(encodeFeedCursor({ published_at: '2026-02-30T00:00:00.000Z', id: c.id }))).toBeNull();
   });
 });
 

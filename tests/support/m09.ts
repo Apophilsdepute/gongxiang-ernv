@@ -55,12 +55,13 @@ export function newPost(
     db.prepare(
       'INSERT INTO community_posts (id, author_account_id, status, media_withdrawn_at, version, current_rev, client_id, created_at, published_at, updated_at) VALUES (?, ?, ?, NULL, 1, 1, ?, ?, ?, ?)',
     ).run(id, o.author, outcome === 'pass' ? 'visible' : 'held_review', uuid(), at, at, at);
-    db.prepare('INSERT INTO post_revisions (post_id, rev, body, outcome, rule_ids, rules_version, created_at) VALUES (?, 1, ?, ?, ?, ?, ?)').run(
+    db.prepare('INSERT INTO post_revisions (post_id, rev, body, outcome, rule_ids, rules_version, media_count, created_at) VALUES (?, 1, ?, ?, ?, ?, ?, ?)').run(
       id,
       o.body ?? '测试帖子（虚构）',
       outcome,
       JSON.stringify(o.ruleIds ?? (outcome === 'pass' ? [] : ['R-HARASS'])),
       COMMUNITY_SCREENING_VERSION,
+      (o.media ?? []).length,
       at,
     );
     (o.media ?? []).forEach((a, i) => db.prepare('INSERT INTO post_media (post_id, rev, position, asset_id) VALUES (?, 1, ?, ?)').run(id, i, a));
