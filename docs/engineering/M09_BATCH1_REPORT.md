@@ -212,7 +212,7 @@ The corpus is pinned in `docs/engineering/M09_SCREENING_CORPUS.json` (documentat
 | Report correction (21 files) | `036876d` (documentation only) |
 | **Tested code** | **`be83aff`** (`be83aff8749df285411e1dbbc60e7f48c7c618fa`): implementation plus the review fixes |
 | Local gates on `be83aff` | Typecheck and build passed; **Vitest 2272/2272** = 2196 accepted + 76 new M09 tests. Playwright was not run locally; CI runs it. |
-| Push CI on `be83aff` | Run `47109103895` (result recorded in the governance files) |
+| CI | Push run `47109103895` on `be83aff` and `47107865648` on `036876d` were **cancelled** by the workflow's concurrency rule when the next commit was pushed (no failure). Push run **`47109360125`** on `fb38984` (documentation only on top of `be83aff`; `src`, `tests`, package files and workflows identical) **passed on attempt 1**: Linux Vitest 2272/2272 and Playwright 376/376; Windows unit 2272/2272; Windows smoke skipped on push |
 | `main` | `614c7d1`, unchanged |
 
 No dependency, lockfile, workflow, default-timeout or SQLite busy-timeout change was made.

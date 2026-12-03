@@ -12,7 +12,7 @@
   - Local typecheck and build passed; Vitest **2272/2272** (2196 accepted + 76 new).
   - Accepted-test diff verified line by line: exactly the 87 approved edits, nothing else.
   - N109: 143 + 816 corpus cases equal and both digests match.
-  - Push CI `47109103895` on `be83aff`; the result is reported in the presentation message.
+  - CI: push run `47109360125` on `fb38984` (documentation only on top of `be83aff`; code identical) passed on attempt 1 — Linux Vitest 2272/2272 and Playwright 376/376, Windows unit 2272/2272, smoke skipped on push. Runs `47109103895` (`be83aff`) and `47107865648` were cancelled by the concurrency rule (superseded, not failed).
 - **Review:** one focused AI review (code and security): no Critical or High. Both Mediums (authorization pin widening; media appended to a published revision) fixed with regression tests; Lows fixed or dispositioned.
 - **For owner decision (ACC-M09-B1):** proposed deviations D-M9-B1-1…3 (report §1.7).
 - **NOT authorized:** Batch 2 or 3; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
