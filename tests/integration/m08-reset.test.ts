@@ -42,7 +42,7 @@ describe('N49: reset restores the messaging fixture', () => {
     mutate();
     expect(checksum(store.dumpM08Tables())).not.toBe(checksum(v8MessagingSeeds()));
     const result = resetToFixture(store, { actor: 'operator' });
-    expect(result).toEqual({ fixtureVersion: 'fixture-v8', resetEpoch: 1 });
+    expect(result).toEqual({ fixtureVersion: 'fixture-v9', resetEpoch: 1 });
     expect(checksum(store.dumpM08Tables())).toBe(checksum(v8MessagingSeeds()));
     expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV6()));
     expect(m08CoherenceProblems(store.db)).toEqual([]);
@@ -51,7 +51,7 @@ describe('N49: reset restores the messaging fixture', () => {
     // Reopening a reset database passes every structure and coherence check.
     store.close();
     store = openStore(dir);
-    expect(store.meta('fixture_version')).toBe('fixture-v8');
+    expect(store.meta('fixture_version')).toBe('fixture-v9');
   });
 
   it('a reset is repeatable: two resets leave the same M08 content', () => {

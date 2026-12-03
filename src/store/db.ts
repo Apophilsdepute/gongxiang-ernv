@@ -1,10 +1,11 @@
 // SQLite adapter (built-in node:sqlite). Holds fictional demo data only.
 // Opening rules (M02 plan §8.1; M03_PLAN.md §10.1; M04_PLAN.md §7; M05_PLAN.md §3.1, §9.1):
-//   brand-new empty file   → seed fixture-v8 in one transaction (no backup needed)
-//   fixture-v8             → open as is (structure + M07/M08 coherence checked; a held reset lock is refused)
-//   fixture-v7             → verified backup + atomic, data-preserving upgrade to fixture-v8 (M08)
-//   fixture-v6             → v6→v7, then v7→v8 (one verified backup per step)
-//   fixture-v5             → v5→v6, v6→v7, v7→v8 (one verified backup per step)
+//   brand-new empty file   → seed fixture-v9 in one transaction (no backup needed)
+//   fixture-v9             → open as is (structure + M07/M08/M09 coherence checked; a held reset lock is refused)
+//   fixture-v8             → verified backup + atomic, data-preserving upgrade to fixture-v9 (M09)
+//   fixture-v7             → v7→v8, then v8→v9 (one verified backup per step)
+//   fixture-v6             → v6→v7, v7→v8, v8→v9 (one verified backup per step)
+//   fixture-v5             → v5→v6, v6→v7, v7→v8, v8→v9 (one verified backup per step)
 //   fixture-v4 … fixture-v1 → every remaining step in order (one verified backup per step)
 //   anything else          → refuse, unchanged
 // An existing database is never silently replaced with a fresh fixture.
@@ -20,11 +21,13 @@ import {
   FIXTURE_V5_VERSION,
   FIXTURE_V6_VERSION,
   FIXTURE_V7_VERSION,
+  FIXTURE_V8_VERSION,
   FIXTURE_VERSION,
   type FixtureData,
   type FixtureV6Data,
   type FixtureV7Data,
-  fixtureV8,
+  type FixtureV8Data,
+  fixtureV9,
   type OrderRefRow,
   type ManagerAuthorizationRow,
   type MockVerificationRow,
@@ -40,7 +43,26 @@ import {
   V6_TABLES,
   V7_TABLES,
   V8_TABLES,
+  V9_TABLES,
 } from '../domain/fixture.ts';
+import type {
+  CommunityPostRow,
+  ContentDecisionRow,
+  ContentReportRow,
+  MemberFollowRow,
+  PostCommentRow,
+  PostLikeRow,
+  PostMediaRow,
+  PostRevisionRow,
+} from '../domain/community.ts';
+import type {
+  MediaAssetRow,
+  MediaAssetSubjectRow,
+  MediaAuthorizationAssetRow,
+  MediaAuthorizationRow,
+  MediaTakedownRow,
+} from '../domain/media-auth.ts';
+import type { NoticeReadRow, SocialNotificationRow } from '../domain/notification-center.ts';
 import type { BlockRow, MemberHandleRow, MessageReportRow, MessageRow, ThreadReadRow, ThreadRow } from '../domain/messaging.ts';
 import type {
   ArrivalConsentRow,
@@ -66,11 +88,13 @@ import {
   appendAudit,
   applyV7Schema,
   applyV8Schema,
+  applyV9Schema,
   BASE_SCHEMA,
   coherenceProblems,
   foreignKeyViolations,
   insertFixture,
   m08CoherenceProblems,
+  m09CoherenceProblems,
   V2_SCHEMA,
   V3_OBJECTS,
   V3_SCHEMA,
@@ -82,6 +106,7 @@ import {
   V6_SCHEMA,
   V7_OBJECTS,
   V8_OBJECTS,
+  V9_OBJECTS,
 } from './schema.ts';
 import {
   type UpgradeHooks,
@@ -92,10 +117,12 @@ import {
   upgradeFixtureV5ToV6,
   upgradeFixtureV6ToV7,
   upgradeFixtureV7ToV8,
+  upgradeFixtureV8ToV9,
   v5SchemaProblems,
   v6SchemaProblems,
   v7SchemaProblems,
   v8SchemaProblems,
+  v9SchemaProblems,
 } from './upgrade.ts';
 
 export { appendAudit, type AuditInput, insertFixture } from './schema.ts';
@@ -127,6 +154,8 @@ export type OpenOptions = {
   upgradeV7Hooks?: UpgradeHooks;
   /** M08: v7→v8. */
   upgradeV8Hooks?: UpgradeHooks;
+  /** M09: v8→v9. */
+  upgradeV9Hooks?: UpgradeHooks;
 };
 
 /** The fixture versions this build can open, oldest first (an index is a position in the upgrade chain). */
@@ -138,6 +167,7 @@ const VERSION_ORDER = [
   FIXTURE_V5_VERSION,
   FIXTURE_V6_VERSION,
   FIXTURE_V7_VERSION,
+  FIXTURE_V8_VERSION,
   FIXTURE_VERSION,
 ];
 
@@ -195,7 +225,7 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         assertV6Structure(db);
         upgradeFixtureV6ToV7(db, dataDir, opts.upgradeV7Hooks);
       }
-      if (rank < VERSION_ORDER.indexOf(FIXTURE_VERSION)) {
+      if (rank < VERSION_ORDER.indexOf(FIXTURE_V8_VERSION)) {
         assertV2Structure(db);
         assertV3Structure(db);
         assertV4Structure(db);
@@ -205,13 +235,25 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         assertCoherent(db, false);
         upgradeFixtureV7ToV8(db, dataDir, opts.upgradeV8Hooks);
       }
+      if (rank < VERSION_ORDER.indexOf(FIXTURE_VERSION)) {
+        assertV2Structure(db);
+        assertV3Structure(db);
+        assertV4Structure(db);
+        // The unchanged v8 structure check (and its error) comes first; the v9 check follows.
+        assertV8Structure(db);
+        // A fixture-v8 database is only upgraded when it is coherent (M07 + M08 rules; the M09 tables do
+        // not exist yet, and a same-name leftover is handled by the upgrade's own refusal).
+        assertCoherent(db, true);
+        upgradeFixtureV8ToV9(db, dataDir, opts.upgradeV9Hooks);
+      }
       assertV2Structure(db);
       assertV3Structure(db);
       assertV4Structure(db);
       assertV8Structure(db);
+      assertV9Structure(db);
     }
     assertNoMaintenanceLock(db);
-    assertCoherent(db, true);
+    assertCoherent(db, true, true);
   } catch (e) {
     db.close();
     throw e;
@@ -474,7 +516,7 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
     },
 
     /** The six M08 (fixture-v8) tables, in the FixtureData shape (dumped separately, like the M07 tables). */
-    dumpM08Tables(): Omit<FixtureData, keyof FixtureV7Data> {
+    dumpM08Tables(): Omit<FixtureV8Data, keyof FixtureV7Data> {
       const all = (sql: string) => db.prepare(sql).all().map(plain);
       return {
         member_handles: all('SELECT * FROM member_handles ORDER BY account_id') as MemberHandleRow[],
@@ -483,6 +525,30 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         thread_reads: all('SELECT * FROM thread_reads ORDER BY thread_id, account_id') as ThreadReadRow[],
         blocks: all('SELECT * FROM blocks ORDER BY id') as BlockRow[],
         message_reports: all('SELECT * FROM message_reports ORDER BY id') as MessageReportRow[],
+      };
+    },
+
+    /** The fifteen M09 (fixture-v9) tables, in the FixtureData shape (dumped separately, like M07 and M08). */
+    dumpM09Tables(): Omit<FixtureData, keyof FixtureV8Data> {
+      const all = (sql: string) => db.prepare(sql).all().map(plain);
+      return {
+        media_assets: all('SELECT * FROM media_assets ORDER BY id') as MediaAssetRow[],
+        media_asset_subjects: all('SELECT * FROM media_asset_subjects ORDER BY asset_id, recipient_id') as MediaAssetSubjectRow[],
+        media_authorizations: all('SELECT * FROM media_authorizations ORDER BY id') as MediaAuthorizationRow[],
+        media_authorization_assets: all(
+          'SELECT * FROM media_authorization_assets ORDER BY authorization_id, asset_id',
+        ) as MediaAuthorizationAssetRow[],
+        community_posts: all('SELECT * FROM community_posts ORDER BY id') as CommunityPostRow[],
+        post_revisions: all('SELECT * FROM post_revisions ORDER BY post_id, rev') as PostRevisionRow[],
+        post_media: all('SELECT * FROM post_media ORDER BY post_id, rev, position') as PostMediaRow[],
+        post_comments: all('SELECT * FROM post_comments ORDER BY id') as PostCommentRow[],
+        post_likes: all('SELECT * FROM post_likes ORDER BY post_id, account_id') as PostLikeRow[],
+        member_follows: all('SELECT * FROM member_follows ORDER BY follower_id, followee_id') as MemberFollowRow[],
+        content_reports: all('SELECT * FROM content_reports ORDER BY id') as ContentReportRow[],
+        content_decisions: all('SELECT * FROM content_decisions ORDER BY id') as ContentDecisionRow[],
+        media_takedowns: all('SELECT * FROM media_takedowns ORDER BY id') as MediaTakedownRow[],
+        social_notifications: all('SELECT * FROM social_notifications ORDER BY id') as SocialNotificationRow[],
+        notice_reads: all('SELECT * FROM notice_reads ORDER BY notification_id, account_id') as NoticeReadRow[],
       };
     },
 
@@ -675,11 +741,30 @@ function assertV8Structure(db: DatabaseSync): void {
 }
 
 /**
+ * M09: a database labelled fixture-v9 must first pass the unchanged v8 structure check (run separately,
+ * before this one), then have every M09 object by name and match V9_SCHEMA exactly (closed world,
+ * v9SchemaProblems). Otherwise refuse without changing anything.
+ */
+function assertV9Structure(db: DatabaseSync): void {
+  const names = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')").all() as { name: string }[]).map(
+      (r) => r.name,
+    ),
+  );
+  const missing = [...V9_TABLES, ...V9_OBJECTS].filter((n) => !names.has(n));
+  if (missing.length > 0) {
+    throw new Error(`Refusing to open: fixture-v9 database is missing ${missing.join(', ')}`);
+  }
+  const problems = v9SchemaProblems(db);
+  if (problems.length > 0) throw new Error(`Refusing to open: fixture-v9 schema mismatch (${problems.join('; ')})`);
+}
+
+/**
  * OD-M7-26: cross-table M07 invariants SQLite cannot check at COMMIT (orphan settlement markers,
  * money without a settlement, a booking without its binding, …). A violation refuses to open,
  * shows the reason and changes nothing (never auto-repaired).
  */
-function assertCoherent(db: DatabaseSync, withM08: boolean): void {
+function assertCoherent(db: DatabaseSync, withM08: boolean, withM09 = false): void {
   // PRAGMA integrity_check also verifies every CHECK constraint, so rows committed by a connection that
   // bypassed them (PRAGMA ignore_check_constraints) are refused here, not trusted (M07 adversarial review).
   const integrity = (db.prepare('PRAGMA integrity_check').all() as { integrity_check: string }[]).map((r) => r.integrity_check);
@@ -689,6 +774,9 @@ function assertCoherent(db: DatabaseSync, withM08: boolean): void {
   // M08 (IC-M8-5): checked on every fixture-v8 open (never on a fixture-v7 database before its upgrade).
   const m08 = withM08 ? m08CoherenceProblems(db) : [];
   if (m08.length > 0) throw new Error(`Refusing to open: M08 coherence check failed (${m08.join('; ')})`);
+  // M09: checked on every fixture-v9 open (never on a fixture-v8 database before its upgrade).
+  const m09 = withM09 ? m09CoherenceProblems(db) : [];
+  if (m09.length > 0) throw new Error(`Refusing to open: M09 coherence check failed (${m09.join('; ')})`);
 }
 
 /**
@@ -700,7 +788,7 @@ function assertNoMaintenanceLock(db: DatabaseSync): void {
   if (n !== 0) throw new Error('Refusing to open: unexpected maintenance lock');
 }
 
-/** A brand-new empty database: create the full schema and seed fixture-v8 atomically. */
+/** A brand-new empty database: create the full schema and seed fixture-v9 atomically. */
 function seedFresh(db: DatabaseSync): void {
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -712,11 +800,12 @@ function seedFresh(db: DatabaseSync): void {
     db.exec(V6_SCHEMA);
     applyV7Schema(db);
     applyV8Schema(db);
+    applyV9Schema(db);
     const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
     setMeta.run('environment', 'isolated-demo');
     setMeta.run('fixture_version', FIXTURE_VERSION);
     setMeta.run('reset_epoch', '0');
-    insertFixture(db, fixtureV8());
+    insertFixture(db, fixtureV9());
     if (foreignKeyViolations(db).length > 0) throw new Error('Seed aborted: foreign key check failed');
     db.exec('COMMIT');
   } catch (e) {

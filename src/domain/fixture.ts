@@ -17,8 +17,33 @@
 // fixture-v8 (M08) = fixture-v7 unchanged + six messaging tables: one opaque member handle per account,
 // one pending stranger request (小林 → 小陈) and one accepted conversation (小林 ↔ 王阿姨) with two
 // fictional messages (OD-M8-24). No blocks, reads, reports or booking threads are seeded.
+// fixture-v9 (M09) = fixture-v8 unchanged + fifteen community tables: the synthetic media catalogue, three
+// simulated media authorizations (one revoked, with its takedown and withdrawn post), nine posts (two held
+// for W4, one deleted), comments, likes, follows, one open report and social notices (M09_PLAN.md §E.2).
 import type { BookingRow, ConsentRow, LedgerRow, MeetingPlaceRow } from './booking.ts';
 import type { CompanionProfileRow } from './companions.ts';
+import type {
+  CommunityPostRow,
+  ContentDecisionRow,
+  ContentReportRow,
+  MemberFollowRow,
+  PostCommentRow,
+  PostLikeRow,
+  PostMediaRow,
+  PostRevisionRow,
+} from './community.ts';
+import { COMMUNITY_SCREENING_VERSION } from './community-screening.ts';
+import {
+  type MediaAssetRow,
+  type MediaAssetSubjectRow,
+  type MediaAuthorizationAssetRow,
+  type MediaAuthorizationRow,
+  type MediaTakedownRow,
+  MOCK_EVIDENCE_LABEL,
+  VISIBILITY_SCOPE,
+} from './media-auth.ts';
+import { catalogRows } from './media-catalog.ts';
+import type { NoticeReadRow, SocialNotificationRow } from './notification-center.ts';
 import type { BlockRow, MemberHandleRow, MessageReportRow, MessageRow, ThreadReadRow, ThreadRow } from './messaging.ts';
 import type { AcceptanceRow, ProposalRow, RevisionRow } from './negotiation.ts';
 import type {
@@ -49,8 +74,9 @@ export const FIXTURE_V5_VERSION = 'fixture-v5';
 export const FIXTURE_V6_VERSION = 'fixture-v6';
 export const FIXTURE_V7_VERSION = 'fixture-v7';
 export const FIXTURE_V8_VERSION = 'fixture-v8';
+export const FIXTURE_V9_VERSION = 'fixture-v9';
 /** The current baseline that seeding and reset restore. */
-export const FIXTURE_VERSION = FIXTURE_V8_VERSION;
+export const FIXTURE_VERSION = FIXTURE_V9_VERSION;
 
 /**
  * Every table restored by reset, in insertion order (parents first).
@@ -93,6 +119,21 @@ export const FIXTURE_TABLES = [
   'thread_reads',
   'blocks',
   'message_reports',
+  'media_assets',
+  'media_asset_subjects',
+  'media_authorizations',
+  'media_authorization_assets',
+  'community_posts',
+  'post_revisions',
+  'post_media',
+  'post_comments',
+  'post_likes',
+  'member_follows',
+  'content_reports',
+  'content_decisions',
+  'media_takedowns',
+  'social_notifications',
+  'notice_reads',
 ] as const;
 export type FixtureTable = (typeof FIXTURE_TABLES)[number];
 
@@ -130,6 +171,27 @@ export const V7_TABLES = [
  * defined on one of these tables (M08_BATCH1_REPORT.md §0.2), so dropping them removes every M08 object.
  */
 export const V8_TABLES = ['member_handles', 'threads', 'messages', 'thread_reads', 'blocks', 'message_reports'] as const;
+/**
+ * Tables that fixture-v9 adds on top of fixture-v8 (M09), parents first. Every M09 index and trigger is
+ * defined on one of these tables, so dropping them removes every M09 object.
+ */
+export const V9_TABLES = [
+  'media_assets',
+  'media_asset_subjects',
+  'media_authorizations',
+  'media_authorization_assets',
+  'community_posts',
+  'post_revisions',
+  'post_media',
+  'post_comments',
+  'post_likes',
+  'member_follows',
+  'content_reports',
+  'content_decisions',
+  'media_takedowns',
+  'social_notifications',
+  'notice_reads',
+] as const;
 
 export type AccountStatusRow = { persona_id: string; status: AccountStatus; reason_code: string | null; since: string };
 export type MockVerificationRow = {
@@ -233,14 +295,32 @@ export type FixtureV7Data = FixtureV6Data & {
   mock_notifications: NotificationRow[];
   demo_clock: DemoClockRow[];
 };
-/** The current fixture shape (fixture-v8). */
-export type FixtureData = FixtureV7Data & {
+/** The fixture-v8 shape (M08). */
+export type FixtureV8Data = FixtureV7Data & {
   member_handles: MemberHandleRow[];
   threads: ThreadRow[];
   messages: MessageRow[];
   thread_reads: ThreadReadRow[];
   blocks: BlockRow[];
   message_reports: MessageReportRow[];
+};
+/** The current fixture shape (fixture-v9). */
+export type FixtureData = FixtureV8Data & {
+  media_assets: MediaAssetRow[];
+  media_asset_subjects: MediaAssetSubjectRow[];
+  media_authorizations: MediaAuthorizationRow[];
+  media_authorization_assets: MediaAuthorizationAssetRow[];
+  community_posts: CommunityPostRow[];
+  post_revisions: PostRevisionRow[];
+  post_media: PostMediaRow[];
+  post_comments: PostCommentRow[];
+  post_likes: PostLikeRow[];
+  member_follows: MemberFollowRow[];
+  content_reports: ContentReportRow[];
+  content_decisions: ContentDecisionRow[];
+  media_takedowns: MediaTakedownRow[];
+  social_notifications: SocialNotificationRow[];
+  notice_reads: NoticeReadRow[];
 };
 
 /** FROZEN fixture-v1 baseline (M01). Fresh deep copy. */
@@ -694,7 +774,7 @@ export const V8_SEED_THREADS = {
 } as const;
 
 /** The fixture-v8 messaging seeds (OD-M8-24). Every text is fictional and marked （虚构）. */
-export function v8MessagingSeeds(): Pick<FixtureData, 'member_handles' | 'threads' | 'messages' | 'thread_reads' | 'blocks' | 'message_reports'> {
+export function v8MessagingSeeds(): Pick<FixtureV8Data, 'member_handles' | 'threads' | 'messages' | 'thread_reads' | 'blocks' | 'message_reports'> {
   const t = FIXTURE_TIME;
   return {
     member_handles: Object.entries(V8_MEMBER_HANDLES).map(([account_id, handle]) => ({ account_id, handle })),
@@ -765,7 +845,223 @@ export function v8MessagingSeeds(): Pick<FixtureData, 'member_handles' | 'thread
   };
 }
 
-/** fixture-v8 baseline (M08): fixture-v7 unchanged plus the messaging seeds. */
-export function fixtureV8(): FixtureData {
+/** fixture-v8 baseline (M08): fixture-v7 unchanged plus the messaging seeds. Shape unchanged (FROZEN). */
+export function fixtureV8(): FixtureV8Data {
   return { ...fixtureV7(), ...v8MessagingSeeds() };
+}
+
+/** Seeded M09 ids (M09_PLAN.md §E.2). Fixed, so the fixture checksum is deterministic. */
+export const V9_SEED = {
+  assets: {
+    wangPark: 'ma-1a2b3c4d5e6f7081',
+    wangMahjong: 'ma-2b3c4d5e6f708192',
+    liTea: 'ma-3c4d5e6f708192a3',
+    liGarden: 'ma-4d5e6f708192a3b4',
+    lake: 'ma-5e6f708192a3b4c5',
+    cooking: 'ma-6f708192a3b4c5d6',
+  },
+  auths: { wangToChen: 'pa-0b1c2d3e4f506172', liToChen: 'pa-1c2d3e4f50617283', wangToLinRevoked: 'pa-2d3e4f5061728394' },
+  posts: {
+    wangMahjong: 'po-0a1b2c3d4e5f6071',
+    chenPark: 'po-1b2c3d4e5f607182',
+    chenTea: 'po-2c3d4e5f60718293',
+    linScenery: 'po-3d4e5f60718293a4',
+    linCooking: 'po-4e5f60718293a4b5',
+    heldPrivate: 'po-5f60718293a4b5c6',
+    heldBenign: 'po-60718293a4b5c6d7',
+    linWithdrawn: 'po-718293a4b5c6d7e8',
+    zhouDeleted: 'po-8293a4b5c6d7e8f9',
+  },
+  comments: {
+    chenOnWang: 'co-0c1d2e3f40516273',
+    wangReply: 'co-1d2e3f4051627384',
+    linOnChenPark: 'co-2e3f405162738495',
+    zhouHeld: 'co-3f40516273849506',
+    liOnChenTea: 'co-40516273849506a7',
+  },
+  report: 'cr-5162738495a6b7c8',
+  takedown: 'tk-62738495a6b7c8d9',
+} as const;
+
+/** The fixture-v9 community seeds (M09_PLAN.md §E.2; OD-M9-28). Every text is fictional and marked （虚构）. */
+export function v9CommunitySeeds(): Pick<FixtureData, (typeof V9_TABLES)[number]> {
+  const at = (day: number, hour: number) => `2026-11-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00.000Z`;
+  const A = V9_SEED.assets;
+  const P = V9_SEED.posts;
+  const C = V9_SEED.comments;
+  const revokedAt = at(21, 9);
+  const post = (id: string, author: string, n: number, extra: Partial<CommunityPostRow> = {}): CommunityPostRow => ({
+    id,
+    author_account_id: author,
+    status: 'visible',
+    media_withdrawn_at: null,
+    version: 1,
+    current_rev: 1,
+    client_id: `0${n}000000-0000-4000-8000-00000000000${n}`,
+    created_at: at(20, n),
+    published_at: at(20, n),
+    updated_at: at(20, n),
+    ...extra,
+  });
+  const rev = (post_id: string, n: number, body: string, rule_ids: string[] = [], media_count = 0): PostRevisionRow => ({
+    post_id,
+    rev: 1,
+    body,
+    outcome: rule_ids.length === 0 ? 'pass' : 'hold_review',
+    rule_ids: JSON.stringify(rule_ids),
+    rules_version: COMMUNITY_SCREENING_VERSION,
+    media_count,
+    created_at: at(20, n),
+  });
+  const comment = (id: string, post_id: string, author: string, n: number, body: string, parent_id: string | null = null, rule_ids: string[] = []): PostCommentRow => ({
+    id,
+    post_id,
+    parent_id,
+    author_account_id: author,
+    body,
+    status: rule_ids.length === 0 ? 'visible' : 'held_review',
+    version: 1,
+    outcome: rule_ids.length === 0 ? 'pass' : 'hold_review',
+    rule_ids: JSON.stringify(rule_ids),
+    rules_version: COMMUNITY_SCREENING_VERSION,
+    client_id: `1${n}000000-0000-4000-8000-00000000000${n}`,
+    created_at: at(20, 12 + n),
+    updated_at: at(20, 12 + n),
+  });
+  const auth = (id: string, recipient_id: string, publisher: string, n: number, extra: Partial<MediaAuthorizationRow>): MediaAuthorizationRow => ({
+    id,
+    recipient_id,
+    publisher_account_id: publisher,
+    kinds: '["photo"]',
+    visibility_scope: VISIBILITY_SCOPE,
+    media_scope: 'selected',
+    asset_count: 1,
+    status: 'active',
+    granted_via: 'recipient_self',
+    grantor_account_id: 'p-wang',
+    client_id: `2${n}000000-0000-4000-8000-00000000000${n}`,
+    revoked_via: null,
+    revoked_by_account_id: null,
+    granted_at: at(19, n),
+    revoked_at: null,
+    version: 1,
+    mock_evidence: MOCK_EVIDENCE_LABEL,
+    ...extra,
+  });
+  const notice = (n: number, recipient: string, kind: SocialNotificationRow['kind'], actor: string | null, post_id: string | null, comment_id: string | null, dedup_key: string, read: boolean): SocialNotificationRow => ({
+    id: `sn-${String(n).padStart(2, '0')}a1b2c3d4e5f607`,
+    recipient_account_id: recipient,
+    kind,
+    actor_account_id: actor,
+    post_id,
+    comment_id,
+    dedup_key,
+    created_at: at(22, n),
+    read_at: read ? at(23, n) : null,
+  });
+  return {
+    ...catalogRows(),
+    media_authorizations: [
+      auth(V9_SEED.auths.wangToChen, 'r-wang', 'p-chen', 1, {}),
+      auth(V9_SEED.auths.liToChen, 'r-li', 'p-chen', 2, { media_scope: 'all_depicting_at_grant', asset_count: 2, granted_via: 'ops_simulated_recipient', grantor_account_id: null }),
+      auth(V9_SEED.auths.wangToLinRevoked, 'r-wang', 'p-community', 3, {
+        status: 'revoked',
+        revoked_via: 'recipient_self',
+        revoked_by_account_id: 'p-wang',
+        revoked_at: revokedAt,
+        version: 2,
+      }),
+    ],
+    media_authorization_assets: [
+      { authorization_id: V9_SEED.auths.wangToChen, asset_id: A.wangPark },
+      { authorization_id: V9_SEED.auths.liToChen, asset_id: A.liTea },
+      { authorization_id: V9_SEED.auths.liToChen, asset_id: A.liGarden },
+      { authorization_id: V9_SEED.auths.wangToLinRevoked, asset_id: A.wangMahjong },
+    ],
+    community_posts: [
+      post(P.wangMahjong, 'p-wang', 1),
+      post(P.chenPark, 'p-chen', 2),
+      post(P.chenTea, 'p-chen', 3),
+      post(P.linScenery, 'p-community', 4),
+      post(P.linCooking, 'p-community', 5),
+      post(P.heldPrivate, 'p-zhou', 6, { status: 'held_review' }),
+      post(P.heldBenign, 'p-li-daughter', 7, { status: 'held_review' }),
+      post(P.linWithdrawn, 'p-community', 8, { media_withdrawn_at: revokedAt, version: 2, updated_at: revokedAt }),
+      post(P.zhouDeleted, 'p-zhou', 9, { status: 'deleted', version: 2, updated_at: at(21, 10) }),
+    ],
+    post_revisions: [
+      rev(P.wangMahjong, 1, '周六下午在活动室打了一场麻将，认识了两位新朋友，很开心！（虚构）'),
+      rev(P.chenPark, 2, '今天陪王阿姨在公园散步，她给我讲了很多老北京的故事。（虚构）', [], 1),
+      rev(P.chenTea, 3, '和李奶奶一起喝茶聊天，学会了泡茉莉花茶。（虚构）', [], 1),
+      rev(P.linScenery, 4, '周末去湖边走了走，秋天的风景真好看。（虚构）', [], 1),
+      rev(P.linCooking, 5, '参加了社区烹饪课，做了两道家常菜。（虚构）', [], 1),
+      rev(P.heldPrivate, 6, '有需要的可以联系我：13812345678，住在幸福路18号3单元502室。（虚构）', ['R-PRIVATE-PHONE', 'R-PRIVATE-ADDRESS']),
+      rev(P.heldBenign, 7, '周六下午虚构社区活动中心2号楼活动室有书法交流，欢迎大家来。（虚构）', ['R-PRIVATE-ADDRESS']),
+      rev(P.linWithdrawn, 8, '和王阿姨在活动室打麻将的照片。（虚构）', [], 1),
+      rev(P.zhouDeleted, 9, '这是一条已删除的帖子。（虚构）'),
+    ],
+    post_media: [
+      { post_id: P.chenPark, rev: 1, position: 0, asset_id: A.wangPark },
+      { post_id: P.chenTea, rev: 1, position: 0, asset_id: A.liTea },
+      { post_id: P.linScenery, rev: 1, position: 0, asset_id: A.lake },
+      { post_id: P.linCooking, rev: 1, position: 0, asset_id: A.cooking },
+      { post_id: P.linWithdrawn, rev: 1, position: 0, asset_id: A.wangMahjong },
+    ],
+    post_comments: [
+      comment(C.chenOnWang, P.wangMahjong, 'p-chen', 1, '王阿姨的麻将故事真有意思！（虚构）'),
+      comment(C.wangReply, P.wangMahjong, 'p-wang', 2, '谢谢小陈，下次一起来玩。（虚构）', C.chenOnWang),
+      comment(C.linOnChenPark, P.chenPark, 'p-community', 3, '公园的秋天真美。（虚构）'),
+      comment(C.zhouHeld, P.linScenery, 'p-zhou', 4, '可以加微信交流摄影吗？（虚构）', null, ['R-CONTACT-OFFPLATFORM']),
+      comment(C.liOnChenTea, P.chenTea, 'p-li-daughter', 5, '谢谢小陈陪我妈妈喝茶。（虚构）'),
+    ],
+    post_likes: [
+      { post_id: P.wangMahjong, account_id: 'p-chen', active: 1, updated_at: at(21, 1) },
+      { post_id: P.wangMahjong, account_id: 'p-community', active: 1, updated_at: at(21, 2) },
+      { post_id: P.chenPark, account_id: 'p-wang', active: 1, updated_at: at(21, 3) },
+      { post_id: P.chenTea, account_id: 'p-li-daughter', active: 1, updated_at: at(21, 4) },
+      { post_id: P.linScenery, account_id: 'p-chen', active: 1, updated_at: at(21, 5) },
+      { post_id: P.linCooking, account_id: 'p-wang', active: 0, updated_at: at(21, 6) },
+    ],
+    member_follows: [
+      { follower_id: 'p-community', followee_id: 'p-chen', active: 1, updated_at: at(21, 1) },
+      { follower_id: 'p-chen', followee_id: 'p-wang', active: 1, updated_at: at(21, 2) },
+      { follower_id: 'p-wang', followee_id: 'p-chen', active: 1, updated_at: at(21, 3) },
+      { follower_id: 'p-zhou', followee_id: 'p-community', active: 1, updated_at: at(21, 4) },
+    ],
+    content_reports: [
+      {
+        id: V9_SEED.report,
+        target_post_id: null,
+        target_comment_id: C.linOnChenPark,
+        reporter_account_id: 'p-wang',
+        category: 'spam',
+        status: 'open',
+        client_id: '30000000-0000-4000-8000-000000000001',
+        created_at: at(21, 11),
+        closed_at: null,
+        closed_by: null,
+        outcome: null,
+      },
+    ],
+    content_decisions: [],
+    media_takedowns: [
+      { id: V9_SEED.takedown, authorization_id: V9_SEED.auths.wangToLinRevoked, post_id: P.linWithdrawn, status_at_takedown: 'visible', created_at: revokedAt },
+    ],
+    social_notifications: [
+      notice(1, 'p-wang', 'post_liked', 'p-chen', P.wangMahjong, null, `like:${P.wangMahjong}:p-chen`, true),
+      notice(2, 'p-wang', 'post_liked', 'p-community', P.wangMahjong, null, `like:${P.wangMahjong}:p-community`, false),
+      notice(3, 'p-wang', 'post_commented', 'p-chen', P.wangMahjong, C.chenOnWang, `comment:${C.chenOnWang}`, true),
+      notice(4, 'p-chen', 'comment_replied', 'p-wang', P.wangMahjong, C.wangReply, `reply:${C.wangReply}`, false),
+      notice(5, 'p-chen', 'new_follower', 'p-community', null, null, 'follow:p-community:p-chen', false),
+      notice(6, 'p-community', 'post_media_withdrawn', null, P.linWithdrawn, null, `withdrawn:${V9_SEED.takedown}`, false),
+      notice(7, 'p-zhou', 'content_held', null, P.heldPrivate, null, `held:${P.heldPrivate}:1`, false),
+      notice(8, 'p-chen', 'post_commented', 'p-community', P.chenPark, C.linOnChenPark, `comment:${C.linOnChenPark}`, true),
+    ],
+    notice_reads: [],
+  };
+}
+
+/** fixture-v9 baseline (M09): fixture-v8 unchanged plus the community seeds. */
+export function fixtureV9(): FixtureData {
+  return { ...fixtureV8(), ...v9CommunitySeeds() };
 }

@@ -3,14 +3,14 @@
 // six M08 tables (children first; every M08 index and trigger lives on them) and relabel. The unchanged
 // v7 closed-world check must then pass. Scratch databases only.
 import { DatabaseSync } from 'node:sqlite';
-import { FIXTURE_V7_VERSION, V8_TABLES } from '../../src/domain/fixture.ts';
+import { FIXTURE_V7_VERSION, V8_TABLES, V9_TABLES } from '../../src/domain/fixture.ts';
 import { v7SchemaProblems } from '../../src/store/upgrade.ts';
 
 export function stripToFixtureV7(file: string): void {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: true });
   try {
     db.exec('BEGIN');
-    for (const t of [...V8_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
+    for (const t of [...V8_TABLES, ...V9_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
     db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V7_VERSION);
     const problems = v7SchemaProblems(db);
     if (problems.length > 0) throw new Error(`stripToFixtureV7: not a genuine fixture-v7 schema (${problems.join('; ')})`);

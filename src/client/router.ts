@@ -36,7 +36,17 @@ export type Route =
   // M08 (Batch 3)
   | 'conversation'
   | 'booking-chat'
-  | 'mod-messages';
+  | 'mod-messages'
+  // M09 (Batch 3)
+  | 'post'
+  | 'compose'
+  | 'post-edit'
+  | 'member'
+  | 'me-posts'
+  | 'media-auth'
+  | 'ops-media'
+  | 'mod-community'
+  | 'notifications';
 
 export const TABS = [
   { route: 'community', key: 'tab.community' },
@@ -64,6 +74,13 @@ const SIMPLE_ROUTES: ReadonlySet<string> = new Set<Route>([
   'notices',
   'ops-visits',
   'mod-messages',
+  // M09 (Batch 3)
+  'compose',
+  'me-posts',
+  'media-auth',
+  'ops-media',
+  'mod-community',
+  'notifications',
 ]);
 
 /** Routes with exactly one record id after them ("#/family/<id>", "#/order/<id>", "#/mod/<id>"). */
@@ -81,6 +98,9 @@ const PARAM_ROUTES: Readonly<Record<string, Route>> = {
   // M08 (Batch 3): a conversation by opaque th- id; the booking's chat by its bk- id.
   conversation: 'conversation',
   'booking-chat': 'booking-chat',
+  // M09 (Batch 3): a post by opaque po- id; a community profile by opaque mb- handle.
+  post: 'post',
+  member: 'member',
 };
 
 /** Record ids are simple: letters, digits and '-' (the server's id convention). */
@@ -114,6 +134,7 @@ export function parseLocation(hash: string): { route: Route; param: string } {
   if (parts.length === 2 && first === 'orders' && second === 'new') return { route: 'order-new', param: '' };
   if (parts.length === 2 && Object.hasOwn(PARAM_ROUTES, first)) return { route: PARAM_ROUTES[first]!, param: id(second) };
   if (parts.length === 3 && first === 'orders' && third === 'edit') return { route: 'order-edit', param: id(second) };
+  if (parts.length === 3 && first === 'post' && third === 'edit') return { route: 'post-edit', param: id(second) };
   return { route: 'community', param: '' };
 }
 
@@ -136,7 +157,7 @@ export function navigate(route: Route): void {
 }
 
 /** Hash for a route that takes an id (only simple ids are ever produced). */
-export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' | 'companion' | 'proposal' | 'booking' | 'conversation' | 'booking-chat', id: string): string {
+export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' | 'companion' | 'proposal' | 'booking' | 'conversation' | 'booking-chat' | 'post' | 'post-edit' | 'member', id: string): string {
   if (!ID_RE.test(id)) return '#/me';
   switch (route) {
     case 'order':
@@ -157,6 +178,12 @@ export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' |
       return `#/conversation/${id}`;
     case 'booking-chat':
       return `#/booking-chat/${id}`;
+    case 'post':
+      return `#/post/${id}`;
+    case 'post-edit':
+      return `#/post/${id}/edit`;
+    case 'member':
+      return `#/member/${id}`;
   }
 }
 

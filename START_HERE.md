@@ -1,5 +1,150 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M09 FORMALLY ACCEPTED IN ITS ENTIRETY (ACC-M09, 2026-12-03, Beijing time); OWNER WINDOWS W1–W10 ALL PASS (WIN-M09-EVID, owner-reported). NOT MERGED — NO PR OR MERGE AUTHORIZED.**
+
+- **Accepted:** M09 as a whole, for the isolated, fictional classroom prototype: ACC-M09-B1, ACC-M09-B2, ACC-M09-B3 and final ACC-M09.
+  - Tested code `bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`); ACC-M09-B3 record `9c08954` (`9c08954a145a2b13d2a14ef9c90a37f8bad89700`, CI `47192467670` passed on attempt 1); fixture-v9; branch `claude/focused-pasteur-d3l5iw`; `main` = `614c7d1` (unchanged). The commit that adds this paragraph is documentation only.
+  - Automated evidence: Vitest 2365/2365, Playwright 420/420, Windows smoke 36/36; push CI `47178096350` and manual dispatch `47182512235` passed on attempt 1; documentation CI `47186024274` attempt 1 Windows unit timeout (kept in the record, L-B2-2 recurrence), attempt 2 passed under AUTH-M09-B3-CI-1.
+- **WIN-M09-EVID:** W1–W10 all PASS, **executed and reported by the owner** in `C:\gx-m09-sandbox` (port 8799), W1 from `614c7d1` (fixture-v8) to `bcdbfb6` (fixture-v9). Not executed, observed or independently verified by the implementing agent. Original installations untouched (owner statement). Record: `docs/engineering/M09_WINDOWS_RUNBOOK.md` §5.
+- **Deviations (accepted, binding):** D-M9-B1-1…3, D-M9-B2-1…4, D-M9-B3-1…4.
+- **Limitations (all binding):** L-M9-1…9 (**L-M9-5 OPEN**); L3 (abuse-control: prohibited submission attempts can produce audit records beyond the publication rate limits; revisit before real operation); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN** (recurred in `47186024274` attempt 1); B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6 deferred, not cancelled; all other inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M09 CLASSROOM PROTOTYPE UNDER CR-011 — REQUIRED BEFORE REAL PUBLIC OPERATION.** Not production readiness, security certification or deployment authorization.
+- **NOT authorized:** a PR, a merge or any change to `main`; visual integration; M10; rewards; the redesign; deployment; application, test, dependency, workflow, timeout or SQLite changes; any access to the owner's Windows installations, databases or backups.
+- **Next:** a separate owner decision on the M09 PR and merge.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M09 BATCH 3 FORMALLY ACCEPTED (ACC-M09-B3, conditional on documentation CI, 2026-12-03, Beijing time). ACC-M09-B1, ACC-M09-B2 and ACC-M09-B3 accepted; M09 AS A WHOLE NOT ACCEPTED — AWAITING THE OWNER'S WINDOWS W1–W10.**
+
+- **Accepted (ACC-M09-B3):** tested code `bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`); documentation head at acceptance `a6e16f1` (`a6e16f15d19bfdda39f0c26f51f64d5d436010bb`); T0 CI `47170865747`, push CI `47178096350` and manual dispatch `47182512235` passed; documentation CI `47186024274`: attempt 1 Windows unit **failed** (one timeout: accepted `bookings-privacy.test.ts` leak scan, about 35.2 s against the 30 s default; Linux passed; the failure stays in the record); under AUTH-M09-B3-CI-1 exactly one rerun of that job, attempt 2, **passed** (2365/2365; the same test 374 ms) before the acceptance record was pushed. Recorded as a recurrence under L-B2-2 and the inherited Windows timing limitations; cause unconfirmed (runner contention is not claimed). Vitest 2365/2365, Playwright 420/420, Windows smoke 36/36. D-M9-B3-1…4 and the review dispositions accepted within classroom scope. `main` = `614c7d1` (unchanged).
+- **Runbook corrections (ACC-M09-B3):** `docs/engineering/M09_WINDOWS_RUNBOOK.md` W4 now uses the plan's two distinct seeded moderation cases (remove 小周's genuinely private post with reason `private_information`; approve 李女士's public community-centre post with the genuine false-positive finding and acknowledgement; check both authors' notices; the prohibited-edit refusal kept; no instruction to approve privacy-violating content). Before W6 the acting person is cleared only by operator logout and login without choosing a person; reset is reserved for W10, so W3–W5 state survives W6. The commit that adds this paragraph is documentation only; the tested code is unchanged.
+- **NOT authorized:** final ACC-M09; a PR, a merge or any change to `main`; M10, redesign, rewards, deployment; application, test, dependency, workflow, timeout or SQLite changes; accepted-test edits; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-011 (independent human review not performed); L3 (abuse-control); L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; all other inherited limitations; the 30 s Windows default.
+- **Next:** the owner runs W1–W10 (`C:\gx-m09-sandbox`, port 8799, `main` `614c7d1` fixture-v8 → `bcdbfb6` fixture-v9); final ACC-M09 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M09 BATCH 3 IMPLEMENTED AND VERIFIED (OD-M9-B3-T0 approved; AUTH-M09-B3, 2026-12-03, Beijing time); PRESENTED FOR ACC-M09-B3; NOT ACCEPTED. ACC-M09-B1 and ACC-M09-B2 remain valid.**
+
+- **Tested code:** `bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`) on `claude/focused-pasteur-d3l5iw` (T0 `b5df0bb`); `main` = `614c7d1` (unchanged). Report: `docs/engineering/M09_BATCH3_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **OD-M9-B3-T0:** G1–G4 approved with safeguards; G1/G2 implemented as additive read-only listing fields in `src/store/media-auth.ts` only, G3 as a single-use identity-bound prefill, G4 as the OPS entry link only.
+- **Scope delivered:** the bilingual §H client — community feed, detail, comments, replies, likes, reports, composer and edit with authorized media, profiles and follow, the M08 request entry, own posts, recipient media authorization and protective manager withdrawal, OPS simulated authorization, community moderation, 消息 → 通知 (social, services, messaging counts, reserved rewards). The M08 messaging badge is unchanged.
+- **Evidence:** Vitest **2365/2365** (2340 accepted + 25 new) and Playwright **420/420** (376 accepted + 44 new), locally and in CI. Push CI `47178096350` passed on attempt 1 (smoke skipped on push). Single manual dispatch `47182512235` on the unchanged `bcdbfb6` passed all three jobs on attempt 1 (Linux Vitest 2365 and Playwright 420; Windows unit 2365; Windows smoke 36/36 = 30 accepted + 6 new). No accepted test changed.
+- **Review:** one independent AI review (code and adversarial security): no Critical, High or Medium; L1, L2, L3, L5 fixed; L4 accepted (unreachable with the fixture).
+- **For owner decision (ACC-M09-B3):** deviations D-M9-B3-1…4 (report §1.5). Owner runbook: `docs/engineering/M09_WINDOWS_RUNBOOK.md` (`C:\gx-m09-sandbox`, port 8799, W1–W10), not executed by the implementing agent.
+- **NOT authorized:** final ACC-M09; a PR, a merge or any change to `main`; M10, redesign, rewards, deployment; dependency, workflow, timeout or SQLite changes; accepted-test edits; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-011 (independent human review not performed); L3 (abuse-control); L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; all other inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M09-B3 is a separate owner decision; then owner W1–W10 and final ACC-M09.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M09 BATCH 2 FORMALLY ACCEPTED (ACC-M09-B2); M09 BATCH 3 AUTHORIZED (AUTH-M09-B3, 2026-12-03, Beijing time); T0 COMPLETE — STOPPED AT THE T0 GATE FOR OD-M9-B3-T0. NO BATCH 3 IMPLEMENTATION. NOT ACCEPTED.**
+
+- **Accepted (ACC-M09-B2):**
+  - tested code `2c641e3` (`2c641e3ba8c19647eab733fd523387e64ce7b51f`); documentation head `a3a5dd0` (`a3a5dd0ae143ea09a08ce2342bf12d4c21502192`);
+  - CI `47162782936` and `47165794043` passed on attempt 1; Vitest 2340/2340; Playwright 376/376;
+  - D-M9-B2-1…4 accepted within classroom scope.
+  - **L3 retained as an abuse-control limitation:** prohibited submission attempts can generate audit records beyond ordinary publication rate limits. Revisit before real operation.
+  - `main` = `614c7d1` (unchanged).
+- **T0 (report `docs/engineering/M09_BATCH3_REPORT.md` §0):** baseline verified; no accepted-test modification needed. Four gaps need targeted approval (OD-M9-B3-T0):
+  - G1 and G2 are additive, read-only backend listing fields: the assets of each grantable recipient, and the OPS publisher list;
+  - G3 (`Messages.tsx` request-target prefill) and G4 (`OPS.tsx` entry link) are client allowlist additions.
+  - The T0 commit is documentation only.
+- **NOT authorized:** Batch 3 implementation before OD-M9-B3-T0; final ACC-M09; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`; dependency, workflow, timeout or SQLite changes; accepted-test edits; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-011 (independent human review not performed); L3 (abuse-control); L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; all other inherited limitations; the 30 s Windows default.
+- **Next:** OD-M9-B3-T0, then Batch 3 implementation and ACC-M09-B3.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M09 BATCH 2 IMPLEMENTED AND VERIFIED (AUTH-M09-B2, 2026-12-03, Beijing time); PRESENTED FOR ACC-M09-B2; NOT ACCEPTED. ACC-M09-B1 remains valid.**
+
+- **Tested code:** `2c641e3` (`2c641e3ba8c19647eab733fd523387e64ce7b51f`) on `claude/focused-pasteur-d3l5iw` (T0 `f674d58`, implementation `4946aa0`); `main` = `614c7d1` (unchanged). Report: `docs/engineering/M09_BATCH2_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **Scope delivered:** the M09 server: community API, live-authorized media route, media authorization (self, protective manager withdrawal, OPS simulation behind the operator-generation guard), moderation with historical conflict of interest and approval preconditions, notification centre (social, services read state, summary).
+- **Evidence:** Vitest **2340/2340** (2272 accepted + 68 new), typecheck and build passed; push CI `47162782936` passed on attempt 1 (Linux Vitest 2340 and Playwright 376/376; Windows unit 2340; smoke skipped on push). No accepted test changed.
+- **Review:** one independent AI review (code and security): no Critical or High; M1–M4 and L1, L2, L4–L6 fixed with regression tests; L3 accepted under the error precedence.
+- **For owner decision (ACC-M09-B2):** deviations D-M9-B2-1…4 (report §1.5).
+- **NOT authorized:** Batch 3; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`; dependency, workflow, timeout or SQLite changes; accepted-test edits; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-011 (independent human review not performed); L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; all other inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M09-B2 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M09 BATCH 1 FORMALLY ACCEPTED (ACC-M09-B1); M09 BATCH 2 AUTHORIZED (AUTH-M09-B2, 2026-12-03, Beijing time); T0 COMPLETE, IMPLEMENTATION IN PROGRESS. NOT ACCEPTED.**
+
+- **Accepted (ACC-M09-B1):** tested code `be83aff` (`be83aff8749df285411e1dbbc60e7f48c7c618fa`); documentation head `c623ac4` (`c623ac4fa0ec87ea243f6288f009e5b058559ef2`); fixture-v9; Vitest 2272/2272, Playwright 376/376; implementation CI `47109360125`, documentation CI `47111856454`. D-M9-B1-1…3 and the review dispositions accepted; notification target-state enforcement is required in Batch 2. The 87 approved accepted-test adaptations (21 files) are preserved. Runs `47109103895` and `47107865648` were cancelled by the concurrency rule (superseded, not failed). `main` = `614c7d1` (unchanged).
+- **T0 (report `docs/engineering/M09_BATCH2_REPORT.md` §0):** baseline verified (typecheck passed; Vitest 2272/2272 on `c623ac4`); Batch 2 allowlist fixed (`M09_PLAN.md` §I.1); **no accepted-test adaptation and no unresolved architectural decision is required**, so implementation proceeds without a further owner confirmation. The T0 commit is documentation only.
+- **CI rule:** no commit is pushed while a preceding mandatory CI run is active.
+- **NOT authorized:** Batch 3; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`; dependency, workflow, timeout or SQLite changes; accepted-test edits; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-011 (independent human review not performed); L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; all other inherited limitations; the 30 s Windows default.
+- **Next:** Batch 2 implementation, verification and review, then ACC-M09-B2 (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M09 BATCH 1 T1–T3 IMPLEMENTED AND VERIFIED (OD-M9-37 approved; AUTH-M09-B1-T1–T3, 2026-12-03, Beijing time); PRESENTED FOR ACC-M09-B1; NOT ACCEPTED.**
+
+- **Tested code:** `be83aff` (`be83aff8749df285411e1dbbc60e7f48c7c618fa`) on `claude/focused-pasteur-d3l5iw`. T0 rollback point `a3f863d`; `main` = `614c7d1` (unchanged). Report: `docs/engineering/M09_BATCH1_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **OD-M9-37:** the 87 accepted-test edits approved: a 41, b 32 (including the 28 chain consequences), c 2, e 2, f 6 and the new category h 4. They span **21 distinct files**; the T0 text said 22, now corrected.
+- **Scope delivered:**
+  - T1: the M09 pure domain, community screening (the additive `screenFreeText` only) and the synthetic SVG catalogue.
+  - T2: fixture-v9 (15 STRICT guarded tables, seeds, verified v8→v9 migration, rollback, reset, M09 checksum and coherence; the unchanged v8 check runs before the v9 check).
+  - T3: 76 new tests.
+- **Evidence:**
+  - Local typecheck and build passed; Vitest **2272/2272** (2196 accepted + 76 new).
+  - Accepted-test diff verified line by line: exactly the 87 approved edits, nothing else.
+  - N109: 143 + 816 corpus cases equal and both digests match.
+  - CI: push run `47109360125` on `fb38984` (documentation only on top of `be83aff`; code identical) passed on attempt 1 — Linux Vitest 2272/2272 and Playwright 376/376, Windows unit 2272/2272, smoke skipped on push. Runs `47109103895` (`be83aff`) and `47107865648` were cancelled by the concurrency rule (superseded, not failed).
+- **Review:** one focused AI review (code and security): no Critical or High. Both Mediums (authorization pin widening; media appended to a published revision) fixed with regression tests; Lows fixed or dispositioned.
+- **For owner decision (ACC-M09-B1):** proposed deviations D-M9-B1-1…3 (report §1.7).
+- **NOT authorized:** Batch 2 or 3; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; CR-011 (independent human review not performed); all other inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M09-B1 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M09 PLANNING CHECKPOINT ACCEPTED (ACC-M09-PLAN-DOC); M09 BATCH 1 AUTHORIZED (AUTH-M09-B1, 2026-12-03, Beijing time); T0 COMPLETE — STOPPED AT THE T0 GATE FOR OD-M9-37. NO T1 WORK. NOT ACCEPTED.**
+
+- **Accepted:** ACC-M09-PLAN-DOC — planning checkpoint `5b5c7b3` (`5b5c7b3054ad026cbbf86c8cdf0c2113b7f9dd0d`), push CI `47073760534` passed on attempt 1; OD-M9-ALL, CR-011 and the review corrections. `main` = `614c7d1` (unchanged).
+- **T0 (`M09_PLAN.md` §P; report `docs/engineering/M09_BATCH1_REPORT.md` §0):**
+  - Preflight: npm ci, typecheck, build and audit (0) passed; Vitest 2196/2196.
+  - Local fixture-v9 skeleton dry run, plus a seeded probe: **87 proposed single-line accepted-test edits in 22 files**, which bring the suite back to 2196/2196. The dry-run changes were discarded.
+  - Two items are outside the pre-approved scope and need explicit approval: 28 chain-consequence lines beyond the four §I.4(b) lists, and 4 unknown-version sentinel lines (new category h).
+  - Screening equality corpus pinned in `docs/engineering/M09_SCREENING_CORPUS.json` (143 recorded items + an 816-item cross-product).
+  - The T0 commit that adds this paragraph is documentation only. It is the Batch 1 rollback point.
+- **NOT authorized:**
+  - T1 before OD-M9-37; any application, test, schema, fixture, dependency, workflow, timeout or SQLite change before it;
+  - weakening assertions, removing regression coverage or broadly changing historical fixture expectations;
+  - Batch 2 or 3; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`;
+  - any access to the owner's Windows installations, databases or backups.
+- **Schedule:** an additional usage reset is available; Batch 3 is not postponed to 12-08. 12-09 stays the provisional fallback acceptance target. No gate is weakened.
+- **Still binding:** L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; CR-011 (independent human review not performed); all other inherited limitations; the 30 s Windows default.
+- **Next:** OD-M9-37, then T1–T3 and ACC-M09-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M09 DESIGN FORMALLY APPROVED (OD-M9-ALL, 2026-12-03, Beijing time); DOCUMENTATION CHECKPOINT AUTH-M09-PLAN-DOC. NO M09 IMPLEMENTATION IS AUTHORIZED. M08 remains COMPLETE (MERGE-M08).**
+
+- **Approved design:** `docs/engineering/M09_PLAN.md` (REV1 under AUTH-M09-PLAN-REV1, with the owner dispositions in §K.1 and the six final clarifications in §O).
+  - Scope: community feed, posts, comments, replies, likes and follows; scoped standing mock media authorization with withdrawal and takedown; deterministic screening and human-review moderation; an in-app notification centre (social implemented; services read state; messaging counts; rewards contract only); OPS simulated authorization for accountless recipients behind a new operator-generation guard.
+  - Media stays local, synthetic and fictional. There are no uploads and no external fetches. OD-M9-42 (photographic rights and model consent) is UNRESOLVED and nothing is assumed.
+  - DR-M9-1…6 are deferred, not cancelled (bookmarks and saved posts go to visual integration). OD-M9-46 (M10 and rewards sequencing) is open until 12-08; no requirement is cancelled.
+- **CR-011 (OD-M9-40 Option B):** for the isolated, fictional M09 classroom prototype only, independent human review is optional for classroom acceptance. It is mandatory before real public operation. All automated, AI-review, adversarial, migration, regression, CI and owner-acceptance gates stay mandatory. CR-010 remains M08-only.
+- **Baseline:** `main` = `614c7d1` (`614c7d159b7413500b6be8fc5b458038d6d249d3`), unchanged. Accepted M08 tested code `7640f50`; fixture-v8; Vitest 2196, Playwright 376, Windows smoke 30.
+  - M09 branch `claude/focused-pasteur-d3l5iw` (from `614c7d1`). The checkpoint commit that adds this paragraph is documentation only.
+- **Targets:** 12-09 is a provisional M09 acceptance target, not a guaranteed deadline (OD-M9-38).
+- **Limitations (all binding):**
+  - new: L-M9-1…9 accepted within classroom scope, with **L-M9-5 OPEN** (community block-inference channels);
+  - inherited: **L-M8-17 OPEN**; L-M8-16 unresolved; L-M8-15 (M08 scope); L-M8-18; L-B3-1…4; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all other inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M09 CLASSROOM PROTOTYPE UNDER CR-011 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:**
+  - M09 Batch 1 or any implementation;
+  - application, test, schema, fixture, dependency, workflow, timeout or SQLite changes; accepted-test edits (the exact list needs approval at the Batch 1 T0, OD-M9-37);
+  - a PR, a merge or any change to `main`;
+  - M10 implementation, redesign, rewards, deployment, real data or integrations;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M09-PLAN-DOC, then a separate AUTH-M09-B1 (T0 procedure in `M09_PLAN.md` §P).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 COMPLETE — FORMALLY ACCEPTED, MERGED INTO MAIN AND POST-MERGE VERIFIED (MERGE-M08, 2026-12-03, Beijing time).**
 
 - **Accepted:** ACC-M08-B1, ACC-M08-B2, ACC-M08-B3 and final ACC-M08; WIN-M08-EVID (owner-executed and owner-reported W1–W10, all PASS). Accepted tested code `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`); fixture-v8.

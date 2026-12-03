@@ -109,6 +109,44 @@ import {
   type ThreadRow,
 } from '../domain/messaging.ts';
 import { BODY_MAX_CHARS, SEQ_MAX } from '../domain/messaging-text.ts';
+import {
+  COMMENT_BODY_MAX,
+  COMMENT_STATUSES,
+  CONTENT_REPORT_CATEGORIES,
+  CONTENT_REPORT_OUTCOMES,
+  CONTENT_REPORT_STATUSES,
+  type CommunityPostRow,
+  type ContentDecisionRow,
+  type ContentReportRow,
+  FINDINGS,
+  type MemberFollowRow,
+  MOD_ACTIONS,
+  POST_BODY_MAX,
+  POST_MEDIA_MAX,
+  POST_STATUSES,
+  type PostCommentRow,
+  type PostLikeRow,
+  type PostMediaRow,
+  type PostRevisionRow,
+  REMOVE_REASONS,
+  STORED_OUTCOMES,
+} from '../domain/community.ts';
+import { COMMUNITY_SCREENING_VERSION, STORABLE_RULE_IDS } from '../domain/community-screening.ts';
+import {
+  AUTH_STATUSES,
+  GRANTED_VIA,
+  MEDIA_KINDS,
+  MEDIA_SCOPES,
+  type MediaAssetRow,
+  type MediaAssetSubjectRow,
+  type MediaAuthorizationAssetRow,
+  type MediaAuthorizationRow,
+  type MediaTakedownRow,
+  MOCK_EVIDENCE_LABEL,
+  REVOKED_VIA,
+  VISIBILITY_SCOPE,
+} from '../domain/media-auth.ts';
+import { ACTORLESS_KINDS, KIND_SHAPE, type NoticeReadRow, SOCIAL_KINDS, type SocialNotificationRow } from '../domain/notification-center.ts';
 
 /** SQL list literal from trusted compile-time constants, e.g. ('a', 'b'). */
 const sqlIn = (values: readonly (string | number)[]) =>
@@ -765,6 +803,22 @@ export const V6_OBJECTS = [
 
 /** Rows of these tables are deleted children-first; insertion is the reverse. */
 const DELETE_ORDER = [
+  // M09 (fixture-v9): children first (posts → revisions is a deferred key, checked at COMMIT).
+  'notice_reads',
+  'social_notifications',
+  'content_reports',
+  'content_decisions',
+  'media_takedowns',
+  'post_likes',
+  'member_follows',
+  'post_comments',
+  'post_media',
+  'post_revisions',
+  'community_posts',
+  'media_authorization_assets',
+  'media_authorizations',
+  'media_asset_subjects',
+  'media_assets',
   // M08 (fixture-v8): children first; messages before threads (the threads → messages key is deferred).
   'message_reports',
   'thread_reads',
@@ -941,6 +995,7 @@ export function insertFixture(db: DatabaseSync, data: Partial<FixtureData>): voi
   ins('mock_notifications', NOTIFICATION_COLUMNS, data.mock_notifications);
   ins('demo_clock', DEMO_CLOCK_COLUMNS, data.demo_clock);
   insertMessagingRows(db, data);
+  insertCommunityRows(db, data);
 }
 
 /** Column orders of the M08 tables. */
@@ -2026,6 +2081,770 @@ export const M08_COHERENCE_SQL: Readonly<Record<string, string>> = {
 export function m08CoherenceProblems(db: DatabaseSync): string[] {
   const out: string[] = [];
   for (const [rule, sql] of Object.entries(M08_COHERENCE_SQL)) {
+    for (const r of db.prepare(sql).all() as { id: string }[]) out.push(`${rule}:${r.id}`);
+  }
+  return out;
+}
+
+// ---- M09 fixture-v9 (M09_PLAN.md §E.1–§E.3; OD-M9-29; AUTH-M09-B1 T2) ----------------------------------
+
+const ACTIVE_ACCOUNT = (x: string) => `(${ACCOUNT(x)} AND (SELECT status FROM account_status WHERE persona_id = ${x}) IS 'active')`;
+const IS_MODERATOR = (x: string) => `EXISTS (SELECT 1 FROM role_grants g WHERE g.persona_id = ${x} AND g.role = 'moderator')`;
+const KINDS_JSON = sqlIn(['["photo"]', '["video"]', '["photo","video"]']);
+const POST_READABLE = (p: string) => `EXISTS (SELECT 1 FROM community_posts cp WHERE cp.id = ${p} AND cp.status = 'visible' AND cp.media_withdrawn_at IS NULL)`;
+/** SQL: a JSON array of rule ids that holds only storable (review-tier) ids — never a prohibited one. */
+const BAD_RULE_IDS = (col: string) => `EXISTS (SELECT 1 FROM json_each(${col}) j WHERE j.type IS NOT 'text' OR j.value NOT IN ${sqlIn(STORABLE_RULE_IDS)})`;
+const TEXT_OK = (col: string, max: number) =>
+  `length(${col}) BETWEEN 1 AND ${max} AND instr(${col}, char(13)) = 0 AND instr(CAST(${col} AS BLOB), x'00') = 0`;
+/** SQL: the author of the post or comment target (two-key target pattern). */
+const TARGET_AUTHOR = (post: string, comment: string) =>
+  `coalesce((SELECT author_account_id FROM community_posts WHERE id = ${post}), (SELECT author_account_id FROM post_comments WHERE id = ${comment}))`;
+const TARGET_VERSION = (post: string, comment: string) =>
+  `coalesce((SELECT version FROM community_posts WHERE id = ${post}), (SELECT version FROM post_comments WHERE id = ${comment}))`;
+const TARGET_STATUS = (post: string, comment: string) =>
+  `coalesce((SELECT status FROM community_posts WHERE id = ${post}), (SELECT status FROM post_comments WHERE id = ${comment}))`;
+const TARGET_CREATED = (post: string, comment: string) =>
+  `coalesce((SELECT created_at FROM community_posts WHERE id = ${post}), (SELECT created_at FROM post_comments WHERE id = ${comment}))`;
+/** SQL: some asset of the post's CURRENT revision is pinned by authorization `auth`. */
+const CURRENT_MEDIA_PINNED_BY = (post: string, auth: string) =>
+  `EXISTS (SELECT 1 FROM post_media pm JOIN community_posts cp ON cp.id = pm.post_id AND pm.rev = cp.current_rev
+     JOIN media_authorization_assets x ON x.asset_id = pm.asset_id WHERE pm.post_id = ${post} AND x.authorization_id = ${auth})`;
+/** SQL CHECK per notification kind (final clarification 2): actor and target columns by kind. */
+const NOTIFICATION_SHAPE = `CASE kind ${SOCIAL_KINDS.map((k) => {
+  const actor = ACTORLESS_KINDS.includes(k) ? 'actor_account_id IS NULL' : 'actor_account_id IS NOT NULL';
+  const target = {
+    post: 'post_id IS NOT NULL AND comment_id IS NULL',
+    post_and_comment: 'post_id IS NOT NULL AND comment_id IS NOT NULL',
+    none: 'post_id IS NULL AND comment_id IS NULL',
+    post_or_comment: '(post_id IS NULL) <> (comment_id IS NULL)',
+  }[KIND_SHAPE[k]];
+  return `WHEN '${k}' THEN ${actor} AND ${target}`;
+}).join(' ')} ELSE 0 END`;
+
+/**
+ * M09 fixture-v9 schema (applied after V8). Fifteen STRICT tables; every M09 index and trigger is defined on
+ * an M09 table, so the v7 and v8 checks skip exactly these (M09_OWNED) and v9SchemaProblems owns them closed
+ * world. Same conventions as V8_SCHEMA: every compound condition is NULL-safe (coalesce), every insert guard
+ * rejects a conflict on ANY unique key (INSERT OR REPLACE can never silently delete), update guards admit
+ * only legal transitions, and rows are deleted only under the fixture-reset lock. The catalogue tables are
+ * inserted only under the lock (seed, migration and reset take it for that step). Moderator transitions of
+ * posts and comments are bound to an append-only content_decisions row for the target's OLD version.
+ * STRUCTURAL ONLY: live authorization, restriction, blocks, conflict of interest and rate limits are the
+ * trusted store's job (Batch 2).
+ */
+/**
+ * The catalogue tables accept rows only while the fixture-reset lock is held (reset) or while the
+ * transaction-scoped seed marker exists (fresh seed and migration; written and removed by
+ * insertCommunityRows inside the caller's transaction, never committed; a committed marker is refused on
+ * open by the M09 coherence rule catalogue_seed_marker_left). Only the guarded reset inserts the lock.
+ */
+export const CATALOGUE_SEED_META_KEY = 'm09_catalogue_seed';
+const CATALOGUE_WRITE = `(${RESET_LOCK_HELD} OR EXISTS (SELECT 1 FROM meta WHERE key = '${CATALOGUE_SEED_META_KEY}'))`;
+
+export const V9_SCHEMA = `
+CREATE TABLE IF NOT EXISTS media_assets (
+  id                   TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'ma-${HEX16}'),
+  kind                 TEXT NOT NULL CHECK (kind IN ${sqlIn(MEDIA_KINDS)}),
+  depicts_identifiable INTEGER NOT NULL CHECK (depicts_identifiable IN (0, 1))
+) STRICT;
+CREATE TABLE IF NOT EXISTS media_asset_subjects (
+  asset_id     TEXT NOT NULL REFERENCES media_assets(id),
+  recipient_id TEXT NOT NULL REFERENCES recipient_profiles(id),
+  PRIMARY KEY (asset_id, recipient_id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS media_authorizations (
+  id                    TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'pa-${HEX16}'),
+  recipient_id          TEXT NOT NULL REFERENCES recipient_profiles(id),
+  publisher_account_id  TEXT NOT NULL REFERENCES personas(id),
+  kinds                 TEXT NOT NULL CHECK (kinds IN ${KINDS_JSON}),
+  visibility_scope      TEXT NOT NULL CHECK (visibility_scope = '${VISIBILITY_SCOPE}'),
+  media_scope           TEXT NOT NULL CHECK (media_scope IN ${sqlIn(MEDIA_SCOPES)}),
+  asset_count           INTEGER NOT NULL CHECK (asset_count >= 1),
+  status                TEXT NOT NULL CHECK (status IN ${sqlIn(AUTH_STATUSES)}),
+  granted_via           TEXT NOT NULL CHECK (granted_via IN ${sqlIn(GRANTED_VIA)}),
+  grantor_account_id    TEXT REFERENCES personas(id),
+  client_id             TEXT NOT NULL UNIQUE CHECK (client_id GLOB ${UUID4}),
+  revoked_via           TEXT CHECK (revoked_via IS NULL OR revoked_via IN ${sqlIn(REVOKED_VIA)}),
+  revoked_by_account_id TEXT REFERENCES personas(id),
+  granted_at            TEXT NOT NULL CHECK (granted_at GLOB ${ISO_MS}),
+  revoked_at            TEXT CHECK (revoked_at IS NULL OR revoked_at GLOB ${ISO_MS}),
+  version               INTEGER NOT NULL CHECK (version IN (1, 2)),
+  mock_evidence         TEXT NOT NULL CHECK (mock_evidence = '${MOCK_EVIDENCE_LABEL}'),
+  CHECK (coalesce(CASE status
+    WHEN 'active' THEN revoked_via IS NULL AND revoked_by_account_id IS NULL AND revoked_at IS NULL AND version = 1
+    ELSE revoked_via IS NOT NULL AND revoked_at IS NOT NULL AND revoked_at >= granted_at AND version = 2 END, 0)),
+  CHECK (coalesce((granted_via = 'recipient_self') = (grantor_account_id IS NOT NULL), 0)),
+  CHECK (coalesce(revoked_via IS NULL OR (revoked_via = 'ops_simulated_recipient') = (revoked_by_account_id IS NULL), 0))
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_media_authorization ON media_authorizations (recipient_id, publisher_account_id) WHERE status = 'active';
+CREATE TABLE IF NOT EXISTS media_authorization_assets (
+  authorization_id TEXT NOT NULL REFERENCES media_authorizations(id),
+  asset_id         TEXT NOT NULL REFERENCES media_assets(id),
+  PRIMARY KEY (authorization_id, asset_id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS community_posts (
+  id                 TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'po-${HEX16}'),
+  author_account_id  TEXT NOT NULL REFERENCES personas(id),
+  status             TEXT NOT NULL CHECK (status IN ${sqlIn(POST_STATUSES)}),
+  media_withdrawn_at TEXT CHECK (media_withdrawn_at IS NULL OR media_withdrawn_at GLOB ${ISO_MS}),
+  version            INTEGER NOT NULL CHECK (version >= 1),
+  current_rev        INTEGER NOT NULL CHECK (current_rev >= 1),
+  client_id          TEXT NOT NULL CHECK (client_id GLOB ${UUID4}),
+  created_at         TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  published_at       TEXT NOT NULL CHECK (published_at GLOB ${ISO_MS}),
+  updated_at         TEXT NOT NULL CHECK (updated_at GLOB ${ISO_MS}),
+  UNIQUE (author_account_id, client_id),
+  CHECK (coalesce(published_at = created_at AND updated_at >= created_at, 0)),
+  CHECK (coalesce(media_withdrawn_at IS NULL OR media_withdrawn_at >= created_at, 0)),
+  FOREIGN KEY (id, current_rev) REFERENCES post_revisions(post_id, rev) DEFERRABLE INITIALLY DEFERRED
+) STRICT;
+CREATE TABLE IF NOT EXISTS post_revisions (
+  post_id       TEXT NOT NULL REFERENCES community_posts(id),
+  rev           INTEGER NOT NULL CHECK (rev >= 1),
+  body          TEXT NOT NULL CHECK (${TEXT_OK('body', POST_BODY_MAX)}),
+  outcome       TEXT NOT NULL CHECK (outcome IN ${sqlIn(STORED_OUTCOMES)}),
+  rule_ids      TEXT NOT NULL CHECK (json_valid(rule_ids) AND json_type(rule_ids) = 'array'),
+  rules_version TEXT NOT NULL CHECK (rules_version = '${COMMUNITY_SCREENING_VERSION}'),
+  media_count   INTEGER NOT NULL CHECK (media_count BETWEEN 0 AND ${POST_MEDIA_MAX}),
+  created_at    TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  PRIMARY KEY (post_id, rev),
+  CHECK (coalesce((outcome = 'pass') = (rule_ids = '[]'), 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS post_media (
+  post_id  TEXT NOT NULL,
+  rev      INTEGER NOT NULL,
+  position INTEGER NOT NULL CHECK (position BETWEEN 0 AND ${POST_MEDIA_MAX - 1}),
+  asset_id TEXT NOT NULL REFERENCES media_assets(id),
+  PRIMARY KEY (post_id, rev, position),
+  UNIQUE (post_id, rev, asset_id),
+  FOREIGN KEY (post_id, rev) REFERENCES post_revisions(post_id, rev)
+) STRICT;
+CREATE TABLE IF NOT EXISTS post_comments (
+  id                TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'co-${HEX16}'),
+  post_id           TEXT NOT NULL REFERENCES community_posts(id),
+  parent_id         TEXT REFERENCES post_comments(id),
+  author_account_id TEXT NOT NULL REFERENCES personas(id),
+  body              TEXT NOT NULL CHECK (${TEXT_OK('body', COMMENT_BODY_MAX)}),
+  status            TEXT NOT NULL CHECK (status IN ${sqlIn(COMMENT_STATUSES)}),
+  version           INTEGER NOT NULL CHECK (version >= 1),
+  outcome           TEXT NOT NULL CHECK (outcome IN ${sqlIn(STORED_OUTCOMES)}),
+  rule_ids          TEXT NOT NULL CHECK (json_valid(rule_ids) AND json_type(rule_ids) = 'array'),
+  rules_version     TEXT NOT NULL CHECK (rules_version = '${COMMUNITY_SCREENING_VERSION}'),
+  client_id         TEXT NOT NULL CHECK (client_id GLOB ${UUID4}),
+  created_at        TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  updated_at        TEXT NOT NULL CHECK (updated_at GLOB ${ISO_MS}),
+  UNIQUE (author_account_id, client_id),
+  CHECK (coalesce(parent_id IS NULL OR parent_id <> id, 0)),
+  CHECK (coalesce(updated_at >= created_at, 0)),
+  CHECK (coalesce((outcome = 'pass') = (rule_ids = '[]'), 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS post_likes (
+  post_id    TEXT NOT NULL REFERENCES community_posts(id),
+  account_id TEXT NOT NULL REFERENCES personas(id),
+  active     INTEGER NOT NULL CHECK (active IN (0, 1)),
+  updated_at TEXT NOT NULL CHECK (updated_at GLOB ${ISO_MS}),
+  PRIMARY KEY (post_id, account_id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS member_follows (
+  follower_id TEXT NOT NULL REFERENCES personas(id),
+  followee_id TEXT NOT NULL REFERENCES personas(id),
+  active      INTEGER NOT NULL CHECK (active IN (0, 1)),
+  updated_at  TEXT NOT NULL CHECK (updated_at GLOB ${ISO_MS}),
+  PRIMARY KEY (follower_id, followee_id),
+  CHECK (follower_id <> followee_id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS content_reports (
+  id                  TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'cr-${HEX16}'),
+  target_post_id      TEXT REFERENCES community_posts(id),
+  target_comment_id   TEXT REFERENCES post_comments(id),
+  reporter_account_id TEXT NOT NULL REFERENCES personas(id),
+  category            TEXT NOT NULL CHECK (category IN ${sqlIn(CONTENT_REPORT_CATEGORIES)}),
+  status              TEXT NOT NULL CHECK (status IN ${sqlIn(CONTENT_REPORT_STATUSES)}),
+  client_id           TEXT NOT NULL CHECK (client_id GLOB ${UUID4}),
+  created_at          TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  closed_at           TEXT CHECK (closed_at IS NULL OR closed_at GLOB ${ISO_MS}),
+  closed_by           TEXT REFERENCES personas(id),
+  outcome             TEXT CHECK (outcome IS NULL OR outcome IN ${sqlIn(CONTENT_REPORT_OUTCOMES)}),
+  UNIQUE (reporter_account_id, client_id),
+  CHECK ((target_post_id IS NULL) <> (target_comment_id IS NULL)),
+  CHECK (coalesce(CASE WHEN status = 'closed' THEN outcome IS NOT NULL AND closed_by IS NOT NULL AND closed_at IS NOT NULL
+                       ELSE outcome IS NULL AND closed_by IS NULL AND closed_at IS NULL END, 0)),
+  CHECK (coalesce(closed_at IS NULL OR closed_at >= created_at, 0))
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_post_report ON content_reports (reporter_account_id, target_post_id) WHERE status = 'open' AND target_post_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_comment_report ON content_reports (reporter_account_id, target_comment_id) WHERE status = 'open' AND target_comment_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS content_decisions (
+  id                   TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'cd-${HEX16}'),
+  target_post_id       TEXT REFERENCES community_posts(id),
+  target_comment_id    TEXT REFERENCES post_comments(id),
+  target_version       INTEGER NOT NULL CHECK (target_version >= 1),
+  moderator_account_id TEXT NOT NULL REFERENCES personas(id),
+  action               TEXT NOT NULL CHECK (action IN ${sqlIn(MOD_ACTIONS)}),
+  reason_code          TEXT CHECK (reason_code IS NULL OR reason_code IN ${sqlIn(REMOVE_REASONS)}),
+  finding              TEXT CHECK (finding IS NULL OR finding IN ${sqlIn(FINDINGS)}),
+  ack_codes            TEXT NOT NULL CHECK (json_valid(ack_codes) AND json_type(ack_codes) = 'array'),
+  created_at           TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  CHECK ((target_post_id IS NULL) <> (target_comment_id IS NULL)),
+  CHECK (coalesce((action = 'remove') = (reason_code IS NOT NULL), 0)),
+  CHECK (coalesce(finding IS NOT NULL OR ack_codes = '[]', 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS media_takedowns (
+  id                 TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'tk-${HEX16}'),
+  authorization_id   TEXT NOT NULL REFERENCES media_authorizations(id),
+  post_id            TEXT NOT NULL REFERENCES community_posts(id),
+  status_at_takedown TEXT NOT NULL CHECK (status_at_takedown IN ('visible', 'held_review', 'removed')),
+  created_at         TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  UNIQUE (authorization_id, post_id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS social_notifications (
+  id                   TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'sn-${HEX16}'),
+  recipient_account_id TEXT NOT NULL REFERENCES personas(id),
+  kind                 TEXT NOT NULL CHECK (kind IN ${sqlIn(SOCIAL_KINDS)}),
+  actor_account_id     TEXT REFERENCES personas(id),
+  post_id              TEXT REFERENCES community_posts(id),
+  comment_id           TEXT REFERENCES post_comments(id),
+  dedup_key            TEXT NOT NULL UNIQUE CHECK (length(dedup_key) BETWEEN 1 AND 200),
+  created_at           TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  read_at              TEXT CHECK (read_at IS NULL OR read_at GLOB ${ISO_MS}),
+  CHECK (coalesce(${NOTIFICATION_SHAPE}, 0)),
+  CHECK (coalesce(read_at IS NULL OR read_at >= created_at, 0)),
+  CHECK (coalesce(actor_account_id IS NULL OR actor_account_id <> recipient_account_id, 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS notice_reads (
+  notification_id TEXT NOT NULL REFERENCES mock_notifications(id),
+  account_id      TEXT NOT NULL REFERENCES personas(id),
+  read_at         TEXT NOT NULL CHECK (read_at GLOB ${ISO_MS}),
+  PRIMARY KEY (notification_id, account_id)
+) STRICT;
+
+CREATE TRIGGER IF NOT EXISTS mas_insert_guard BEFORE INSERT ON media_assets
+  WHEN coalesce(EXISTS (SELECT 1 FROM media_assets WHERE id = NEW.id) OR NOT ${CATALOGUE_WRITE}, 1)
+  BEGIN SELECT RAISE(ABORT, 'media assets are catalogue data, inserted only by seed, migration or reset'); END;
+CREATE TRIGGER IF NOT EXISTS mas_no_update BEFORE UPDATE ON media_assets
+  BEGIN SELECT RAISE(ABORT, 'media_assets is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS mas_delete_guard BEFORE DELETE ON media_assets
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'media_assets is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS mss_insert_guard BEFORE INSERT ON media_asset_subjects
+  WHEN coalesce(EXISTS (SELECT 1 FROM media_asset_subjects WHERE asset_id = NEW.asset_id AND recipient_id = NEW.recipient_id)
+    OR NOT ${CATALOGUE_WRITE}
+    OR (SELECT depicts_identifiable FROM media_assets WHERE id = NEW.asset_id) IS NOT 1, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid media asset subject'); END;
+CREATE TRIGGER IF NOT EXISTS mss_no_update BEFORE UPDATE ON media_asset_subjects
+  BEGIN SELECT RAISE(ABORT, 'media_asset_subjects is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS mss_delete_guard BEFORE DELETE ON media_asset_subjects
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'media_asset_subjects is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS pa_insert_guard BEFORE INSERT ON media_authorizations
+  WHEN coalesce(EXISTS (SELECT 1 FROM media_authorizations WHERE id = NEW.id OR client_id = NEW.client_id)
+    OR EXISTS (SELECT 1 FROM media_authorizations WHERE recipient_id = NEW.recipient_id AND publisher_account_id = NEW.publisher_account_id AND status = 'active')
+    OR NEW.status IS NOT 'active'
+    OR NOT ${ACCOUNT('NEW.publisher_account_id')}
+    OR NOT EXISTS (SELECT 1 FROM recipient_profiles r WHERE r.id = NEW.recipient_id AND (
+      (NEW.granted_via = 'recipient_self' AND r.self_account_id IS NOT NULL AND NEW.grantor_account_id = r.self_account_id)
+      OR (NEW.granted_via = 'ops_simulated_recipient' AND r.self_account_id IS NULL AND NEW.grantor_account_id IS NULL))), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid media authorization'); END;
+CREATE TRIGGER IF NOT EXISTS pa_update_guard BEFORE UPDATE ON media_authorizations
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.recipient_id = OLD.recipient_id AND NEW.publisher_account_id = OLD.publisher_account_id
+    AND NEW.kinds = OLD.kinds AND NEW.visibility_scope = OLD.visibility_scope AND NEW.media_scope = OLD.media_scope AND NEW.asset_count = OLD.asset_count
+    AND NEW.granted_via = OLD.granted_via AND NEW.grantor_account_id IS OLD.grantor_account_id AND NEW.client_id = OLD.client_id
+    AND NEW.granted_at = OLD.granted_at AND NEW.mock_evidence = OLD.mock_evidence
+    AND OLD.status = 'active' AND NEW.status = 'revoked' AND NEW.version = OLD.version + 1
+    AND EXISTS (SELECT 1 FROM recipient_profiles r WHERE r.id = NEW.recipient_id AND (
+      (NEW.revoked_via = 'recipient_self' AND r.self_account_id IS NOT NULL AND NEW.revoked_by_account_id = r.self_account_id)
+      OR (NEW.revoked_via = 'ops_simulated_recipient' AND r.self_account_id IS NULL AND NEW.revoked_by_account_id IS NULL)
+      OR (NEW.revoked_via = 'manager_withdrawal' AND ${ACCOUNT('NEW.revoked_by_account_id')} AND EXISTS (SELECT 1 FROM manager_authorizations m
+            WHERE m.recipient_id = NEW.recipient_id AND m.manager_account_id = NEW.revoked_by_account_id AND m.status = 'active')))), 0)
+  BEGIN SELECT RAISE(ABORT, 'a media authorization is only ever revoked, once, by an allowed party'); END;
+CREATE TRIGGER IF NOT EXISTS pa_delete_guard BEFORE DELETE ON media_authorizations
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'media_authorizations is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS paa_insert_guard BEFORE INSERT ON media_authorization_assets
+  WHEN coalesce(EXISTS (SELECT 1 FROM media_authorization_assets WHERE authorization_id = NEW.authorization_id AND asset_id = NEW.asset_id)
+    OR NOT EXISTS (SELECT 1 FROM media_authorizations a JOIN media_asset_subjects s ON s.recipient_id = a.recipient_id
+      WHERE a.id = NEW.authorization_id AND a.status = 'active' AND s.asset_id = NEW.asset_id
+        AND instr(a.kinds, '"' || (SELECT kind FROM media_assets WHERE id = NEW.asset_id) || '"') > 0)
+    OR (SELECT count(*) FROM media_authorization_assets WHERE authorization_id = NEW.authorization_id)
+       >= (SELECT asset_count FROM media_authorizations WHERE id = NEW.authorization_id), 1)
+  BEGIN SELECT RAISE(ABORT, 'an authorization pins only its declared assets depicting its recipient, of an authorized kind, while active'); END;
+CREATE TRIGGER IF NOT EXISTS paa_no_update BEFORE UPDATE ON media_authorization_assets
+  BEGIN SELECT RAISE(ABORT, 'media_authorization_assets is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS paa_delete_guard BEFORE DELETE ON media_authorization_assets
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'media_authorization_assets is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS cp_insert_guard BEFORE INSERT ON community_posts
+  WHEN coalesce(EXISTS (SELECT 1 FROM community_posts WHERE id = NEW.id)
+    OR EXISTS (SELECT 1 FROM community_posts WHERE author_account_id = NEW.author_account_id AND client_id = NEW.client_id)
+    OR NEW.status NOT IN ('visible', 'held_review') OR NEW.version IS NOT 1 OR NEW.current_rev IS NOT 1
+    OR NEW.media_withdrawn_at IS NOT NULL OR NEW.updated_at IS NOT NEW.created_at
+    OR NOT ${ACCOUNT('NEW.author_account_id')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid community post'); END;
+CREATE TRIGGER IF NOT EXISTS cp_update_guard BEFORE UPDATE ON community_posts
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.author_account_id = OLD.author_account_id AND NEW.client_id = OLD.client_id
+    AND NEW.created_at = OLD.created_at AND NEW.published_at = OLD.published_at
+    AND NEW.version = OLD.version + 1 AND NEW.updated_at >= OLD.updated_at AND OLD.status <> 'deleted'
+    AND (
+      (NEW.current_rev = OLD.current_rev + 1 AND OLD.status IN ('visible', 'held_review')
+        AND EXISTS (SELECT 1 FROM post_revisions r WHERE r.post_id = NEW.id AND r.rev = NEW.current_rev
+          AND NEW.status = (CASE WHEN OLD.status = 'held_review' OR r.outcome = 'hold_review' THEN 'held_review' ELSE 'visible' END))
+        AND (NEW.media_withdrawn_at IS OLD.media_withdrawn_at OR (NEW.media_withdrawn_at IS NULL AND NOT EXISTS (
+          SELECT 1 FROM media_takedowns t JOIN media_authorization_assets x ON x.authorization_id = t.authorization_id
+            JOIN post_media pm ON pm.asset_id = x.asset_id AND pm.post_id = t.post_id
+          WHERE t.post_id = NEW.id AND pm.rev = NEW.current_rev))))
+      OR (NEW.current_rev = OLD.current_rev AND NEW.status = OLD.status AND OLD.media_withdrawn_at IS NULL
+        AND NEW.media_withdrawn_at IS NOT NULL AND NEW.media_withdrawn_at = NEW.updated_at
+        AND EXISTS (SELECT 1 FROM media_takedowns t WHERE t.post_id = NEW.id AND t.created_at = NEW.media_withdrawn_at))
+      OR (NEW.current_rev = OLD.current_rev AND NEW.status = 'deleted' AND NEW.media_withdrawn_at IS OLD.media_withdrawn_at)
+      OR (NEW.current_rev = OLD.current_rev AND NEW.media_withdrawn_at IS OLD.media_withdrawn_at
+        AND EXISTS (SELECT 1 FROM content_decisions d WHERE d.target_post_id = NEW.id AND d.target_version = OLD.version AND (
+          (d.action = 'approve' AND OLD.status = 'held_review' AND NEW.status = 'visible' AND NEW.media_withdrawn_at IS NULL)
+          OR (d.action = 'remove' AND OLD.status IN ('visible', 'held_review') AND NEW.status = 'removed')
+          OR (d.action = 'restore' AND OLD.status = 'removed' AND NEW.status = 'visible' AND NEW.media_withdrawn_at IS NULL))))
+    ), 0)
+  BEGIN SELECT RAISE(ABORT, 'a post changes only by a legal transition'); END;
+CREATE TRIGGER IF NOT EXISTS cp_delete_guard BEFORE DELETE ON community_posts
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'community_posts is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS pr_insert_guard BEFORE INSERT ON post_revisions
+  WHEN coalesce(EXISTS (SELECT 1 FROM post_revisions WHERE post_id = NEW.post_id AND rev = NEW.rev)
+    OR NEW.rev IS NOT (SELECT coalesce(max(rev), 0) + 1 FROM post_revisions WHERE post_id = NEW.post_id)
+    OR NOT EXISTS (SELECT 1 FROM community_posts p WHERE p.id = NEW.post_id AND NEW.created_at >= p.created_at AND (
+      (NEW.rev = 1 AND p.current_rev = 1 AND p.version = 1 AND p.status = (CASE NEW.outcome WHEN 'pass' THEN 'visible' ELSE 'held_review' END))
+      OR (NEW.rev = p.current_rev + 1 AND p.status IN ('visible', 'held_review'))))
+    OR ${BAD_RULE_IDS('NEW.rule_ids')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid post revision'); END;
+CREATE TRIGGER IF NOT EXISTS pr_no_update BEFORE UPDATE ON post_revisions
+  BEGIN SELECT RAISE(ABORT, 'post_revisions is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS pr_delete_guard BEFORE DELETE ON post_revisions
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'post_revisions is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS pm_insert_guard BEFORE INSERT ON post_media
+  WHEN coalesce(EXISTS (SELECT 1 FROM post_media WHERE post_id = NEW.post_id AND rev = NEW.rev AND (position = NEW.position OR asset_id = NEW.asset_id))
+    OR NEW.rev IS NOT (SELECT max(rev) FROM post_revisions WHERE post_id = NEW.post_id)
+    OR NEW.position IS NOT (SELECT count(*) FROM post_media WHERE post_id = NEW.post_id AND rev = NEW.rev)
+    OR NEW.position >= (SELECT media_count FROM post_revisions WHERE post_id = NEW.post_id AND rev = NEW.rev)
+    OR (SELECT status FROM community_posts WHERE id = NEW.post_id) IS 'deleted'
+    OR EXISTS (SELECT 1 FROM media_asset_subjects s WHERE s.asset_id = NEW.asset_id AND NOT EXISTS (
+      SELECT 1 FROM media_authorizations a JOIN media_authorization_assets x ON x.authorization_id = a.id AND x.asset_id = NEW.asset_id
+      WHERE a.recipient_id = s.recipient_id AND a.status = 'active'
+        AND a.publisher_account_id = (SELECT author_account_id FROM community_posts WHERE id = NEW.post_id)
+        AND instr(a.kinds, '"' || (SELECT kind FROM media_assets WHERE id = NEW.asset_id) || '"') > 0)), 1)
+  BEGIN SELECT RAISE(ABORT, 'media not authorized for this post'); END;
+CREATE TRIGGER IF NOT EXISTS pm_no_update BEFORE UPDATE ON post_media
+  BEGIN SELECT RAISE(ABORT, 'post_media is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS pm_delete_guard BEFORE DELETE ON post_media
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'post_media is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS pc_insert_guard BEFORE INSERT ON post_comments
+  WHEN coalesce(EXISTS (SELECT 1 FROM post_comments WHERE id = NEW.id)
+    OR EXISTS (SELECT 1 FROM post_comments WHERE author_account_id = NEW.author_account_id AND client_id = NEW.client_id)
+    OR NOT ${ACCOUNT('NEW.author_account_id')}
+    OR NEW.version IS NOT 1 OR NEW.updated_at IS NOT NEW.created_at
+    OR NEW.status IS NOT (CASE NEW.outcome WHEN 'pass' THEN 'visible' ELSE 'held_review' END)
+    OR NOT ${POST_READABLE('NEW.post_id')}
+    OR NEW.created_at < (SELECT created_at FROM community_posts WHERE id = NEW.post_id)
+    OR (NEW.parent_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM post_comments c WHERE c.id = NEW.parent_id
+      AND c.post_id = NEW.post_id AND c.parent_id IS NULL AND c.status = 'visible' AND NEW.created_at >= c.created_at))
+    OR ${BAD_RULE_IDS('NEW.rule_ids')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid comment'); END;
+CREATE TRIGGER IF NOT EXISTS pc_update_guard BEFORE UPDATE ON post_comments
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.post_id = OLD.post_id AND NEW.parent_id IS OLD.parent_id
+    AND NEW.author_account_id = OLD.author_account_id AND NEW.body = OLD.body AND NEW.outcome = OLD.outcome
+    AND NEW.rule_ids = OLD.rule_ids AND NEW.rules_version = OLD.rules_version AND NEW.client_id = OLD.client_id
+    AND NEW.created_at = OLD.created_at AND NEW.updated_at >= OLD.updated_at
+    AND NEW.version = OLD.version + 1 AND OLD.status <> 'deleted'
+    AND (NEW.status = 'deleted'
+      OR EXISTS (SELECT 1 FROM content_decisions d WHERE d.target_comment_id = NEW.id AND d.target_version = OLD.version AND (
+        (d.action = 'approve' AND OLD.status = 'held_review' AND NEW.status = 'visible')
+        OR (d.action = 'remove' AND OLD.status IN ('visible', 'held_review') AND NEW.status = 'removed')
+        OR (d.action = 'restore' AND OLD.status = 'removed' AND NEW.status = 'visible')))), 0)
+  BEGIN SELECT RAISE(ABORT, 'a comment changes only by a legal versioned transition'); END;
+CREATE TRIGGER IF NOT EXISTS pc_delete_guard BEFORE DELETE ON post_comments
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'post_comments is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS pl_insert_guard BEFORE INSERT ON post_likes
+  WHEN coalesce(EXISTS (SELECT 1 FROM post_likes WHERE post_id = NEW.post_id AND account_id = NEW.account_id)
+    OR NEW.active IS NOT 1 OR NOT ${ACCOUNT('NEW.account_id')} OR NOT ${POST_READABLE('NEW.post_id')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid like'); END;
+CREATE TRIGGER IF NOT EXISTS pl_update_guard BEFORE UPDATE ON post_likes
+  WHEN NOT coalesce(NEW.post_id = OLD.post_id AND NEW.account_id = OLD.account_id AND NEW.active <> OLD.active
+    AND NEW.updated_at >= OLD.updated_at AND (NEW.active = 0 OR ${POST_READABLE('NEW.post_id')}), 0)
+  BEGIN SELECT RAISE(ABORT, 'a like only flips, on a readable post'); END;
+CREATE TRIGGER IF NOT EXISTS pl_delete_guard BEFORE DELETE ON post_likes
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'post_likes is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS mf_insert_guard BEFORE INSERT ON member_follows
+  WHEN coalesce(EXISTS (SELECT 1 FROM member_follows WHERE follower_id = NEW.follower_id AND followee_id = NEW.followee_id)
+    OR NEW.active IS NOT 1 OR NOT ${ACCOUNT('NEW.follower_id')} OR NOT ${ACCOUNT('NEW.followee_id')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid follow'); END;
+CREATE TRIGGER IF NOT EXISTS mf_update_guard BEFORE UPDATE ON member_follows
+  WHEN NOT coalesce(NEW.follower_id = OLD.follower_id AND NEW.followee_id = OLD.followee_id AND NEW.active <> OLD.active
+    AND NEW.updated_at >= OLD.updated_at, 0)
+  BEGIN SELECT RAISE(ABORT, 'a follow only flips'); END;
+CREATE TRIGGER IF NOT EXISTS mf_delete_guard BEFORE DELETE ON member_follows
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'member_follows is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS crp_insert_guard BEFORE INSERT ON content_reports
+  WHEN coalesce(EXISTS (SELECT 1 FROM content_reports WHERE id = NEW.id)
+    OR EXISTS (SELECT 1 FROM content_reports WHERE reporter_account_id = NEW.reporter_account_id AND client_id = NEW.client_id)
+    OR EXISTS (SELECT 1 FROM content_reports WHERE reporter_account_id = NEW.reporter_account_id AND status = 'open'
+      AND target_post_id IS NEW.target_post_id AND target_comment_id IS NEW.target_comment_id)
+    OR NEW.status IS NOT 'open'
+    OR NOT ${ACCOUNT('NEW.reporter_account_id')}
+    OR ${TARGET_AUTHOR('NEW.target_post_id', 'NEW.target_comment_id')} IS NULL
+    OR ${TARGET_AUTHOR('NEW.target_post_id', 'NEW.target_comment_id')} = NEW.reporter_account_id
+    OR NEW.created_at < ${TARGET_CREATED('NEW.target_post_id', 'NEW.target_comment_id')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid content report'); END;
+CREATE TRIGGER IF NOT EXISTS crp_update_guard BEFORE UPDATE ON content_reports
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.target_post_id IS OLD.target_post_id AND NEW.target_comment_id IS OLD.target_comment_id
+    AND NEW.reporter_account_id = OLD.reporter_account_id AND NEW.category = OLD.category AND NEW.client_id = OLD.client_id
+    AND NEW.created_at = OLD.created_at AND OLD.status = 'open' AND NEW.status = 'closed'
+    AND ${ACCOUNT('NEW.closed_by')} AND ${IS_MODERATOR('NEW.closed_by')}
+    AND NEW.closed_by <> NEW.reporter_account_id
+    AND NEW.closed_by <> ${TARGET_AUTHOR('NEW.target_post_id', 'NEW.target_comment_id')}
+    AND EXISTS (SELECT 1 FROM content_decisions d WHERE d.moderator_account_id = NEW.closed_by AND d.created_at = NEW.closed_at
+      AND d.target_post_id IS NEW.target_post_id AND d.target_comment_id IS NEW.target_comment_id
+      AND NEW.outcome = (CASE d.action WHEN 'remove' THEN 'actioned' ELSE 'no_action' END)), 0)
+  BEGIN SELECT RAISE(ABORT, 'a content report is closed once, with a decision, by a moderator who is neither party'); END;
+CREATE TRIGGER IF NOT EXISTS crp_delete_guard BEFORE DELETE ON content_reports
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'content_reports is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS cd_insert_guard BEFORE INSERT ON content_decisions
+  WHEN coalesce(EXISTS (SELECT 1 FROM content_decisions WHERE id = NEW.id)
+    OR NOT ${ACTIVE_ACCOUNT('NEW.moderator_account_id')} OR NOT ${IS_MODERATOR('NEW.moderator_account_id')}
+    OR ${TARGET_AUTHOR('NEW.target_post_id', 'NEW.target_comment_id')} IS NULL
+    OR ${TARGET_AUTHOR('NEW.target_post_id', 'NEW.target_comment_id')} = NEW.moderator_account_id
+    OR NEW.target_version IS NOT ${TARGET_VERSION('NEW.target_post_id', 'NEW.target_comment_id')}
+    OR NEW.created_at < ${TARGET_CREATED('NEW.target_post_id', 'NEW.target_comment_id')}
+    OR EXISTS (SELECT 1 FROM json_each(NEW.ack_codes) j WHERE j.type IS NOT 'text'
+      OR (j.value NOT IN ${sqlIn(STORABLE_RULE_IDS)} AND j.value NOT IN ${sqlIn(CONTENT_REPORT_CATEGORIES)}))
+    OR NOT (CASE NEW.action
+      WHEN 'approve' THEN ${TARGET_STATUS('NEW.target_post_id', 'NEW.target_comment_id')} = 'held_review'
+      WHEN 'remove' THEN ${TARGET_STATUS('NEW.target_post_id', 'NEW.target_comment_id')} IN ('visible', 'held_review')
+      WHEN 'restore' THEN ${TARGET_STATUS('NEW.target_post_id', 'NEW.target_comment_id')} = 'removed'
+      WHEN 'keep' THEN ${TARGET_STATUS('NEW.target_post_id', 'NEW.target_comment_id')} = 'visible'
+      ELSE 0 END), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid content decision'); END;
+CREATE TRIGGER IF NOT EXISTS cd_no_update BEFORE UPDATE ON content_decisions
+  BEGIN SELECT RAISE(ABORT, 'content_decisions is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS cd_delete_guard BEFORE DELETE ON content_decisions
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'content_decisions is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS tk_insert_guard BEFORE INSERT ON media_takedowns
+  WHEN coalesce(EXISTS (SELECT 1 FROM media_takedowns WHERE id = NEW.id OR (authorization_id = NEW.authorization_id AND post_id = NEW.post_id))
+    OR NOT EXISTS (SELECT 1 FROM media_authorizations a JOIN community_posts p ON p.id = NEW.post_id
+      WHERE a.id = NEW.authorization_id AND a.status = 'revoked' AND a.revoked_at = NEW.created_at
+        AND p.author_account_id = a.publisher_account_id AND p.status = NEW.status_at_takedown)
+    OR NOT ${CURRENT_MEDIA_PINNED_BY('NEW.post_id', 'NEW.authorization_id')}, 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid media takedown'); END;
+CREATE TRIGGER IF NOT EXISTS tk_no_update BEFORE UPDATE ON media_takedowns
+  BEGIN SELECT RAISE(ABORT, 'media_takedowns is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS tk_delete_guard BEFORE DELETE ON media_takedowns
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'media_takedowns is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS sn_insert_guard BEFORE INSERT ON social_notifications
+  WHEN coalesce(EXISTS (SELECT 1 FROM social_notifications WHERE id = NEW.id OR dedup_key = NEW.dedup_key)
+    OR NEW.read_at IS NOT NULL
+    OR NOT ${ACCOUNT('NEW.recipient_account_id')}
+    OR (NEW.actor_account_id IS NOT NULL AND NOT ${ACCOUNT('NEW.actor_account_id')})
+    OR NOT (CASE NEW.kind
+      WHEN 'post_liked' THEN NEW.dedup_key = 'like:' || NEW.post_id || ':' || NEW.actor_account_id
+        AND NEW.recipient_account_id = (SELECT author_account_id FROM community_posts WHERE id = NEW.post_id)
+        AND EXISTS (SELECT 1 FROM post_likes WHERE post_id = NEW.post_id AND account_id = NEW.actor_account_id)
+      WHEN 'post_commented' THEN NEW.dedup_key = 'comment:' || NEW.comment_id
+        AND NEW.recipient_account_id = (SELECT author_account_id FROM community_posts WHERE id = NEW.post_id)
+        AND EXISTS (SELECT 1 FROM post_comments c WHERE c.id = NEW.comment_id AND c.post_id = NEW.post_id AND c.author_account_id = NEW.actor_account_id)
+      WHEN 'comment_replied' THEN NEW.dedup_key = 'reply:' || NEW.comment_id
+        AND EXISTS (SELECT 1 FROM post_comments c JOIN post_comments pc ON pc.id = c.parent_id
+          WHERE c.id = NEW.comment_id AND c.post_id = NEW.post_id AND c.author_account_id = NEW.actor_account_id
+            AND pc.author_account_id = NEW.recipient_account_id)
+      WHEN 'new_follower' THEN NEW.dedup_key = 'follow:' || NEW.actor_account_id || ':' || NEW.recipient_account_id
+        AND EXISTS (SELECT 1 FROM member_follows f WHERE f.follower_id = NEW.actor_account_id AND f.followee_id = NEW.recipient_account_id)
+      WHEN 'post_media_withdrawn' THEN NEW.recipient_account_id = (SELECT author_account_id FROM community_posts WHERE id = NEW.post_id)
+        AND EXISTS (SELECT 1 FROM media_takedowns t WHERE t.post_id = NEW.post_id AND NEW.dedup_key = 'withdrawn:' || t.id)
+      WHEN 'content_held' THEN NEW.recipient_account_id = ${TARGET_AUTHOR('NEW.post_id', 'NEW.comment_id')}
+        AND NEW.dedup_key = 'held:' || coalesce(NEW.post_id, NEW.comment_id) || ':' || ${TARGET_VERSION('NEW.post_id', 'NEW.comment_id')}
+      ELSE NEW.recipient_account_id = ${TARGET_AUTHOR('NEW.post_id', 'NEW.comment_id')}
+        AND EXISTS (SELECT 1 FROM content_decisions d WHERE d.target_post_id IS NEW.post_id AND d.target_comment_id IS NEW.comment_id
+          AND d.action = (CASE NEW.kind WHEN 'content_removed' THEN 'remove' WHEN 'content_approved' THEN 'approve' ELSE 'restore' END)
+          AND NEW.dedup_key = (CASE NEW.kind WHEN 'content_removed' THEN 'removed:' ELSE NEW.kind || ':' END) || d.id)
+      END), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid social notification'); END;
+CREATE TRIGGER IF NOT EXISTS sn_update_guard BEFORE UPDATE ON social_notifications
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.recipient_account_id = OLD.recipient_account_id AND NEW.kind = OLD.kind
+    AND NEW.actor_account_id IS OLD.actor_account_id AND NEW.post_id IS OLD.post_id AND NEW.comment_id IS OLD.comment_id
+    AND NEW.dedup_key = OLD.dedup_key AND NEW.created_at = OLD.created_at
+    AND OLD.read_at IS NULL AND NEW.read_at IS NOT NULL, 0)
+  BEGIN SELECT RAISE(ABORT, 'a social notification is only marked read, once'); END;
+CREATE TRIGGER IF NOT EXISTS sn_delete_guard BEFORE DELETE ON social_notifications
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'social_notifications is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS nr_insert_guard BEFORE INSERT ON notice_reads
+  WHEN coalesce(EXISTS (SELECT 1 FROM notice_reads WHERE notification_id = NEW.notification_id AND account_id = NEW.account_id)
+    OR NEW.account_id IS NOT (SELECT account_id FROM mock_notifications WHERE id = NEW.notification_id), 1)
+  BEGIN SELECT RAISE(ABORT, 'a notice is marked read only by its own account, once'); END;
+CREATE TRIGGER IF NOT EXISTS nr_no_update BEFORE UPDATE ON notice_reads
+  BEGIN SELECT RAISE(ABORT, 'notice_reads is insert-once'); END;
+CREATE TRIGGER IF NOT EXISTS nr_delete_guard BEFORE DELETE ON notice_reads
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'notice_reads is deleted only by the fixture reset'); END;
+`;
+
+/** Names of every M09 index and trigger (all on M09 tables), in schema order. */
+export const V9_OBJECTS: readonly string[] = [...V9_SCHEMA.matchAll(/CREATE (?:UNIQUE INDEX|TRIGGER) IF NOT EXISTS (\w+)/g)].map((m) => m[1]!);
+
+/** Applies the fixture-v9 layer on top of an exact fixture-v8 schema (nothing earlier is replaced). */
+export function applyV9Schema(db: DatabaseSync): void {
+  db.exec(V9_SCHEMA);
+}
+
+/** Column orders of the M09 tables. */
+export const MEDIA_ASSET_COLUMNS = ['id', 'kind', 'depicts_identifiable'] as const satisfies readonly (keyof MediaAssetRow)[];
+export const MEDIA_ASSET_SUBJECT_COLUMNS = ['asset_id', 'recipient_id'] as const satisfies readonly (keyof MediaAssetSubjectRow)[];
+export const MEDIA_AUTH_COLUMNS = [
+  'id',
+  'recipient_id',
+  'publisher_account_id',
+  'kinds',
+  'visibility_scope',
+  'media_scope',
+  'asset_count',
+  'status',
+  'granted_via',
+  'grantor_account_id',
+  'client_id',
+  'revoked_via',
+  'revoked_by_account_id',
+  'granted_at',
+  'revoked_at',
+  'version',
+  'mock_evidence',
+] as const satisfies readonly (keyof MediaAuthorizationRow)[];
+export const MEDIA_AUTH_ASSET_COLUMNS = ['authorization_id', 'asset_id'] as const satisfies readonly (keyof MediaAuthorizationAssetRow)[];
+export const POST_COLUMNS = [
+  'id',
+  'author_account_id',
+  'status',
+  'media_withdrawn_at',
+  'version',
+  'current_rev',
+  'client_id',
+  'created_at',
+  'published_at',
+  'updated_at',
+] as const satisfies readonly (keyof CommunityPostRow)[];
+export const POST_REVISION_COLUMNS = ['post_id', 'rev', 'body', 'outcome', 'rule_ids', 'rules_version', 'media_count', 'created_at'] as const satisfies readonly (keyof PostRevisionRow)[];
+export const POST_MEDIA_COLUMNS = ['post_id', 'rev', 'position', 'asset_id'] as const satisfies readonly (keyof PostMediaRow)[];
+export const COMMENT_COLUMNS = [
+  'id',
+  'post_id',
+  'parent_id',
+  'author_account_id',
+  'body',
+  'status',
+  'version',
+  'outcome',
+  'rule_ids',
+  'rules_version',
+  'client_id',
+  'created_at',
+  'updated_at',
+] as const satisfies readonly (keyof PostCommentRow)[];
+export const POST_LIKE_COLUMNS = ['post_id', 'account_id', 'active', 'updated_at'] as const satisfies readonly (keyof PostLikeRow)[];
+export const FOLLOW_COLUMNS = ['follower_id', 'followee_id', 'active', 'updated_at'] as const satisfies readonly (keyof MemberFollowRow)[];
+export const CONTENT_REPORT_COLUMNS = [
+  'id',
+  'target_post_id',
+  'target_comment_id',
+  'reporter_account_id',
+  'category',
+  'status',
+  'client_id',
+  'created_at',
+  'closed_at',
+  'closed_by',
+  'outcome',
+] as const satisfies readonly (keyof ContentReportRow)[];
+export const CONTENT_DECISION_COLUMNS = [
+  'id',
+  'target_post_id',
+  'target_comment_id',
+  'target_version',
+  'moderator_account_id',
+  'action',
+  'reason_code',
+  'finding',
+  'ack_codes',
+  'created_at',
+] as const satisfies readonly (keyof ContentDecisionRow)[];
+export const TAKEDOWN_COLUMNS = ['id', 'authorization_id', 'post_id', 'status_at_takedown', 'created_at'] as const satisfies readonly (keyof MediaTakedownRow)[];
+export const SOCIAL_NOTIFICATION_COLUMNS = [
+  'id',
+  'recipient_account_id',
+  'kind',
+  'actor_account_id',
+  'post_id',
+  'comment_id',
+  'dedup_key',
+  'created_at',
+  'read_at',
+] as const satisfies readonly (keyof SocialNotificationRow)[];
+export const NOTICE_READ_COLUMNS = ['notification_id', 'account_id', 'read_at'] as const satisfies readonly (keyof NoticeReadRow)[];
+
+/**
+ * M09 (fixture-v9): restores community rows THROUGH the ordinary structural guards — no bypass. The
+ * catalogue is inserted under the transaction-scoped seed marker (CATALOGUE_SEED_META_KEY), removed again
+ * before this returns. Authorizations are inserted active; posts and comments in their creation state
+ * (version 1) with revision 1 and its media; likes and follows active. Then the stored history is replayed
+ * as guarded updates, in the seed order of §E.2: revocations, their takedowns and the withdrawal overlay,
+ * author deletions, flipped likes and follows; then notifications (unread, then marked read) and notice
+ * reads. A stored state with no replayable path throws (fixture-v9 seeds none). Runs only inside the
+ * caller's transaction.
+ */
+function insertCommunityRows(db: DatabaseSync, data: Partial<FixtureData>): void {
+  const rows = <K extends string>(table: string, cols: readonly K[], list: readonly Record<K, unknown>[]) => {
+    if (list.length === 0) return;
+    const stmt = db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
+    for (const r of list) stmt.run(...(cols.map((c) => r[c]) as (string | number | null)[]));
+  };
+  const assets = data.media_assets ?? [];
+  const subjects = data.media_asset_subjects ?? [];
+  if (assets.length > 0 || subjects.length > 0) {
+    db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(CATALOGUE_SEED_META_KEY, 'seeding');
+    rows('media_assets', MEDIA_ASSET_COLUMNS, assets);
+    rows('media_asset_subjects', MEDIA_ASSET_SUBJECT_COLUMNS, subjects);
+    db.prepare('DELETE FROM meta WHERE key = ?').run(CATALOGUE_SEED_META_KEY);
+  }
+  const auths = data.media_authorizations ?? [];
+  rows(
+    'media_authorizations',
+    MEDIA_AUTH_COLUMNS,
+    auths.map((a) => ({ ...a, status: 'active' as const, revoked_via: null, revoked_by_account_id: null, revoked_at: null, version: 1 })),
+  );
+  rows('media_authorization_assets', MEDIA_AUTH_ASSET_COLUMNS, data.media_authorization_assets ?? []);
+  const posts = data.community_posts ?? [];
+  const revisions = data.post_revisions ?? [];
+  const media = data.post_media ?? [];
+  const outcomeOf = (postId: string) => revisions.find((r) => r.post_id === postId && r.rev === 1)?.outcome;
+  for (const p of posts) {
+    if (p.current_rev !== 1) throw new Error(`insertCommunityRows: post ${p.id} has no replayable revision path`);
+    rows('community_posts', POST_COLUMNS, [
+      { ...p, status: outcomeOf(p.id) === 'pass' ? 'visible' : 'held_review', media_withdrawn_at: null, version: 1, updated_at: p.created_at },
+    ]);
+    rows('post_revisions', POST_REVISION_COLUMNS, revisions.filter((r) => r.post_id === p.id));
+    rows('post_media', POST_MEDIA_COLUMNS, [...media.filter((m) => m.post_id === p.id)].sort((a, b) => a.position - b.position));
+  }
+  const comments = data.post_comments ?? [];
+  const parentsFirst = [...comments].sort((a, b) => Number(a.parent_id !== null) - Number(b.parent_id !== null));
+  rows(
+    'post_comments',
+    COMMENT_COLUMNS,
+    parentsFirst.map((c) => ({ ...c, status: c.outcome === 'pass' ? 'visible' : 'held_review', version: 1, updated_at: c.created_at })),
+  );
+  const likes = data.post_likes ?? [];
+  rows('post_likes', POST_LIKE_COLUMNS, likes.map((l) => ({ ...l, active: 1 as const })));
+  const follows = data.member_follows ?? [];
+  rows('member_follows', FOLLOW_COLUMNS, follows.map((f) => ({ ...f, active: 1 as const })));
+  rows('content_decisions', CONTENT_DECISION_COLUMNS, data.content_decisions ?? []);
+  if ((data.content_decisions ?? []).length > 0) throw new Error('insertCommunityRows: stored moderator decisions have no replayable path');
+
+  // History: revocations → takedowns → withdrawal overlay.
+  const revoked = auths.filter((a) => a.status === 'revoked');
+  if (revoked.length > 0) {
+    const revoke = db.prepare("UPDATE media_authorizations SET status = 'revoked', revoked_via = ?, revoked_by_account_id = ?, revoked_at = ?, version = 2 WHERE id = ?");
+    for (const a of revoked) revoke.run(a.revoked_via, a.revoked_by_account_id, a.revoked_at, a.id);
+  }
+  rows('media_takedowns', TAKEDOWN_COLUMNS, data.media_takedowns ?? []);
+  const later = posts.filter((p) => p.version > 1);
+  const step = later.length > 0 ? db.prepare('UPDATE community_posts SET status = ?, media_withdrawn_at = ?, version = ?, updated_at = ? WHERE id = ?') : undefined;
+  for (const p of later) {
+    if (!step) break;
+    const initial = outcomeOf(p.id) === 'pass' ? 'visible' : 'held_review';
+    if (p.version === 2 && p.status === initial && p.media_withdrawn_at !== null) step.run(p.status, p.media_withdrawn_at, 2, p.updated_at, p.id);
+    else if (p.version === 2 && p.status === 'deleted' && p.media_withdrawn_at === null) step.run('deleted', null, 2, p.updated_at, p.id);
+    else throw new Error(`insertCommunityRows: post ${p.id} has no replayable transition path`);
+  }
+  const laterComments = comments.filter((c) => c.version > 1);
+  const cstep = laterComments.length > 0 ? db.prepare('UPDATE post_comments SET status = ?, version = ?, updated_at = ? WHERE id = ?') : undefined;
+  for (const c of laterComments) {
+    if (!cstep) break;
+    if (c.version === 2 && c.status === 'deleted') cstep.run('deleted', 2, c.updated_at, c.id);
+    else throw new Error(`insertCommunityRows: comment ${c.id} has no replayable transition path`);
+  }
+  const unliked = likes.filter((l) => l.active === 0);
+  if (unliked.length > 0) {
+    const flip = db.prepare('UPDATE post_likes SET active = 0, updated_at = ? WHERE post_id = ? AND account_id = ?');
+    for (const l of unliked) flip.run(l.updated_at, l.post_id, l.account_id);
+  }
+  const unfollowed = follows.filter((f) => f.active === 0);
+  if (unfollowed.length > 0) {
+    const flip = db.prepare('UPDATE member_follows SET active = 0, updated_at = ? WHERE follower_id = ? AND followee_id = ?');
+    for (const f of unfollowed) flip.run(f.updated_at, f.follower_id, f.followee_id);
+  }
+  const reports = data.content_reports ?? [];
+  if (reports.some((r) => r.status !== 'open')) throw new Error('insertCommunityRows: closed reports have no replayable path');
+  rows('content_reports', CONTENT_REPORT_COLUMNS, reports);
+  const notices = data.social_notifications ?? [];
+  rows('social_notifications', SOCIAL_NOTIFICATION_COLUMNS, notices.map((n) => ({ ...n, read_at: null })));
+  const read = notices.filter((n) => n.read_at !== null);
+  if (read.length > 0) {
+    const mark = db.prepare('UPDATE social_notifications SET read_at = ? WHERE id = ?');
+    for (const n of read) mark.run(n.read_at, n.id);
+  }
+  rows('notice_reads', NOTICE_READ_COLUMNS, data.notice_reads ?? []);
+}
+
+/**
+ * M09_COHERENCE_SQL (M09_PLAN.md §E.3): cross-row M09 invariants, run on every open and after every reset
+ * and migration. Each query returns the offending ids; empty everywhere = coherent.
+ */
+export const M09_COHERENCE_SQL: Readonly<Record<string, string>> = {
+  identifiable_asset_without_subject: `SELECT a.id AS id FROM media_assets a WHERE a.depicts_identifiable = 1
+     AND NOT EXISTS (SELECT 1 FROM media_asset_subjects s WHERE s.asset_id = a.id)`,
+  authorization_pin_count_mismatch: `SELECT a.id AS id FROM media_authorizations a
+     WHERE a.asset_count <> (SELECT count(*) FROM media_authorization_assets x WHERE x.authorization_id = a.id)`,
+  revision_media_count_mismatch: `SELECT r.post_id || '#' || r.rev AS id FROM post_revisions r
+     WHERE r.media_count <> (SELECT count(*) FROM post_media m WHERE m.post_id = r.post_id AND m.rev = r.rev)`,
+  post_revision_gap: `SELECT p.id AS id FROM community_posts p WHERE p.current_rev <> (SELECT count(*) FROM post_revisions r WHERE r.post_id = p.id)
+     OR p.current_rev <> (SELECT max(rev) FROM post_revisions r WHERE r.post_id = p.id)`,
+  unauthorized_media_served: `SELECT DISTINCT p.id AS id FROM community_posts p
+     JOIN post_media pm ON pm.post_id = p.id AND pm.rev = p.current_rev
+     JOIN media_asset_subjects s ON s.asset_id = pm.asset_id
+     WHERE p.status <> 'deleted' AND p.media_withdrawn_at IS NULL AND NOT EXISTS (
+       SELECT 1 FROM media_authorizations a JOIN media_authorization_assets x ON x.authorization_id = a.id AND x.asset_id = pm.asset_id
+       JOIN media_assets ma ON ma.id = pm.asset_id
+       WHERE a.recipient_id = s.recipient_id AND a.publisher_account_id = p.author_account_id AND a.status = 'active'
+         AND instr(a.kinds, '"' || ma.kind || '"') > 0)`,
+  revoked_media_not_withdrawn: `SELECT DISTINCT t.post_id AS id FROM media_takedowns t JOIN community_posts p ON p.id = t.post_id
+     WHERE p.status <> 'deleted' AND p.media_withdrawn_at IS NULL AND ${CURRENT_MEDIA_PINNED_BY('t.post_id', 't.authorization_id')}`,
+  withdrawn_without_takedown: `SELECT p.id AS id FROM community_posts p WHERE p.media_withdrawn_at IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM media_takedowns t WHERE t.post_id = p.id)`,
+  takedown_of_active_authorization: `SELECT t.id AS id FROM media_takedowns t JOIN media_authorizations a ON a.id = t.authorization_id WHERE a.status <> 'revoked'`,
+  comment_depth: `SELECT c.id AS id FROM post_comments c JOIN post_comments pc ON pc.id = c.parent_id WHERE pc.parent_id IS NOT NULL OR pc.post_id <> c.post_id`,
+  notification_actor_is_recipient: `SELECT n.id AS id FROM social_notifications n WHERE n.actor_account_id = n.recipient_account_id`,
+  catalogue_seed_marker_left: `SELECT key AS id FROM meta WHERE key = '${CATALOGUE_SEED_META_KEY}'`,
+  notice_read_by_other_account: `SELECT r.notification_id || '/' || r.account_id AS id FROM notice_reads r
+     WHERE r.account_id IS NOT (SELECT account_id FROM mock_notifications WHERE id = r.notification_id)`,
+};
+
+/** Every M09 coherence violation, as `rule:id` strings (empty = coherent). */
+export function m09CoherenceProblems(db: DatabaseSync): string[] {
+  const out: string[] = [];
+  for (const [rule, sql] of Object.entries(M09_COHERENCE_SQL)) {
     for (const r of db.prepare(sql).all() as { id: string }[]) out.push(`${rule}:${r.id}`);
   }
   return out;

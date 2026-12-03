@@ -15,6 +15,12 @@ import { companionRoutes } from './routes/companions.ts';
 import { discoverRoutes } from './routes/discover.ts';
 import { modRoutes } from './routes/mod.ts';
 import { modMessageRoutes } from './routes/mod-messages.ts';
+import { communityRoutes } from './routes/community.ts';
+import { mediaRoutes } from './routes/media.ts';
+import { mediaAuthRoutes } from './routes/media-auth.ts';
+import { modCommunityRoutes } from './routes/mod-community.ts';
+import { notificationCenterRoutes } from './routes/notification-center.ts';
+import { opsMediaRoutes } from './routes/ops-media.ts';
 import { modVisitRoutes } from './routes/mod-visits.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { orderRoutes } from './routes/orders.ts';
@@ -106,6 +112,13 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
     return c.json({ operator: s.operator, actingPersonaId: s.actingPersonaId });
   });
 
+  // M09 Batch 2 (AUTH-M09-B2): mounted before /api/me and /api/mod so their own routers never shadow them.
+  app.route('/api/me/notification-center', notificationCenterRoutes(services));
+  app.route('/api/mod/community', modCommunityRoutes(services));
+  app.route('/api/community', communityRoutes(services));
+  app.route('/api/media', mediaRoutes(services));
+  app.route('/api/media-authorizations', mediaAuthRoutes(services));
+  if (config.demoMode) app.route('/api/ops/media-authorizations', opsMediaRoutes(services));
   app.route('/api/me', meRoutes(services));
   // M08 (AUTH-M08-B1, AUTH-M08-B2): social and booking messaging, reports; moderator review is mounted below.
   app.route('/api/messages', messageRoutes(services));

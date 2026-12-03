@@ -20,7 +20,6 @@ import { OpsAccounts } from './screens/OpsAccounts.tsx';
 import { OrderDetail } from './screens/OrderDetail.tsx';
 import { OrderForm } from './screens/OrderForm.tsx';
 import { Orders } from './screens/Orders.tsx';
-import { Placeholder } from './screens/Placeholder.tsx';
 import { RecipientConfirm } from './screens/RecipientConfirm.tsx';
 import { Booking } from './screens/Booking.tsx';
 import { BookingChat, Conversation } from './screens/Conversation.tsx';
@@ -31,6 +30,14 @@ import { Bookings } from './screens/Bookings.tsx';
 import { OpsVisitConsent } from './screens/OpsVisitConsent.tsx';
 import { Notices } from './screens/Notices.tsx';
 import { OpsVisits } from './screens/OpsVisits.tsx';
+import { Community, MyPosts } from './screens/Community.tsx';
+import { Compose, EditPost } from './screens/Compose.tsx';
+import { MediaAuth } from './screens/MediaAuth.tsx';
+import { Member } from './screens/Member.tsx';
+import { ModCommunity } from './screens/ModCommunity.tsx';
+import { NotificationCenter } from './screens/NotificationCenter.tsx';
+import { OpsMediaAuth } from './screens/OpsMediaAuth.tsx';
+import { PostDetail } from './screens/PostDetail.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
 
 const TITLES: Record<Route, MessageKey> = {
@@ -66,6 +73,16 @@ const TITLES: Record<Route, MessageKey> = {
   conversation: 'title.conversation',
   'booking-chat': 'title.conversation',
   'mod-messages': 'title.modMessages',
+  // M09 (Batch 3)
+  post: 'title.post',
+  compose: 'title.compose',
+  'post-edit': 'title.postEdit',
+  member: 'title.member',
+  'me-posts': 'title.mePosts',
+  'media-auth': 'title.mediaAuth',
+  'ops-media': 'title.opsMedia',
+  'mod-community': 'title.modCommunity',
+  notifications: 'title.notifications',
 };
 
 /** Back-button target for screens that are not tabs. */
@@ -94,17 +111,49 @@ const BACK: Partial<Record<Route, Route>> = {
   conversation: 'messages',
   'booking-chat': 'messages',
   'mod-messages': 'mod',
+  // M09 (Batch 3)
+  post: 'community',
+  compose: 'community',
+  'post-edit': 'me-posts',
+  member: 'community',
+  'me-posts': 'me',
+  'media-auth': 'me',
+  'ops-media': 'ops',
+  'mod-community': 'me',
 };
 
 /** M08 screens whose private state is discarded on every identity change (IC-M8-4). */
 const MESSAGING_ROUTES: ReadonlySet<Route> = new Set<Route>(['messages', 'conversation', 'booking-chat', 'mod-messages']);
+/**
+ * M09 (M09_PLAN.md §H): the M09 screens get the same three identity behaviours as the messaging screens —
+ * route-entry session synchronization, the identity-keyed screen key, and the unsynced retry / focus refresh
+ * while open. MESSAGING_ROUTES itself and every other accepted screen are unchanged.
+ */
+const M09_IDENTITY_ROUTES: ReadonlySet<Route> = new Set<Route>(['community', 'post', 'compose', 'post-edit', 'member', 'me-posts', 'media-auth', 'ops-media', 'mod-community', 'notifications']);
+const identityRoute = (r: Route) => MESSAGING_ROUTES.has(r) || M09_IDENTITY_ROUTES.has(r);
 
 function Screen({ route, param, ...props }: ScreenProps & { route: Route; param: string }) {
   switch (route) {
     case 'community':
-      return (
-        <Placeholder title="placeholder.community.title" detail="placeholder.community.detail" milestone="M09" />
-      );
+      return <Community {...props} />;
+    case 'post':
+      return <PostDetail {...props} postId={param} />;
+    case 'compose':
+      return <Compose {...props} />;
+    case 'post-edit':
+      return <EditPost {...props} postId={param} />;
+    case 'member':
+      return <Member {...props} handle={param} />;
+    case 'me-posts':
+      return <MyPosts {...props} />;
+    case 'media-auth':
+      return <MediaAuth {...props} />;
+    case 'ops-media':
+      return <OpsMediaAuth {...props} />;
+    case 'mod-community':
+      return <ModCommunity {...props} />;
+    case 'notifications':
+      return <NotificationCenter {...props} />;
     case 'discover':
       return <Discover {...props} />;
     case 'messages':
@@ -214,7 +263,7 @@ export function App() {
   useEffect(() => {
     // Identity re-establishment refreshes the global session only while a messaging screen is open, so
     // accepted M01–M07 screens keep their behaviour (e.g. a stale tab learns of a reset on its next action).
-    const onMessagingRoute = () => MESSAGING_ROUTES.has(parseRoute(location.hash));
+    const onMessagingRoute = () => identityRoute(parseRoute(location.hash));
     setResync(() => {
       if (onMessagingRoute()) void refreshSession();
     });
@@ -222,6 +271,8 @@ export function App() {
     const offIdentity = onIdentityChange(() => {
       setIdentity(identityGeneration());
       if (location.hash.startsWith('#/conversation/') || location.hash.startsWith('#/booking-chat/')) navigate('messages');
+      // M09: private compose and edit drafts never carry over to another identity.
+      else if (location.hash.startsWith('#/compose') || /^#\/post\/[^/]+\/edit$/.test(location.hash)) navigate('community');
     });
     void refreshSession();
     // A reset happened (here or in another tab): drop all client state and go to the start screen.
@@ -252,7 +303,7 @@ export function App() {
 
   // AUTH-M08-B3-FIX-1: entering a messaging screen after an identity change seen elsewhere (where no
   // session re-read happens, to keep accepted M01–M07 behaviour) re-reads the authoritative session first.
-  const messaging = MESSAGING_ROUTES.has(route);
+  const messaging = identityRoute(route);
   // Until the read succeeds (e.g. offline or 5xx), it is retried while a messaging screen is open (review M1).
   useEffect(() => {
     if (!messaging || isSynced()) return;
@@ -272,7 +323,7 @@ export function App() {
   }, [messaging, identity, syncs]);
 
   const unread = useUnread(Boolean(session?.actingPersonaId));
-  const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm' || route === 'ops-visit-consent' || route === 'ops-visits';
+  const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm' || route === 'ops-visit-consent' || route === 'ops-visits' || route === 'ops-media';
   return (
     <I18nContext.Provider value={i18n}>
       <div class="app">
@@ -286,7 +337,7 @@ export function App() {
           )}
           {session && !(messaging && !isSynced()) ? (
             <Screen
-              key={`${generation}-${MESSAGING_ROUTES.has(route) ? identity : ''}-${route}-${param}`}
+              key={`${generation}-${identityRoute(route) ? identity : ''}-${route}-${param}`}
               route={route}
               param={param}
               session={session}

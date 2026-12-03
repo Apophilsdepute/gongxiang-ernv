@@ -67,22 +67,22 @@ describe('successful v5→v6 upgrade preserves all M05 data', () => {
     const proposals = rowsOf(dbFile(), 'proposals');
     const audits = rowsOf(dbFile(), 'audit_events');
     const s = openV6();
-    expect(s.meta('fixture_version')).toBe('fixture-v8'); // M07 baseline (DV-5)
+    expect(s.meta('fixture_version')).toBe('fixture-v9'); // M07 baseline (DV-5)
     expect(rowsOf(dbFile(), 'proposals')).toEqual(proposals);
     expect(s.getPersona('p-wang')!.bio).toBe('升级前编辑过的简介');
     expect(checksum({ m: s.dumpFixtureTables().meeting_places })).toBe(checksum({ m: v6MeetingPlaces() }));
     for (const t of ['bookings', 'visit_consents', 'mock_ledger_entries']) expect(rowsOf(dbFile(), t), t).toEqual([]);
     expect(foreignKeyViolations(s.db)).toEqual([]);
     const [name] = v5Backups();
-    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-') && !f.startsWith('demo-fixture-v7-'))).toEqual([name]); // M07 baseline (DV-5)
+    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-') && !f.startsWith('demo-fixture-v7-') && !f.startsWith('demo-fixture-v8-'))).toEqual([name]); // M07 baseline (DV-5)
     const file = join(backupsDir(), name!);
     expect(fingerprintOf(file)).toBe(before);
     expect(metaOf(file, 'fixture_version')).toBe('fixture-v5');
     expect(s.meta(V6_BACKUP_META.file)).toBe(`backups/${name}`);
     expect(s.meta(V6_BACKUP_META.sha256)).toBe(sha256(file));
     const events = s.auditEvents();
-    expect(events).toHaveLength(audits.length + 3); // M07 baseline (DV-5)
-    expect(JSON.parse(events.at(-3)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
+    expect(events).toHaveLength(audits.length + 4); // M07 baseline (DV-5)
+    expect(JSON.parse(events.at(-4)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
   });
 
   it('is a no-op on the next open; a fresh database is seeded directly at fixture-v6 with every M06 object', () => {
@@ -112,7 +112,7 @@ describe('faults and refusals leave fixture-v5 untouched', () => {
       open = undefined;
       expect(fingerprintOf(dbFile())).toBe(before);
       expect(v5Backups()).toHaveLength(1);
-      expect(openV6().meta('fixture_version')).toBe('fixture-v8'); // M07 baseline (DV-5)
+      expect(openV6().meta('fixture_version')).toBe('fixture-v9'); // M07 baseline (DV-5)
     });
   }
 

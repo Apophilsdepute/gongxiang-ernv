@@ -751,6 +751,8 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M09 — Community feed, photo authorization and content moderation
 
+> **2026-12-03 (OD-M9-ALL):** the approved M09 design is `docs/engineering/M09_PLAN.md`. It adds the owner's in-app notification requirement (four categories; the social slice in M09) and tracks DR-M9-1…6 (bookmarks, saved posts, nearby feed, combined indicator, notification preferences, photographic asset bank) as deferred, not cancelled. Implementation needs AUTH-M09-B1.
+
 **Goal:** demonstrate the app's social differentiation without creating a real public community.
 
 **Screen IDs:** F01/F03/MOD.  

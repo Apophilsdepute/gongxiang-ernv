@@ -367,3 +367,27 @@ fieldset.field legend { padding: 0 4px; color: var(--muted); }
 .link-button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; }
 .report-sheet label { cursor: pointer; }
 button.list-item { width: 100%; text-align: left; background: none; border: 0; font: inherit; }
+
+/* ---- M09 (Batch 3): community, media authorization, moderation and notifications (scoped m9- classes) ---- */
+.m9-text { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.m9-post-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
+.m9-post-body { display: block; color: inherit; text-decoration: none; }
+.m9-post-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.m9-media-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.m9-media { margin: 0; flex: 1 1 140px; max-width: 320px; min-width: 0; }
+.m9-media img { display: block; width: 100%; height: auto; border-radius: 8px; background: #eef2f6; }
+.m9-media figcaption { font-size: 12px; color: #5b6470; overflow-wrap: anywhere; }
+.m9-actions, .m9-inline { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.m9-comments { list-style: none; padding-left: 12px; }
+.m9-comment { padding: 6px 0; border-bottom: 1px solid #eef0f3; min-width: 0; }
+.m9-replies { list-style: none; padding-left: 16px; margin: 4px 0 0; border-left: 2px solid #eef0f3; }
+.m9-check { display: flex; gap: 6px; align-items: center; overflow-wrap: anywhere; }
+.m9-pick { gap: 8px; }
+.m9-report { margin-top: 8px; }
+.m9-chips { flex-wrap: wrap; }
+.m9-count { font-weight: 600; }
+.m9-dot { display: inline-block; width: 8px; height: 8px; min-width: 8px; padding: 0; margin-right: 6px; vertical-align: middle; }
+button.m9-queue-item { width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.m9-auth { gap: 8px; }
+.m9-auth > span { min-width: 0; overflow-wrap: anywhere; }
+a.seg-item { text-align: center; text-decoration: none; color: inherit; }

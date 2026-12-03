@@ -80,7 +80,7 @@ describe('privacy of the discovery views (source checks)', () => {
   });
   it('the reset notice names the current fixture version', () => {
     // M06 baseline (B1-L1 fix, Batch 3; deviation D-M6B3-1): reset restores fixture-v6.
-    expect(dictionaries['zh-CN']['notice.reset']).toContain('fixture-v8'); // M07 baseline (DV-5, B1-D1)
-    expect(dictionaries.en['notice.reset']).toContain('fixture-v8'); // M07 baseline (DV-5, B1-D1)
+    expect(dictionaries['zh-CN']['notice.reset']).toContain('fixture-v9'); // M07 baseline (DV-5, B1-D1)
+    expect(dictionaries.en['notice.reset']).toContain('fixture-v9'); // M07 baseline (DV-5, B1-D1)
   });
 });
