@@ -9,6 +9,7 @@
 // - No prices, meeting details or account identifiers are shown; booking ids only as a short reference.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import { announceIdentityChange } from '../identity.ts';
 import { ActionConfirm } from '../components/ActionConfirm.tsx';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import type { ScreenProps } from '../session.ts';
@@ -222,6 +223,7 @@ function ArrivalChannel({ refreshSession }: Pick<ScreenProps, 'refreshSession'>)
       setItems(res.data.items);
       setOpenError(false);
     } else setOpenError(true); // never an endless "loading" (review B4 L-5)
+    if (res.status === 200) announceIdentityChange(); // M08 IC-M8-4: the server cleared the acting persona
     await refreshSession(); // the acting persona is now cleared on the server
   }
   // Opened only on an explicit click: opening clears the acting persona on the server, so the clock and

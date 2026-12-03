@@ -11,10 +11,14 @@
 // M07 (fixture-v7): the eleven visit-lifecycle tables are restored empty except the single demo-clock
 // row (offset 0, high-water 0: reset is the only operation that moves demo time backwards, by design,
 // because every time-stamped domain row is deleted and re-seeded). The M07 coherence rules must hold.
+// M08 (fixture-v8): the six messaging tables are restored to the seeded handles and the two seeded social
+// threads, re-inserted THROUGH the ordinary structural guards (schema.ts insertMessagingRows). Their
+// checksum is verified separately (the audited checksums keep their accepted meaning) and the M08
+// coherence rules must hold.
 import { checksum } from '../domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV7, V7_TABLES } from '../domain/fixture.ts';
+import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV8, V7_TABLES, V8_TABLES } from '../domain/fixture.ts';
 import type { Store } from './db.ts';
-import { appendAudit, coherenceProblems, deleteFixtureRows, foreignKeyViolations, insertFixture } from './schema.ts';
+import { appendAudit, coherenceProblems, deleteFixtureRows, foreignKeyViolations, insertFixture, m08CoherenceProblems } from './schema.ts';
 
 export type ResetOptions = {
   actor: string;
@@ -26,13 +30,15 @@ export type ResetResult = { fixtureVersion: string; resetEpoch: number };
 
 export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
   const { db } = store;
-  const fixture = fixtureV7();
+  const fixture = fixtureV8();
   // The audited checksums keep their accepted meaning (the fixture-v6 table set of dumpFixtureTables);
-  // the eleven M07 tables are verified separately against fixture-v7 (M07, AUTH-M07-B1).
+  // the eleven M07 tables (AUTH-M07-B1) and the six M08 tables (AUTH-M08-B1) are verified separately.
   const m07Keys = new Set<string>(V7_TABLES);
-  const part = (m07: boolean) => Object.fromEntries(Object.entries(fixture).filter(([k]) => m07Keys.has(k) === m07));
-  const expected = checksum(part(false));
-  const expectedM07 = checksum(part(true));
+  const m08Keys = new Set<string>(V8_TABLES);
+  const pick = (f: (k: string) => boolean) => Object.fromEntries(Object.entries(fixture).filter(([k]) => f(k)));
+  const expected = checksum(pick((k) => !m07Keys.has(k) && !m08Keys.has(k)));
+  const expectedM07 = checksum(pick((k) => m07Keys.has(k)));
+  const expectedM08 = checksum(pick((k) => m08Keys.has(k)));
 
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -55,6 +61,8 @@ export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
     const after = checksum(store.dumpFixtureTables());
     if (after !== expected) throw new Error('Reset aborted: checksum mismatch after restore');
     if (checksum(store.dumpM07Tables()) !== expectedM07) throw new Error('Reset aborted: M07 checksum mismatch after restore');
+    if (m08CoherenceProblems(db).length > 0) throw new Error('Reset aborted: M08 coherence check failed');
+    if (checksum(store.dumpM08Tables()) !== expectedM08) throw new Error('Reset aborted: M08 checksum mismatch after restore');
 
     const resetEpoch = Number(store.meta('reset_epoch') ?? '0') + 1;
     db.prepare("UPDATE meta SET value = ? WHERE key = 'reset_epoch'").run(String(resetEpoch));

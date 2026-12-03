@@ -390,6 +390,12 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
           </div>
         </div>
       )}
+      {/* M08 (Batch 3): entry to the booking chat; the server decides who may read, send or create it. */}
+      {bookingId && (
+        <a class="btn secondary" href={`#/booking-chat/${bookingId}`} data-testid="bk-chat-link">
+          {t('bookingChat.open')}
+        </a>
+      )}
       <a class="btn secondary" href="#/bookings">
         {t('bk.list.title')}
       </a>

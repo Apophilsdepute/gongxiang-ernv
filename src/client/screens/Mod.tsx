@@ -96,6 +96,10 @@ export function ModDesk({ refreshSession }: ScreenProps) {
       <ModNotice />
       {/* M07 (Batch 4): disputed / needs-review visits and incident reports (server projections only). */}
       <ModVisitQueue />
+      {/* M08 (Batch 3): message-report review (server-checked authority and conflicts). */}
+      <a class="btn secondary" href="#/mod-messages" data-testid="mod-messages-link">
+        {t('modmsg.link')}
+      </a>
       <section class="card" data-testid="mod-open">
         <h2>
           {t('mod.open')} <span class="muted">({open.length})</span>

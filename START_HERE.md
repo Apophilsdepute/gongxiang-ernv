@@ -1,5 +1,199 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M08 FORMALLY ACCEPTED IN ITS ENTIRETY (ACC-M08, 2026-12-02, Beijing time); OWNER WINDOWS W1–W10 ALL PASS (WIN-M08-EVID, owner-reported). NOT MERGED — AWAITING A SEPARATE AUTH-M08-MERGE.**
+
+- **Accepted:** M08 as a whole, for the isolated, fictional classroom prototype: ACC-M08-B1, ACC-M08-B2, ACC-M08-B3 and final ACC-M08.
+  - Tested code `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`); documentation close-out `845033d` (`845033d9274cdaf90d8ed81305f5ab41b9f901ac`); ACC-M08-B3 checkpoint `02be8f0` (`02be8f0020e62499d6db632a01ec97fb129770b1`, push CI `46953639439` passed on attempt 1); fixture-v8; branch `claude/determined-bohr-b2931m`; `main` = `a4a6f87` (unchanged). The commit that adds this paragraph is documentation only.
+  - Automated evidence: Vitest 2196/2196, Playwright 376/376, Windows smoke 30/30; typecheck, build, audit passed; push CI `46940217005`, manual dispatch `46943600134` and documentation CI `46948915376` passed on attempt 1.
+- **WIN-M08-EVID:** W1–W10 all PASS, **executed and reported by the owner** in `C:\gx-m08-sandbox` (port 8798), W1 from `a4a6f87` (fixture-v7) to `7640f50` (fixture-v8). Not executed, observed or independently verified by the implementing agent; no screenshots or logs claimed. Previous installations, databases and backups untouched (owner statement). Record: `docs/engineering/M08_WINDOWS_RUNBOOK.md` §5, `docs/engineering/M08_IMPLEMENTATION_REPORT.md` §5–§6.
+- **Limitations (all binding):** L-M8-15 remediated within the demonstrated M08 server-side scope; L-M8-16 unresolved; **L-M8-17 OPEN** (temporary classroom-only); L-M8-18; L-B3-1…4 (classroom scope); **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all other inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** Not production readiness, security certification, public-launch or multi-device deployment authorization.
+- **NOT authorized:** a PR, a merge or any change to `main` (separate AUTH-M08-MERGE); M09 planning or implementation; the comprehensive redesign, rewards, deployment; application, test, schema, fixture, dependency or workflow changes; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Next:** a separate AUTH-M08-MERGE.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 BATCH 3 FORMALLY ACCEPTED (ACC-M08-B3, 2026-12-02, Beijing time). ALL THREE M08 ENGINEERING BATCHES ACCEPTED (ACC-M08-B1, ACC-M08-B2, ACC-M08-B3). FINAL ACC-M08 PENDING THE OWNER'S WINDOWS W1–W10.**
+
+- **Accepted:** ACC-M08-B3 — tested code `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`), documentation head `845033d` (`845033d9274cdaf90d8ed81305f5ab41b9f901ac`) on `claude/determined-bohr-b2931m`; fixture-v8; `main` = `a4a6f87` (unchanged). The commit that adds this paragraph is documentation only.
+  - Evidence: Vitest 2196/2196, Playwright 376/376, Windows smoke 30/30; typecheck, build, audit passed. Push CI `46940217005`, manual dispatch `46943600134` and documentation CI `46948915376` passed on attempt 1.
+  - Scope: T1–T4; Proposal S; mandatory Option B generation binding; Proposal C; the approved test adaptations; the minimal bilingual messaging UI; the review corrections; AUTH-M08-B3-FIX-1 (route-entry identity synchronization, single-flight session retry, identity-bound badge validation, out-of-order badge protection, 5 unit tests, 16 browser executions) and the bounded `route.fetch({ maxRetries: 3 })` test-proxy network retry (not permission to retry assertions, weaken accepted tests or change application networking behaviour; the historical failed local runs and the connection-reset diagnosis stay in the record).
+  - Decisions: D-B3-1 and D-B3-2 as amended (`M08_BATCH3_REPORT.md` §9.5) and D-B3-3 accepted. D-B3-2 precisely: before the viewer is established, the badge relies on the matching authoritative session-generation token; once the viewer is known, it additionally requires the exact viewer match; the badge never adopts the viewer itself. L-B3-1…4 accepted within classroom scope. L-M8-15 remediated within the demonstrated M08 server-side scope (this does not establish generation binding for M01–M07 mutations or instantaneous cross-tab display clearing).
+- **Owner Windows W1–W10:** PENDING. The owner runs `docs/engineering/M08_WINDOWS_RUNBOOK.md` against `7640f50` in the new isolated `C:\gx-m08-sandbox`, port 8798.
+- **NOT authorized:** final ACC-M08; a PR, a merge or any change to `main`; M09; the comprehensive redesign, rewards, deployment; application, test, schema, fixture, dependency, workflow or runbook-procedure changes; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010 (no independent human review performed); L-M8-16 unresolved; **L-M8-17 OPEN**; L-M8-18; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default.
+- **Next:** the owner's W1–W10 results, then a separate final ACC-M08 decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 BATCH 3 CORRECTED UNDER AUTH-M08-B3-FIX-1 (2026-12-02, Beijing time); PRESENTED FOR ACC-M08-B3; NOT ACCEPTED. ACC-M08-B1 and ACC-M08-B2 remain valid. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Tested code:** `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`) on `claude/determined-bohr-b2931m`; earlier Batch 3 tested code `81ed219` stays in the record; `main` = `a4a6f87` (unchanged). Record: `docs/engineering/M08_BATCH3_REPORT.md` §9; runbook `docs/engineering/M08_WINDOWS_RUNBOOK.md` updated to `7640f50`. The commit that adds this paragraph is documentation only.
+- **FIX-1:** both client findings were confirmed by reproduction on `81ed219` (16 new browser executions fail there, pass after) and corrected in `src/client/{App.tsx,identity.ts,messaging.ts}` only:
+  - entering messaging after a cross-tab identity change re-establishes the session first (A → B, A → B → A, logout);
+  - the unread badge applies a count only for the established generation and viewer, stays side-effect free and ignores out-of-order answers.
+  - Non-messaging screens still perform no proactive session refresh; the accepted cross-tab reset behaviour is unchanged.
+- **Evidence:** Vitest 2196/2196, Playwright 376/376, Windows smoke 30/30; push CI `46940217005` and the single manual dispatch `46943600134` passed on attempt 1. Targeted fresh review: no Critical or High; the Medium and every Low fixed.
+- **For owner decision (ACC-M08-B3):** D-B3-1…3 (D-B3-1/2 amended), L-B3-1…4 (L-B3-4 new, Low, fail-closed), L-M8-15 remediated within the demonstrated M08 server-side scope (report §9.5).
+- **NOT authorized:** final ACC-M08; a PR, a merge or any change to `main`; M09; the redesign, rewards, deployment; schema, migration, fixture, dependency, workflow, timeout or SQLite changes; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-16 unresolved; **L-M8-17 OPEN**; L-M8-18; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default. Owner Windows W1–W10 mandatory before final ACC-M08.
+- **Next:** ACC-M08-B3 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 BATCH 3 IMPLEMENTED AND VERIFIED (AUTH-M08-B3, AUTH-M08-B3-T0-DECISIONS); PRESENTED FOR ACC-M08-B3 (2026-12-02, Beijing time); NOT ACCEPTED. ACC-M08-B1 and ACC-M08-B2 remain valid. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Tested code:** `81ed219` (`81ed21972081a9b77e3905f24b18a4a77d27838a`) on `claude/determined-bohr-b2931m` (T0 `2208bb1`); `main` = `a4a6f87` (unchanged). Reports: `docs/engineering/M08_BATCH3_REPORT.md`, `docs/engineering/M08_IMPLEMENTATION_REPORT.md`; owner runbook `docs/engineering/M08_WINDOWS_RUNBOOK.md`. The commit that adds this paragraph is documentation only.
+- **AUTH-M08-B3-T0-DECISIONS (owner):** Proposal S, Option B with the strengthened contract, Proposal C, the `m08-stale-session.test.ts:166–178` adaptation, the header-only support and harness updates and the updated allowlist approved.
+- **Scope delivered:**
+  - server session generation (opaque per-session token, never the cookie); `X-Expected-Generation` mandatory on every `/api/messages/*` and `/api/mod/message-reports/*` mutation (missing or malformed → 400 before any lookup; stale → 409 `viewer_changed`; deleted session → 401 without a stamped token) — **L-M8-15 remediated within the tested scope**;
+  - client identity generation, ordered session reads, generation-bound sends and retries, stale-response discard, generic-only BroadcastChannel signal after server success (never re-broadcast);
+  - the minimal bilingual UI (消息, conversations, booking chat, 消息举报审核; entry links in 预约, 我的, 审核); two M08 Windows smoke scenarios.
+- **Evidence:** local and CI Vitest 2191/2191 (2166 accepted + 25 new), Playwright 360/360 (312 accepted + 48 new), Windows smoke 30/30 (26 accepted + 4 new); push CI `46919389646` and the single manual dispatch `46922070615` passed on attempt 1. Fresh AI code review and adversarial security review: no Critical or High; every Medium fixed. A regression of the accepted `demo.spec.ts:129` cross-tab reset smoke test found by the full run was corrected in code (`81ed219`), not in the test.
+- **For owner decision (ACC-M08-B3):** the Batch 3 deliverables and dispositions in `M08_BATCH3_REPORT.md` §5–§8.
+- **NOT authorized:** final ACC-M08; a PR, a merge or any change to `main`; M09; the comprehensive redesign, rewards, deployment; schema, migration, fixture, dependency, workflow, timeout or SQLite busy-timeout changes; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-1…18 as dispositioned (L-M8-16 unresolved; L-M8-17 OPEN); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default. Owner Windows W1–W10 are mandatory before final ACC-M08.
+- **Next:** ACC-M08-B3 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 BATCH 2 FORMALLY ACCEPTED (ACC-M08-B2); M08 BATCH 3 AUTHORIZED FOR T0 (AUTH-M08-B3, 2026-12-02, Beijing time) — T0 STOP GATE OPEN. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Accepted:** ACC-M08-B2 — tested code `d06433e` (`d06433e415eddc4492ea131d9632a556755ce5bc`), documentation head `ec3e78f` (`ec3e78f37d8226b3bc19bbb3e0ef882811bcf150`) on `claude/determined-bohr-b2931m`; `main` = `a4a6f87` (unchanged). Vitest 2166, Playwright 312; push CI `46859202307` and documentation CI `46861741877` passed on attempt 1; no Batch 2 dispatch. D-B2-1…7 accepted; **L-M8-17 temporarily accepted (classroom only; Medium, OPEN, unresolved; no blocking-policy change authorized)**; L-M8-18 accepted (classroom scale). ACC-M08-B1 remains valid.
+- **Authorized (T0 only):** Batch 3 investigation, governance and the technical proposals in `docs/engineering/M08_BATCH3_REPORT.md` §0: the server session-generation design (L-M8-15), the accepted identity-handler changes (OD-M8-30, IC-M8-4), the allowlist, checkpoints and test matrix. The T0 commit that adds this paragraph is documentation only.
+- **Awaiting owner decision (T0 stop gate):** Proposal S; Option B (header-based request-generation binding); Proposal C handler changes; the `m08-stale-session.test.ts:166–178` adaptation; the updated allowlist.
+- **NOT authorized:**
+  - any application change before the T0 stop gate is resolved; session-infrastructure or accepted identity-handler changes;
+  - schema, migration, fixture, dependency, workflow, timeout or SQLite busy-timeout changes; accepted-test edits;
+  - M09; the comprehensive visual redesign, rewards, mascot or branding work, deployment; a PR, a merge or any change to `main`;
+  - real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-1…18 as dispositioned (L-M8-15 temporarily accepted pending Batch 3 remediation; L-M8-16 unresolved; L-M8-17 OPEN); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default. Owner Windows verification is mandatory before final ACC-M08.
+- **Next:** the owner's T0 decisions, then T1–T4 under AUTH-M08-B3.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 BATCH 2 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M08-B2 (2026-12-02, Beijing time); NOT ACCEPTED. ACC-M08-B1 remains valid. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Tested code:** `d06433e` (`d06433e415eddc4492ea131d9632a556755ce5bc`) on `claude/determined-bohr-b2931m` (T0 `379d9d7`); `main` = `a4a6f87` (unchanged). Report: `docs/engineering/M08_BATCH2_REPORT.md`; security notes: `docs/engineering/M08_SECURITY_NOTES.md`. The commit that adds this paragraph is documentation only.
+- **Scope delivered:** booking-thread readers (companion; recipient self-account; requester only while REL_ACTOR; ∩ `bookingViewFor`) and senders (active, sendable phase from the accepted enums, no block with another reader); GET never creates, creation needs send eligibility; role labels only; the unified inbox; multi-party blocks; message reports; `/api/mod/message-reports` list, detail and close with the historical-involvement conflict of interest; the FIX-1 live identity on every new write.
+- **AUTH-M08-B2-ADAPT-1:** the approved adaptation of the accepted `m08-social-privacy.test.ts:48–61` (Batch 1-only expectation) applied in `5166fa1`; exact diff in report §6.
+- **Evidence:** local and CI Vitest 2166/2166 (2095 accepted + 71 new), Playwright 312/312; push CI `46859202307` passed on attempt 1; no manual dispatch for Batch 2 (§I.3). Fresh AI code review and adversarial security review: no Critical or High; the code-review Medium (conflict-of-interest test gap) fixed and mutation-checked.
+- **For owner decision (ACC-M08-B2):** deviations D-B2-1…7; **L-M8-17** (Medium: identity correlation through block probing; temporary classroom-only acceptance proposed; not resolved); **L-M8-18** (per-request query cost; classroom scale only).
+- **NOT authorized:** Batch 3, messaging UI; session-infrastructure, schema, migration or fixture changes; accepted M06/M07 application changes; blocking-policy changes; other accepted-test edits; dependencies, CI, timeout or SQLite busy-timeout changes; M09; the visual redesign, rewards, deployment; a PR, a merge or any change to `main`; real data or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-1…16 as dispositioned (L-M8-15 temporarily accepted, session-generation proposal due at Batch 3 T0; L-M8-16 unresolved); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M08-B2 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 BATCH 1 FORMALLY ACCEPTED (ACC-M08-B1); M08 BATCH 2 AUTHORIZED (AUTH-M08-B2, 2026-12-02, Beijing time); NOT ACCEPTED. M08 AS A WHOLE NOT ACCEPTED.**
+
+- **Accepted:** ACC-M08-B1 — tested code `6b5037e` (`6b5037ee8cb89e375b5d5d0a58abe89df7d658b6`), documentation head `b41c113` (`b41c11320764beafd25ad201fd6ba8fc892fc282`) on `claude/determined-bohr-b2931m`; `main` = `a4a6f87` (unchanged). Vitest 2095, Playwright 312, Windows smoke 26; push CI `46821805152`; dispatch `46823382733` (attempt 1 failed, attempt 2 rerun passed; the failure stays recorded); documentation CI `46830371485`. Record: `docs/master/09_DECISION_LOG.md` (ACC-M08-B1).
+  - L-M8-11…14 accepted (L-M8-14 with mandatory Batch 3 fail-closed handling); **L-M8-15 temporarily accepted, classroom only — a server-side session-generation proposal is mandatory at Batch 3 T0**; **L-M8-16 unresolved**; the five Batch 1 deviations accepted.
+- **Authorized:** M08 Batch 2 (T0–T3) — booking-thread reader/sender sets, creation, send and read; the unified inbox; multi-party blocks; reports and `/api/mod/message-reports` with the historical-involvement conflict of interest; FIX-1 protection on every new mutation route; the single L-M8-16 diagnostic assertion message. Report: `docs/engineering/M08_BATCH2_REPORT.md` (allowlist §0.2). The T0 commit that adds this paragraph is governance plus that one test line.
+- **NOT authorized:**
+  - Batch 3, messaging UI; session-infrastructure changes; schema, migration or fixture changes; changes to accepted M06/M07 application files; other accepted-test edits;
+  - new dependencies, CI, timeout or SQLite busy-timeout changes; a manual dispatch without reported evidence;
+  - M09; the visual redesign, rewards, deployment; a PR, a merge or any change to `main`;
+  - real messages, data, payments or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-M8-1…16 as dispositioned; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M08-B2 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 BATCH 1 STALE-SESSION DEFECT REMEDIATED (AUTH-M08-B1-FIX-1, AUTH-M08-B1-FIX-1-CI, 2026-12-02, Beijing time); PRESENTED FOR ACC-M08-B1; NOT ACCEPTED. ACC-M08-PLAN-DOC remains valid.**
+
+- **Corrected tested code:** `6b5037e` (`6b5037ee8cb89e375b5d5d0a58abe89df7d658b6`) on `claude/determined-bohr-b2931m`; earlier tested code `f7897de` stays in the record; `main` = `a4a6f87` (unchanged). Record: `docs/engineering/M08_BATCH1_REPORT.md` §11. The commit that adds this paragraph is documentation only.
+- **FIX-1:** a confirmed High (classroom scope) stale-session defect in the messaging mutation routes — a persona switch, logout, reset or restriction change while the request body was being read could commit a stale write.
+  - Deterministic reproduction (gated request stream with a declared `content-length`; the first harness without it never opened the window and was corrected): 7 of 9 new tests failed before the fix, 9/9 after.
+  - Correction in `src/server/routes/messages.ts` and `src/store/messaging.ts` only: fresh session, account, handle and reset-epoch resolution after the body read; deleted session → 401; account or epoch change → 409 `viewer_changed`; restriction read inside the creation transaction.
+  - Targeted fresh code and security review: no Critical, High or Medium.
+- **Evidence:** local Vitest 2095/2095 and Playwright 312/312; push CI `46821805152` passed. Single manual dispatch `46823382733`: attempt 1 failed (Windows unit 2094/2095, `m08-concurrency.test.ts:121`; cause **unconfirmed**, contention a hypothesis only); attempt 2, the one authorized rerun of the failed job, passed 2095/2095; Linux and Windows smoke 26/26 passed in attempt 1.
+- **For owner decision (ACC-M08-B1):** proposed L-M8-11…14, the five implementation deviations, and the new L-M8-15 (A → B → A stale operation; session-generation design due at Batch 3 T0, separately authorized) and L-M8-16 (unconfirmed Windows concurrency failure).
+- **NOT authorized:**
+  - Batch 2 or 3; session-infrastructure changes; the proposed diagnostic test change; further CI retries;
+  - booking-chat, report or moderator runtime; messaging UI; M09; the visual redesign, rewards, deployment;
+  - a PR, a merge or any change to `main`; new dependencies, CI, timeout or SQLite busy-timeout changes;
+  - real messages or integrations; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; L-M8-1…10; all inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M08-B1 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 BATCH 1 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M08-B1 (2026-12-02, Beijing time); NOT ACCEPTED. ACC-M08-PLAN-DOC remains valid.**
+
+- **Tested code:** `f7897de` (`f7897debbd5c0ae088528e0c5f0b6da2d3c75850`) on `claude/determined-bohr-b2931m` (T0 `8ecc29d`); `main` = `a4a6f87` (unchanged). Report: `docs/engineering/M08_BATCH1_REPORT.md`. The commit that adds this paragraph is documentation only.
+- **Scope delivered:** M08 Batch 1 (T0–T3):
+  - pure messaging domain;
+  - fixture-v8 (six STRICT tables with NULL-safe structural guards, a deferred request-message key and a closed-world v8 check including views);
+  - verified v7→v8 migration with backup and rollback; reset;
+  - the social messaging store and `/api/messages/*` API: requests (R2-S), accept, decline and reconsider, accepted conversations, unread counts and social read receipts, directional blocks, exact replay, rate limits, and a caller-only `viewer` on every response.
+  - Booking-thread, report and moderator runtime remain unavailable (structural tables only; booking threads answer 404).
+- **Evidence:**
+  - Local and CI Vitest 2086/2086 (1941 accepted + 145 new), Playwright 312/312.
+  - Push CI `46814060242` and the single manual dispatch `46815593742` (Windows smoke 26/26) passed on attempt 1.
+  - Fresh AI code review and adversarial security review (about 330 probes): no Critical or High open; every Medium and Low finding fixed with regression tests, or recorded.
+- **Accepted-test adaptations:** only §I.4(a)–(e), AUTH-M08-B1-T0-ADAPT and AUTH-M08-B1-ADAPT-2 (22 migration-chain lines).
+- **For owner decision:** ACC-M08-B1, including the proposed L-M8-11…14 and the five implementation deviations (report §9–§10).
+- **NOT authorized:**
+  - Batch 2 or 3; booking-chat, report or moderator runtime; messaging UI; BroadcastChannel handler changes;
+  - M09; the visual redesign, rewards, deployment;
+  - a PR, a merge or any change to `main`;
+  - new dependencies, CI, timeout or SQLite busy-timeout changes;
+  - real messages or integrations;
+  - any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; L-M8-1…10; all inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M08-B1 is a separate owner decision. It is not recorded here.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 BATCH 1 AUTHORIZED (AUTH-M08-B1, 2026-12-02, Beijing time); NOT ACCEPTED. M08 PLANNING CHECKPOINT ACCEPTED (ACC-M08-PLAN-DOC).**
+
+- **Accepted:** ACC-M08-PLAN-DOC — planning checkpoint `b5c1f99` (`b5c1f99c65840520ff31e064ef115fde93356bd9`) on `claude/determined-bohr-b2931m`; push CI `46703368565` passed (Linux and Windows unit; smoke skipped on push). OD-M8-ALL, CR-010 and IC-M8-1…8 are binding. `main` = `a4a6f87` (unchanged).
+- **Authorized:** M08 Batch 1 (T0–T3) only — T0 governance and preparation; T1 pure messaging domain; T2 fixture-v8, verified v7→v8 migration, integrity and reset; T3 social messaging store and HTTP API. File allowlist exactly `docs/engineering/M08_PLAN.md` §I.1 Batch 1.
+  - Accepted-test adaptations: only `M08_PLAN.md` §I.4(a)–(d), and §I.4(e) where the database under test is genuinely fixture-v8. The §I.4(f) test-support helper edits need separate approval at T0. Any other adaptation is reported, not edited.
+  - Booking-thread and report tables exist structurally only; no Batch 1 runtime activates them.
+- **NOT authorized:**
+  - Batch 2 or 3; booking-chat runtime; reports and moderator runtime; messaging UI; BroadcastChannel handler changes;
+  - M09 planning or implementation; the visual redesign, rewards, deployment;
+  - new dependencies, CI, timeout or SQLite busy-timeout changes;
+  - a PR, a merge or any change to `main`;
+  - real messages, payments or external integrations;
+  - any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-010 (independent human review optional for the M08 classroom prototype only; mandatory before real public launch); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all inherited limitations; the 30 s Windows default.
+- **Next:** the T0 stop gate (approval of the two test-support helper edits), then T1–T3 and a separate ACC-M08-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M08 DESIGN FORMALLY APPROVED (OD-M8-ALL, 2026-12-02, Beijing time); DOCUMENTATION CHECKPOINT AUTH-M08-PLAN-DOC. NO M08 IMPLEMENTATION IS AUTHORIZED. M07 remains COMPLETE (MERGE-M07).**
+
+- **Approved design:** `docs/engineering/M08_PLAN.md` — the consolidated planning Revision 1 and Revision 2, owner decisions OD-M8-1…34 and binding engineering clarifications IC-M8-1…8.
+  - Two thread kinds (social, booking) in shared messaging infrastructure with one unified inbox.
+  - Social identity and protected booking identity stay separate.
+  - Free text never acts as price acceptance, consent, payment authorization or any structured action.
+  - No automated message surveillance; no external communication of any kind.
+- **CR-010 (OD-M8-27 Option B):** for the isolated, fictional M08 classroom prototype only, independent human security and privacy review is recommended but not mandatory for ACC-M08-B1/B2/B3 and final ACC-M08.
+  - All automated, CI, AI-review, adversarial, SQL-integrity, migration, concurrency, owner-Windows and explicit-acceptance gates stay mandatory.
+  - A qualified independent human review of the actual release candidate is mandatory before any genuine public operation, real users, real payments or genuine sensitive data.
+  - CR-010 does not extend to M09+ or to multi-device deployment; CR-008 and CR-009 keep their original scopes.
+- **Baseline:** `main` = `a4a6f87` (`a4a6f87027f4aeb3ccc36db3c36c9060eb09b097`), unchanged. Accepted tested code `8c867ac`; fixture-v7; Vitest 1941, Playwright 312, Windows smoke 26; the 30 s Windows CI default.
+  - Session branch `claude/determined-bohr-b2931m`. The checkpoint commit that adds this paragraph is documentation only.
+- **Planned batches** (each needs its own AUTH and ACC):
+  - B1: data foundations, fixture-v8, migration, social messaging and permissions;
+  - B2: booking communication, live authorization, reports and moderation;
+  - B3: minimal bilingual UI, client identity safeguards and integration.
+  - The accelerated schedule in `M08_PLAN.md` §L is a target, not a guarantee. No M08 feature deferral is approved.
+- **Limitations (all binding):** L-B4-2 (classroom only); **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4 (remediation before real operation); O-05/O-06 OPEN; M01 AC8 PENDING; A1; all other inherited limitations and deviations.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.**
+- **NOT authorized:**
+  - M08 Batch 1 or any implementation;
+  - schema, migration, fixture, test, dependency or workflow changes; accepted-test edits;
+  - a PR, a merge or any change to `main`;
+  - M09 planning (needs a separate AUTH-M09-PLAN) or implementation; the visual redesign, rewards, deployment;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M08-PLAN-DOC, then a separate AUTH-M08-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M07 COMPLETE — FORMALLY ACCEPTED, MERGED INTO MAIN AND POST-MERGE VERIFIED (MERGE-M07, 2026-12-01, Beijing time).**
 
 - **Accepted:** ACC-M07-B1, ACC-M07-B2, ACC-M07-B3, ACC-M07-B4 and final ACC-M07; WIN-M07-EVID (owner-reported W1–W10, all PASS). Accepted tested code `8c867ac` (`8c867acfb7a8452d0885908a796d7a13f83b74da`).

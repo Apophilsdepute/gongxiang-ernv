@@ -347,3 +347,23 @@ fieldset.field legend { padding: 0 4px; color: var(--muted); }
    semantics are unchanged. */
 :is([data-testid='modv-visits'], [data-testid='modv-incidents']) .btn-row { flex-wrap: wrap; }
 :is([data-testid='modv-visits'], [data-testid='modv-incidents']) .btn-row > .btn { flex: 1 1 auto; width: auto; max-width: 100%; }
+
+/* M08 (Batch 3): messaging — minimal additions using the existing design tokens. */
+.seg { display: flex; gap: 6px; margin-bottom: var(--gap); flex-wrap: wrap; }
+.seg-item { flex: 1 1 0; min-width: 0; padding: 8px 6px; border: 1px solid #c8d3d8; border-radius: 8px; background: #fff; font: inherit; overflow-wrap: anywhere; }
+.seg-item.active { border-color: currentColor; font-weight: 600; }
+.tab-badge { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: #c0392b; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
+.btn.small { padding: 6px 10px; font-size: 14px; width: auto; }
+.unread { font-weight: 600; }
+.chat-banner { margin-bottom: var(--gap); padding: 10px 12px; border-radius: 8px; background: #fff8e1; border: 1px solid #f0d58a; overflow-wrap: anywhere; }
+.msg-list { list-style: none; margin: 0 0 var(--gap); padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.msg { max-width: 88%; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #dde5e8; overflow-wrap: anywhere; }
+.msg.mine { align-self: flex-end; background: #eef6f3; }
+.msg.outbox { opacity: 0.8; }
+.msg-sender { display: block; color: #5b6b72; }
+.msg-body { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.composer { display: flex; flex-direction: column; gap: 8px; margin-bottom: var(--gap); }
+.composer textarea, .field textarea { width: 100%; min-height: 72px; box-sizing: border-box; font: inherit; }
+.link-button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; }
+.report-sheet label { cursor: pointer; }
+button.list-item { width: 100%; text-align: left; background: none; border: 0; font: inherit; }

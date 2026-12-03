@@ -5,6 +5,7 @@
 // and it is only a family-manager authorization, not consent to any visit.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import { announceIdentityChange } from '../identity.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { authLabelKey, opsErrorKey } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
@@ -43,6 +44,7 @@ export function RecipientConfirm({ session, refreshSession }: ScreenProps) {
         opened.recipients.some((r) => r.id === current) ? current : (opened.recipients[0]?.id ?? ''),
       );
     } else setError(opsErrorKey(res.status, undefined));
+    if (res.status === 200) announceIdentityChange(); // M08 IC-M8-4: the server cleared the acting persona
     await refreshSession(); // the acting persona is now cleared on the server
   }
 

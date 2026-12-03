@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RESET_CONFIRM_WORDS } from '../../domain/access.ts';
 import { api } from '../api.ts';
+import { announceIdentityChange } from '../identity.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { resetErrorKey } from '../messages.ts';
@@ -55,7 +56,10 @@ function Console({ refreshSession }: ScreenProps) {
     inFlight.current = false;
     setPending(false);
     // On success the reset epoch changes and App resets all client state.
-    if (res.status === 200) setDialogOpen(false);
+    if (res.status === 200) {
+      announceIdentityChange(); // M08 IC-M8-4: only after the server confirmed the reset
+      setDialogOpen(false);
+    }
     else {
       setError(resetErrorKey(res.status));
       if (res.status === 403) void refreshSession();
@@ -63,7 +67,8 @@ function Console({ refreshSession }: ScreenProps) {
   }
 
   async function logout() {
-    await api.post('/api/ops/logout');
+    const out = await api.post('/api/ops/logout');
+    if (out.status === 200) announceIdentityChange(); // M08 IC-M8-4: only after the server confirmed the logout
     await refreshSession();
     navigate('me');
   }

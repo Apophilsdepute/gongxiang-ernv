@@ -10,9 +10,11 @@ import type { Store } from '../store/db.ts';
 import type { Config } from './config.ts';
 import { allowedHostsOnly, sameOriginJson } from './guards.ts';
 import { meRoutes } from './routes/me.ts';
+import { messageRoutes } from './routes/messages.ts';
 import { companionRoutes } from './routes/companions.ts';
 import { discoverRoutes } from './routes/discover.ts';
 import { modRoutes } from './routes/mod.ts';
+import { modMessageRoutes } from './routes/mod-messages.ts';
 import { modVisitRoutes } from './routes/mod-visits.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { orderRoutes } from './routes/orders.ts';
@@ -96,16 +98,24 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
 
   app.get('/api/session', (c) => {
     const s = c.get('session');
+    // M08 Batch 3 (AUTH-M08-B3-T0-DECISIONS, Option B): the authoritative generation synchronization point.
+    // Read synchronously from the same live session object as the body, so the token always matches the
+    // identity this response reports (JSON contract unchanged).
+    const generation = sessions.generationToken(s);
+    if (generation) c.header('X-Session-Generation', generation);
     return c.json({ operator: s.operator, actingPersonaId: s.actingPersonaId });
   });
 
   app.route('/api/me', meRoutes(services));
+  // M08 (AUTH-M08-B1, AUTH-M08-B2): social and booking messaging, reports; moderator review is mounted below.
+  app.route('/api/messages', messageRoutes(services));
   app.route('/api/recipients', recipientRoutes(services));
   // M05 Batch 2 (B2-D1): E03 applicant list, behind the exact M03 canReadOrder gate.
   app.get('/api/orders/:id/proposals', orderProposalsHandler(services.store, services.now));
   app.route('/api/orders', orderRoutes(services));
   app.route('/api/mod', modRoutes(services));
   app.route('/api/mod', modVisitRoutes(services)); // M07 Batch 3 (queue, V8p/V8r, V15)
+  app.route('/api/mod/message-reports', modMessageRoutes(services)); // M08 Batch 2 (message reports)
   app.route('/api/discover', discoverRoutes(services));
   app.route('/api/companions', companionRoutes(services));
   app.route('/api/proposals', proposalRoutes(services));

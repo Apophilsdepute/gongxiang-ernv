@@ -67,22 +67,22 @@ describe('successful v5→v6 upgrade preserves all M05 data', () => {
     const proposals = rowsOf(dbFile(), 'proposals');
     const audits = rowsOf(dbFile(), 'audit_events');
     const s = openV6();
-    expect(s.meta('fixture_version')).toBe('fixture-v7'); // M07 baseline (DV-5)
+    expect(s.meta('fixture_version')).toBe('fixture-v8'); // M07 baseline (DV-5)
     expect(rowsOf(dbFile(), 'proposals')).toEqual(proposals);
     expect(s.getPersona('p-wang')!.bio).toBe('升级前编辑过的简介');
     expect(checksum({ m: s.dumpFixtureTables().meeting_places })).toBe(checksum({ m: v6MeetingPlaces() }));
     for (const t of ['bookings', 'visit_consents', 'mock_ledger_entries']) expect(rowsOf(dbFile(), t), t).toEqual([]);
     expect(foreignKeyViolations(s.db)).toEqual([]);
     const [name] = v5Backups();
-    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-'))).toEqual([name]); // M07 baseline (DV-5)
+    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-') && !f.startsWith('demo-fixture-v7-'))).toEqual([name]); // M07 baseline (DV-5)
     const file = join(backupsDir(), name!);
     expect(fingerprintOf(file)).toBe(before);
     expect(metaOf(file, 'fixture_version')).toBe('fixture-v5');
     expect(s.meta(V6_BACKUP_META.file)).toBe(`backups/${name}`);
     expect(s.meta(V6_BACKUP_META.sha256)).toBe(sha256(file));
     const events = s.auditEvents();
-    expect(events).toHaveLength(audits.length + 2); // M07 baseline (DV-5)
-    expect(JSON.parse(events.at(-2)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
+    expect(events).toHaveLength(audits.length + 3); // M07 baseline (DV-5)
+    expect(JSON.parse(events.at(-3)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
   });
 
   it('is a no-op on the next open; a fresh database is seeded directly at fixture-v6 with every M06 object', () => {
@@ -112,7 +112,7 @@ describe('faults and refusals leave fixture-v5 untouched', () => {
       open = undefined;
       expect(fingerprintOf(dbFile())).toBe(before);
       expect(v5Backups()).toHaveLength(1);
-      expect(openV6().meta('fixture_version')).toBe('fixture-v7'); // M07 baseline (DV-5)
+      expect(openV6().meta('fixture_version')).toBe('fixture-v8'); // M07 baseline (DV-5)
     });
   }
 
@@ -164,12 +164,12 @@ describe('fixture-v6 integrity: V5 compared byte-for-byte, V6 closed world', () 
     return before;
   };
   for (const [label, sqls, pattern] of [
-    ['an altered V5 trigger', ['DROP TRIGGER proposal_delete_guard', 'CREATE TRIGGER proposal_delete_guard BEFORE DELETE ON proposals WHEN 0 BEGIN SELECT 1; END'], /fixture-v7 schema mismatch.*proposal_delete_guard differs/], // M07 baseline (DV-5)
+    ['an altered V5 trigger', ['DROP TRIGGER proposal_delete_guard', 'CREATE TRIGGER proposal_delete_guard BEFORE DELETE ON proposals WHEN 0 BEGIN SELECT 1; END'], /fixture-v8 schema mismatch.*proposal_delete_guard differs/], // M07 baseline (DV-5)
     ['an extra trigger on proposals', ['CREATE TRIGGER sneaky AFTER UPDATE ON proposals BEGIN SELECT 1; END'], /unexpected trigger sneaky/],
     ['the V6 freeze trigger dropped', ['DROP TRIGGER bk_freeze_proposal'], /missing bk_freeze_proposal/],
-    ['the order freeze trigger weakened', ['DROP TRIGGER bk_freeze_order', "CREATE TRIGGER bk_freeze_order BEFORE UPDATE ON orders WHEN 0 BEGIN SELECT 1; END"], /fixture-v7 schema mismatch.*bk_freeze_order/], // M07 baseline (DV-5)
+    ['the order freeze trigger weakened', ['DROP TRIGGER bk_freeze_order', "CREATE TRIGGER bk_freeze_order BEFORE UPDATE ON orders WHEN 0 BEGIN SELECT 1; END"], /fixture-v8 schema mismatch.*bk_freeze_order/], // M07 baseline (DV-5)
     ['an extra index on bookings', ['CREATE INDEX extra_idx ON bookings (status)'], /unexpected index extra_idx/],
-    ['a case-variant V6 name', ['DROP TRIGGER bk_update_guard', 'CREATE TRIGGER BK_UPDATE_GUARD BEFORE UPDATE ON bookings WHEN 0 BEGIN SELECT 1; END'], /fixture-v7 (schema mismatch|database is missing bk_update_guard)/], // M07 baseline (DV-5)
+    ['a case-variant V6 name', ['DROP TRIGGER bk_update_guard', 'CREATE TRIGGER BK_UPDATE_GUARD BEFORE UPDATE ON bookings WHEN 0 BEGIN SELECT 1; END'], /fixture-v8 (schema mismatch|database is missing bk_update_guard)/], // M07 baseline (DV-5)
   ] as const) {
     it(`${label} makes open refuse, unchanged`, () => {
       const before = tamper([...sqls]);

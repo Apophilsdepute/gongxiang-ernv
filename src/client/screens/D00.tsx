@@ -2,6 +2,7 @@
 // Persona names and role labels are fixture content and are shown as stored.
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import { announceIdentityChange } from '../identity.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { loginErrorKey } from '../messages.ts';
 import { navigate } from '../router.ts';
@@ -23,8 +24,10 @@ function LoginForm({ refreshSession }: Pick<ScreenProps, 'refreshSession'>) {
     const res = await api.post('/api/ops/login', { passcode });
     setPending(false);
     setPasscode('');
-    if (res.status === 200) await refreshSession();
-    else setError(loginErrorKey(res.status));
+    if (res.status === 200) {
+      announceIdentityChange(); // M08 IC-M8-4: only after the server confirmed the new session
+      await refreshSession();
+    } else setError(loginErrorKey(res.status));
   }
 
   return (
@@ -70,6 +73,7 @@ function PersonaPicker({ session, refreshSession }: ScreenProps) {
     const res = await api.post('/api/ops/switch', { personaId: selected });
     setPending(false);
     if (res.status === 200) {
+      announceIdentityChange(); // M08 IC-M8-4: only after the server confirmed the switch (also a re-selection)
       await refreshSession();
       navigate('me');
     } else if (res.status === 403) {

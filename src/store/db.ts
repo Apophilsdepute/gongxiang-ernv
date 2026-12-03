@@ -1,9 +1,10 @@
 // SQLite adapter (built-in node:sqlite). Holds fictional demo data only.
 // Opening rules (M02 plan §8.1; M03_PLAN.md §10.1; M04_PLAN.md §7; M05_PLAN.md §3.1, §9.1):
-//   brand-new empty file   → seed fixture-v7 in one transaction (no backup needed)
-//   fixture-v7             → open as is (structure + M07 coherence checked; a held reset lock is refused)
-//   fixture-v6             → verified backup + atomic, data-preserving upgrade to fixture-v7 (M07)
-//   fixture-v5             → v5→v6, then v6→v7 (one verified backup per step)
+//   brand-new empty file   → seed fixture-v8 in one transaction (no backup needed)
+//   fixture-v8             → open as is (structure + M07/M08 coherence checked; a held reset lock is refused)
+//   fixture-v7             → verified backup + atomic, data-preserving upgrade to fixture-v8 (M08)
+//   fixture-v6             → v6→v7, then v7→v8 (one verified backup per step)
+//   fixture-v5             → v5→v6, v6→v7, v7→v8 (one verified backup per step)
 //   fixture-v4 … fixture-v1 → every remaining step in order (one verified backup per step)
 //   anything else          → refuse, unchanged
 // An existing database is never silently replaced with a fresh fixture.
@@ -18,10 +19,12 @@ import {
   FIXTURE_V4_VERSION,
   FIXTURE_V5_VERSION,
   FIXTURE_V6_VERSION,
+  FIXTURE_V7_VERSION,
   FIXTURE_VERSION,
   type FixtureData,
   type FixtureV6Data,
-  fixtureV7,
+  type FixtureV7Data,
+  fixtureV8,
   type OrderRefRow,
   type ManagerAuthorizationRow,
   type MockVerificationRow,
@@ -36,7 +39,9 @@ import {
   V5_TABLES,
   V6_TABLES,
   V7_TABLES,
+  V8_TABLES,
 } from '../domain/fixture.ts';
+import type { BlockRow, MemberHandleRow, MessageReportRow, MessageRow, ThreadReadRow, ThreadRow } from '../domain/messaging.ts';
 import type {
   ArrivalConsentRow,
   BookingAuthorityRow,
@@ -60,10 +65,12 @@ import {
   type AuditInput,
   appendAudit,
   applyV7Schema,
+  applyV8Schema,
   BASE_SCHEMA,
   coherenceProblems,
   foreignKeyViolations,
   insertFixture,
+  m08CoherenceProblems,
   V2_SCHEMA,
   V3_OBJECTS,
   V3_SCHEMA,
@@ -74,6 +81,7 @@ import {
   V6_OBJECTS,
   V6_SCHEMA,
   V7_OBJECTS,
+  V8_OBJECTS,
 } from './schema.ts';
 import {
   type UpgradeHooks,
@@ -83,9 +91,11 @@ import {
   upgradeFixtureV4ToV5,
   upgradeFixtureV5ToV6,
   upgradeFixtureV6ToV7,
+  upgradeFixtureV7ToV8,
   v5SchemaProblems,
   v6SchemaProblems,
   v7SchemaProblems,
+  v8SchemaProblems,
 } from './upgrade.ts';
 
 export { appendAudit, type AuditInput, insertFixture } from './schema.ts';
@@ -115,10 +125,21 @@ export type OpenOptions = {
   upgradeV6Hooks?: UpgradeHooks;
   /** M07: v6→v7. */
   upgradeV7Hooks?: UpgradeHooks;
+  /** M08: v7→v8. */
+  upgradeV8Hooks?: UpgradeHooks;
 };
 
 /** The fixture versions this build can open, oldest first (an index is a position in the upgrade chain). */
-const VERSION_ORDER = [FIXTURE_V1_VERSION, FIXTURE_V2_VERSION, FIXTURE_V3_VERSION, FIXTURE_V4_VERSION, FIXTURE_V5_VERSION, FIXTURE_V6_VERSION, FIXTURE_VERSION];
+const VERSION_ORDER = [
+  FIXTURE_V1_VERSION,
+  FIXTURE_V2_VERSION,
+  FIXTURE_V3_VERSION,
+  FIXTURE_V4_VERSION,
+  FIXTURE_V5_VERSION,
+  FIXTURE_V6_VERSION,
+  FIXTURE_V7_VERSION,
+  FIXTURE_VERSION,
+];
 
 /** Opens `<dataDir>/demo.sqlite`. The store never opens any other database path. */
 export function openStore(dataDir: string, opts: OpenOptions = {}) {
@@ -167,20 +188,30 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         assertV5Structure(db);
         upgradeFixtureV5ToV6(db, dataDir, opts.upgradeV6Hooks);
       }
-      if (rank < VERSION_ORDER.indexOf(FIXTURE_VERSION)) {
+      if (rank < VERSION_ORDER.indexOf(FIXTURE_V7_VERSION)) {
         assertV2Structure(db);
         assertV3Structure(db);
         assertV4Structure(db);
         assertV6Structure(db);
         upgradeFixtureV6ToV7(db, dataDir, opts.upgradeV7Hooks);
       }
+      if (rank < VERSION_ORDER.indexOf(FIXTURE_VERSION)) {
+        assertV2Structure(db);
+        assertV3Structure(db);
+        assertV4Structure(db);
+        assertV7Structure(db);
+        // OD-M7-26: a fixture-v7 database is only upgraded when it is coherent (M07 rules only: the M08
+        // tables do not exist yet, and a same-name leftover is handled by the upgrade's own refusal).
+        assertCoherent(db, false);
+        upgradeFixtureV7ToV8(db, dataDir, opts.upgradeV8Hooks);
+      }
       assertV2Structure(db);
       assertV3Structure(db);
       assertV4Structure(db);
-      assertV7Structure(db);
+      assertV8Structure(db);
     }
     assertNoMaintenanceLock(db);
-    assertCoherent(db);
+    assertCoherent(db, true);
   } catch (e) {
     db.close();
     throw e;
@@ -425,7 +456,7 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
     },
 
     /** The eleven M07 (fixture-v7) tables, in the FixtureData shape. */
-    dumpM07Tables(): Omit<FixtureData, keyof FixtureV6Data> {
+    dumpM07Tables(): Omit<FixtureV7Data, keyof FixtureV6Data> {
       const all = (sql: string) => db.prepare(sql).all().map(plain);
       return {
         booking_authority: all('SELECT * FROM booking_authority ORDER BY booking_id') as BookingAuthorityRow[],
@@ -439,6 +470,19 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         visit_late_records: all('SELECT * FROM visit_late_records ORDER BY id') as LateRecordRow[],
         mock_notifications: all('SELECT * FROM mock_notifications ORDER BY id') as NotificationRow[],
         demo_clock: all('SELECT * FROM demo_clock ORDER BY id') as DemoClockRow[],
+      };
+    },
+
+    /** The six M08 (fixture-v8) tables, in the FixtureData shape (dumped separately, like the M07 tables). */
+    dumpM08Tables(): Omit<FixtureData, keyof FixtureV7Data> {
+      const all = (sql: string) => db.prepare(sql).all().map(plain);
+      return {
+        member_handles: all('SELECT * FROM member_handles ORDER BY account_id') as MemberHandleRow[],
+        threads: all('SELECT * FROM threads ORDER BY id') as ThreadRow[],
+        messages: all('SELECT * FROM messages ORDER BY thread_id, seq') as MessageRow[],
+        thread_reads: all('SELECT * FROM thread_reads ORDER BY thread_id, account_id') as ThreadReadRow[],
+        blocks: all('SELECT * FROM blocks ORDER BY id') as BlockRow[],
+        message_reports: all('SELECT * FROM message_reports ORDER BY id') as MessageReportRow[],
       };
     },
 
@@ -611,17 +655,40 @@ function assertV7Structure(db: DatabaseSync): void {
 }
 
 /**
+ * M08 (IC-M8-5): a database labelled fixture-v8 must have every M05–M08 object by name, the M05–M07
+ * objects must match the unchanged v7 reference exactly, and the M08 objects must match V8_SCHEMA
+ * exactly (closed world, v8SchemaProblems). Otherwise refuse without changing anything.
+ */
+function assertV8Structure(db: DatabaseSync): void {
+  assertV5Names(db);
+  const names = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')").all() as { name: string }[]).map(
+      (r) => r.name,
+    ),
+  );
+  const missing = [...V6_TABLES, ...V6_OBJECTS, ...V7_TABLES, ...V7_OBJECTS, ...V8_TABLES, ...V8_OBJECTS].filter((n) => !names.has(n));
+  if (missing.length > 0) {
+    throw new Error(`Refusing to open: fixture-v8 database is missing ${missing.join(', ')}`);
+  }
+  const problems = [...v7SchemaProblems(db), ...v8SchemaProblems(db)];
+  if (problems.length > 0) throw new Error(`Refusing to open: fixture-v8 schema mismatch (${problems.join('; ')})`);
+}
+
+/**
  * OD-M7-26: cross-table M07 invariants SQLite cannot check at COMMIT (orphan settlement markers,
  * money without a settlement, a booking without its binding, …). A violation refuses to open,
  * shows the reason and changes nothing (never auto-repaired).
  */
-function assertCoherent(db: DatabaseSync): void {
+function assertCoherent(db: DatabaseSync, withM08: boolean): void {
   // PRAGMA integrity_check also verifies every CHECK constraint, so rows committed by a connection that
   // bypassed them (PRAGMA ignore_check_constraints) are refused here, not trusted (M07 adversarial review).
   const integrity = (db.prepare('PRAGMA integrity_check').all() as { integrity_check: string }[]).map((r) => r.integrity_check);
   if (integrity.length !== 1 || integrity[0] !== 'ok') throw new Error(`Refusing to open: integrity check failed (${integrity.slice(0, 5).join('; ')})`);
   const problems = coherenceProblems(db);
   if (problems.length > 0) throw new Error(`Refusing to open: M07 coherence check failed (${problems.join('; ')})`);
+  // M08 (IC-M8-5): checked on every fixture-v8 open (never on a fixture-v7 database before its upgrade).
+  const m08 = withM08 ? m08CoherenceProblems(db) : [];
+  if (m08.length > 0) throw new Error(`Refusing to open: M08 coherence check failed (${m08.join('; ')})`);
 }
 
 /**
@@ -633,7 +700,7 @@ function assertNoMaintenanceLock(db: DatabaseSync): void {
   if (n !== 0) throw new Error('Refusing to open: unexpected maintenance lock');
 }
 
-/** A brand-new empty database: create the full schema and seed fixture-v7 atomically. */
+/** A brand-new empty database: create the full schema and seed fixture-v8 atomically. */
 function seedFresh(db: DatabaseSync): void {
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -644,11 +711,12 @@ function seedFresh(db: DatabaseSync): void {
     db.exec(V5_SCHEMA);
     db.exec(V6_SCHEMA);
     applyV7Schema(db);
+    applyV8Schema(db);
     const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
     setMeta.run('environment', 'isolated-demo');
     setMeta.run('fixture_version', FIXTURE_VERSION);
     setMeta.run('reset_epoch', '0');
-    insertFixture(db, fixtureV7());
+    insertFixture(db, fixtureV8());
     if (foreignKeyViolations(db).length > 0) throw new Error('Seed aborted: foreign key check failed');
     db.exec('COMMIT');
   } catch (e) {

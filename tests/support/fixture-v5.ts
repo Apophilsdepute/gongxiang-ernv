@@ -5,14 +5,17 @@
 // Scratch databases only.
 // M07 (AUTH-M07-B1, narrow helper update): fresh databases are now seeded at fixture-v7, so the
 // M07 tables (and with them every M07 trigger) are dropped first; the rest is unchanged.
+// M08 (AUTH-M08-B1, narrow helper update): the six M08 tables (and every M08 object on them) are
+// dropped first, before the M07 tables; the rest is unchanged.
 import { DatabaseSync } from 'node:sqlite';
-import { FIXTURE_V5_VERSION, V6_TABLES, V7_TABLES } from '../../src/domain/fixture.ts';
+import { FIXTURE_V5_VERSION, V6_TABLES, V7_TABLES, V8_TABLES } from '../../src/domain/fixture.ts';
 import { V6_OBJECTS } from '../../src/store/schema.ts';
 
 export function stripToFixtureV5(file: string): void {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: true });
   try {
     db.exec('BEGIN');
+    for (const t of [...V8_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
     for (const t of [...V7_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
     const kinds = db.prepare("SELECT type, name FROM sqlite_master WHERE name = ?");
     for (const name of V6_OBJECTS) {

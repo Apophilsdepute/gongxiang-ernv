@@ -168,3 +168,60 @@ export function apiErrorMessage(
   }
   return { message: t(key, { field: field ? t(FIELD_LABELS[field]) : '' }), field };
 }
+
+// ---- M08 Batch 3: messaging ------------------------------------------------------------------------------
+
+/**
+ * Neutral copy for a messaging refusal. Only facts about the caller's OWN action are distinguished; a block,
+ * decline or restriction of anyone else is never revealed (every other code maps to the generic copy).
+ */
+export function messagingErrorKey(status: number, code: unknown): MessageKey {
+  if (status === 0) return 'error.offline';
+  switch (code) {
+    case 'rate_limited':
+      return 'error.msg.rate';
+    case 'report_exists':
+      return 'error.msg.reportExists';
+    case 'request_pending':
+      return 'error.msg.requestPending';
+    case 'conversation_exists':
+      return 'error.msg.conversationExists';
+    case 'incoming_request_pending':
+      return 'error.msg.incomingPending';
+    case 'incoming_request_declined_by_you':
+      return 'error.msg.declinedByYou';
+    case 'blocked_by_you':
+      return 'error.msg.blockedByYou';
+    case 'too_many_pending_requests':
+      return 'error.msg.tooMany';
+    case 'account_restricted':
+      return 'error.msg.restricted';
+    case 'invalid_body':
+      return 'conv.tooLong';
+    case 'not_found':
+      return 'conv.unavailable';
+    default:
+      return 'error.msg.generic';
+  }
+}
+
+/** The viewer-visible read-only reason, or the neutral fallback for anything unknown. */
+export function readOnlyKey(reason: string | null): MessageKey {
+  switch (reason) {
+    case 'request_not_accepted':
+    case 'send_not_allowed':
+    case 'account_restricted':
+    case 'pending_stale':
+    case 'booking_ended':
+    case 'booking_closed':
+    case 'under_review':
+      return `reason.${reason}` as MessageKey;
+    default:
+      return 'reason.send_not_allowed';
+  }
+}
+
+/** Role label for a booking message sender (never a name); unknown labels fall back neutrally. */
+export function roleKey(label: string): MessageKey {
+  return (['companion', 'recipient', 'requester_self', 'family_manager', 'member'] as const).includes(label as 'member') ? (`role.${label}` as MessageKey) : 'role.participant';
+}
