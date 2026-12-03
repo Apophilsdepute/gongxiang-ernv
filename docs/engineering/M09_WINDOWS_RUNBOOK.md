@@ -93,3 +93,21 @@ As 小陈: 消息 → 通知. **Expected:** the likes, comments, follows and the
 
 ## 4. Reporting
 For each check: PASS / FAIL, what you saw, a screenshot for any FAIL, and "original installations untouched: yes/no". A FAIL is reported, not worked around; nothing is retried or edited without a decision.
+
+## 5. Owner results record (WIN-M09-EVID, 2026-12-03, Beijing time)
+**Owner-executed and owner-reported.** The implementing agent did not execute, observe or independently verify these checks; no screenshots or logs are claimed. Executed personally by the owner in the isolated sandbox `C:\gx-m09-sandbox`, port 8799, against tested code `bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`), fixture-v9; W1 upgraded from accepted M08 `main` `614c7d1` (fixture-v8). The procedure followed is the version corrected under ACC-M09-B3 (commit `9c08954`).
+
+| Check | Result |
+|---|---|
+| W1 — v8 → v9 upgrade, verified backup, data preserved | PASS |
+| W2 — Guest browsing | PASS |
+| W3 — Publish, like, comment, reply, follow, 关注 feed | PASS |
+| W4 — Screening and moderation (remove the private post; approve the genuine false positive; notices; prohibited edit refused) | PASS |
+| W5 — Manager withdrawal takes the post down | PASS |
+| W6 — OPS simulated grant; the withdrawn post stays withdrawn | PASS |
+| W7 — Reports, neutral reporter view, conflict of interest | PASS |
+| W8 — Notifications; the 消息 badge unchanged | PASS |
+| W9 — Two tabs: no stale action, no cross-account data | PASS |
+| W10 — Reset, offline operation, layout | PASS |
+
+All ten checks PASS. Original installations untouched (owner statement). The procedure in §0–§4 is unchanged.

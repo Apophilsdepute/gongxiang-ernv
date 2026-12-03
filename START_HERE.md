@@ -1,5 +1,19 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M09 FORMALLY ACCEPTED IN ITS ENTIRETY (ACC-M09, 2026-12-03, Beijing time); OWNER WINDOWS W1–W10 ALL PASS (WIN-M09-EVID, owner-reported). NOT MERGED — NO PR OR MERGE AUTHORIZED.**
+
+- **Accepted:** M09 as a whole, for the isolated, fictional classroom prototype: ACC-M09-B1, ACC-M09-B2, ACC-M09-B3 and final ACC-M09.
+  - Tested code `bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`); ACC-M09-B3 record `9c08954` (`9c08954a145a2b13d2a14ef9c90a37f8bad89700`, CI `47192467670` passed on attempt 1); fixture-v9; branch `claude/focused-pasteur-d3l5iw`; `main` = `614c7d1` (unchanged). The commit that adds this paragraph is documentation only.
+  - Automated evidence: Vitest 2365/2365, Playwright 420/420, Windows smoke 36/36; push CI `47178096350` and manual dispatch `47182512235` passed on attempt 1; documentation CI `47186024274` attempt 1 Windows unit timeout (kept in the record, L-B2-2 recurrence), attempt 2 passed under AUTH-M09-B3-CI-1.
+- **WIN-M09-EVID:** W1–W10 all PASS, **executed and reported by the owner** in `C:\gx-m09-sandbox` (port 8799), W1 from `614c7d1` (fixture-v8) to `bcdbfb6` (fixture-v9). Not executed, observed or independently verified by the implementing agent. Original installations untouched (owner statement). Record: `docs/engineering/M09_WINDOWS_RUNBOOK.md` §5.
+- **Deviations (accepted, binding):** D-M9-B1-1…3, D-M9-B2-1…4, D-M9-B3-1…4.
+- **Limitations (all binding):** L-M9-1…9 (**L-M9-5 OPEN**); L3 (abuse-control: prohibited submission attempts can produce audit records beyond the publication rate limits; revisit before real operation); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN** (recurred in `47186024274` attempt 1); B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6 deferred, not cancelled; all other inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M09 CLASSROOM PROTOTYPE UNDER CR-011 — REQUIRED BEFORE REAL PUBLIC OPERATION.** Not production readiness, security certification or deployment authorization.
+- **NOT authorized:** a PR, a merge or any change to `main`; visual integration; M10; rewards; the redesign; deployment; application, test, dependency, workflow, timeout or SQLite changes; any access to the owner's Windows installations, databases or backups.
+- **Next:** a separate owner decision on the M09 PR and merge.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M09 BATCH 3 FORMALLY ACCEPTED (ACC-M09-B3, conditional on documentation CI, 2026-12-03, Beijing time). ACC-M09-B1, ACC-M09-B2 and ACC-M09-B3 accepted; M09 AS A WHOLE NOT ACCEPTED — AWAITING THE OWNER'S WINDOWS W1–W10.**
 
 - **Accepted (ACC-M09-B3):** tested code `bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`); documentation head at acceptance `a6e16f1` (`a6e16f15d19bfdda39f0c26f51f64d5d436010bb`); T0 CI `47170865747`, push CI `47178096350` and manual dispatch `47182512235` passed; documentation CI `47186024274`: attempt 1 Windows unit **failed** (one timeout: accepted `bookings-privacy.test.ts` leak scan, about 35.2 s against the 30 s default; Linux passed; the failure stays in the record); under AUTH-M09-B3-CI-1 exactly one rerun of that job, attempt 2, **passed** (2365/2365; the same test 374 ms) before the acceptance record was pushed. Recorded as a recurrence under L-B2-2 and the inherited Windows timing limitations; cause unconfirmed (runner contention is not claimed). Vitest 2365/2365, Playwright 420/420, Windows smoke 36/36. D-M9-B3-1…4 and the review dispositions accepted within classroom scope. `main` = `614c7d1` (unchanged).
