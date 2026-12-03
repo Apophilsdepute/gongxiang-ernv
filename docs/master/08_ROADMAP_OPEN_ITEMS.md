@@ -1,5 +1,29 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M09 DESIGN FORMALLY APPROVED (OD-M9-ALL, 2026-12-03, Beijing time); DOCUMENTATION CHECKPOINT AUTH-M09-PLAN-DOC. NO M09 IMPLEMENTATION IS AUTHORIZED. M08 remains COMPLETE (MERGE-M08).**
+
+- **Approved design:** `docs/engineering/M09_PLAN.md` (REV1 under AUTH-M09-PLAN-REV1, with the owner dispositions in §K.1 and the six final clarifications in §O).
+  - Scope: community feed, posts, comments, replies, likes and follows; scoped standing mock media authorization with withdrawal and takedown; deterministic screening and human-review moderation; an in-app notification centre (social implemented; services read state; messaging counts; rewards contract only); OPS simulated authorization for accountless recipients behind a new operator-generation guard.
+  - Media stays local, synthetic and fictional. There are no uploads and no external fetches. OD-M9-42 (photographic rights and model consent) is UNRESOLVED and nothing is assumed.
+  - DR-M9-1…6 are deferred, not cancelled (bookmarks and saved posts go to visual integration). OD-M9-46 (M10 and rewards sequencing) is open until 12-08; no requirement is cancelled.
+- **CR-011 (OD-M9-40 Option B):** for the isolated, fictional M09 classroom prototype only, independent human review is optional for classroom acceptance. It is mandatory before real public operation. All automated, AI-review, adversarial, migration, regression, CI and owner-acceptance gates stay mandatory. CR-010 remains M08-only.
+- **Baseline:** `main` = `614c7d1` (`614c7d159b7413500b6be8fc5b458038d6d249d3`), unchanged. Accepted M08 tested code `7640f50`; fixture-v8; Vitest 2196, Playwright 376, Windows smoke 30.
+  - M09 branch `claude/focused-pasteur-d3l5iw` (from `614c7d1`). The checkpoint commit that adds this paragraph is documentation only.
+- **Targets:** 12-09 is a provisional M09 acceptance target, not a guaranteed deadline (OD-M9-38).
+- **Limitations (all binding):**
+  - new: L-M9-1…9 accepted within classroom scope, with **L-M9-5 OPEN** (community block-inference channels);
+  - inherited: **L-M8-17 OPEN**; L-M8-16 unresolved; L-M8-15 (M08 scope); L-M8-18; L-B3-1…4; L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all other inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M09 CLASSROOM PROTOTYPE UNDER CR-011 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:**
+  - M09 Batch 1 or any implementation;
+  - application, test, schema, fixture, dependency, workflow, timeout or SQLite changes; accepted-test edits (the exact list needs approval at the Batch 1 T0, OD-M9-37);
+  - a PR, a merge or any change to `main`;
+  - M10 implementation, redesign, rewards, deployment, real data or integrations;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M09-PLAN-DOC, then a separate AUTH-M09-B1 (T0 procedure in `M09_PLAN.md` §P).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 COMPLETE — FORMALLY ACCEPTED, MERGED INTO MAIN AND POST-MERGE VERIFIED (MERGE-M08, 2026-12-03, Beijing time).**
 
 - **Accepted:** ACC-M08-B1, ACC-M08-B2, ACC-M08-B3 and final ACC-M08; WIN-M08-EVID (owner-executed and owner-reported W1–W10, all PASS). Accepted tested code `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`); fixture-v8.
@@ -602,7 +626,7 @@ Phase numbering is a proposed engineering order, not a promise of completion dat
 | O-13 | Simple recurring-booking UI, companion availability controls and rebooking interactions | UX | Draw minimal flows and test with personas |
 | O-14 | Design language, prototype name/logo, typography scale, UI patterns | Branding | Agree on a coherent China-appropriate design system |
 | O-15 | Survey sample, recruiting channels, interview consent script and marketing report deadline | Research | Set practical class deliverable plan |
-| O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate. **For M02: owner decision CR-003 (2026-11-19)** — independent human review recommended but not mandatory; acceptance rests on owner tests, automated tests, CI, AI-assisted reviews and explicit owner acceptance. **For M03: CR-004** — same basis, M03 only. Later milestones: decide per milestone. **M06: OD-M6-13 — mandatory independent human review after Batch 2; CR-006 not inherited.** **For M07: CR-009 (2026-11-24)** makes independent human review recommended but not mandatory for the isolated, fictional classroom prototype. All other gates remain mandatory. Independent human review of the actual release candidate is mandatory before any real public operation, real users, real payments or genuine sensitive data. **For M08: CR-010 (2026-12-02)** — the same classroom-only basis for the isolated, fictional M08 prototype (OD-M8-27 Option B); all other gates mandatory; does not extend to M09+ or multi-device deployment. |
+| O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate. **For M02: owner decision CR-003 (2026-11-19)** — independent human review recommended but not mandatory; acceptance rests on owner tests, automated tests, CI, AI-assisted reviews and explicit owner acceptance. **For M03: CR-004** — same basis, M03 only. Later milestones: decide per milestone. **M06: OD-M6-13 — mandatory independent human review after Batch 2; CR-006 not inherited.** **For M07: CR-009 (2026-11-24)** makes independent human review recommended but not mandatory for the isolated, fictional classroom prototype. All other gates remain mandatory. Independent human review of the actual release candidate is mandatory before any real public operation, real users, real payments or genuine sensitive data. **For M08: CR-010 (2026-12-02)** — the same classroom-only basis for the isolated, fictional M08 prototype (OD-M8-27 Option B); all other gates mandatory; does not extend to M09+ or multi-device deployment. **For M09: CR-011 (2026-12-03, OD-M9-40 Option B)** — the same classroom-only basis for the isolated, fictional M09 prototype; all other gates mandatory; mandatory before real public operation; does not extend to M10+ or multi-device deployment. |
 | O-17 | Cloud-hosted testing vs local-only demo, backups, and device availability | Technical | **Resolved by M00 D2:** local-only on owner's Windows laptop; LAN phone access only with owner approval |
 | O-18 | Intended time/date zone formatting and localized location granularity | UX | Set China time/¥ defaults without exposing exact coordinates |
 
