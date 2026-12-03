@@ -42,7 +42,7 @@ Every failure is explained by the version bump. No failure was due to a behaviou
 
 ### 0.3 Exact accepted-test adaptation inventory (for OD-M9-37)
 
-There are **87 single-line edits in 22 files**. Each replaces one fragment on one line; no assertion is removed or weakened, and no line count changes. The full dry-run diff is kept outside the repository and can be supplied on request.
+There are **87 single-line edits in 21 distinct files** (corrected under OD-M9-37; the T0 text said 22). Each replaces one fragment on one line; no assertion is removed or weakened, and no line count changes. The full dry-run diff is kept outside the repository and can be supplied on request.
 
 **(a) Current-version assertions — 41 lines.** The value asserted is "the current fixture", which becomes `fixture-v9`. Historical labels (backup file versions, `from`/`to` of earlier steps) are untouched. Includes `domain.test.ts:6,32`: the "current fixture keys = FIXTURE_TABLES" check moves from `fixtureV8()` to `fixtureV9()`, with `fixtureV8()` kept unchanged as the v8 shape.
 
