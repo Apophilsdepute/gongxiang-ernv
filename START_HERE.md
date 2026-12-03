@@ -1,5 +1,23 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M09 BATCH 2 FORMALLY ACCEPTED (ACC-M09-B2); M09 BATCH 3 AUTHORIZED (AUTH-M09-B3, 2026-12-03, Beijing time); T0 COMPLETE — STOPPED AT THE T0 GATE FOR OD-M9-B3-T0. NO BATCH 3 IMPLEMENTATION. NOT ACCEPTED.**
+
+- **Accepted (ACC-M09-B2):**
+  - tested code `2c641e3` (`2c641e3ba8c19647eab733fd523387e64ce7b51f`); documentation head `a3a5dd0` (`a3a5dd0ae143ea09a08ce2342bf12d4c21502192`);
+  - CI `47162782936` and `47165794043` passed on attempt 1; Vitest 2340/2340; Playwright 376/376;
+  - D-M9-B2-1…4 accepted within classroom scope.
+  - **L3 retained as an abuse-control limitation:** prohibited submission attempts can generate audit records beyond ordinary publication rate limits. Revisit before real operation.
+  - `main` = `614c7d1` (unchanged).
+- **T0 (report `docs/engineering/M09_BATCH3_REPORT.md` §0):** baseline verified; no accepted-test modification needed. Four gaps need targeted approval (OD-M9-B3-T0):
+  - G1 and G2 are additive, read-only backend listing fields: the assets of each grantable recipient, and the OPS publisher list;
+  - G3 (`Messages.tsx` request-target prefill) and G4 (`OPS.tsx` entry link) are client allowlist additions.
+  - The T0 commit is documentation only.
+- **NOT authorized:** Batch 3 implementation before OD-M9-B3-T0; final ACC-M09; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`; dependency, workflow, timeout or SQLite changes; accepted-test edits; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-011 (independent human review not performed); L3 (abuse-control); L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; all other inherited limitations; the 30 s Windows default.
+- **Next:** OD-M9-B3-T0, then Batch 3 implementation and ACC-M09-B3.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M09 BATCH 2 IMPLEMENTED AND VERIFIED (AUTH-M09-B2, 2026-12-03, Beijing time); PRESENTED FOR ACC-M09-B2; NOT ACCEPTED. ACC-M09-B1 remains valid.**
 
 - **Tested code:** `2c641e3` (`2c641e3ba8c19647eab733fd523387e64ce7b51f`) on `claude/focused-pasteur-d3l5iw` (T0 `f674d58`, implementation `4946aa0`); `main` = `614c7d1` (unchanged). Report: `docs/engineering/M09_BATCH2_REPORT.md` §1. The commit that adds this paragraph is documentation only.
