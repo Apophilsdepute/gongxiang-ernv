@@ -1,6 +1,6 @@
 # M09 Batch 3 report: client
 
-**Status (2026-12-03, Beijing time): ACC-M09-B2 recorded; AUTH-M09-B3 recorded; T0 COMPLETE — STOPPED AT THE T0 GATE FOR TARGETED APPROVAL (OD-M9-B3-T0). NO BATCH 3 IMPLEMENTATION.**
+**Status (2026-12-03, Beijing time): OD-M9-B3-T0 approved; BATCH 3 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M09-B3; NOT ACCEPTED.** §0 is the T0 record.
 
 ## 0. T0
 
@@ -57,3 +57,73 @@ Without G1 and G2 the UI would have to hardcode asset ids or handles, or fall ba
   - `tests/integration/m09-b3-listings.test.ts` (new);
   - `screens/Messages.tsx`: segment control and prefill (G3);
   - `screens/OPS.tsx`: entry link (G4).
+
+## 1. Implementation and evidence (OD-M9-B3-T0 approved; AUTH-M09-B3)
+
+### 1.1 Tested code
+`bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`) on `claude/focused-pasteur-d3l5iw`. Commits: T0 `b5df0bb` (documentation), then implementation including the review corrections `bcdbfb6`. `main` = `614c7d1` (unchanged). The T0 CI `47170865747` had passed before any Batch 3 push. Files changed are exactly the §0.4 allowlist; no dependency, workflow, timeout or SQLite change.
+
+### 1.2 Scope delivered (`M09_PLAN.md` §H)
+- **社区:** feed 全部/关注 with cursor paging; post cards with synthetic media; post detail with like/unlike, comments, one reply level, the neutral placeholder, reports (closed category list), and edit/delete for the author; composer and edit whose picker lists only `media-options` (plus currently attached assets marked as no longer authorized); a prohibited refusal names its category; held content is labelled 审核中.
+- **Profiles:** `#/member/<handle>` with counts, follow/unfollow and 「发起私信请求」 (G3).
+- **我的动态** with status, reason and withdrawal labels.
+- **媒体授权:** a self-recipient grant form (publisher, kinds, scope, server-listed assets only, G1) and revoke; managers see only the protective withdrawal; publishers see grants to them.
+- **OPS 模拟受助老人媒体授权** (`#/ops-media`, entry link from the OPS console, G4): only with no acting persona; recipients and publishers come from the OPS listing (G1, G2); writes are bound to the operator generation and `expected_context`.
+- **社区内容审核:** queue, exact evidence with live-authorized `?mod=` images, decisions; approve/keep/restore of protected codes stays disabled until the false-positive finding is ticked.
+- **消息 → 通知** (`#/notifications`): 对话 | 通知 segment, total and per-category counts, social and services lists with read state, open-to-read, mark all read (`through`), messaging counts only, rewards reserved and disabled. The M08 消息 tab badge is unchanged.
+- **Identity safeguards:** the M09 routes reuse the accepted mechanism (route-entry sync, identity-keyed screen, retry and focus refresh while open). Reads drop stale and out-of-order answers; guest answers need `viewer: null`; OPS answers need the OPS context and token. Writes use the unchanged `mutate` or the operator-bound `opsMutate`. On an identity change, the composer and editor return to 社区, so drafts are discarded.
+- **Server (G1, G2 only):** `listForAccount` adds `assets` to the recipient's own entry; `listForOps` adds `assets` (accountless recipients) and `publishers` (active, non-moderator accounts with a member handle; `handle` and `display_name` only). `grant()` still revalidates everything in its transaction.
+
+### 1.3 Tests
+
+| Suite | New |
+|---|---|
+| `tests/integration/m09-b3-listings.test.ts` | 8 — G1/G2 including negative authorization, manager field exclusion, moderator and restricted exclusion, no account ids, every listed publisher accepted by `grant()` |
+| `tests/unit/m09-client.test.ts` | 17 — response checks (guest/member/OPS), OPS write binding, the G3 handoff, link/media/route validation, grant-body filtering, acknowledgement codes, bilingual coverage of closed catalogues |
+| `tests/e2e/m09.spec.ts` | 11 tests × zh/en × 375/1280 = 44 executions; 3 `@smoke` (guest feed; publish/like/comment; grant/attach/revoke) |
+
+No accepted test changed (`git diff` of accepted tests empty).
+
+| Gate | Result |
+|---|---|
+| Typecheck, build | passed |
+| Vitest (local, `bcdbfb6`) | **2365/2365** (2340 accepted + 25 new) |
+| Playwright (local, `bcdbfb6`) | **420/420** (376 accepted + 44 new), including the accepted `demo.spec.ts:129` cross-tab reset test |
+| Push CI | `47178096350` passed (§1.6) |
+| Manual dispatch | `47182512235` passed (§1.6) |
+
+The first full local Vitest run found four CJK punctuation literals in the new screens (accepted `i18n.test.ts` rule); they were corrected in code before the commit.
+
+### 1.4 Review (one independent AI agent, code and adversarial security)
+No Critical, High or Medium. The server change matches the OD-M9-B3-T0 safeguards exactly.
+
+| # | Sev. | Finding | Disposition |
+|---|---|---|---|
+| L1 | Low | The request prefill re-applied after leaving and re-entering 成员 | **Fixed** (consumed on first application); browser regression step |
+| L2 | Low | A late older page could be appended after switching 全部/关注; duplicate 加载更多 | **Fixed** (epoch per path and first page, single in-flight request, dedup) |
+| L3 | Low | The edit form remounted on any version change, losing the draft | **Fixed** (keyed by post; edits keep the version they opened with, so a newer version is a `version_conflict`, never a silent overwrite) |
+| L4 | Low | Possible 401 resync loop if an acting account had no member handle | **Accepted**: unreachable with the fixture (every account has a handle); same pattern as the accepted M08 client |
+| L5 | Low | Three assertions could pass vacuously | **Fixed** (non-empty guards; badge absence asserted when the M08 count is 0) |
+| — | Info | The account-side publisher choices (M08 member directory) include accounts the grant refuses | Recorded as D-M9-B3-3 |
+
+### 1.5 Deviations (for ACC-M09-B3)
+- **D-M9-B3-1:** 通知 is its own route (`#/notifications`) reached through a 对话 | 通知 segment of links shown on both screens, rather than an in-screen segment; the 消息 tab stays highlighted.
+- **D-M9-B3-2:** the G3 handoff is an in-memory, single-use value bound to the identity capture. It is never put in the URL or storage, so it does not survive a reload, a switch, logout or reset.
+- **D-M9-B3-3:** a self-recipient's publisher choices come from the existing M08 member directory (approved G2 design), which also lists moderators and restricted accounts; the server refuses them (`publisher_not_eligible` / `publisher_not_found`) with neutral copy. The OPS list is the filtered G2 directory.
+- **D-M9-B3-4:** an OPS-mode read answered with 409 triggers a session re-read (to show the clear-persona notice) rather than an identity advance; member and guest reads advance only on 401 (no reload loops).
+
+**Limitations:** no new limitation. L-M9-1…9 (L-M9-5 OPEN) and L3 (abuse-control) remain.
+
+### 1.6 CI
+| Run | Commit | Result |
+|---|---|---|
+| T0 push CI `47170865747` | `b5df0bb` (documentation) | passed; confirmed before the Batch 3 push |
+| Push CI `47178096350` | `bcdbfb6` | **passed, attempt 1**: Linux Vitest 2365/2365 and Playwright 420/420; Windows unit 2365/2365 (unchanged 30 s default); Windows smoke skipped on push |
+| Manual dispatch `47182512235` (the single dispatch) | `bcdbfb6` (unchanged) | **passed, attempt 1**: Linux Vitest 2365/2365 and Playwright 420/420; Windows unit 2365/2365; Windows smoke **36/36** (30 accepted + 6 new) |
+
+No push was made while a run was active. The documentation close-out commit that records this is not tested code.
+
+### 1.7 Owner Windows runbook
+`docs/engineering/M09_WINDOWS_RUNBOOK.md`: `C:\gx-m09-sandbox`, port 8799, W1 from `main` `614c7d1` (fixture-v8) to `bcdbfb6` (fixture-v9), W1–W10 per `M09_PLAN.md` §J. Not executed by the implementing agent.
+
+**For owner decision (ACC-M09-B3):** D-M9-B3-1…4 and the review dispositions in §1.4. **NOT authorized:** final ACC-M09, a PR, a merge or any change to `main`, M10, the comprehensive redesign, rewards, deployment, owner Windows access. CR-011: independent human review not performed.

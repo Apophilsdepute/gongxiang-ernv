@@ -1,5 +1,19 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M09 BATCH 3 IMPLEMENTED AND VERIFIED (OD-M9-B3-T0 approved; AUTH-M09-B3, 2026-12-03, Beijing time); PRESENTED FOR ACC-M09-B3; NOT ACCEPTED. ACC-M09-B1 and ACC-M09-B2 remain valid.**
+
+- **Tested code:** `bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`) on `claude/focused-pasteur-d3l5iw` (T0 `b5df0bb`); `main` = `614c7d1` (unchanged). Report: `docs/engineering/M09_BATCH3_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **OD-M9-B3-T0:** G1–G4 approved with safeguards; G1/G2 implemented as additive read-only listing fields in `src/store/media-auth.ts` only, G3 as a single-use identity-bound prefill, G4 as the OPS entry link only.
+- **Scope delivered:** the bilingual §H client — community feed, detail, comments, replies, likes, reports, composer and edit with authorized media, profiles and follow, the M08 request entry, own posts, recipient media authorization and protective manager withdrawal, OPS simulated authorization, community moderation, 消息 → 通知 (social, services, messaging counts, reserved rewards). The M08 messaging badge is unchanged.
+- **Evidence:** Vitest **2365/2365** (2340 accepted + 25 new) and Playwright **420/420** (376 accepted + 44 new), locally and in CI. Push CI `47178096350` passed on attempt 1 (smoke skipped on push). Single manual dispatch `47182512235` on the unchanged `bcdbfb6` passed all three jobs on attempt 1 (Linux Vitest 2365 and Playwright 420; Windows unit 2365; Windows smoke 36/36 = 30 accepted + 6 new). No accepted test changed.
+- **Review:** one independent AI review (code and adversarial security): no Critical, High or Medium; L1, L2, L3, L5 fixed; L4 accepted (unreachable with the fixture).
+- **For owner decision (ACC-M09-B3):** deviations D-M9-B3-1…4 (report §1.5). Owner runbook: `docs/engineering/M09_WINDOWS_RUNBOOK.md` (`C:\gx-m09-sandbox`, port 8799, W1–W10), not executed by the implementing agent.
+- **NOT authorized:** final ACC-M09; a PR, a merge or any change to `main`; M10, redesign, rewards, deployment; dependency, workflow, timeout or SQLite changes; accepted-test edits; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** CR-011 (independent human review not performed); L3 (abuse-control); L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; all other inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M09-B3 is a separate owner decision; then owner W1–W10 and final ACC-M09.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M09 BATCH 2 FORMALLY ACCEPTED (ACC-M09-B2); M09 BATCH 3 AUTHORIZED (AUTH-M09-B3, 2026-12-03, Beijing time); T0 COMPLETE — STOPPED AT THE T0 GATE FOR OD-M9-B3-T0. NO BATCH 3 IMPLEMENTATION. NOT ACCEPTED.**
 
 - **Accepted (ACC-M09-B2):**
