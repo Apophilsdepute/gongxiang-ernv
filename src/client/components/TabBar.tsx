@@ -9,6 +9,12 @@ const TAB_OF: Partial<Record<Route, Route>> = {
   // M08 (Batch 3)
   conversation: 'messages',
   'booking-chat': 'messages',
+  // M09 (Batch 3)
+  post: 'community',
+  compose: 'community',
+  'post-edit': 'community',
+  member: 'community',
+  notifications: 'messages',
 };
 
 /** `badges`: a count shown on a tab (M08: unread messages and incoming requests; never a preview). */

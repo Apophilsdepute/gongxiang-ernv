@@ -169,7 +169,12 @@ export function listForAccount(store: Store, caller: string) {
   const all = store.db.prepare('SELECT * FROM media_authorizations ORDER BY granted_at DESC, id ASC').all() as MediaAuthorizationRow[];
   const mine = new Set(recipients.map((r) => r.id));
   return {
-    recipients: recipients.map((r) => ({ id: r.id, display_name: recipientOf(store, r.id)?.display_name ?? '', relation: r.self_account_id === caller ? 'self' : 'manager' })),
+    // OD-M9-B3-T0 G1: only the recipient herself (who alone may grant) sees the assets that depict her.
+    recipients: recipients.map((r) =>
+      r.self_account_id === caller
+        ? { id: r.id, display_name: recipientOf(store, r.id)?.display_name ?? '', relation: 'self' as const, assets: depictingAssets(store, r.id) }
+        : { id: r.id, display_name: recipientOf(store, r.id)?.display_name ?? '', relation: 'manager' as const },
+    ),
     for_my_recipients: all.filter((a) => mine.has(a.recipient_id)).map((a) => managerView(store, a)),
     granted_to_me: all.filter((a) => a.publisher_account_id === caller && !mine.has(a.recipient_id)).map((a) => publisherView(store, a)),
   };
@@ -180,9 +185,33 @@ export function listForOps(store: Store) {
   const ids = new Set(recipients.map((r) => r.id));
   const all = store.db.prepare('SELECT * FROM media_authorizations ORDER BY granted_at DESC, id ASC').all() as MediaAuthorizationRow[];
   return {
-    recipients: recipients.map((r) => ({ id: r.id, display_name: recipientOf(store, r.id)?.display_name ?? '' })),
+    recipients: recipients.map((r) => ({ id: r.id, display_name: recipientOf(store, r.id)?.display_name ?? '', assets: depictingAssets(store, r.id) })),
     authorizations: all.filter((a) => ids.has(a.recipient_id)).map((a) => managerView(store, a)),
+    publishers: publisherDirectory(store),
   };
+}
+
+/** OD-M9-B3-T0 G1: the catalogue assets that currently depict one recipient (ids, kinds and catalogue titles only). */
+function depictingAssets(store: Store, recipientId: string) {
+  const ids = (store.db.prepare('SELECT asset_id FROM media_asset_subjects WHERE recipient_id = ? ORDER BY asset_id').all(recipientId) as { asset_id: string }[]).map((x) => x.asset_id);
+  return ids.flatMap((id) => {
+    const e = catalogEntry(id);
+    return e ? [{ asset_id: id, kind: e.kind, title: e.title }] : [];
+  });
+}
+
+/**
+ * OD-M9-B3-T0 G2: the OPS publisher choices — active accounts with a member handle, moderators excluded,
+ * mirroring grant()'s publisher checks (which still revalidate inside the grant transaction). Handle and
+ * display name only.
+ */
+function publisherDirectory(store: Store) {
+  const rows = store.db
+    .prepare("SELECT h.handle, h.account_id, p.display_name FROM member_handles h JOIN personas p ON p.id = h.account_id WHERE p.kind = 'account' ORDER BY h.handle")
+    .all() as { handle: string; account_id: string; display_name: string }[];
+  return rows
+    .filter((r) => store.getAccountState(r.account_id)?.status === 'active' && !isModerator(store, r.account_id))
+    .map((r) => ({ handle: r.handle, display_name: r.display_name }));
 }
 
 // ---- Body parsers (strict key sets; N103/N104) ---------------------------------------------------------------------

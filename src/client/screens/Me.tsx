@@ -147,6 +147,16 @@ function M03Entries({ roles }: { roles: string[] }) {
           <span class="chevron">›</span>
         </a>
       )}
+      {/* M09 (Batch 3): community moderation; the queue itself is server-scoped (role and conflicts of interest). */}
+      {moderator && (
+        <a class="list-item" href="#/mod-community" data-testid="entry-mod-community">
+          <span>
+            <strong>{t('me.entry.modCommunity')}</strong>
+            <small>{t('me.entry.modCommunityHint')}</small>
+          </span>
+          <span class="chevron">›</span>
+        </a>
+      )}
     </div>
   );
 }
@@ -176,6 +186,20 @@ function NegotiationsEntry() {
         <span>
           <strong>{t('me.entry.notices')}</strong>
           <small>{t('me.entry.noticesHint')}</small>
+        </span>
+        <span class="chevron">›</span>
+      </a>
+      {/* M09 (Batch 3): own posts and simulated media authorization; both lists are server-scoped. */}
+      <a class="list-item" href="#/me-posts" data-testid="entry-me-posts">
+        <span>
+          <strong>{t('me.entry.mePosts')}</strong>
+        </span>
+        <span class="chevron">›</span>
+      </a>
+      <a class="list-item" href="#/media-auth" data-testid="entry-media-auth">
+        <span>
+          <strong>{t('me.entry.mediaAuth')}</strong>
+          <small>{t('me.entry.mediaAuthHint')}</small>
         </span>
         <span class="chevron">›</span>
       </a>

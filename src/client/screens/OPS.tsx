@@ -107,6 +107,10 @@ function Console({ refreshSession }: ScreenProps) {
       <a class="btn secondary" href="#/ops-visits" data-testid="ops-visits-link">
         {t('ops.visitsLink')}
       </a>
+      {/* M09 (Batch 3; OD-M9-B3-T0 G4): entry link only — simulated media authorization for accountless recipients. */}
+      <a class="btn secondary" href="#/ops-media" data-testid="ops-media-link">
+        {t('ops.mediaLink')}
+      </a>
       <div class="card">
         <p>{t('ops.persist')}</p>
       </div>

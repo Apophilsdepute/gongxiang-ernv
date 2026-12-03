@@ -2,7 +2,8 @@
 // The inbox is the server's union of two independently authorized lists; booking items carry no handle or
 // name and social items no booking data (§C.1). No message previews. Every read and write goes through
 // messaging.ts (identity-bound; stale answers discarded). All user-supplied text renders as plain text.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { takeRequestTarget } from '../community.ts';
 import { useI18n } from '../i18n.ts';
 import { messagingErrorKey, readOnlyKey } from '../messages.ts';
 import { type BlockList, bodyLength, BODY_MAX, type Declined, type Inbox, type Members, mutate, newClientMsgId, useMsgLive } from '../messaging.ts';
@@ -102,10 +103,20 @@ function Requests() {
   );
 }
 
-function MemberDirectory() {
+function MemberDirectory({ prefill, onPrefillUsed }: { prefill: string | null; onPrefillUsed: () => void }) {
   const { t } = useI18n();
   const live = useMsgLive<Members>('/api/messages/members');
   const [to, setTo] = useState<string | null>(null);
+  // M09 (OD-M9-B3-T0 G3): a community-profile preselection is applied once, and only if the handle is in this
+  // freshly authorized directory and not blocked by the viewer. It never sends anything.
+  const [prefillDone, setPrefillDone] = useState(false);
+  useEffect(() => {
+    if (prefillDone || live.status !== 200 || !live.data) return;
+    setPrefillDone(true);
+    onPrefillUsed(); // single use: a later visit to this segment does not preselect again
+    const m = prefill ? live.data.members.find((x) => x.handle === prefill) : undefined;
+    if (m && !m.blocked_by_me) setTo(m.handle);
+  }, [live.status, live.data, prefill, prefillDone, onPrefillUsed]);
   const [text, setText] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -178,9 +189,25 @@ function Blocked() {
   );
 }
 
+/** M09 (§F.3): the 消息 tab's 对话 | 通知 segment control (通知 is its own route, #/notifications). */
+export function MessagesSegments({ current }: { current: 'conversations' | 'notifications' }) {
+  const { t } = useI18n();
+  return (
+    <div class="seg" data-testid="messages-top-seg">
+      <a href="#/messages" aria-current={current === 'conversations' ? 'page' : undefined} class={current === 'conversations' ? 'seg-item active' : 'seg-item'} data-testid="top-seg-conversations">
+        {t('m9.seg.conversations')}
+      </a>
+      <a href="#/notifications" aria-current={current === 'notifications' ? 'page' : undefined} class={current === 'notifications' ? 'seg-item active' : 'seg-item'} data-testid="top-seg-notifications">
+        {t('m9.seg.notifications')}
+      </a>
+    </div>
+  );
+}
+
 export function Messages({ session }: ScreenProps) {
   const { t } = useI18n();
-  const [segment, setSegment] = useState<Segment>('chats');
+  const [prefill, setPrefill] = useState(takeRequestTarget);
+  const [segment, setSegment] = useState<Segment>(prefill ? 'members' : 'chats');
   if (!session.actingPersonaId) return <SignIn />;
   const SEGMENTS: [Segment, Parameters<typeof t>[0]][] = [
     ['chats', 'messages.seg.chats'],
@@ -190,6 +217,7 @@ export function Messages({ session }: ScreenProps) {
   ];
   return (
     <>
+      <MessagesSegments current="conversations" />
       <div class="seg">
         {SEGMENTS.map(([s, key]) => (
           <button key={s} type="button" aria-pressed={segment === s} class={segment === s ? 'seg-item active' : 'seg-item'} data-testid={`seg-${s}`} onClick={() => setSegment(s)}>
@@ -199,7 +227,7 @@ export function Messages({ session }: ScreenProps) {
       </div>
       {segment === 'chats' && <Chats />}
       {segment === 'requests' && <Requests />}
-      {segment === 'members' && <MemberDirectory />}
+      {segment === 'members' && <MemberDirectory prefill={prefill} onPrefillUsed={() => setPrefill(null)} />}
       {segment === 'blocked' && <Blocked />}
     </>
   );
