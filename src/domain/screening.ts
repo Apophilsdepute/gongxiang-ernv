@@ -125,3 +125,27 @@ export function screenOrder(input: { category: OrderCategory; description: strin
 export function severityOf(outcome: ScreeningOutcome): CaseSeverity | null {
   return outcome === 'hold_prohibited' ? 'prohibited' : outcome === 'hold_review' ? 'review' : null;
 }
+
+/**
+ * M09 (OD-M9-43; M09_PLAN.md §C.3): screening of free community text with the SAME private prohibited and
+ * mention tables and the SAME algorithm as screenOrder, without the category rule. Additive only:
+ * screenOrder above is unchanged, and the N109 equality corpus proves its behaviour is unchanged.
+ */
+export function screenFreeText(input: string): ScreeningResult {
+  const text = normalizeForScreening(input);
+  const ruleIds: string[] = [];
+  const consumed = new Array<boolean>(text.length).fill(false);
+  for (const rule of PROHIBITED_RULES) {
+    const spans = spansOf(rule, text);
+    if (spans.length === 0) continue;
+    ruleIds.push(rule.id);
+    for (const [s, e] of spans) for (let i = s; i < e; i++) consumed[i] = true;
+  }
+  const remaining = [...text].map((ch, i) => (consumed[i] ? '|' : ch)).join('');
+  for (const rule of MENTION_RULES) {
+    if (spansOf(rule, remaining).length > 0) ruleIds.push(rule.id);
+  }
+  const prohibited = ruleIds.some((id) => PROHIBITED_RULE_IDS.includes(id));
+  const outcome: ScreeningOutcome = prohibited ? 'hold_prohibited' : ruleIds.length > 0 ? 'hold_review' : 'pass';
+  return { rules_version: RULES_VERSION, outcome, rule_ids: ruleIds };
+}
