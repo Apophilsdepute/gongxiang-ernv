@@ -1,5 +1,25 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M09 PLANNING CHECKPOINT ACCEPTED (ACC-M09-PLAN-DOC); M09 BATCH 1 AUTHORIZED (AUTH-M09-B1, 2026-12-03, Beijing time); T0 COMPLETE — STOPPED AT THE T0 GATE FOR OD-M9-37. NO T1 WORK. NOT ACCEPTED.**
+
+- **Accepted:** ACC-M09-PLAN-DOC — planning checkpoint `5b5c7b3` (`5b5c7b3054ad026cbbf86c8cdf0c2113b7f9dd0d`), push CI `47073760534` passed on attempt 1; OD-M9-ALL, CR-011 and the review corrections. `main` = `614c7d1` (unchanged).
+- **T0 (`M09_PLAN.md` §P; report `docs/engineering/M09_BATCH1_REPORT.md` §0):**
+  - Preflight: npm ci, typecheck, build and audit (0) passed; Vitest 2196/2196.
+  - Local fixture-v9 skeleton dry run, plus a seeded probe: **87 proposed single-line accepted-test edits in 22 files**, which bring the suite back to 2196/2196. The dry-run changes were discarded.
+  - Two items are outside the pre-approved scope and need explicit approval: 28 chain-consequence lines beyond the four §I.4(b) lists, and 4 unknown-version sentinel lines (new category h).
+  - Screening equality corpus pinned in `docs/engineering/M09_SCREENING_CORPUS.json` (143 recorded items + an 816-item cross-product).
+  - The T0 commit that adds this paragraph is documentation only. It is the Batch 1 rollback point.
+- **NOT authorized:**
+  - T1 before OD-M9-37; any application, test, schema, fixture, dependency, workflow, timeout or SQLite change before it;
+  - weakening assertions, removing regression coverage or broadly changing historical fixture expectations;
+  - Batch 2 or 3; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`;
+  - any access to the owner's Windows installations, databases or backups.
+- **Schedule:** an additional usage reset is available; Batch 3 is not postponed to 12-08. 12-09 stays the provisional fallback acceptance target. No gate is weakened.
+- **Still binding:** L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; CR-011 (independent human review not performed); all other inherited limitations; the 30 s Windows default.
+- **Next:** OD-M9-37, then T1–T3 and ACC-M09-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M09 DESIGN FORMALLY APPROVED (OD-M9-ALL, 2026-12-03, Beijing time); DOCUMENTATION CHECKPOINT AUTH-M09-PLAN-DOC. NO M09 IMPLEMENTATION IS AUTHORIZED. M08 remains COMPLETE (MERGE-M08).**
 
 - **Approved design:** `docs/engineering/M09_PLAN.md` (REV1 under AUTH-M09-PLAN-REV1, with the owner dispositions in §K.1 and the six final clarifications in §O).
