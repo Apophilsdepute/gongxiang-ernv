@@ -1,5 +1,26 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M09 BATCH 1 T1–T3 IMPLEMENTED AND VERIFIED (OD-M9-37 approved; AUTH-M09-B1-T1–T3, 2026-12-03, Beijing time); PRESENTED FOR ACC-M09-B1; NOT ACCEPTED.**
+
+- **Tested code:** `be83aff` (`be83aff8749df285411e1dbbc60e7f48c7c618fa`) on `claude/focused-pasteur-d3l5iw`. T0 rollback point `a3f863d`; `main` = `614c7d1` (unchanged). Report: `docs/engineering/M09_BATCH1_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **OD-M9-37:** the 87 accepted-test edits approved: a 41, b 32 (including the 28 chain consequences), c 2, e 2, f 6 and the new category h 4. They span **21 distinct files**; the T0 text said 22, now corrected.
+- **Scope delivered:**
+  - T1: the M09 pure domain, community screening (the additive `screenFreeText` only) and the synthetic SVG catalogue.
+  - T2: fixture-v9 (15 STRICT guarded tables, seeds, verified v8→v9 migration, rollback, reset, M09 checksum and coherence; the unchanged v8 check runs before the v9 check).
+  - T3: 76 new tests.
+- **Evidence:**
+  - Local typecheck and build passed; Vitest **2272/2272** (2196 accepted + 76 new).
+  - Accepted-test diff verified line by line: exactly the 87 approved edits, nothing else.
+  - N109: 143 + 816 corpus cases equal and both digests match.
+  - Push CI `47109103895` on `be83aff`; the result is reported in the presentation message.
+- **Review:** one focused AI review (code and security): no Critical or High. Both Mediums (authorization pin widening; media appended to a published revision) fixed with regression tests; Lows fixed or dispositioned.
+- **For owner decision (ACC-M09-B1):** proposed deviations D-M9-B1-1…3 (report §1.7).
+- **NOT authorized:** Batch 2 or 3; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Still binding:** L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; CR-011 (independent human review not performed); all other inherited limitations; the 30 s Windows default.
+- **Next:** ACC-M09-B1 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M09 PLANNING CHECKPOINT ACCEPTED (ACC-M09-PLAN-DOC); M09 BATCH 1 AUTHORIZED (AUTH-M09-B1, 2026-12-03, Beijing time); T0 COMPLETE — STOPPED AT THE T0 GATE FOR OD-M9-37. NO T1 WORK. NOT ACCEPTED.**
 
 - **Accepted:** ACC-M09-PLAN-DOC — planning checkpoint `5b5c7b3` (`5b5c7b3054ad026cbbf86c8cdf0c2113b7f9dd0d`), push CI `47073760534` passed on attempt 1; OD-M9-ALL, CR-011 and the review corrections. `main` = `614c7d1` (unchanged).

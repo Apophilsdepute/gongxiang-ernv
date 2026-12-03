@@ -1,6 +1,6 @@
 # M09 Batch 1 report
 
-**Status (2026-12-03, Beijing time): §0 = BATCH 1 T0 (AUTH-M09-B1) COMPLETE — STOPPED AT THE T0 GATE FOR OD-M9-37. NO T1 WORK. NOT ACCEPTED.**
+**Status (2026-12-03, Beijing time): §0 = T0 COMPLETE (OD-M9-37 approved); §1 = T1–T3 IMPLEMENTED AND VERIFIED, tested code `be83aff`; PRESENTED FOR ACC-M09-B1; NOT ACCEPTED.**
 The T0 commit that adds this file is documentation only. Every application and test change described below was made in a local, uncommitted dry run and then discarded (§0.6).
 
 ## 0. T0 (M09_PLAN.md §P)
@@ -198,3 +198,127 @@ The corpus is pinned in `docs/engineering/M09_SCREENING_CORPUS.json` (documentat
 2. Note the residual dry-run risk: the skeleton has no M09 triggers or guards and only probe seeds. Any further accepted-test failure that appears at T2 will be reported, not edited.
 
 **Still binding:** L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6; CR-011 (independent human review not performed); all other inherited limitations; the 30 s Windows default.
+
+## 1. T1–T3 (OD-M9-37, AUTH-M09-B1-T1–T3)
+
+**Status (2026-12-03, Beijing time): IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M09-B1; NOT ACCEPTED.**
+
+### 1.1 Commits and evidence
+
+| Item | Value |
+|---|---|
+| Rollback point | T0 `a3f863d` |
+| Implementation | `62390bf` |
+| Report correction (21 files) | `036876d` (documentation only) |
+| **Tested code** | **`be83aff`** (`be83aff8749df285411e1dbbc60e7f48c7c618fa`): implementation plus the review fixes |
+| Local gates on `be83aff` | Typecheck and build passed; **Vitest 2272/2272** = 2196 accepted + 76 new M09 tests. Playwright was not run locally; CI runs it. |
+| Push CI on `be83aff` | Run `47109103895` (result recorded in the governance files) |
+| `main` | `614c7d1`, unchanged |
+
+No dependency, lockfile, workflow, default-timeout or SQLite busy-timeout change was made.
+
+### 1.2 Scope delivered (allowlist `M09_PLAN.md` §I.1, Batch 1)
+
+- **T1, pure domain:**
+  - `src/domain/community.ts`: post and comment states and transitions, text normalization, the strict feed cursor and moderation acknowledgements.
+  - `community-screening.ts`: the community rules composed with the reused M03 tables.
+  - `media-auth.ts`: who may grant and revoke, pinned scope, eligibility and the revocation plan.
+  - `notification-center.ts`: kind shapes, deduplication, live projection and services pagination within S.
+  - `media-catalog.ts`: 10 original synthetic SVG illustrations, with the consistency and replacement checks.
+  - `screening.ts`: the additive `screenFreeText` export only, append-only, so `screenOrder` is unchanged.
+- **T2, fixture-v9 schema, migration and reset:**
+  - 15 STRICT tables with insert, update and delete guards.
+  - Seeds (§E.2) inserted through the guards (`insertCommunityRows`).
+  - `upgradeFixtureV8ToV9`: verified fixture-v8 backup, one transaction, early and final closed-world checks, preservation checksums, seed counts, M07, M08 and M09 coherence, and an audit record.
+  - `v9SchemaProblems`. M09-owned objects are excluded from the v7 and v8 checks, and on open the unchanged v8 check and its error run before the v9 check.
+  - Reset: separate M09 checksum and M09 coherence.
+  - The four reset strings in `i18n.ts` now name fixture-v9.
+  - The historical `fixtureV8()` shape is unchanged; it is now typed `FixtureV8Data`.
+- **T3, tests (76):**
+  - `tests/unit/m09-domain.test.ts` (20);
+  - `tests/unit/m09-screening.test.ts` (19, including N109);
+  - `tests/integration/m09-sql-guards.test.ts` (18);
+  - `tests/integration/m09-migration.test.ts` (16);
+  - `tests/integration/m09-reset.test.ts` (3).
+  - Support files: `tests/support/m09.ts` and `m09-fixture-v8.ts`. The corpus is copied verbatim to `tests/fixtures/m09-screening-corpus.json`.
+
+### 1.3 Accepted-test diff verification
+
+The diff from T0 `a3f863d` to `be83aff` was compared line by line with the §0.3 inventory. It contains **exactly 87 changed lines in 21 files**:
+
+| Category | Lines |
+|---|---|
+| (a) | 41 |
+| (b) | 32 |
+| (c) | 2 |
+| (e) | 2 |
+| (f) | 6 |
+| (h) | 4 |
+
+- Every changed line is an approved edit, and every approved edit is applied. No unapproved line was changed, and no line count changed.
+- Before the edits, the full suite had 65 failures. All of them were expected consequences of the fixture bump and were cleared by the approved edits.
+- No other accepted test failed, so nothing was adapted beyond OD-M9-37.
+
+**One accepted test constrained the design.** `repo-hygiene.test.ts:43` allows only the guarded reset to insert the maintenance lock. The first design took the lock in `schema.ts` to seed the catalogue, and that test failed. The code was changed, not the test:
+- During a fresh seed or a migration, the catalogue accepts rows only while a temporary `meta` marker (`m09_catalogue_seed`) exists inside the caller's transaction.
+- A committed marker is refused on open and aborts a reset (coherence rule `catalogue_seed_marker_left`).
+
+### 1.4 Migration evidence (`m09-migration.test.ts`, scratch databases)
+
+- **Genuine seeded migration.** A real accepted conversation, a message and a block were created through the M08 API; the database was converted to a genuine fixture-v8 (`stripToFixtureV8`, which passes the unchanged v7 and v8 checks) and then opened:
+  - every earlier table is unchanged by checksum, including every message and block;
+  - the 15 M09 tables equal the seeds;
+  - there is exactly one `demo-fixture-v8-*` backup, its SHA-256 is recorded in `meta`, and its fingerprint equals the pre-upgrade database. It still passes the v7 and v8 checks;
+  - exactly one `fixture_upgrade` audit record (v8 → v9);
+  - all schema, foreign-key and coherence checks are clean;
+  - the next open is a no-op.
+- **Rollback.** Faults at `beforeLock`, `afterCreateTables` and `afterSeedNewTables` leave the fixture-v8 file byte-identical, keep the backup, and the next start upgrades.
+- **Historical chain.** v7 → v8 → v9, with one verified backup per step; the earlier chains are covered by the approved (b) edits.
+- **Fresh initialization** seeds fixture-v9 directly, with no backup.
+- **Refusals, each leaving the file unchanged:**
+  - leftover M09 tables, with rows or with a different shape;
+  - a tampered fixture-v8 database, refused by the unchanged v8 check before any backup;
+  - an extra trigger or view reaching into M09 tables;
+  - a dropped M09 guard or a dropped M08 trigger;
+  - a committed catalogue marker;
+  - unknown versions (`fixture-v10`, `fixture-v99`, `fixture-v9 `);
+  - a fixture-v8 label on a database that already holds the M09 tables.
+- **Reset** (`m09-reset.test.ts`): runtime rows are removed and the seeds restored. An M09 checksum or coherence failure inside the transaction aborts and changes nothing.
+
+### 1.5 N109 screening equality
+
+`tests/fixtures/m09-screening-corpus.json` is asserted byte-identical to the pinned `docs/engineering/M09_SCREENING_CORPUS.json`.
+- **Recorded inputs:** 143, digest `667fd5d9…eb07`, recomputed with the documented canonicalization.
+- **Cross-product cases:** 816, digest `db3334fd…54ff`.
+- Every recorded and every cross-product case re-screens exactly to its pinned output.
+- `screenFreeText` equals `screenOrder` without the category rule on every corpus description.
+
+### 1.6 Independent review (one focused AI review: code quality and adversarial security)
+
+No Critical or High finding. Verdict: no blocking finding. The reviewer ran probe scripts on scratch databases. All 12 closed-world injection attempts were refused with the file unchanged; they included case variants, quoted names, moved trigger names, permissive same-name guards and views.
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 1 | Medium | An authorization's pinned assets could be widened after the grant (and a video pinned to a photo-only grant) | **Fixed.** `asset_count` is declared at grant and is immutable; pins beyond it, or of a kind not covered, are refused; new coherence rule `authorization_pin_count_mismatch`. Regression test; reviewer probe re-run: refused |
+| 2 | Medium | Media could be appended to an already-published revision or to a deleted post (breaks N125 with a re-grant) | **Fixed.** `media_count` is declared per revision; `post_media` is refused beyond it and on a deleted post; new coherence rule `revision_media_count_mismatch`. Regression test; probes re-run: refused |
+| 3 | Medium | The guard tests did not cover findings 1 and 2 | **Fixed.** Two new tests. A test that passed for the wrong reason (nested transaction) was also corrected |
+| 4 | Low | A phone number directly followed by other digits was missed | **Fixed.** Phone pattern also applied to the NFKC raw text with digit-group separators; tests added |
+| 5 | Low | Harassment list false positives | "closer" → "loser" **fixed** (English words match whole words only). 废物利用 / 傻瓜相机 **accepted** under L-M9-4: approvable with a recorded false-positive finding |
+| 6 | Low | The feed cursor accepted impossible dates | **Fixed** (round-trip check); test added |
+| 7 | Low | Notification target-state checks and replies to non-visible parents were looser than the plan | Replies to a non-visible parent **fixed**; test added. The notification target-state preconditions are **deferred to the Batch 2 store**, which writes notices in the event's own transaction. The structural kind-shape and deduplication guards remain |
+| 8 | Low | The `demo_reset` audit does not record an M09 checksum (§E.3) | **Deviation D-M9-B1-1, proposed.** The accepted `m08-reset.test.ts:83` pins the exact audit keys, and changing it is not authorized. The M09 checksum is verified inside the reset transaction; it is not recorded |
+
+### 1.7 Proposed deviations and limitations (for ACC-M09-B1)
+
+**Proposed deviations:**
+- **D-M9-B1-1:** the reset audit records no M09 checksum (finding 8).
+- **D-M9-B1-2:** catalogue seeding uses a transaction-scoped `meta` marker instead of the maintenance lock outside reset (§1.3).
+- **D-M9-B1-3:** two declared-count columns (`media_authorizations.asset_count`, `post_revisions.media_count`) were added to the §E.1 table shapes to make the pin set and the revision media structural.
+
+**Limitations:** no new limitation. L-M9-4 covers the residual false positives and evasion.
+
+**Still binding:** L-M9-1…9 (**L-M9-5 OPEN**); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; CR-011 (independent human review not performed).
+
+**NOT authorized:** Batch 2 or 3; M10, redesign, rewards, deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+
+**STOP for ACC-M09-B1.**
