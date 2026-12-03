@@ -133,4 +133,22 @@ No push was made while a run was active. The documentation close-out commit that
 
 ## 2. Final acceptance (ACC-M09)
 - **WIN-M09-EVID:** owner-executed and owner-reported W1–W10, all PASS, in `C:\gx-m09-sandbox` (port 8799) on `bcdbfb6`, fixture-v9, W1 from `614c7d1` (fixture-v8); original installations untouched (owner statement). Not executed or observed by the implementing agent. Record: `M09_WINDOWS_RUNBOOK.md` §5.
-- **ACC-M09:** M09 accepted in its entirety for the classroom prototype. Tested code `bcdbfb6`; documentation CI `47192467670` on `9c08954` passed on attempt 1. All deviations (D-M9-B1-1…3, D-M9-B2-1…4, D-M9-B3-1…4), review dispositions, limitations (including L-M9-5, L-M8-17 and L-B2-2 OPEN, L3) and CR-011 retained. No PR, merge, visual integration, M10 or rewards authorized.
+- **ACC-M09 (2026-12-04, Beijing time; date corrected under AUTH-M09-MERGE):** M09 accepted in its entirety for the classroom prototype. Tested code `bcdbfb6`; documentation CI `47192467670` on `9c08954` passed on attempt 1. All deviations (D-M9-B1-1…3, D-M9-B2-1…4, D-M9-B3-1…4), review dispositions, limitations (including L-M9-5, L-M8-17 and L-B2-2 OPEN, L3) and CR-011 retained. No PR, merge, visual integration, M10 or rewards authorized.
+
+## 3. Integration into `main` (MERGE-M09, 2026-12-04, Beijing time)
+- **PR #12** (`claude/focused-pasteur-d3l5iw` → `main`; 17 feature commits, 90 files, +13,740 / −132) merged at 2026-12-03 21:07:56 UTC under AUTH-M09-MERGE with a **normal merge commit**, guarded on head `ae86de5`.
+- **Merge commit** `0183a3d322fcd354d0527c9688696202ec0f3727`: first parent `614c7d159b7413500b6be8fc5b458038d6d249d3`, second parent `ae86de5d3529ba6fccf2c2bfd608dabd4ef4333e`. Merged tree `fa911eb01e8b5c9e86a204ea89c11f11a02a47cd` = accepted feature head tree; every non-documentation file identical to tested code `bcdbfb6`.
+- **CI (all attempt 1):** PR CI `47200026754` (Linux `144588789249`, Windows unit `144588789147`, Windows smoke `144588788648`); `main` push CI `47203349576` (Linux `144600713760`, Windows unit `144600714073`; smoke skipped on push); `main` manual dispatch `47206282812` (Linux `144611240302`, Windows unit `144611239984`, Windows smoke `144611240369`: 36/36).
+- **Isolated post-merge verification — executed by Claude, distinct from the owner-reported W1–W10.** Code exported with `git archive` (`614c7d1` and `0183a3d`) into temporary directories; fresh databases; a random sandbox-only passcode; loopback ports 8841–8842.
+
+  | Check | Result |
+  |---|---|
+  | fixture-v8 → fixture-v9 upgrade | PASS: a fresh fixture-v8 database created by `614c7d1`, 王阿姨's bio set to `升级前`; merged `main` reported `fixture-v9` |
+  | Backup | PASS: `data/backups/demo-fixture-v8-….sqlite` created; `fixture-v8`, integrity `ok`, 39 tables, bio `升级前` |
+  | Preservation | PASS: upgraded database integrity `ok`, 54 tables (+15 M09), bio `升级前` read through the API |
+  | M09 after upgrade | PASS: community feed (5 seeded posts), notification-centre summary and messaging summary answer with the caller `viewer` |
+  | Reset | PASS: reset restored `fixture-v9` (epoch 1), the fixture bio and the seeded feed |
+  | Loopback-only operation | PASS: the server announced `127.0.0.1` only; a connection to the container's non-loopback address was refused |
+
+  A first attempt was discarded: SIGTERM did not stop the servers (open keep-alive connections), so a later request reached a stale instance. They were force-stopped and the whole procedure re-run from scratch; the results above are from that clean run. No owner Windows installation, database, sandbox or backup was accessed.
+- **Limitations and CR-011:** unchanged and binding. **Status:** M09 COMPLETE.

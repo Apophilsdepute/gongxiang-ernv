@@ -1,6 +1,23 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
-**CURRENT STATUS — M09 FORMALLY ACCEPTED IN ITS ENTIRETY (ACC-M09, 2026-12-03, Beijing time); OWNER WINDOWS W1–W10 ALL PASS (WIN-M09-EVID, owner-reported). NOT MERGED — NO PR OR MERGE AUTHORIZED.**
+**CURRENT STATUS — M09 COMPLETE — FORMALLY ACCEPTED, MERGED INTO MAIN AND POST-MERGE VERIFIED (MERGE-M09, 2026-12-04, Beijing time).**
+
+- **Accepted:** ACC-M09-B1, ACC-M09-B2, ACC-M09-B3 and final ACC-M09 (**2026-12-04**, Beijing time; first recorded as 2026-12-03 and corrected under AUTH-M09-MERGE); WIN-M09-EVID (owner-executed and owner-reported W1–W10, all PASS). Accepted tested code `bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`); fixture-v9.
+- **Merged:** PR #12 (`claude/focused-pasteur-d3l5iw` → `main`; 17 feature commits, 90 files, +13,740 / −132), merged 2026-12-03 21:07:56 UTC (2026-12-04 05:07:56 Beijing time) with a normal merge commit under AUTH-M09-MERGE (head-SHA guarded).
+  - Merge commit `0183a3d` (`0183a3d322fcd354d0527c9688696202ec0f3727`): first parent `614c7d1` (previous `main`), second parent `ae86de5` (accepted feature head); full feature history preserved; feature branch kept at `ae86de5`.
+  - Merged tree `fa911eb01e8b5c9e86a204ea89c11f11a02a47cd` = the accepted feature head. Every non-documentation file is identical to `bcdbfb6`; no dependency, lockfile or workflow change.
+  - The MERGE-M09 commit that adds this paragraph is documentation only.
+- **CI (all attempt 1):** PR CI `47200026754` (all three jobs), `main` push CI `47203349576` (Linux and Windows unit; smoke skipped on push) and `main` manual dispatch `47206282812` (all three jobs) passed, both post-merge runs on `0183a3d`. Vitest 2365/2365; Playwright 420/420; Windows smoke 36/36.
+- **Isolated post-merge verification (executed by Claude in temporary directories on disposable databases; distinct from the owner's W1–W10):** fixture-v8 → fixture-v9 upgrade, backup with logically identical content, profile preservation, community feed and notification summary after upgrade, reset, loopback-only operation: all PASS. No owner Windows installation, database, sandbox or backup was accessed.
+- **Deviations (binding):** D-M9-B1-1…3, D-M9-B2-1…4, D-M9-B3-1…4.
+- **Limitations (all binding):** L-M9-1…9 (**L-M9-5 OPEN**); L3 (abuse-control; revisit before real operation); **L-M8-17 OPEN**; L-M8-16 unresolved; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6 deferred, not cancelled; all other inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M09 CLASSROOM PROTOTYPE UNDER CR-011 — REQUIRED BEFORE REAL PUBLIC OPERATION.** Not production readiness, security certification or deployment authorization.
+- **NOT authorized:** M10 planning or implementation; visual integration and the comprehensive redesign; rewards; deployment; real data or external notifications; any access to the owner's Windows installations, databases, sandboxes or backups.
+- **Next:** a separate owner authorization.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M09 FORMALLY ACCEPTED IN ITS ENTIRETY (ACC-M09, 2026-12-04, Beijing time; date corrected under AUTH-M09-MERGE); OWNER WINDOWS W1–W10 ALL PASS (WIN-M09-EVID, owner-reported). NOT MERGED — NO PR OR MERGE AUTHORIZED.**
 
 - **Accepted:** M09 as a whole, for the isolated, fictional classroom prototype: ACC-M09-B1, ACC-M09-B2, ACC-M09-B3 and final ACC-M09.
   - Tested code `bcdbfb6` (`bcdbfb6f375f7568d3f6bf8edf2af7db840a1f7d`); ACC-M09-B3 record `9c08954` (`9c08954a145a2b13d2a14ef9c90a37f8bad89700`, CI `47192467670` passed on attempt 1); fixture-v9; branch `claude/focused-pasteur-d3l5iw`; `main` = `614c7d1` (unchanged). The commit that adds this paragraph is documentation only.
