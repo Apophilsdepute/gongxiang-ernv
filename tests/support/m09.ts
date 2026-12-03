@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { COMMUNITY_SCREENING_VERSION } from '../../src/domain/community-screening.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
+import { V8_MEMBER_HANDLES } from '../../src/domain/fixture.ts';
+import { actingAs, type C, json, operatorOnly, type T } from './bookings-http.ts';
 
 export type Scratch = { dir: string; store: Store; db: DatabaseSync; done: () => void };
 
@@ -80,3 +82,41 @@ export function newComment(db: DatabaseSync, o: { post: string; author: string; 
 }
 
 export const count = (db: DatabaseSync, table: string) => (db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
+
+// ---- M09 Batch 2 (AUTH-M09-B2): HTTP helpers for the M09 API (additive) -------------------------------------
+
+
+export const H: Readonly<Record<string, string>> = V8_MEMBER_HANDLES;
+/** M09 mutation paths that require `X-Expected-Generation` (I-3). */
+const M09_WRITE = /^\/api\/(community|media-authorizations|mod\/community|me\/notification-center|ops\/media-authorizations)(\/|$)/;
+export async function generation(c: C): Promise<string> {
+  return (await c.get('/api/session')).headers.get('x-session-generation') ?? '';
+}
+/** A client whose POSTs to M09 paths carry the current generation token unless the call sets the header itself. */
+export function bound9(c: C): C {
+  return new Proxy(c, {
+    get(target, prop, receiver) {
+      if (prop === 'post') {
+        return async (path: string, body?: unknown, opts?: { headers?: Record<string, string>; cookie?: string }) => {
+          if (!M09_WRITE.test(path) || opts?.headers?.['x-expected-generation'] !== undefined) return target.post(path, body, opts);
+          return target.post(path, body, { ...opts, headers: { ...opts?.headers, 'x-expected-generation': await generation(target) } });
+        };
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+}
+export type M = { c: C; viewer: string; persona: string };
+export async function as9(t: T, persona: string): Promise<M> {
+  return { c: bound9(await actingAs(t, persona)), viewer: H[persona]!, persona };
+}
+/** An operator with no acting persona (the OPS recipient-simulation context). */
+export async function ops9(t: T): Promise<C> {
+  return bound9(await operatorOnly(t));
+}
+export type J = { status: number; body: Record<string, unknown> };
+export const g = async (c: C, path: string): Promise<J> => json(await c.get(path));
+/** POST with the caller's expected_viewer. */
+export const p9 = async (m: M, path: string, body: Record<string, unknown> = {}): Promise<J> => json(await m.c.post(path, { ...body, expected_viewer: m.viewer }));
+export const OPS_CTX = { expected_context: 'ops_recipient_simulation' } as const;
+export const nOf = (t: { store: Store }, sql: string, ...args: string[]) => (t.store.db.prepare(sql).get(...args) as { n: number }).n;
