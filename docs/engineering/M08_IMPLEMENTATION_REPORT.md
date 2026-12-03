@@ -1,6 +1,12 @@
 # M08 implementation report — messaging (social and booking communication)
 
+**Status (2026-12-03, Beijing time): M08 COMPLETE — FORMALLY ACCEPTED, MERGED INTO MAIN AND POST-MERGE VERIFIED (MERGE-M08, §7).** ACC-M08-B1, ACC-M08-B2, ACC-M08-B3 and final ACC-M08 accepted for the isolated, fictional classroom prototype; owner Windows W1–W10 all PASS (WIN-M08-EVID, owner-reported).
+
+<details><summary>Status line at ACC-M08 (historical)</summary>
+
 **Status (2026-12-02, Beijing time): M08 FORMALLY ACCEPTED IN ITS ENTIRETY (ACC-M08) for the isolated, fictional classroom prototype. ACC-M08-B1, ACC-M08-B2 and ACC-M08-B3 accepted; owner Windows W1–W10 all PASS (WIN-M08-EVID, owner-reported). Not merged: `main` = `a4a6f87` (unchanged); the merge needs a separate AUTH-M08-MERGE.**
+
+</details>
 
 <details><summary>Earlier status line (historical)</summary>
 
@@ -66,5 +72,30 @@ W10 included: cross-tab draft invalidation; cross-tab logout; local messaging wi
   - all other inherited limitations and decisions unchanged.
 - CR-010 remains binding. **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** This acceptance is not production readiness, security certification, public-launch authorization or multi-device deployment authorization.
 
-## 7. Not authorized
-A PR, a merge or any change to `main` (pending a separate AUTH-M08-MERGE); M09; the comprehensive redesign, rewards, deployment; real data or integrations; any access to the owner's Windows installations, databases or backups.
+## 7. Integration into `main` (MERGE-M08, 2026-12-03, Beijing time)
+
+- **PR #11** (`claude/determined-bohr-b2931m` → `main`; 30 feature commits, 95 files, +11,945 / −124) merged at 2026-12-03 07:12:04 UTC under AUTH-M08-MERGE with a **normal merge commit**, guarded on head `21e75b5`.
+- **Merge commit** `91b221093c7d3ac57f15efda58f084cf9663ec97`: first parent `a4a6f87027f4aeb3ccc36db3c36c9060eb09b097` (previous `main`), second parent `21e75b57e1907fe34ac21e8917ba03cb5f218020` (accepted feature head). Full feature history preserved; feature branch kept at `21e75b5`.
+- **Equivalence:** merged tree `27cab7f09b9e72651edf4fd79795ea7b18811541` = accepted feature head tree. Every non-documentation file (application, tests, scripts, schema, workflows, package and lock files, configuration) is identical to tested code `7640f50b3ba5e3619334e050b5f713bc4cbc1e62`.
+- **CI (all attempt 1):**
+  - PR CI `47053718794` on head `21e75b5`: Linux `144071770202`, Windows unit `144071770243`, Windows smoke `144071769791` — passed.
+  - `main` push CI `47055995813` on `91b2210`: Linux `144079382907` (Vitest 2196/2196; Playwright 376/376; audit 0) and Windows unit `144079383306` (2196/2196; audit 0) passed; Windows smoke `144079384910` skipped on push (expected).
+  - `main` manual dispatch `47058223099` on `91b2210`: Linux `144086895685` (Vitest 2196/2196; Playwright 376/376), Windows unit `144086895145` (2196/2196), Windows smoke `144086895507` (30/30) — passed.
+- **Isolated post-merge verification — executed by Claude, distinct from the owner-reported W1–W10.** Code exported with `git archive` (`a4a6f87` and `91b2210`) into temporary agent-controlled directories; fresh databases; a random sandbox-only passcode; loopback ports 8821–8822.
+
+  | Check | Result |
+  |---|---|
+  | fixture-v7 → fixture-v8 migration | PASS: a fresh fixture-v7 database created by the accepted M07 code (`a4a6f87`) with a confirmed Path B booking (`bk-2257b321f2e66145`; version 4, 90 min) and 王阿姨's bio `升级前`; merged `main` reported `fixture-v8` |
+  | Backup creation and content | PASS: `data/backups/demo-fixture-v7-….sqlite` created and recorded in the `fixture_upgrade` audit event. Its SHA-256 differs from the source file (SQLite writes the backup itself); logical content identical: `fixture-v7`, integrity `ok`, 32 tables, 85 rows with identical per-table counts, identical booking row, bio `升级前` |
+  | Booking and profile preservation | PASS: after the upgrade 李女士 and 小陈 read the booking (confirmed, version 4, 90 min, visit `scheduled`, money `held`); booking row identical; bio `升级前`; among v7 tables only `audit_events` (+1 `fixture_upgrade`) and `meta` (+2 backup file and hash) changed; six new M08 tables; integrity `ok` |
+  | Messaging after upgrade | PASS: 王阿姨's inbox shows the seeded social conversation with 小林 (caller `viewer` and session-generation header present); 李女士 reads the booking thread (200) |
+  | Reset and demo clock | PASS: after a +15 min advance (simulated), reset restored `fixture-v8`, offset 0, no bookings (the booking returns 404), the fixture bio and the seeded conversation |
+  | Loopback-only operation | PASS: every server announced `127.0.0.1` only; a connection to the container's non-loopback address was refused |
+  | No observed outbound effects | PASS: only local requests were made; the automated no-network tests passed in CI |
+
+  No owner Windows installation, database, sandbox or backup was accessed or modified; no additional owner W1–W10 execution is required.
+- **Limitations:** unchanged and binding (§4, §6). **CR-010:** independent human review not performed; required before a real public launch. Not production readiness or approval for real-world operation.
+- **Status:** **M08 COMPLETE.** The next gate is a separate AUTH-M09-PLAN.
+
+## 8. Not authorized
+M09 planning (separate AUTH-M09-PLAN) or implementation; the comprehensive redesign, rewards, deployment; real data, external notifications or integrations; any access to the owner's Windows installations, databases, sandboxes or backups.

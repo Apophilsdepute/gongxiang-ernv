@@ -1,5 +1,21 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M08 COMPLETE — FORMALLY ACCEPTED, MERGED INTO MAIN AND POST-MERGE VERIFIED (MERGE-M08, 2026-12-03, Beijing time).**
+
+- **Accepted:** ACC-M08-B1, ACC-M08-B2, ACC-M08-B3 and final ACC-M08; WIN-M08-EVID (owner-executed and owner-reported W1–W10, all PASS). Accepted tested code `7640f50` (`7640f50b3ba5e3619334e050b5f713bc4cbc1e62`); fixture-v8.
+- **Merged:** PR #11 (`claude/determined-bohr-b2931m` → `main`; 30 feature commits, 95 files, +11,945 / −124), merged 2026-12-03 07:12:04 UTC with a normal merge commit under AUTH-M08-MERGE (head-SHA guarded).
+  - Merge commit `91b2210` (`91b221093c7d3ac57f15efda58f084cf9663ec97`): first parent `a4a6f87` (previous `main`), second parent `21e75b5` (accepted feature head); full feature history preserved; feature branch kept at `21e75b5`.
+  - Merged tree `27cab7f09b9e72651edf4fd79795ea7b18811541` = the accepted feature head. Every non-documentation file is identical to `7640f50`; no dependency, lockfile or workflow change.
+  - The MERGE-M08 commit that adds this paragraph is documentation only.
+- **CI (all attempt 1):** PR CI `47053718794` (all three jobs), `main` push CI `47055995813` (Linux and Windows unit; smoke skipped on push) and `main` manual dispatch `47058223099` (all three jobs) passed, both post-merge runs on `91b2210`. Vitest 2196/2196; Playwright 376/376; Windows smoke 30/30; audit 0.
+- **Isolated post-merge verification (executed by Claude in temporary directories on disposable databases; distinct from the owner's W1–W10):** fixture-v7 → fixture-v8 migration, backup with logically identical content, booking and profile preservation, messaging after upgrade, reset and demo-clock restoration, loopback-only operation and no observed outbound effects: all PASS. No owner Windows installation, database, sandbox or backup was accessed.
+- **Limitations (all binding):** L-M8-15 remediated within the demonstrated M08 server-side scope; L-M8-16 unresolved; **L-M8-17 OPEN** (temporary classroom-only); L-M8-18; L-B3-1…4 (classroom scope); L-B4-2; **L-B2-2 OPEN**; B1-L10/B1-L11 unresolved; B1-L3/B1-L4; O-05/O-06 OPEN; M01 AC8 PENDING; all other inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M08 CLASSROOM PROTOTYPE UNDER CR-010 — REQUIRED BEFORE REAL PUBLIC LAUNCH.** Not production readiness, security certification, public-launch or multi-device deployment authorization.
+- **NOT authorized:** M09 planning or implementation (separate AUTH-M09-PLAN); the comprehensive redesign, rewards, deployment; real data or external notifications; any access to the owner's Windows installations, databases, sandboxes or backups.
+- **Next:** a separate AUTH-M09-PLAN.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M08 FORMALLY ACCEPTED IN ITS ENTIRETY (ACC-M08, 2026-12-02, Beijing time); OWNER WINDOWS W1–W10 ALL PASS (WIN-M08-EVID, owner-reported). NOT MERGED — AWAITING A SEPARATE AUTH-M08-MERGE.**
 
 - **Accepted:** M08 as a whole, for the isolated, fictional classroom prototype: ACC-M08-B1, ACC-M08-B2, ACC-M08-B3 and final ACC-M08.
