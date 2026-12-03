@@ -1,6 +1,6 @@
 # M09 Batch 3 report: client
 
-**Status (2026-12-03, Beijing time): OD-M9-B3-T0 approved; BATCH 3 IMPLEMENTED AND VERIFIED; PRESENTED FOR ACC-M09-B3; NOT ACCEPTED.** §0 is the T0 record.
+**Status (2026-12-03, Beijing time): ACC-M09-B3 RECORDED (conditional on documentation CI `47186024274`: attempt 1 Windows unit timeout, attempt 2 passed under AUTH-M09-B3-CI-1); D-M9-B3-1…4 and the review dispositions accepted within classroom scope; runbook W4 and W6 corrected (§1.7). M09 as a whole NOT accepted — owner W1–W10 pending.** §0 is the T0 record.
 
 ## 0. T0
 
@@ -120,10 +120,13 @@ No Critical, High or Medium. The server change matches the OD-M9-B3-T0 safeguard
 | T0 push CI `47170865747` | `b5df0bb` (documentation) | passed; confirmed before the Batch 3 push |
 | Push CI `47178096350` | `bcdbfb6` | **passed, attempt 1**: Linux Vitest 2365/2365 and Playwright 420/420; Windows unit 2365/2365 (unchanged 30 s default); Windows smoke skipped on push |
 | Manual dispatch `47182512235` (the single dispatch) | `bcdbfb6` (unchanged) | **passed, attempt 1**: Linux Vitest 2365/2365 and Playwright 420/420; Windows unit 2365/2365; Windows smoke **36/36** (30 accepted + 6 new) |
+| Documentation CI `47186024274` | `a6e16f1` (documentation only) | attempt 1: Linux passed; **Windows unit failed** — one timeout in the accepted `bookings-privacy.test.ts` leak scan (about 35.2 s against the 30 s default; ~0.5 s in the dispatch). Attempt 2 (AUTH-M09-B3-CI-1, Windows unit job only, the single authorized rerun): **passed**, 2365/2365, the same test 374 ms |
+
+The attempt 1 failure stays in the record. It is a recurrence under L-B2-2 and the inherited Windows timing limitations (L-M8-16, B1-L10); the cause is unconfirmed and runner contention is not claimed. No code, test, dependency, workflow or timeout change was made.
 
 No push was made while a run was active. The documentation close-out commit that records this is not tested code.
 
 ### 1.7 Owner Windows runbook
-`docs/engineering/M09_WINDOWS_RUNBOOK.md`: `C:\gx-m09-sandbox`, port 8799, W1 from `main` `614c7d1` (fixture-v8) to `bcdbfb6` (fixture-v9), W1–W10 per `M09_PLAN.md` §J. Not executed by the implementing agent.
+`docs/engineering/M09_WINDOWS_RUNBOOK.md`: `C:\gx-m09-sandbox`, port 8799, W1 from `main` `614c7d1` (fixture-v8) to `bcdbfb6` (fixture-v9), W1–W10 per `M09_PLAN.md` §J. Not executed by the implementing agent. **ACC-M09-B3 corrections:** W4 uses the two distinct seeded moderation cases (remove the private post, approve the genuine false positive, check both notices; no instruction to approve privacy-violating content); the acting person is cleared before W6 only by logout and login, never by reset (reserved for W10).
 
 **For owner decision (ACC-M09-B3):** D-M9-B3-1…4 and the review dispositions in §1.4. **NOT authorized:** final ACC-M09, a PR, a merge or any change to `main`, M10, the comprehensive redesign, rewards, deployment, owner Windows access. CR-011: independent human review not performed.

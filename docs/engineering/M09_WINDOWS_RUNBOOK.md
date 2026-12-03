@@ -41,7 +41,7 @@
    ```
 6. `Get-Content .\.env.local` shows `DEMO_MODE=1`, your passcode and `PORT=8799`.
 
-**App address:** `http://127.0.0.1:8799/`. **Stop the server** with Ctrl+C. **Acting as someone:** 我的 → 演示入口 → 操作员登录 → 切换虚构角色. **Clearing the acting person** (needed for the OPS simulation in W6): OPS console → 重置为初始测试数据, or log out and log in again as operator without choosing a person. **Fictional people:** 王阿姨 (own account; recipient 王阿姨 herself), 李女士 (manager of 李奶奶, who has no account), 小陈, 小周 (restricted in the fixture), 小林, 审核员 赵老师 (moderator).
+**App address:** `http://127.0.0.1:8799/`. **Stop the server** with Ctrl+C. **Acting as someone:** 我的 → 演示入口 → 操作员登录 → 切换虚构角色. **Clearing the acting person** (needed for the OPS simulation in W6): log out (OPS console → 退出), then 操作员登录 again **without** choosing a person. Do **not** use 重置为初始测试数据 for this: reset would erase the W3–W5 state that W6 checks; reset is used only in W10. **Fictional people:** 王阿姨 (own account; recipient 王阿姨 herself), 李女士 (manager of 李奶奶, who has no account), 小陈, 小周 (restricted in the fixture), 小林, 审核员 赵老师 (moderator).
 
 ## 3. Checks
 
@@ -56,11 +56,12 @@ Without choosing a person (or after 退出): open 社区 (the default tab), then
 ### W3 — publish, like, comment, reply, follow and the 关注 feed
 As 小林: 社区 → 发布动态 → write a short text, pick one scenery picture → 发布. **Expected:** the post appears at the top of 全部. Open 小陈's park-walk post → 点赞 (the count rises), write a comment → 发表评论, then 回复 on a comment. Open 小陈's profile (tap the name) → 关注 → back in 社区, 关注 lists 小陈's posts. 我的 → 我的动态 shows your new post as 已发布.
 
-### W4 — screening and moderation
-1. As 小林: 发布动态 with the text `我的手机 138 0013 8000` → **Expected:** it is accepted but shown in 我的动态 as 审核中 and is absent from 全部.
-2. Edit one of your visible posts and add `请私下转账付款` → **Expected:** a refusal naming the category; nothing changes.
-3. As 审核员: 我的 → 社区内容审核 → open the held post. **Expected:** the text, the matched rule ids and the author's role label only (no name or handle). Choose 批准 → 提交决定 stays disabled until 我确认这是误判 is ticked. Alternatively choose 移除 with a reason.
-4. **Expected:** 小林's 消息 → 通知 shows the decision; after 批准 the post appears in 全部; after 移除 it stays out and 我的动态 shows 已移除 with the reason.
+### W4 — screening and moderation (two distinct seeded cases)
+1. **Screening:** as 小林: 发布动态 with the text `我的手机 138 0013 8000` → **Expected:** it is accepted but shown in 我的动态 as 审核中 and is absent from 全部. Leave it held (it is genuine private information; do not approve it).
+2. **Prohibited edit refused:** edit one of 小林's visible posts and add `请私下转账付款` → **Expected:** a refusal naming the category (平台外付款); the post is unchanged.
+3. **Remove a genuine privacy violation:** as 审核员: 我的 → 社区内容审核 → open the seeded held post by 小周 (it contains a phone number and a home address: `13812345678 … 幸福路18号3单元502室`). **Expected:** the text, the matched rules `R-PRIVATE-PHONE, R-PRIVATE-ADDRESS` and the author's role label only (no name or handle). Choose 移除, reason **隐私信息** (`private_information`) → 提交决定. Do **not** approve this post.
+4. **Approve a genuine false positive:** open the seeded held post by 李女士 about the 书法交流 at the fictional 社区活动中心2号楼活动室 (a public venue, matched only by `R-PRIVATE-ADDRESS`). Choose 批准 → **Expected:** 提交决定 stays disabled until 我确认这是误判（不是违规内容） is ticked; ticking it records the false-positive finding with the required acknowledgement for `R-PRIVATE-ADDRESS`. Submit.
+5. **Expected notifications and visibility:** as 小周: 消息 → 通知 shows 你的内容已被移除 (with the reason), and 我的动态 shows the post 已移除 · 隐私信息; it never appears in 全部. As 李女士: 消息 → 通知 shows 你的内容已通过审核, and the post now appears in 全部.
 
 ### W5 — manager withdrawal takes 小陈's post down
 1. In a **second window** (InPrivate), as 小陈 (or a guest), open 小陈's tea post with the 李奶奶 illustration; leave it open.
@@ -68,10 +69,10 @@ As 小林: 社区 → 发布动态 → write a short text, pick one scenery pict
 3. **Expected:** within a few seconds the second window shows 媒体授权已撤回，此图片不再显示 (or the post becomes unavailable); the post is gone from 全部 and from 小陈's profile; opening the picture's address directly shows nothing. As 小陈: 消息 → 通知 shows 你的动态因媒体授权撤回而下架; 我的动态 marks the post 媒体授权已撤回.
 
 ### W6 — OPS simulated grant for 李奶奶; the old post stays withdrawn
-1. Clear the acting person (see §2), stay logged in as operator: OPS console → 模拟受助老人媒体授权. **Expected:** only 李奶奶 is offered; the publisher list has no 审核员 and no restricted 小周; the label says 模拟 … 非真实同意.
+1. Clear the acting person by **logging out and logging in again as operator without choosing a person** (see §2; never by reset). OPS console → 模拟受助老人媒体授权. **Expected:** only 李奶奶 is offered; the publisher list has no 审核员 and no restricted 小周; the label says 模拟 … 非真实同意.
 2. Grant 小陈 photos, scope 仅所选图片, tick one picture → 授权（模拟）.
-3. If a person is still selected, the panel shows 请先清除当前模拟身份 instead and offers no grant.
-4. As 小陈: 发布动态 → the 李奶奶 picture is now offered as 已获模拟授权 → publish. **Expected:** the new post is visible; the post withdrawn in W5 stays withdrawn.
+3. If a person is still selected, the panel shows 请先清除当前模拟身份 instead and offers no grant (clear it by logging out and in, as in step 1, not by reset).
+4. As 小陈: 发布动态 → the 李奶奶 picture is now offered as 已获模拟授权 → publish. **Expected:** the new post is visible; the post withdrawn in W5 stays withdrawn, and the W5 withdrawal is still listed (已撤回 · 家属保护性撤回) in the authorization records. All earlier W3–W5 changes are still present.
 
 ### W7 — reports, neutral reporter view, conflict of interest
 As 小陈: open a comment by 小林 → 举报 → category 骚扰 → 提交举报. **Expected:** only 举报已提交; the comment stays visible (reports never hide content). As 审核员: 社区内容审核 → the report shows the category count, never the reporter. Choose 保留并关闭举报 (tick 我确认这是误判) or 移除. Then: as 审核员, publish a post and have 小林 report it → **Expected:** this item never appears in the 审核员's own queue.
