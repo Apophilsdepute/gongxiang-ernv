@@ -406,11 +406,11 @@ describe('D3 meeting detail gate (OD-M6-7)', () => {
 describe('fixture and reset (PR-044)', () => {
   it('reset clears bookings, consents and ledger and restores the venue catalogue', async () => {
     const { resetToFixture } = await import('../../src/store/reset.ts');
-    const { fixtureV6 } = await import('../../src/domain/fixture.ts');
+    const { fixtureV6, fixtureV10Core } = await import('../../src/domain/fixture.ts');
     const id = agreedPathB(store);
     confirmBooking(store, id, PLACES.homeLi);
     resetToFixture(store, { actor: 'operator' });
-    expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV6()));
+    expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV10Core()));
     for (const t of ['bookings', 'visit_consents', 'mock_ledger_entries']) expect(countRows(store, t), t).toBe(0);
     expect(countRows(store, 'meeting_places')).toBe(7);
   });

@@ -83,7 +83,7 @@ const decline = (id: string, by = 'p-wang') =>
 
 describe('fresh fixture-v8: seeds, schema and coherence', () => {
   it('seeds two social threads, three messages and one handle per account; everything is coherent', () => {
-    expect(get<{ n: number }>('SELECT count(*) AS n FROM member_handles').n).toBe(6);
+    expect(get<{ n: number }>('SELECT count(*) AS n FROM member_handles').n).toBe(7);
     expect(get<{ state: string }>('SELECT state FROM threads WHERE id = ?', V8_SEED_THREADS.request).state).toBe('requested');
     expect(get<{ state: string; version: number }>('SELECT state, version FROM threads WHERE id = ?', V8_SEED_THREADS.conversation)).toEqual({ state: 'accepted', version: 2 });
     expect(get<{ n: number }>('SELECT count(*) AS n FROM messages').n).toBe(3);

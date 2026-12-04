@@ -1,7 +1,7 @@
 // M02 T5: operator-only simulated verification, risk restriction, manager requests and
 // the simulated recipient confirmation (Q1, Q2, Q4; P-05, P-06; AT-06, AT-18).
 import { afterEach, describe, expect, it } from 'vitest';
-import { fixtureV2, fixtureV6 } from '../../src/domain/fixture.ts';
+import { fixtureV2, fixtureV6, fixtureV10Core } from '../../src/domain/fixture.ts';
 import { makeTestApp, TEST_PASSCODE } from '../support/app.ts';
 import { canonical } from '../support/canonical.ts';
 import { client } from '../support/client.ts';
@@ -83,7 +83,7 @@ describe('GET /api/ops/accounts (operator-only projection)', () => {
     const { status, body } = await json(await (await operator()).get('/api/ops/accounts'));
     expect(status).toBe(200);
     expect(body.accounts.map((a: { id: string }) => a.id)).toEqual(
-      fixtureV2().personas.filter((p) => p.kind === 'account').map((p) => p.id),
+      fixtureV10Core().personas.filter((p) => p.kind === 'account').map((p) => p.id),
     );
     expect(body.accounts.find((a: { id: string }) => a.id === 'p-chen')).toMatchObject({
       display_name: '小陈',
@@ -340,6 +340,6 @@ describe('reset restores everything changed through the operator APIs', () => {
     await request(op, 'r-li', 'p-moderator');
     const token = (await (await op.post('/api/ops/reset-intent')).json()).token;
     expect((await op.post('/api/ops/reset', { token, confirmText: 'RESET' })).status).toBe(200);
-    expect(canonical(t.store.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // OD-14: current baseline; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
+    expect(canonical(t.store.dumpFixtureTables())).toEqual(canonical(fixtureV10Core())); // OD-14: current baseline; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
   });
 });

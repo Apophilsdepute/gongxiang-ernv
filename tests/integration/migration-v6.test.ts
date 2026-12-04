@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { fixtureV6, V6_TABLES, v6MeetingPlaces } from '../../src/domain/fixture.ts';
+import { fixtureV6, fixtureV10Core, V6_TABLES, v6MeetingPlaces } from '../../src/domain/fixture.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { foreignKeyViolations, V6_OBJECTS } from '../../src/store/schema.ts';
 import { databaseFingerprint, type UpgradeHooks, V6_BACKUP_META } from '../../src/store/upgrade.ts';
@@ -67,22 +67,22 @@ describe('successful v5→v6 upgrade preserves all M05 data', () => {
     const proposals = rowsOf(dbFile(), 'proposals');
     const audits = rowsOf(dbFile(), 'audit_events');
     const s = openV6();
-    expect(s.meta('fixture_version')).toBe('fixture-v9'); // M07 baseline (DV-5)
+    expect(s.meta('fixture_version')).toBe('fixture-v10'); // M07 baseline (DV-5)
     expect(rowsOf(dbFile(), 'proposals')).toEqual(proposals);
     expect(s.getPersona('p-wang')!.bio).toBe('升级前编辑过的简介');
     expect(checksum({ m: s.dumpFixtureTables().meeting_places })).toBe(checksum({ m: v6MeetingPlaces() }));
     for (const t of ['bookings', 'visit_consents', 'mock_ledger_entries']) expect(rowsOf(dbFile(), t), t).toEqual([]);
     expect(foreignKeyViolations(s.db)).toEqual([]);
     const [name] = v5Backups();
-    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-') && !f.startsWith('demo-fixture-v7-') && !f.startsWith('demo-fixture-v8-'))).toEqual([name]); // M07 baseline (DV-5)
+    expect(backups().filter((f) => !f.startsWith('demo-fixture-v6-') && !f.startsWith('demo-fixture-v7-') && !f.startsWith('demo-fixture-v8-') && !f.startsWith('demo-fixture-v9-'))).toEqual([name]); // M07 baseline (DV-5)
     const file = join(backupsDir(), name!);
     expect(fingerprintOf(file)).toBe(before);
     expect(metaOf(file, 'fixture_version')).toBe('fixture-v5');
     expect(s.meta(V6_BACKUP_META.file)).toBe(`backups/${name}`);
     expect(s.meta(V6_BACKUP_META.sha256)).toBe(sha256(file));
     const events = s.auditEvents();
-    expect(events).toHaveLength(audits.length + 4); // M07 baseline (DV-5)
-    expect(JSON.parse(events.at(-4)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
+    expect(events).toHaveLength(audits.length + 5); // M07 baseline (DV-5)
+    expect(JSON.parse(events.at(-5)!.detail)).toEqual({ from: 'fixture-v5', to: 'fixture-v6', backup_file: `backups/${name}`, backup_sha256: sha256(file) }); // M07 baseline (DV-5)
   });
 
   it('is a no-op on the next open; a fresh database is seeded directly at fixture-v6 with every M06 object', () => {
@@ -99,7 +99,7 @@ describe('successful v5→v6 upgrade preserves all M05 data', () => {
     const s = openV6();
     const names = new Set((s.db.prepare('SELECT name FROM sqlite_master').all() as { name: string }[]).map((r) => r.name));
     for (const n of [...V6_TABLES, ...V6_OBJECTS]) expect(names.has(n), n).toBe(true);
-    expect(checksum(s.dumpFixtureTables())).toBe(checksum(fixtureV6()));
+    expect(checksum(s.dumpFixtureTables())).toBe(checksum(fixtureV10Core()));
   });
 });
 
@@ -112,7 +112,7 @@ describe('faults and refusals leave fixture-v5 untouched', () => {
       open = undefined;
       expect(fingerprintOf(dbFile())).toBe(before);
       expect(v5Backups()).toHaveLength(1);
-      expect(openV6().meta('fixture_version')).toBe('fixture-v9'); // M07 baseline (DV-5)
+      expect(openV6().meta('fixture_version')).toBe('fixture-v10'); // M07 baseline (DV-5)
     });
   }
 

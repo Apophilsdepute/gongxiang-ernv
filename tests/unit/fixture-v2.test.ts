@@ -9,7 +9,7 @@ import {
   fixtureV2,
   V2_TABLES,
 } from '../../src/domain/fixture.ts';
-import { PERSONAS } from '../../src/domain/personas.ts';
+import { PERSONAS_BASE as PERSONAS } from '../../src/domain/personas.ts';
 import { canReadRecipient } from '../../src/domain/recipients.ts';
 import { type AccountState, capabilitiesOf } from '../../src/domain/verification.ts';
 

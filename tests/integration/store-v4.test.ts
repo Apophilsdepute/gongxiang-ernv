@@ -12,7 +12,7 @@ import {
   FIXTURE_ORDER_REFS,
   FIXTURE_TABLES,
   fixtureV3,
-  fixtureV4, fixtureV6,
+  fixtureV4, fixtureV6, fixtureV10Core,
   V3_TABLES,
   V4_ADDED_ORDER_IDS,
   V4_TABLES,
@@ -58,9 +58,9 @@ function discover(viewerId: string, now: Date) {
 
 describe('fixture-v4 seed', () => {
   it('seeds all eleven tables exactly, labelled fixture-v4, FK-consistent, no audit events', () => {
-    expect(FIXTURE_TABLES).toHaveLength(50); // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
-    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
-    expect(store.meta('fixture_version')).toBe('fixture-v9'); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(FIXTURE_TABLES).toHaveLength(63); // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
+    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV10Core())); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
+    expect(store.meta('fixture_version')).toBe('fixture-v10'); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents()).toEqual([]);
   });
@@ -307,8 +307,8 @@ describe('reset over fixture-v4 (AC8, P-17)', () => {
     for (const t of [...V4_TABLES, 'orders'] as const) {
       expect(checksum({ [t]: store.dumpFixtureTables()[t] }), t).not.toBe(checksum({ [t]: fixtureV4()[t] }));
     }
-    expect(resetToFixture(store, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v9', resetEpoch: 1 }); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
-    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
+    expect(resetToFixture(store, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v10', resetEpoch: 1 }); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(canonical(store.dumpFixtureTables())).toEqual(canonical(fixtureV10Core())); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
     expect(foreignKeyViolations(store.db)).toEqual([]);
     expect(store.auditEvents().map((e) => e.operation)).toEqual(['order_created', 'demo_reset']);
   });
@@ -333,7 +333,7 @@ describe('reset over fixture-v4 (AC8, P-17)', () => {
     const dump = store.dumpFixtureTables();
     const added = v4AddedOrderRows();
     for (const t of V3_TABLES) {
-      const extra = t === 'orders' ? added.orders : t === 'order_screenings' ? added.order_screenings : [];
+      const extra = t === 'orders' ? added.orders : t === 'order_screenings' ? added.order_screenings : t === 'role_grants' ? fixtureV10Core().role_grants.slice(1) : [];
       expect(checksum({ [t]: dump[t] }), t).toBe(checksum({ [t]: [...fixtureV3()[t], ...extra] }));
     }
   });

@@ -20,6 +20,9 @@
 // fixture-v9 (M09) = fixture-v8 unchanged + fifteen community tables: the synthetic media catalogue, three
 // simulated media authorizations (one revoked, with its takedown and withdrawn post), nine posts (two held
 // for W4, one deleted), comments, likes, follows, one open report and social notices (M09_PLAN.md §E.2).
+// fixture-v10 (M10) = fixture-v9 unchanged + the second fictional moderator (persona, active status, phone and
+// identity checks, moderator grant, member handle; OD-M10-21) + thirteen EMPTY M10 tables (M10_PLAN.md §E.1,
+// §E.2, §Q; OD-M10-22: no seeded reviews, plans, signals or enforcement rows).
 import type { BookingRow, ConsentRow, LedgerRow, MeetingPlaceRow } from './booking.ts';
 import type { CompanionProfileRow } from './companions.ts';
 import type {
@@ -61,7 +64,10 @@ import type {
 } from './visits.ts';
 import type { CaseStatus, ModDecision, OrderStatus, ReasonCode, Role } from './order-rules.ts';
 import type { OrderFields } from './orders.ts';
-import { type Persona, PERSONAS } from './personas.ts';
+import type { AccountNoticeRow, AppealRow, EnforcementActionRow, EnforcementLiftRow, EnforcementReviewRow, RiskSignalRow } from './enforcement.ts';
+import { type Persona, PERSONAS_BASE, V10_PERSONAS } from './personas.ts';
+import type { FavoriteRow, RebookLinkRow, RecurringInstanceRow, RecurringPlanRow } from './repeat.ts';
+import type { BookingReviewRow, ReviewDecisionRow, ReviewReportRow } from './reviews.ts';
 import type { AuthStatus } from './recipients.ts';
 import { type CaseSeverity, RULES_VERSION, type ScreeningOutcome } from './screening.ts';
 import type { AccountStatus, CheckResult, CheckType } from './verification.ts';
@@ -75,8 +81,9 @@ export const FIXTURE_V6_VERSION = 'fixture-v6';
 export const FIXTURE_V7_VERSION = 'fixture-v7';
 export const FIXTURE_V8_VERSION = 'fixture-v8';
 export const FIXTURE_V9_VERSION = 'fixture-v9';
+export const FIXTURE_V10_VERSION = 'fixture-v10';
 /** The current baseline that seeding and reset restore. */
-export const FIXTURE_VERSION = FIXTURE_V9_VERSION;
+export const FIXTURE_VERSION = FIXTURE_V10_VERSION;
 
 /**
  * Every table restored by reset, in insertion order (parents first).
@@ -134,6 +141,19 @@ export const FIXTURE_TABLES = [
   'media_takedowns',
   'social_notifications',
   'notice_reads',
+  'favorites',
+  'rebook_links',
+  'recurring_plans',
+  'recurring_instances',
+  'booking_reviews',
+  'review_decisions',
+  'review_reports',
+  'risk_signals',
+  'enforcement_actions',
+  'enforcement_reviews',
+  'appeals',
+  'enforcement_lifts',
+  'account_notices',
 ] as const;
 export type FixtureTable = (typeof FIXTURE_TABLES)[number];
 
@@ -192,6 +212,27 @@ export const V9_TABLES = [
   'social_notifications',
   'notice_reads',
 ] as const;
+/**
+ * Tables that fixture-v10 adds on top of fixture-v9 (M10), parents first. Every M10 index and trigger is
+ * defined on one of these tables, so dropping them removes every M10 object.
+ */
+export const V10_TABLES = [
+  'favorites',
+  'rebook_links',
+  'recurring_plans',
+  'recurring_instances',
+  'booking_reviews',
+  'review_decisions',
+  'review_reports',
+  'risk_signals',
+  'enforcement_actions',
+  'enforcement_reviews',
+  'appeals',
+  'enforcement_lifts',
+  'account_notices',
+] as const;
+/** Earlier tables that fixture-v10 extends with counted rows (the second moderator; §E.3 step 6). */
+export const V10_EXTENDED_TABLES = ['personas', 'account_status', 'mock_verifications', 'role_grants', 'member_handles'] as const;
 
 export type AccountStatusRow = { persona_id: string; status: AccountStatus; reason_code: string | null; since: string };
 export type MockVerificationRow = {
@@ -304,8 +345,8 @@ export type FixtureV8Data = FixtureV7Data & {
   blocks: BlockRow[];
   message_reports: MessageReportRow[];
 };
-/** The current fixture shape (fixture-v9). */
-export type FixtureData = FixtureV8Data & {
+/** The fixture-v9 shape (M09). */
+export type FixtureV9Data = FixtureV8Data & {
   media_assets: MediaAssetRow[];
   media_asset_subjects: MediaAssetSubjectRow[];
   media_authorizations: MediaAuthorizationRow[];
@@ -322,10 +363,26 @@ export type FixtureData = FixtureV8Data & {
   social_notifications: SocialNotificationRow[];
   notice_reads: NoticeReadRow[];
 };
+/** The current fixture shape (fixture-v10). */
+export type FixtureData = FixtureV9Data & {
+  favorites: FavoriteRow[];
+  rebook_links: RebookLinkRow[];
+  recurring_plans: RecurringPlanRow[];
+  recurring_instances: RecurringInstanceRow[];
+  booking_reviews: BookingReviewRow[];
+  review_decisions: ReviewDecisionRow[];
+  review_reports: ReviewReportRow[];
+  risk_signals: RiskSignalRow[];
+  enforcement_actions: EnforcementActionRow[];
+  enforcement_reviews: EnforcementReviewRow[];
+  appeals: AppealRow[];
+  enforcement_lifts: EnforcementLiftRow[];
+  account_notices: AccountNoticeRow[];
+};
 
 /** FROZEN fixture-v1 baseline (M01). Fresh deep copy. */
 export function fixtureV1(): FixtureV1Data {
-  return { personas: PERSONAS.map((p) => ({ ...p })) };
+  return { personas: PERSONAS_BASE.map((p) => ({ ...p })) };
 }
 
 /** Fixed timestamp for every seeded row, so the checksum is deterministic. */
@@ -340,12 +397,12 @@ const passed = (persona_id: string, checks: CheckType[]): MockVerificationRow[] 
     evidence_ref_mock: `mock-ev-${persona_id.replace(/^p-/, '')}-${check_type}`,
   }));
 
-const ACCOUNT_IDS = PERSONAS.filter((p) => p.kind === 'account').map((p) => p.id);
+const ACCOUNT_IDS = PERSONAS_BASE.filter((p) => p.kind === 'account').map((p) => p.id);
 
 /** fixture-v2 baseline (M02 plan §4.4). FROZEN. Fresh deep copy. */
 export function fixtureV2(): FixtureV2Data {
   return {
-    personas: PERSONAS.map((p) => ({ ...p })),
+    personas: PERSONAS_BASE.map((p) => ({ ...p })),
     account_status: ACCOUNT_IDS.map((persona_id) => ({
       persona_id,
       status: 'active',
@@ -1061,7 +1118,54 @@ export function v9CommunitySeeds(): Pick<FixtureData, (typeof V9_TABLES)[number]
   };
 }
 
-/** fixture-v9 baseline (M09): fixture-v8 unchanged plus the community seeds. */
-export function fixtureV9(): FixtureData {
+/** fixture-v9 baseline (M09): fixture-v8 unchanged plus the community seeds. FROZEN. */
+export function fixtureV9(): FixtureV9Data {
   return { ...fixtureV8(), ...v9CommunitySeeds() };
+}
+
+/** The opaque member handle of the fixture-v10 second moderator (OD-M8-10: one per account, not derived from the id). */
+export const V10_MEMBER_HANDLES: Readonly<Record<string, string>> = {
+  'p-moderator-2': 'mb-6e2c8a4f1d9b3570',
+};
+
+/**
+ * The EXACT rows fixture-v10 adds to earlier tables (the second moderator; OD-M10-21, T0-Q3). The v9→v10
+ * migration inserts exactly these; the accepted chain-preservation tests remove exactly these and nothing
+ * else (tests/support/m10-fixture-v9.ts). Fresh deep copy.
+ */
+export function v10Seeds(): Pick<FixtureData, (typeof V10_EXTENDED_TABLES)[number]> {
+  const ids = V10_PERSONAS.map((p) => p.id);
+  return {
+    personas: V10_PERSONAS.map((p) => ({ ...p })),
+    account_status: ids.map((persona_id) => ({ persona_id, status: 'active', reason_code: null, since: FIXTURE_TIME })),
+    mock_verifications: ids.flatMap((id) => passed(id, ['phone', 'identity'])),
+    role_grants: ids.map((persona_id) => ({ persona_id, role: 'moderator', origin: 'fixture_seed', granted_at: FIXTURE_TIME })),
+    member_handles: Object.entries(V10_MEMBER_HANDLES).map(([account_id, handle]) => ({ account_id, handle })),
+  };
+}
+
+/** The thirteen M10 tables, empty (OD-M10-22). */
+export function v10EmptyTables(): Pick<FixtureData, (typeof V10_TABLES)[number]> {
+  return Object.fromEntries(V10_TABLES.map((t) => [t, []])) as unknown as Pick<FixtureData, (typeof V10_TABLES)[number]>;
+}
+
+/** fixture-v10 baseline (M10): fixture-v9 unchanged plus the second moderator's rows and the empty M10 tables. */
+export function fixtureV10(): FixtureData {
+  const base = fixtureV9();
+  const add = v10Seeds();
+  return {
+    ...base,
+    personas: [...base.personas, ...add.personas],
+    account_status: [...base.account_status, ...add.account_status],
+    mock_verifications: [...base.mock_verifications, ...add.mock_verifications],
+    role_grants: [...base.role_grants, ...add.role_grants],
+    member_handles: [...base.member_handles, ...add.member_handles],
+    ...v10EmptyTables(),
+  };
+}
+
+/** The current baseline restricted to the fixture-v6 table set (the audited reset checksum set; §Q.7). */
+export function fixtureV10Core(): FixtureV6Data {
+  const later = new Set<string>([...V7_TABLES, ...V8_TABLES, ...V9_TABLES, ...V10_TABLES]);
+  return Object.fromEntries(Object.entries(fixtureV10()).filter(([k]) => !later.has(k))) as FixtureV6Data;
 }

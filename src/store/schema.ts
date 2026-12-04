@@ -6,7 +6,7 @@
 // a reset that does not know these tables fails as a whole instead of half-succeeding
 // (M02 plan §4.3, §9.1).
 import type { DatabaseSync } from 'node:sqlite';
-import type { FixtureData, OrderRow } from '../domain/fixture.ts';
+import { type FixtureData, type OrderRow, V10_TABLES } from '../domain/fixture.ts';
 import { APPROVE_REASONS, CASE_STATUSES, MOD_DECISIONS, ORDER_STATUSES, REJECT_REASONS, ROLES } from '../domain/order-rules.ts';
 import {
   AREA_CODES,
@@ -132,6 +132,46 @@ import {
   STORED_OUTCOMES,
 } from '../domain/community.ts';
 import { COMMUNITY_SCREENING_VERSION, STORABLE_RULE_IDS } from '../domain/community-screening.ts';
+import {
+  ACCOUNT_NOTICE_KINDS,
+  APPEAL_BLOCK_REASONS,
+  APPEAL_OUTCOMES,
+  APPEAL_STATEMENT_MAX,
+  APPEAL_STATUSES,
+  APPEAL_TARGET_KINDS,
+  APPEAL_WINDOW_DAYS,
+  AUTOMATION_COOLDOWN_DAYS,
+  ENFORCEMENT_KINDS,
+  ENFORCEMENT_ORIGINS,
+  ENFORCEMENT_REVIEW_DECISIONS,
+  ENFORCEMENT_REVIEW_STATUSES,
+  ENFORCEMENT_REVIEW_TRIGGERS,
+  ENFORCEMENT_SCOPES,
+  EVIDENCE_KINDS,
+  LIFT_BASES,
+  REVIEW_ITEM_PRIORITY_MAX,
+  RISK_MAX_HOURS,
+  SIGNAL_DEDUP_DAYS,
+  SIGNAL_SOURCE_KINDS,
+  SIGNALS,
+} from '../domain/enforcement.ts';
+import { END_REASON_BY, PLAN_END_REASONS, PLAN_ENDED_BY, PLAN_STATUSES, RECURRENCE_MAX_INSTANCES } from '../domain/repeat.ts';
+import {
+  REVIEW_AUTHOR_ROLES,
+  REVIEW_DECISION_ACTIONS,
+  REVIEW_ELIGIBLE_CLOSE_REASONS,
+  REVIEW_REMOVE_REASONS,
+  REVIEW_REPORT_OUTCOMES,
+  REVIEW_REPORT_REASONS,
+  REVIEW_REPORT_STATUSES,
+  REVIEW_SCREENING_VERSION,
+  REVIEW_SIDES,
+  REVIEW_STATUSES,
+  REVIEW_STORABLE_RULE_IDS,
+  REVIEW_TAGS,
+  REVIEW_TAGS_MAX,
+  REVIEW_TEXT_MAX,
+} from '../domain/reviews.ts';
 import {
   AUTH_STATUSES,
   GRANTED_VIA,
@@ -803,6 +843,20 @@ export const V6_OBJECTS = [
 
 /** Rows of these tables are deleted children-first; insertion is the reverse. */
 const DELETE_ORDER = [
+  // M10 (fixture-v10): children first.
+  'account_notices',
+  'enforcement_lifts',
+  'appeals',
+  'enforcement_reviews',
+  'enforcement_actions',
+  'risk_signals',
+  'review_reports',
+  'review_decisions',
+  'booking_reviews',
+  'recurring_instances',
+  'recurring_plans',
+  'rebook_links',
+  'favorites',
   // M09 (fixture-v9): children first (posts → revisions is a deferred key, checked at COMMIT).
   'notice_reads',
   'social_notifications',
@@ -996,6 +1050,18 @@ export function insertFixture(db: DatabaseSync, data: Partial<FixtureData>): voi
   ins('demo_clock', DEMO_CLOCK_COLUMNS, data.demo_clock);
   insertMessagingRows(db, data);
   insertCommunityRows(db, data);
+  insertM10Rows(db, data);
+}
+
+/**
+ * M10 (fixture-v10): the M10 tables are seeded EMPTY (OD-M10-22). Any stored M10 row has no replayable path
+ * through the transition guards here, so a non-empty part throws rather than bypassing a guard.
+ */
+function insertM10Rows(db: DatabaseSync, data: Partial<FixtureData>): void {
+  void db;
+  for (const t of V10_TABLES) {
+    if ((data[t] ?? []).length > 0) throw new Error(`insertM10Rows: stored ${t} rows have no replayable path (fixture-v10 seeds none)`);
+  }
 }
 
 /** Column orders of the M08 tables. */
@@ -2845,6 +2911,651 @@ export const M09_COHERENCE_SQL: Readonly<Record<string, string>> = {
 export function m09CoherenceProblems(db: DatabaseSync): string[] {
   const out: string[] = [];
   for (const [rule, sql] of Object.entries(M09_COHERENCE_SQL)) {
+    for (const r of db.prepare(sql).all() as { id: string }[]) out.push(`${rule}:${r.id}`);
+  }
+  return out;
+}
+
+// ---- M10 fixture-v10 (M10_PLAN.md §E.1, §Q; AUTH-M10-B1 T2) --------------------------------------------------
+//
+// Thirteen STRICT tables with the M05+ guard pattern. STRUCTURAL ONLY: the guards refuse impossible rows and
+// illegal transitions; live authorization (current manager authority, restriction, blocks, windows on the demo
+// clock, conflicts of interest beyond the parties) is the trusted store's job (Batch 2). Every table is
+// append-only or transition-only, and deleted only by the fixture reset.
+
+/** SQL: ISO time `x` plus a fixed SQLite modifier, in the Date#toISOString format. */
+const ISO_PLUS = (x: string, modifier: string) => `strftime('%Y-%m-%dT%H:%M:%fZ', ${x}, '${modifier}')`;
+const DATE_GLOB = "'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'";
+/** SQL: `acct` is the companion, requester or recipient self-account of booking `b` (stored parties only). */
+const BOOKING_PARTY = (b: string, acct: string) =>
+  `EXISTS (SELECT 1 FROM bookings pb LEFT JOIN recipient_profiles pr ON pr.id = pb.recipient_id
+     WHERE pb.id = ${b} AND ${acct} IN (pb.companion_account_id, pb.requester_account_id, pr.self_account_id))`;
+const REVIEW_ELIGIBLE_VISIT = (b: string) =>
+  `EXISTS (SELECT 1 FROM visits v WHERE v.booking_id = ${b} AND v.state = 'closed' AND v.close_reason IN ${sqlIn(REVIEW_ELIGIBLE_CLOSE_REASONS)})`;
+const OPEN_DISPUTE = (b: string) => `EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id = ${b} AND d.status = 'open')`;
+const BAD_REVIEW_RULE_IDS = (col: string) =>
+  `EXISTS (SELECT 1 FROM json_each(${col}) j WHERE j.type IS NOT 'text' OR j.value NOT IN ${sqlIn(REVIEW_STORABLE_RULE_IDS)})`;
+/** SQL: the manager authorization `m` row is an active authority of `acct` over recipient `r`. */
+const ACTIVE_MANAGER = (acct: string, r: string) =>
+  `EXISTS (SELECT 1 FROM manager_authorizations m WHERE m.recipient_id = ${r} AND m.manager_account_id = ${acct} AND m.status = 'active')`;
+/** SQL: an instance of plan `plan` other than `self` is outstanding (§Q.2: offered, agreed or booking_pending). */
+const OUTSTANDING_SIBLING = (plan: string, self: string) =>
+  `EXISTS (SELECT 1 FROM recurring_instances s JOIN proposals p ON p.id = s.proposal_id
+     WHERE s.plan_id = ${plan} AND s.id <> ${self} AND (p.status = 'open' OR (p.status = 'agreed'
+       AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.proposal_id = p.id AND b.status IN ('confirmed', 'void', 'cancelled')))))`;
+/** SQL: proposal `prop` is an open profile proposal with exactly the plan's parties and structured terms. */
+const PROPOSAL_MATCHES_PLAN = (prop: string, plan: string) =>
+  `EXISTS (SELECT 1 FROM proposals p JOIN recurring_plans r ON r.id = ${plan} JOIN companion_profiles c ON c.id = r.profile_id
+     WHERE p.id = ${prop} AND p.origin = 'profile' AND p.status = 'open' AND p.profile_id = r.profile_id
+       AND p.requester_account_id = r.owner_account_id AND p.recipient_id = r.recipient_id
+       AND p.companion_account_id = c.persona_id AND p.category = r.category AND p.place_type = r.place_type)`;
+const REVIEW_PARTY = (rv: string, acct: string) =>
+  `(${acct} = (SELECT author_account_id FROM booking_reviews WHERE id = ${rv})
+     OR ${BOOKING_PARTY(`(SELECT booking_id FROM booking_reviews WHERE id = ${rv})`, acct)})`;
+const MODERATOR_OK = (x: string) => `(${ACTIVE_ACCOUNT(x)} AND ${IS_MODERATOR(x)})`;
+
+export const V10_SCHEMA = `
+CREATE TABLE IF NOT EXISTS favorites (
+  id               TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'fv-${HEX16}'),
+  owner_account_id TEXT NOT NULL REFERENCES personas(id),
+  recipient_id     TEXT REFERENCES recipient_profiles(id),
+  profile_id       TEXT NOT NULL REFERENCES companion_profiles(id),
+  created_at       TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  removed_at       TEXT CHECK (removed_at IS NULL OR removed_at GLOB ${ISO_MS}),
+  CHECK (coalesce(removed_at IS NULL OR removed_at >= created_at, 0))
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS fv_active_self ON favorites (owner_account_id, profile_id) WHERE recipient_id IS NULL AND removed_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS fv_active_mgr ON favorites (owner_account_id, recipient_id, profile_id) WHERE recipient_id IS NOT NULL AND removed_at IS NULL;
+CREATE TABLE IF NOT EXISTS rebook_links (
+  proposal_id       TEXT NOT NULL PRIMARY KEY REFERENCES proposals(id),
+  source_booking_id TEXT NOT NULL REFERENCES bookings(id),
+  created_at        TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS})
+) STRICT;
+CREATE TABLE IF NOT EXISTS recurring_plans (
+  id               TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'rp-${HEX16}'),
+  owner_account_id TEXT NOT NULL REFERENCES personas(id),
+  recipient_id     TEXT NOT NULL REFERENCES recipient_profiles(id),
+  profile_id       TEXT NOT NULL REFERENCES companion_profiles(id),
+  category         TEXT NOT NULL CHECK (category IN ${sqlIn(ORDER_CATEGORIES)}),
+  weekday          INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+  start_hm         TEXT NOT NULL CHECK (start_hm GLOB '[0-2][0-9]:[0-5][0-9]' AND start_hm <= '23:59'),
+  duration_min     INTEGER NOT NULL CHECK (duration_min IN ${sqlIn(DURATIONS)}),
+  place_type       TEXT NOT NULL CHECK (place_type IN ${sqlIn(PLACE_TYPES)}),
+  max_instances    INTEGER NOT NULL CHECK (max_instances BETWEEN 1 AND ${RECURRENCE_MAX_INSTANCES}),
+  end_date         TEXT CHECK (end_date IS NULL OR (end_date GLOB ${DATE_GLOB} AND date(end_date) IS end_date)),
+  status           TEXT NOT NULL CHECK (status IN ${sqlIn(PLAN_STATUSES)}),
+  ended_by         TEXT CHECK (ended_by IS NULL OR ended_by IN ${sqlIn(PLAN_ENDED_BY)}),
+  ended_reason     TEXT CHECK (ended_reason IS NULL OR ended_reason IN ${sqlIn(PLAN_END_REASONS)}),
+  version          INTEGER NOT NULL CHECK (version >= 1),
+  client_id        TEXT NOT NULL CHECK (client_id GLOB ${UUID4}),
+  created_at       TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  updated_at       TEXT NOT NULL CHECK (updated_at GLOB ${ISO_MS}),
+  UNIQUE (owner_account_id, client_id),
+  CHECK (coalesce((status = 'active') = (ended_by IS NULL AND ended_reason IS NULL), 0)),
+  CHECK (coalesce(ended_reason IS NULL OR ended_by = (CASE ended_reason ${Object.entries(END_REASON_BY)
+    .map(([r, b]) => `WHEN '${r}' THEN '${b}'`)
+    .join(' ')} END), 0)),
+  CHECK (coalesce(updated_at >= created_at, 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS recurring_instances (
+  id          TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'ri-${HEX16}'),
+  plan_id     TEXT NOT NULL REFERENCES recurring_plans(id),
+  seq         INTEGER NOT NULL CHECK (seq BETWEEN 1 AND ${RECURRENCE_MAX_INSTANCES}),
+  slot_date   TEXT NOT NULL CHECK (slot_date GLOB ${DATE_GLOB} AND date(slot_date) IS slot_date),
+  proposal_id TEXT UNIQUE REFERENCES proposals(id),
+  skipped_at  TEXT CHECK (skipped_at IS NULL OR skipped_at GLOB ${ISO_MS}),
+  version     INTEGER NOT NULL CHECK (version >= 1),
+  client_id   TEXT NOT NULL CHECK (client_id GLOB ${UUID4}),
+  created_at  TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  updated_at  TEXT NOT NULL CHECK (updated_at GLOB ${ISO_MS}),
+  UNIQUE (plan_id, seq),
+  UNIQUE (plan_id, slot_date),
+  UNIQUE (plan_id, client_id),
+  CHECK (coalesce(NOT (proposal_id IS NOT NULL AND skipped_at IS NOT NULL), 0)),
+  CHECK (coalesce(updated_at >= created_at AND (skipped_at IS NULL OR skipped_at >= created_at), 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS booking_reviews (
+  id                TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'rv-${HEX16}'),
+  booking_id        TEXT NOT NULL REFERENCES bookings(id),
+  side              TEXT NOT NULL CHECK (side IN ${sqlIn(REVIEW_SIDES)}),
+  author_account_id TEXT NOT NULL REFERENCES personas(id),
+  author_role       TEXT NOT NULL CHECK (author_role IN ${sqlIn(REVIEW_AUTHOR_ROLES)}),
+  stars             INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  tags              TEXT NOT NULL CHECK (json_valid(tags) AND json_type(tags) = 'array' AND json_array_length(tags) <= ${REVIEW_TAGS_MAX}),
+  text              TEXT CHECK (text IS NULL OR (${TEXT_OK('text', REVIEW_TEXT_MAX)})),
+  outcome           TEXT NOT NULL CHECK (outcome IN ${sqlIn(STORED_OUTCOMES)}),
+  rule_ids          TEXT NOT NULL CHECK (json_valid(rule_ids) AND json_type(rule_ids) = 'array'),
+  rules_version     TEXT NOT NULL CHECK (rules_version = '${REVIEW_SCREENING_VERSION}'),
+  status            TEXT NOT NULL CHECK (status IN ${sqlIn(REVIEW_STATUSES)}),
+  version           INTEGER NOT NULL CHECK (version >= 1),
+  client_id         TEXT NOT NULL CHECK (client_id GLOB ${UUID4}),
+  created_at        TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  updated_at        TEXT NOT NULL CHECK (updated_at GLOB ${ISO_MS}),
+  released_at       TEXT CHECK (released_at IS NULL OR released_at GLOB ${ISO_MS}),
+  UNIQUE (booking_id, side),
+  UNIQUE (author_account_id, client_id),
+  CHECK (coalesce(CASE side WHEN 'companion_to_client' THEN author_role = 'companion' AND text IS NULL
+                            ELSE author_role IN ('recipient_self', 'manager') END, 0)),
+  CHECK (coalesce((outcome = 'pass') = (rule_ids = '[]'), 0)),
+  CHECK (coalesce(text IS NOT NULL OR outcome = 'pass', 0)),
+  CHECK (coalesce(CASE status WHEN 'released' THEN released_at IS NOT NULL WHEN 'removed' THEN 1 ELSE released_at IS NULL END, 0)),
+  CHECK (coalesce(updated_at >= created_at AND (released_at IS NULL OR released_at >= created_at), 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS review_decisions (
+  id                   TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'rd-${HEX16}'),
+  review_id            TEXT NOT NULL REFERENCES booking_reviews(id),
+  target_version       INTEGER NOT NULL CHECK (target_version >= 1),
+  moderator_account_id TEXT NOT NULL REFERENCES personas(id),
+  action               TEXT NOT NULL CHECK (action IN ${sqlIn(REVIEW_DECISION_ACTIONS)}),
+  reason_code          TEXT CHECK (reason_code IS NULL OR reason_code IN ${sqlIn(REVIEW_REMOVE_REASONS)}),
+  appeal_deadline      TEXT,
+  created_at           TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  CHECK (coalesce((action IN ('reject_held', 'remove')) = (reason_code IS NOT NULL), 0)),
+  CHECK (coalesce(CASE WHEN action IN ('reject_held', 'remove') THEN appeal_deadline = ${ISO_PLUS('created_at', `+${APPEAL_WINDOW_DAYS} days`)}
+                       ELSE appeal_deadline IS NULL END, 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS review_reports (
+  id                  TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'rr-${HEX16}'),
+  review_id           TEXT NOT NULL REFERENCES booking_reviews(id),
+  reporter_account_id TEXT NOT NULL REFERENCES personas(id),
+  reason              TEXT NOT NULL CHECK (reason IN ${sqlIn(REVIEW_REPORT_REASONS)}),
+  status              TEXT NOT NULL CHECK (status IN ${sqlIn(REVIEW_REPORT_STATUSES)}),
+  client_id           TEXT NOT NULL CHECK (client_id GLOB ${UUID4}),
+  created_at          TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  closed_by           TEXT REFERENCES personas(id),
+  closed_at           TEXT CHECK (closed_at IS NULL OR closed_at GLOB ${ISO_MS}),
+  outcome             TEXT CHECK (outcome IS NULL OR outcome IN ${sqlIn(REVIEW_REPORT_OUTCOMES)}),
+  UNIQUE (reporter_account_id, client_id),
+  CHECK (coalesce(CASE WHEN status = 'closed' THEN outcome IS NOT NULL AND closed_by IS NOT NULL AND closed_at IS NOT NULL
+                       ELSE outcome IS NULL AND closed_by IS NULL AND closed_at IS NULL END, 0)),
+  CHECK (coalesce(closed_at IS NULL OR closed_at >= created_at, 0))
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_review_report ON review_reports (reporter_account_id, review_id) WHERE status = 'open';
+CREATE TABLE IF NOT EXISTS risk_signals (
+  id                  TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'rs-${HEX16}'),
+  subject_account_id  TEXT NOT NULL REFERENCES personas(id),
+  signal              TEXT NOT NULL CHECK (signal IN ${sqlIn(SIGNALS)}),
+  source_kind         TEXT NOT NULL CHECK (source_kind IN ${sqlIn(SIGNAL_SOURCE_KINDS)}),
+  source_id           TEXT NOT NULL CHECK (length(source_id) BETWEEN 1 AND 80),
+  reporter_account_id TEXT REFERENCES personas(id),
+  qualified           INTEGER NOT NULL CHECK (qualified IN (0, 1)),
+  counted             INTEGER NOT NULL CHECK (counted IN (0, 1)),
+  created_at          TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  UNIQUE (source_kind, source_id),
+  CHECK (coalesce(counted = 0 OR (qualified = 1 AND source_kind IN ('message_report', 'content_report') AND reporter_account_id IS NOT NULL), 0)),
+  CHECK (coalesce(reporter_account_id IS NULL OR reporter_account_id <> subject_account_id, 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS enforcement_actions (
+  id                 TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'ea-${HEX16}'),
+  subject_account_id TEXT NOT NULL REFERENCES personas(id),
+  kind               TEXT NOT NULL CHECK (kind IN ${sqlIn(ENFORCEMENT_KINDS)}),
+  origin             TEXT NOT NULL CHECK (origin IN ${sqlIn(ENFORCEMENT_ORIGINS)}),
+  scope              TEXT NOT NULL CHECK (scope IN ${sqlIn(ENFORCEMENT_SCOPES)}),
+  reason_code        TEXT CHECK (reason_code IS NULL OR length(reason_code) <= 200),
+  starts_at          TEXT NOT NULL,
+  ends_at            TEXT CHECK (ends_at IS NULL OR ends_at GLOB ${ISO_MS}),
+  decided_by         TEXT REFERENCES personas(id),
+  booking_id         TEXT REFERENCES bookings(id),
+  evidence_kind      TEXT CHECK (evidence_kind IS NULL OR evidence_kind IN ${sqlIn(EVIDENCE_KINDS)}),
+  evidence_id        TEXT,
+  appeal_deadline    TEXT,
+  created_at         TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  CHECK (coalesce(starts_at GLOB ${ISO_MS} OR origin = 'migration', 0)),
+  CHECK (coalesce(CASE kind
+    WHEN 'temporary_risk' THEN origin IN ('emergency_trigger', 'report_threshold') AND decided_by IS NULL AND ends_at IS NOT NULL
+      AND ends_at > starts_at AND ends_at <= ${ISO_PLUS('starts_at', `+${RISK_MAX_HOURS} hours`)} AND evidence_kind IS NULL
+    WHEN 'suspension' THEN origin = 'moderator' AND decided_by IS NOT NULL AND reason_code IS NOT NULL
+      AND evidence_kind IS NOT NULL AND (ends_at IS NULL OR ends_at > starts_at) AND booking_id IS NULL
+    ELSE origin IN ('ops', 'migration') AND decided_by IS NULL AND ends_at IS NULL AND evidence_kind IS NULL AND booking_id IS NULL END, 0)),
+  CHECK (coalesce((origin = 'emergency_trigger') = (booking_id IS NOT NULL), 0)),
+  CHECK (coalesce((evidence_kind IS NULL) = (evidence_id IS NULL), 0)),
+  CHECK (coalesce(CASE WHEN kind IN ('temporary_risk', 'suspension') THEN appeal_deadline = ${ISO_PLUS('starts_at', `+${APPEAL_WINDOW_DAYS} days`)}
+                       ELSE appeal_deadline IS NULL END, 0)),
+  CHECK (coalesce(decided_by IS NULL OR decided_by <> subject_account_id, 0))
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS one_emergency_action_per_booking ON enforcement_actions (booking_id) WHERE booking_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS enforcement_reviews (
+  id                 TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'er-${HEX16}'),
+  subject_account_id TEXT NOT NULL REFERENCES personas(id),
+  trigger            TEXT NOT NULL CHECK (trigger IN ${sqlIn(ENFORCEMENT_REVIEW_TRIGGERS)}),
+  action_id          TEXT UNIQUE REFERENCES enforcement_actions(id),
+  incident_id        TEXT UNIQUE REFERENCES incidents(id),
+  priority           INTEGER NOT NULL CHECK (priority BETWEEN 0 AND ${REVIEW_ITEM_PRIORITY_MAX}),
+  status             TEXT NOT NULL CHECK (status IN ${sqlIn(ENFORCEMENT_REVIEW_STATUSES)}),
+  decided_by         TEXT REFERENCES personas(id),
+  decision           TEXT CHECK (decision IS NULL OR decision IN ${sqlIn(ENFORCEMENT_REVIEW_DECISIONS)}),
+  decided_at         TEXT CHECK (decided_at IS NULL OR decided_at GLOB ${ISO_MS}),
+  version            INTEGER NOT NULL CHECK (version >= 1),
+  created_at         TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  CHECK (coalesce(CASE trigger WHEN 'emergency' THEN action_id IS NOT NULL WHEN 'report_threshold' THEN action_id IS NOT NULL AND incident_id IS NULL
+                               WHEN 'incident_review' THEN action_id IS NULL AND incident_id IS NOT NULL
+                               ELSE action_id IS NULL AND incident_id IS NULL END, 0)),
+  CHECK (coalesce(CASE status WHEN 'decided' THEN decided_by IS NOT NULL AND decision IS NOT NULL AND decided_at IS NOT NULL AND decided_at >= created_at
+                              ELSE decided_by IS NULL AND decision IS NULL AND decided_at IS NULL END, 0)),
+  CHECK (coalesce(decided_by IS NULL OR decided_by <> subject_account_id, 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS appeals (
+  id                   TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'ap-${HEX16}'),
+  target_kind          TEXT NOT NULL CHECK (target_kind IN ${sqlIn(APPEAL_TARGET_KINDS)}),
+  target_id            TEXT NOT NULL,
+  appellant_account_id TEXT NOT NULL REFERENCES personas(id),
+  statement            TEXT NOT NULL CHECK (${TEXT_OK('statement', APPEAL_STATEMENT_MAX)}),
+  rule_ids             TEXT NOT NULL CHECK (json_valid(rule_ids) AND json_type(rule_ids) = 'array'),
+  status               TEXT NOT NULL CHECK (status IN ${sqlIn(APPEAL_STATUSES)}),
+  decided_by           TEXT REFERENCES personas(id),
+  outcome              TEXT CHECK (outcome IS NULL OR outcome IN ${sqlIn(APPEAL_OUTCOMES)}),
+  outcome_reason       TEXT CHECK (outcome_reason IS NULL OR outcome_reason IN ${sqlIn(APPEAL_BLOCK_REASONS)}),
+  version              INTEGER NOT NULL CHECK (version >= 1),
+  client_id            TEXT NOT NULL CHECK (client_id GLOB ${UUID4}),
+  created_at           TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  decided_at           TEXT CHECK (decided_at IS NULL OR decided_at GLOB ${ISO_MS}),
+  UNIQUE (target_kind, target_id),
+  UNIQUE (appellant_account_id, client_id),
+  CHECK (coalesce(CASE status WHEN 'decided' THEN decided_by IS NOT NULL AND outcome IS NOT NULL AND decided_at IS NOT NULL AND decided_at >= created_at
+                              ELSE decided_by IS NULL AND outcome IS NULL AND outcome_reason IS NULL AND decided_at IS NULL END, 0)),
+  CHECK (coalesce((outcome = 'reversed_restore_blocked') = (outcome_reason IS NOT NULL), 1)),
+  CHECK (coalesce(outcome IS NULL OR outcome <> 'overturned' OR target_kind = 'enforcement', 0)),
+  CHECK (coalesce(outcome IS NULL OR outcome <> 'reversed_restore_blocked' OR target_kind <> 'enforcement', 0)),
+  CHECK (coalesce(decided_by IS NULL OR decided_by <> appellant_account_id, 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS enforcement_lifts (
+  action_id        TEXT NOT NULL PRIMARY KEY REFERENCES enforcement_actions(id),
+  basis            TEXT NOT NULL CHECK (basis IN ${sqlIn(LIFT_BASES)}),
+  actor_account_id TEXT REFERENCES personas(id),
+  at               TEXT NOT NULL CHECK (at GLOB ${ISO_MS}),
+  CHECK (coalesce((basis = 'ops_clear') = (actor_account_id IS NULL), 0))
+) STRICT;
+CREATE TABLE IF NOT EXISTS account_notices (
+  id                   TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'an-${HEX16}'),
+  recipient_account_id TEXT NOT NULL REFERENCES personas(id),
+  kind                 TEXT NOT NULL CHECK (kind IN ${sqlIn(ACCOUNT_NOTICE_KINDS)}),
+  booking_id           TEXT REFERENCES bookings(id),
+  review_id            TEXT REFERENCES booking_reviews(id),
+  plan_id              TEXT REFERENCES recurring_plans(id),
+  action_id            TEXT REFERENCES enforcement_actions(id),
+  appeal_id            TEXT REFERENCES appeals(id),
+  dedup_key            TEXT NOT NULL UNIQUE CHECK (length(dedup_key) BETWEEN 1 AND 200),
+  created_at           TEXT NOT NULL CHECK (created_at GLOB ${ISO_MS}),
+  read_at              TEXT CHECK (read_at IS NULL OR read_at GLOB ${ISO_MS}),
+  CHECK (coalesce(CASE
+    WHEN kind = 'review_open' THEN booking_id IS NOT NULL AND review_id IS NULL AND plan_id IS NULL AND action_id IS NULL AND appeal_id IS NULL
+    WHEN kind GLOB 'review_*' THEN booking_id IS NOT NULL AND review_id IS NOT NULL AND plan_id IS NULL AND action_id IS NULL AND appeal_id IS NULL
+    WHEN kind GLOB 'recurring_*' THEN plan_id IS NOT NULL AND booking_id IS NULL AND review_id IS NULL AND action_id IS NULL AND appeal_id IS NULL
+    WHEN kind GLOB 'restriction_*' THEN action_id IS NOT NULL AND booking_id IS NULL AND review_id IS NULL AND plan_id IS NULL AND appeal_id IS NULL
+    ELSE appeal_id IS NOT NULL AND booking_id IS NULL AND review_id IS NULL AND plan_id IS NULL AND action_id IS NULL END, 0)),
+  CHECK (coalesce(read_at IS NULL OR read_at >= created_at, 0))
+) STRICT;
+
+CREATE TRIGGER IF NOT EXISTS fv_insert_guard BEFORE INSERT ON favorites
+  WHEN coalesce(EXISTS (SELECT 1 FROM favorites WHERE id = NEW.id)
+    OR NEW.removed_at IS NOT NULL
+    OR NOT ${ACCOUNT('NEW.owner_account_id')}
+    OR (SELECT persona_id FROM companion_profiles WHERE id = NEW.profile_id) IS NEW.owner_account_id
+    OR (NEW.recipient_id IS NOT NULL AND NOT ${ACTIVE_MANAGER('NEW.owner_account_id', 'NEW.recipient_id')}), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid favorite'); END;
+CREATE TRIGGER IF NOT EXISTS fv_update_guard BEFORE UPDATE ON favorites
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.owner_account_id = OLD.owner_account_id AND NEW.recipient_id IS OLD.recipient_id
+    AND NEW.profile_id = OLD.profile_id AND NEW.created_at = OLD.created_at
+    AND OLD.removed_at IS NULL AND NEW.removed_at IS NOT NULL, 0)
+  BEGIN SELECT RAISE(ABORT, 'a favorite is only ever removed, once; a removed favorite is a tombstone'); END;
+CREATE TRIGGER IF NOT EXISTS fv_delete_guard BEFORE DELETE ON favorites
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'favorites is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS rl_insert_guard BEFORE INSERT ON rebook_links
+  WHEN coalesce(EXISTS (SELECT 1 FROM rebook_links WHERE proposal_id = NEW.proposal_id)
+    OR NOT EXISTS (SELECT 1 FROM proposals p JOIN bookings b ON b.id = NEW.source_booking_id
+      WHERE p.id = NEW.proposal_id AND p.origin = 'profile' AND p.status = 'open'
+        AND p.recipient_id = b.recipient_id AND p.companion_account_id = b.companion_account_id)
+    OR EXISTS (SELECT 1 FROM recurring_instances i WHERE i.proposal_id = NEW.proposal_id), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid rebook link'); END;
+CREATE TRIGGER IF NOT EXISTS rl_no_update BEFORE UPDATE ON rebook_links
+  BEGIN SELECT RAISE(ABORT, 'rebook_links is insert-once'); END;
+CREATE TRIGGER IF NOT EXISTS rl_delete_guard BEFORE DELETE ON rebook_links
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'rebook_links is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS rp_insert_guard BEFORE INSERT ON recurring_plans
+  WHEN coalesce(EXISTS (SELECT 1 FROM recurring_plans WHERE id = NEW.id OR (owner_account_id = NEW.owner_account_id AND client_id = NEW.client_id))
+    OR NEW.status IS NOT 'active' OR NEW.version IS NOT 1 OR NEW.updated_at IS NOT NEW.created_at
+    OR NOT ${ACCOUNT('NEW.owner_account_id')}
+    OR (SELECT persona_id FROM companion_profiles WHERE id = NEW.profile_id) IS NEW.owner_account_id
+    OR NOT ((SELECT self_account_id FROM recipient_profiles WHERE id = NEW.recipient_id) IS NEW.owner_account_id
+      OR ${ACTIVE_MANAGER('NEW.owner_account_id', 'NEW.recipient_id')}), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid recurring plan'); END;
+CREATE TRIGGER IF NOT EXISTS rp_update_guard BEFORE UPDATE ON recurring_plans
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.owner_account_id = OLD.owner_account_id AND NEW.recipient_id = OLD.recipient_id
+    AND NEW.profile_id = OLD.profile_id AND NEW.category = OLD.category AND NEW.weekday = OLD.weekday AND NEW.start_hm = OLD.start_hm
+    AND NEW.duration_min = OLD.duration_min AND NEW.place_type = OLD.place_type AND NEW.max_instances = OLD.max_instances
+    AND NEW.end_date IS OLD.end_date AND NEW.client_id = OLD.client_id AND NEW.created_at = OLD.created_at
+    AND NEW.version = OLD.version + 1 AND NEW.updated_at >= OLD.updated_at AND OLD.status = 'active', 0)
+  BEGIN SELECT RAISE(ABORT, 'a plan changes only while active: a version bump, or its end'); END;
+CREATE TRIGGER IF NOT EXISTS rp_delete_guard BEFORE DELETE ON recurring_plans
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'recurring_plans is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS ri_insert_guard BEFORE INSERT ON recurring_instances
+  WHEN coalesce(EXISTS (SELECT 1 FROM recurring_instances WHERE id = NEW.id)
+    OR NEW.seq IS NOT (SELECT coalesce(max(seq), 0) + 1 FROM recurring_instances WHERE plan_id = NEW.plan_id)
+    OR NEW.seq > (SELECT max_instances FROM recurring_plans WHERE id = NEW.plan_id)
+    OR (SELECT status FROM recurring_plans WHERE id = NEW.plan_id) IS NOT 'active'
+    OR NEW.version IS NOT 1 OR NEW.skipped_at IS NOT NULL OR NEW.updated_at IS NOT NEW.created_at
+    OR CAST(strftime('%w', NEW.slot_date) AS INTEGER) IS NOT (SELECT weekday FROM recurring_plans WHERE id = NEW.plan_id)
+    OR NEW.slot_date > coalesce((SELECT end_date FROM recurring_plans WHERE id = NEW.plan_id), '9999-12-31')
+    OR (NEW.proposal_id IS NOT NULL AND (NOT ${PROPOSAL_MATCHES_PLAN('NEW.proposal_id', 'NEW.plan_id')}
+      OR ${OUTSTANDING_SIBLING('NEW.plan_id', 'NEW.id')}
+      OR EXISTS (SELECT 1 FROM rebook_links l WHERE l.proposal_id = NEW.proposal_id))), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid recurring instance'); END;
+CREATE TRIGGER IF NOT EXISTS ri_update_guard BEFORE UPDATE ON recurring_instances
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.plan_id = OLD.plan_id AND NEW.seq = OLD.seq AND NEW.slot_date = OLD.slot_date
+    AND NEW.client_id = OLD.client_id AND NEW.created_at = OLD.created_at
+    AND NEW.version = OLD.version + 1 AND NEW.updated_at >= OLD.updated_at
+    AND OLD.proposal_id IS NULL AND OLD.skipped_at IS NULL
+    AND (SELECT status FROM recurring_plans WHERE id = NEW.plan_id) = 'active'
+    AND ((NEW.proposal_id IS NOT NULL AND NEW.skipped_at IS NULL AND ${PROPOSAL_MATCHES_PLAN('NEW.proposal_id', 'NEW.plan_id')}
+          AND NOT ${OUTSTANDING_SIBLING('NEW.plan_id', 'NEW.id')}
+          AND NOT EXISTS (SELECT 1 FROM rebook_links l WHERE l.proposal_id = NEW.proposal_id))
+      OR (NEW.proposal_id IS NULL AND NEW.skipped_at IS NOT NULL AND NEW.skipped_at = NEW.updated_at)), 0)
+  BEGIN SELECT RAISE(ABORT, 'a pending instance is only offered (one outstanding per plan) or skipped, once'); END;
+CREATE TRIGGER IF NOT EXISTS ri_delete_guard BEFORE DELETE ON recurring_instances
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'recurring_instances is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS rv_insert_guard BEFORE INSERT ON booking_reviews
+  WHEN coalesce(EXISTS (SELECT 1 FROM booking_reviews WHERE id = NEW.id OR (booking_id = NEW.booking_id AND side = NEW.side)
+      OR (author_account_id = NEW.author_account_id AND client_id = NEW.client_id))
+    OR NEW.status IS NOT (CASE NEW.outcome WHEN 'pass' THEN 'sealed' ELSE 'held' END)
+    OR NEW.version IS NOT 1 OR NEW.updated_at IS NOT NEW.created_at OR NEW.released_at IS NOT NULL
+    OR NOT ${ACTIVE_ACCOUNT('NEW.author_account_id')}
+    OR NOT ${REVIEW_ELIGIBLE_VISIT('NEW.booking_id')}
+    OR NEW.created_at < (SELECT closed_at FROM visits WHERE booking_id = NEW.booking_id)
+    OR ${OPEN_DISPUTE('NEW.booking_id')}
+    OR ${BAD_REVIEW_RULE_IDS('NEW.rule_ids')}
+    OR EXISTS (SELECT 1 FROM json_each(NEW.tags) j WHERE j.type IS NOT 'text' OR j.value NOT IN (CASE NEW.side
+      WHEN 'client_to_companion' THEN ${sqlIn(REVIEW_TAGS.client_to_companion)} ELSE ${sqlIn(REVIEW_TAGS.companion_to_client)} END))
+    OR (SELECT count(*) FROM json_each(NEW.tags)) IS NOT (SELECT count(DISTINCT value) FROM json_each(NEW.tags))
+    OR NOT (CASE NEW.author_role
+      WHEN 'companion' THEN NEW.author_account_id = (SELECT companion_account_id FROM bookings WHERE id = NEW.booking_id)
+      WHEN 'recipient_self' THEN NEW.author_account_id = (SELECT r.self_account_id FROM bookings b JOIN recipient_profiles r ON r.id = b.recipient_id WHERE b.id = NEW.booking_id)
+      ELSE EXISTS (SELECT 1 FROM booking_authority ba JOIN manager_authorizations m ON m.id = ba.manager_auth_id
+        WHERE ba.booking_id = NEW.booking_id AND ba.relation = 'manager' AND m.manager_account_id = NEW.author_account_id AND m.status = 'active') END), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid review'); END;
+CREATE TRIGGER IF NOT EXISTS rv_update_guard BEFORE UPDATE ON booking_reviews
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.booking_id = OLD.booking_id AND NEW.side = OLD.side AND NEW.author_account_id = OLD.author_account_id
+    AND NEW.author_role = OLD.author_role AND NEW.stars = OLD.stars AND NEW.tags = OLD.tags AND NEW.text IS OLD.text
+    AND NEW.outcome = OLD.outcome AND NEW.rule_ids = OLD.rule_ids AND NEW.rules_version = OLD.rules_version
+    AND NEW.client_id = OLD.client_id AND NEW.created_at = OLD.created_at
+    AND NEW.version = OLD.version + 1 AND NEW.updated_at >= OLD.updated_at
+    AND (CASE
+      WHEN OLD.status = 'held' AND NEW.status = 'sealed' THEN NEW.released_at IS NULL
+        AND EXISTS (SELECT 1 FROM review_decisions d WHERE d.review_id = NEW.id AND d.target_version = OLD.version AND d.action = 'approve_held')
+      WHEN OLD.status = 'held' AND NEW.status = 'removed' THEN NEW.released_at IS NULL
+        AND EXISTS (SELECT 1 FROM review_decisions d WHERE d.review_id = NEW.id AND d.target_version = OLD.version AND d.action = 'reject_held')
+      WHEN OLD.status = 'sealed' AND NEW.status = 'released' THEN NEW.released_at = NEW.updated_at AND NOT ${OPEN_DISPUTE('NEW.booking_id')}
+      WHEN OLD.status = 'sealed' AND NEW.status = 'void' THEN NEW.released_at IS NULL AND NOT ${OPEN_DISPUTE('NEW.booking_id')}
+        AND NOT ${REVIEW_ELIGIBLE_VISIT('NEW.booking_id')}
+      WHEN OLD.status = 'released' AND NEW.status = 'removed' THEN NEW.released_at IS OLD.released_at
+        AND EXISTS (SELECT 1 FROM review_decisions d WHERE d.review_id = NEW.id AND d.target_version = OLD.version AND d.action = 'remove')
+      WHEN OLD.status = 'removed' AND NEW.status = 'released' THEN NEW.released_at IS NOT NULL AND (OLD.released_at IS NULL OR NEW.released_at = OLD.released_at)
+        AND EXISTS (SELECT 1 FROM review_decisions d WHERE d.review_id = NEW.id AND d.target_version = OLD.version AND d.action = 'restore')
+      ELSE 0 END), 0)
+  BEGIN SELECT RAISE(ABORT, 'a review changes only by a legal versioned transition'); END;
+CREATE TRIGGER IF NOT EXISTS rv_delete_guard BEFORE DELETE ON booking_reviews
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'booking_reviews is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS rd_insert_guard BEFORE INSERT ON review_decisions
+  WHEN coalesce(EXISTS (SELECT 1 FROM review_decisions WHERE id = NEW.id)
+    OR NOT ${MODERATOR_OK('NEW.moderator_account_id')}
+    OR ${REVIEW_PARTY('NEW.review_id', 'NEW.moderator_account_id')}
+    OR NEW.target_version IS NOT (SELECT version FROM booking_reviews WHERE id = NEW.review_id)
+    OR NEW.created_at < (SELECT updated_at FROM booking_reviews WHERE id = NEW.review_id)
+    OR NOT (CASE NEW.action
+      WHEN 'approve_held' THEN (SELECT status FROM booking_reviews WHERE id = NEW.review_id) = 'held'
+      WHEN 'reject_held' THEN (SELECT status FROM booking_reviews WHERE id = NEW.review_id) = 'held'
+      WHEN 'keep' THEN (SELECT status FROM booking_reviews WHERE id = NEW.review_id) = 'released'
+      WHEN 'remove' THEN (SELECT status FROM booking_reviews WHERE id = NEW.review_id) = 'released'
+      ELSE (SELECT status FROM booking_reviews WHERE id = NEW.review_id) = 'removed'
+        AND EXISTS (SELECT 1 FROM appeals a JOIN review_decisions r ON r.id = a.target_id
+          WHERE a.target_kind = 'review_decision' AND a.outcome = 'reversed' AND a.decided_by = NEW.moderator_account_id
+            AND r.review_id = NEW.review_id AND r.action IN ('reject_held', 'remove')
+            AND NOT EXISTS (SELECT 1 FROM review_decisions r2 WHERE r2.review_id = NEW.review_id AND r2.created_at > r.created_at)) END), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid review decision'); END;
+CREATE TRIGGER IF NOT EXISTS rd_no_update BEFORE UPDATE ON review_decisions
+  BEGIN SELECT RAISE(ABORT, 'review_decisions is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS rd_delete_guard BEFORE DELETE ON review_decisions
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'review_decisions is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS rr_insert_guard BEFORE INSERT ON review_reports
+  WHEN coalesce(EXISTS (SELECT 1 FROM review_reports WHERE id = NEW.id OR (reporter_account_id = NEW.reporter_account_id AND client_id = NEW.client_id))
+    OR NEW.status IS NOT 'open'
+    OR NOT ${ACCOUNT('NEW.reporter_account_id')}
+    OR (SELECT author_account_id FROM booking_reviews WHERE id = NEW.review_id) IS NEW.reporter_account_id
+    OR (SELECT status FROM booking_reviews WHERE id = NEW.review_id) IS NOT 'released'
+    OR NEW.created_at < (SELECT released_at FROM booking_reviews WHERE id = NEW.review_id), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid review report'); END;
+CREATE TRIGGER IF NOT EXISTS rr_update_guard BEFORE UPDATE ON review_reports
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.review_id = OLD.review_id AND NEW.reporter_account_id = OLD.reporter_account_id
+    AND NEW.reason = OLD.reason AND NEW.client_id = OLD.client_id AND NEW.created_at = OLD.created_at
+    AND OLD.status = 'open' AND NEW.status = 'closed'
+    AND ${MODERATOR_OK('NEW.closed_by')} AND NEW.closed_by <> NEW.reporter_account_id
+    AND NOT ${REVIEW_PARTY('NEW.review_id', 'NEW.closed_by')}
+    AND EXISTS (SELECT 1 FROM review_decisions d WHERE d.review_id = NEW.review_id AND d.moderator_account_id = NEW.closed_by
+      AND d.created_at = NEW.closed_at AND d.action = (CASE NEW.outcome WHEN 'removed' THEN 'remove' ELSE 'keep' END)), 0)
+  BEGIN SELECT RAISE(ABORT, 'a review report is closed once, with a decision, by a moderator who is not a party'); END;
+CREATE TRIGGER IF NOT EXISTS rr_delete_guard BEFORE DELETE ON review_reports
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'review_reports is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS rs_insert_guard BEFORE INSERT ON risk_signals
+  WHEN coalesce(EXISTS (SELECT 1 FROM risk_signals WHERE id = NEW.id OR (source_kind = NEW.source_kind AND source_id = NEW.source_id))
+    OR NOT ${ACCOUNT('NEW.subject_account_id')}
+    OR NOT (CASE NEW.source_kind
+      WHEN 'incident' THEN NEW.signal IN ('incident_urgent_blocking', 'incident_routine') AND EXISTS (SELECT 1 FROM incidents i
+        WHERE i.id = NEW.source_id AND (NEW.signal = 'incident_urgent_blocking') = (i.severity = 'urgent' AND i.blocking = 1)
+          AND NEW.reporter_account_id IS (CASE i.reporter_role WHEN 'operator_for_recipient' THEN NULL ELSE i.reporter_account_id END)
+          AND NEW.subject_account_id <> i.reporter_account_id AND ${BOOKING_PARTY('i.booking_id', 'NEW.subject_account_id')})
+      WHEN 'message_report' THEN NEW.signal = 'message_report' AND EXISTS (SELECT 1 FROM message_reports r JOIN messages m ON m.id = r.message_id
+        WHERE r.id = NEW.source_id AND r.reporter_account_id = NEW.reporter_account_id AND m.sender_account_id = NEW.subject_account_id)
+      WHEN 'content_report' THEN NEW.signal = 'content_report' AND EXISTS (SELECT 1 FROM content_reports r
+        WHERE r.id = NEW.source_id AND r.reporter_account_id = NEW.reporter_account_id
+          AND ${TARGET_AUTHOR('r.target_post_id', 'r.target_comment_id')} = NEW.subject_account_id)
+      ELSE NEW.signal = 'reliability_pattern' AND NEW.reporter_account_id IS NULL AND NEW.qualified = 0 END)
+    OR (NEW.counted = 1 AND EXISTS (SELECT 1 FROM risk_signals s WHERE s.counted = 1 AND s.reporter_account_id = NEW.reporter_account_id
+      AND s.subject_account_id = NEW.subject_account_id AND s.created_at > ${ISO_PLUS('NEW.created_at', `-${SIGNAL_DEDUP_DAYS} days`)})), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid risk signal'); END;
+CREATE TRIGGER IF NOT EXISTS rs_no_update BEFORE UPDATE ON risk_signals
+  BEGIN SELECT RAISE(ABORT, 'risk_signals is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS rs_delete_guard BEFORE DELETE ON risk_signals
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'risk_signals is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS ea_insert_guard BEFORE INSERT ON enforcement_actions
+  WHEN coalesce(EXISTS (SELECT 1 FROM enforcement_actions WHERE id = NEW.id)
+    OR NOT ${ACCOUNT('NEW.subject_account_id')}
+    OR (NEW.origin <> 'migration' AND NEW.starts_at <> NEW.created_at)
+    OR (NEW.origin = 'migration' AND (SELECT value FROM meta WHERE key = 'fixture_version') IS NOT 'fixture-v9')
+    OR (NEW.kind = 'suspension' AND NOT (${MODERATOR_OK('NEW.decided_by')} AND (CASE NEW.evidence_kind
+      WHEN 'incident' THEN EXISTS (SELECT 1 FROM incidents i WHERE i.id = NEW.evidence_id AND i.status <> 'open'
+        AND ${BOOKING_PARTY('i.booking_id', 'NEW.subject_account_id')})
+      WHEN 'content_decision' THEN EXISTS (SELECT 1 FROM content_decisions d WHERE d.id = NEW.evidence_id AND d.action = 'remove'
+        AND ${TARGET_AUTHOR('d.target_post_id', 'd.target_comment_id')} = NEW.subject_account_id)
+      WHEN 'message_report' THEN EXISTS (SELECT 1 FROM message_reports r JOIN messages m ON m.id = r.message_id
+        WHERE r.id = NEW.evidence_id AND r.status = 'closed' AND r.outcome = 'reviewed_noted' AND m.sender_account_id = NEW.subject_account_id)
+      ELSE EXISTS (SELECT 1 FROM booking_reviews v WHERE v.id = NEW.evidence_id AND v.author_account_id = NEW.subject_account_id
+        AND v.status IN ('held', 'removed')) END)))
+    OR (NEW.origin = 'emergency_trigger' AND (NEW.subject_account_id IS NOT (SELECT companion_account_id FROM bookings WHERE id = NEW.booking_id)
+      OR EXISTS (SELECT 1 FROM enforcement_actions a WHERE a.subject_account_id = NEW.subject_account_id AND a.kind = 'temporary_risk'
+        AND a.ends_at > NEW.starts_at AND NOT EXISTS (SELECT 1 FROM enforcement_lifts l WHERE l.action_id = a.id))))
+    OR (NEW.origin = 'report_threshold' AND EXISTS (SELECT 1 FROM enforcement_actions a WHERE a.subject_account_id = NEW.subject_account_id
+      AND a.kind = 'temporary_risk' AND a.starts_at > ${ISO_PLUS('NEW.starts_at', `-${AUTOMATION_COOLDOWN_DAYS} days`)})), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid enforcement action'); END;
+CREATE TRIGGER IF NOT EXISTS ea_no_update BEFORE UPDATE ON enforcement_actions
+  BEGIN SELECT RAISE(ABORT, 'enforcement_actions is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS ea_delete_guard BEFORE DELETE ON enforcement_actions
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'enforcement_actions is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS er_insert_guard BEFORE INSERT ON enforcement_reviews
+  WHEN coalesce(EXISTS (SELECT 1 FROM enforcement_reviews WHERE id = NEW.id)
+    OR NEW.status IS NOT 'open' OR NEW.version IS NOT 1
+    OR NOT ${ACCOUNT('NEW.subject_account_id')}
+    OR (NEW.action_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM enforcement_actions a WHERE a.id = NEW.action_id
+      AND a.subject_account_id = NEW.subject_account_id AND a.origin = (CASE NEW.trigger WHEN 'emergency' THEN 'emergency_trigger' ELSE 'report_threshold' END)))
+    OR (NEW.incident_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM incidents i WHERE i.id = NEW.incident_id
+      AND ${BOOKING_PARTY('i.booking_id', 'NEW.subject_account_id')})), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid enforcement review item'); END;
+CREATE TRIGGER IF NOT EXISTS er_update_guard BEFORE UPDATE ON enforcement_reviews
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.subject_account_id = OLD.subject_account_id AND NEW.trigger = OLD.trigger
+    AND NEW.action_id IS OLD.action_id AND NEW.incident_id IS OLD.incident_id AND NEW.created_at = OLD.created_at
+    AND NEW.version = OLD.version + 1 AND OLD.status = 'open'
+    AND ((NEW.status = 'open' AND NEW.priority > OLD.priority)
+      OR (NEW.status = 'decided' AND NEW.priority = OLD.priority AND ${MODERATOR_OK('NEW.decided_by')}
+        AND (CASE NEW.decision
+          WHEN 'confirm_suspension' THEN EXISTS (SELECT 1 FROM enforcement_actions s WHERE s.subject_account_id = NEW.subject_account_id
+            AND s.kind = 'suspension' AND s.decided_by = NEW.decided_by AND s.created_at = NEW.decided_at)
+          WHEN 'release_early' THEN EXISTS (SELECT 1 FROM enforcement_lifts l WHERE l.action_id = NEW.action_id
+            AND l.basis = 'moderator_lift' AND l.actor_account_id = NEW.decided_by AND l.at = NEW.decided_at)
+          ELSE 1 END))), 0)
+  BEGIN SELECT RAISE(ABORT, 'a review item only rises in priority, or is decided once by a moderator'); END;
+CREATE TRIGGER IF NOT EXISTS er_delete_guard BEFORE DELETE ON enforcement_reviews
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'enforcement_reviews is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS ap_insert_guard BEFORE INSERT ON appeals
+  WHEN coalesce(EXISTS (SELECT 1 FROM appeals WHERE id = NEW.id OR (target_kind = NEW.target_kind AND target_id = NEW.target_id)
+      OR (appellant_account_id = NEW.appellant_account_id AND client_id = NEW.client_id))
+    OR NEW.status IS NOT 'pending' OR NEW.version IS NOT 1
+    OR NOT ${ACCOUNT('NEW.appellant_account_id')}
+    OR ${BAD_RULE_IDS('NEW.rule_ids')}
+    OR NOT (CASE NEW.target_kind
+      WHEN 'enforcement' THEN EXISTS (SELECT 1 FROM enforcement_actions a WHERE a.id = NEW.target_id
+        AND a.subject_account_id = NEW.appellant_account_id AND a.kind IN ('temporary_risk', 'suspension')
+        AND NEW.created_at >= a.created_at AND NEW.created_at <= a.appeal_deadline)
+      WHEN 'content_decision' THEN EXISTS (SELECT 1 FROM content_decisions d WHERE d.id = NEW.target_id AND d.action = 'remove'
+        AND ${TARGET_AUTHOR('d.target_post_id', 'd.target_comment_id')} = NEW.appellant_account_id
+        AND NEW.created_at >= d.created_at AND NEW.created_at <= ${ISO_PLUS('d.created_at', `+${APPEAL_WINDOW_DAYS} days`)})
+      ELSE EXISTS (SELECT 1 FROM review_decisions d JOIN booking_reviews v ON v.id = d.review_id WHERE d.id = NEW.target_id
+        AND d.action IN ('reject_held', 'remove') AND v.author_account_id = NEW.appellant_account_id
+        AND NEW.created_at >= d.created_at AND NEW.created_at <= d.appeal_deadline) END), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid appeal'); END;
+CREATE TRIGGER IF NOT EXISTS ap_update_guard BEFORE UPDATE ON appeals
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.target_kind = OLD.target_kind AND NEW.target_id = OLD.target_id
+    AND NEW.appellant_account_id = OLD.appellant_account_id AND NEW.statement = OLD.statement AND NEW.rule_ids = OLD.rule_ids
+    AND NEW.client_id = OLD.client_id AND NEW.created_at = OLD.created_at
+    AND NEW.version = OLD.version + 1 AND OLD.status = 'pending' AND NEW.status = 'decided'
+    AND ${MODERATOR_OK('NEW.decided_by')}
+    AND (CASE NEW.target_kind
+      WHEN 'enforcement' THEN (SELECT decided_by FROM enforcement_actions WHERE id = NEW.target_id) IS NOT NEW.decided_by
+      WHEN 'content_decision' THEN (SELECT moderator_account_id FROM content_decisions WHERE id = NEW.target_id) IS NOT NEW.decided_by
+        AND ${TARGET_AUTHOR(
+          '(SELECT target_post_id FROM content_decisions WHERE id = NEW.target_id)',
+          '(SELECT target_comment_id FROM content_decisions WHERE id = NEW.target_id)',
+        )} IS NOT NEW.decided_by
+      ELSE (SELECT moderator_account_id FROM review_decisions WHERE id = NEW.target_id) IS NOT NEW.decided_by
+        AND NOT ${REVIEW_PARTY('(SELECT review_id FROM review_decisions WHERE id = NEW.target_id)', 'NEW.decided_by')} END), 0)
+  BEGIN SELECT RAISE(ABORT, 'an appeal is decided once, by a moderator independent of the appealed decision'); END;
+CREATE TRIGGER IF NOT EXISTS ap_delete_guard BEFORE DELETE ON appeals
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'appeals is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS el_insert_guard BEFORE INSERT ON enforcement_lifts
+  WHEN coalesce(EXISTS (SELECT 1 FROM enforcement_lifts WHERE action_id = NEW.action_id)
+    OR NOT EXISTS (SELECT 1 FROM enforcement_actions a WHERE a.id = NEW.action_id
+      AND (a.ends_at IS NULL OR NEW.at < a.ends_at) AND (a.origin = 'migration' OR NEW.at >= a.starts_at))
+    OR NOT (CASE NEW.basis
+      WHEN 'ops_clear' THEN (SELECT kind FROM enforcement_actions WHERE id = NEW.action_id) = 'ops_simulated'
+      WHEN 'moderator_lift' THEN (SELECT kind FROM enforcement_actions WHERE id = NEW.action_id) IN ('temporary_risk', 'suspension')
+        AND ${MODERATOR_OK('NEW.actor_account_id')}
+        AND NEW.actor_account_id IS NOT (SELECT subject_account_id FROM enforcement_actions WHERE id = NEW.action_id)
+      ELSE (SELECT kind FROM enforcement_actions WHERE id = NEW.action_id) IN ('temporary_risk', 'suspension')
+        AND EXISTS (SELECT 1 FROM appeals p WHERE p.target_kind = 'enforcement' AND p.target_id = NEW.action_id
+          AND p.outcome = 'reversed' AND p.decided_by = NEW.actor_account_id) END), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid lift: only an active action, once, on an allowed basis'); END;
+CREATE TRIGGER IF NOT EXISTS el_no_update BEFORE UPDATE ON enforcement_lifts
+  BEGIN SELECT RAISE(ABORT, 'enforcement_lifts is insert-once'); END;
+CREATE TRIGGER IF NOT EXISTS el_delete_guard BEFORE DELETE ON enforcement_lifts
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'enforcement_lifts is deleted only by the fixture reset'); END;
+
+CREATE TRIGGER IF NOT EXISTS an_insert_guard BEFORE INSERT ON account_notices
+  WHEN coalesce(EXISTS (SELECT 1 FROM account_notices WHERE id = NEW.id OR dedup_key = NEW.dedup_key)
+    OR NEW.read_at IS NOT NULL
+    OR NOT ${ACCOUNT('NEW.recipient_account_id')}
+    OR NOT (CASE
+      WHEN NEW.kind = 'review_open' THEN ${BOOKING_PARTY('NEW.booking_id', 'NEW.recipient_account_id')} AND ${REVIEW_ELIGIBLE_VISIT('NEW.booking_id')}
+      WHEN NEW.kind = 'review_released' THEN EXISTS (SELECT 1 FROM booking_reviews v WHERE v.id = NEW.review_id AND v.booking_id = NEW.booking_id
+        AND v.status = 'released') AND ${BOOKING_PARTY('NEW.booking_id', 'NEW.recipient_account_id')}
+      WHEN NEW.kind IN ('review_removed', 'review_restored') THEN EXISTS (SELECT 1 FROM booking_reviews v WHERE v.id = NEW.review_id
+        AND v.booking_id = NEW.booking_id AND v.author_account_id = NEW.recipient_account_id
+        AND v.status = (CASE NEW.kind WHEN 'review_removed' THEN 'removed' ELSE 'released' END))
+      WHEN NEW.kind = 'recurring_offer' THEN EXISTS (SELECT 1 FROM recurring_plans r JOIN companion_profiles c ON c.id = r.profile_id
+        WHERE r.id = NEW.plan_id AND c.persona_id = NEW.recipient_account_id)
+      WHEN NEW.kind = 'recurring_plan_ended' THEN EXISTS (SELECT 1 FROM recurring_plans r WHERE r.id = NEW.plan_id
+        AND r.owner_account_id = NEW.recipient_account_id AND r.status = 'ended')
+      WHEN NEW.kind = 'recurring_companion_left' THEN EXISTS (SELECT 1 FROM recurring_plans r WHERE r.id = NEW.plan_id
+        AND r.owner_account_id = NEW.recipient_account_id AND r.status = 'ended' AND r.ended_reason = 'companion_left')
+      WHEN NEW.kind GLOB 'restriction_*' THEN (SELECT subject_account_id FROM enforcement_actions WHERE id = NEW.action_id) IS NEW.recipient_account_id
+      WHEN NEW.kind = 'appeal_received' THEN (SELECT appellant_account_id FROM appeals WHERE id = NEW.appeal_id) IS NEW.recipient_account_id
+      ELSE EXISTS (SELECT 1 FROM appeals p WHERE p.id = NEW.appeal_id AND p.appellant_account_id = NEW.recipient_account_id AND p.status = 'decided') END), 1)
+  BEGIN SELECT RAISE(ABORT, 'invalid account notice'); END;
+CREATE TRIGGER IF NOT EXISTS an_update_guard BEFORE UPDATE ON account_notices
+  WHEN NOT coalesce(NEW.id = OLD.id AND NEW.recipient_account_id = OLD.recipient_account_id AND NEW.kind = OLD.kind
+    AND NEW.booking_id IS OLD.booking_id AND NEW.review_id IS OLD.review_id AND NEW.plan_id IS OLD.plan_id
+    AND NEW.action_id IS OLD.action_id AND NEW.appeal_id IS OLD.appeal_id
+    AND NEW.dedup_key = OLD.dedup_key AND NEW.created_at = OLD.created_at
+    AND OLD.read_at IS NULL AND NEW.read_at IS NOT NULL, 0)
+  BEGIN SELECT RAISE(ABORT, 'an account notice is only marked read, once'); END;
+CREATE TRIGGER IF NOT EXISTS an_delete_guard BEFORE DELETE ON account_notices
+  WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'account_notices is deleted only by the fixture reset'); END;
+`;
+
+/** Names of every M10 index and trigger (all on M10 tables), in schema order. */
+export const V10_OBJECTS: readonly string[] = [...V10_SCHEMA.matchAll(/CREATE (?:UNIQUE INDEX|TRIGGER) IF NOT EXISTS (\w+)/g)].map((m) => m[1]!);
+
+/** Applies the fixture-v10 layer on top of an exact fixture-v9 schema (nothing earlier is replaced). */
+export function applyV10Schema(db: DatabaseSync): void {
+  db.exec(V10_SCHEMA);
+}
+
+/**
+ * SQL: the demo-clock "now" as ISO text, for the coherence rule only: max(wall + offset, persisted high-water), the
+ * same basis as the store's writes (db.ts demoNowMs), so an action the store saw as expired is never seen here as
+ * still active (independent review L1).
+ */
+const DEMO_NOW_SQL = `strftime('%Y-%m-%dT%H:%M:%fZ', max(julianday('now') + coalesce((SELECT offset_ms FROM demo_clock WHERE id = 1), 0) / 86400000.0,
+  2440587.5 + coalesce((SELECT high_water_ms FROM demo_clock WHERE id = 1), 0) / 86400000.0))`;
+/** SQL: action `a` has no lift. */
+const UNLIFTED = (a: string) => `NOT EXISTS (SELECT 1 FROM enforcement_lifts l WHERE l.action_id = ${a}.id)`;
+
+/**
+ * M10_COHERENCE_SQL (M10_PLAN.md §C.4, §E.3, §Q.2): cross-row M10 invariants, run on every open and after every
+ * reset and migration. An account is restricted iff it has an active action (I-14), checked fail-closed: a
+ * restricted account needs at least one unlifted action (an expired one is tolerated until recomputation,
+ * L-M10-3), and an active account may have no unlifted, unexpired action.
+ */
+export const M10_COHERENCE_SQL: Readonly<Record<string, string>> = {
+  restricted_without_action: `SELECT s.persona_id AS id FROM account_status s WHERE s.status = 'restricted'
+     AND NOT EXISTS (SELECT 1 FROM enforcement_actions a WHERE a.subject_account_id = s.persona_id AND ${UNLIFTED('a')})`,
+  active_with_active_action: `SELECT DISTINCT a.subject_account_id AS id FROM enforcement_actions a
+     JOIN account_status s ON s.persona_id = a.subject_account_id
+     WHERE s.status = 'active' AND ${UNLIFTED('a')} AND (a.ends_at IS NULL OR a.ends_at > ${DEMO_NOW_SQL})`,
+  action_subject_without_status: `SELECT DISTINCT a.subject_account_id AS id FROM enforcement_actions a
+     WHERE NOT EXISTS (SELECT 1 FROM account_status s WHERE s.persona_id = a.subject_account_id)`,
+  plan_outstanding_instances: `SELECT r.id AS id FROM recurring_plans r WHERE (SELECT count(*) FROM recurring_instances s JOIN proposals p ON p.id = s.proposal_id
+     WHERE s.plan_id = r.id AND (p.status = 'open' OR (p.status = 'agreed'
+       AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.proposal_id = p.id AND b.status IN ('confirmed', 'void', 'cancelled'))))) > 1`,
+  plan_instance_overflow: `SELECT r.id AS id FROM recurring_plans r WHERE (SELECT count(*) FROM recurring_instances s WHERE s.plan_id = r.id) > r.max_instances`,
+  review_decision_unknown_review_party: `SELECT d.id AS id FROM review_decisions d WHERE ${REVIEW_PARTY('d.review_id', 'd.moderator_account_id')}`,
+  lift_after_expiry: `SELECT l.action_id AS id FROM enforcement_lifts l JOIN enforcement_actions a ON a.id = l.action_id
+     WHERE a.ends_at IS NOT NULL AND l.at >= a.ends_at`,
+};
+
+export function m10CoherenceProblems(db: DatabaseSync): string[] {
+  const out: string[] = [];
+  for (const [rule, sql] of Object.entries(M10_COHERENCE_SQL)) {
     for (const r of db.prepare(sql).all() as { id: string }[]) out.push(`${rule}:${r.id}`);
   }
   return out;

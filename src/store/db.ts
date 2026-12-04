@@ -1,8 +1,9 @@
 // SQLite adapter (built-in node:sqlite). Holds fictional demo data only.
 // Opening rules (M02 plan §8.1; M03_PLAN.md §10.1; M04_PLAN.md §7; M05_PLAN.md §3.1, §9.1):
-//   brand-new empty file   → seed fixture-v9 in one transaction (no backup needed)
-//   fixture-v9             → open as is (structure + M07/M08/M09 coherence checked; a held reset lock is refused)
-//   fixture-v8             → verified backup + atomic, data-preserving upgrade to fixture-v9 (M09)
+//   brand-new empty file   → seed fixture-v10 in one transaction (no backup needed)
+//   fixture-v10            → open as is (structure + M07–M10 coherence checked; a held reset lock is refused)
+//   fixture-v9             → verified backup + atomic, data-preserving upgrade to fixture-v10 (M10)
+//   fixture-v8             → v8→v9, then v9→v10 (one verified backup per step)
 //   fixture-v7             → v7→v8, then v8→v9 (one verified backup per step)
 //   fixture-v6             → v6→v7, v7→v8, v8→v9 (one verified backup per step)
 //   fixture-v5             → v5→v6, v6→v7, v7→v8, v8→v9 (one verified backup per step)
@@ -11,6 +12,7 @@
 // An existing database is never silently replaced with a fresh fixture.
 import { mkdirSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import {
   type AccountStatusRow,
@@ -22,12 +24,14 @@ import {
   FIXTURE_V6_VERSION,
   FIXTURE_V7_VERSION,
   FIXTURE_V8_VERSION,
+  FIXTURE_V9_VERSION,
   FIXTURE_VERSION,
   type FixtureData,
   type FixtureV6Data,
   type FixtureV7Data,
   type FixtureV8Data,
-  fixtureV9,
+  type FixtureV9Data,
+  fixtureV10,
   type OrderRefRow,
   type ManagerAuthorizationRow,
   type MockVerificationRow,
@@ -44,7 +48,12 @@ import {
   V7_TABLES,
   V8_TABLES,
   V9_TABLES,
+  V10_TABLES,
 } from '../domain/fixture.ts';
+import { type AccountNoticeRow, type AppealRow, deriveAccountStatus, type EnforcementActionRow, type EnforcementLiftRow,
+  type EnforcementReviewRow, type RiskSignalRow } from '../domain/enforcement.ts';
+import type { FavoriteRow, RebookLinkRow, RecurringInstanceRow, RecurringPlanRow } from '../domain/repeat.ts';
+import type { BookingReviewRow, ReviewDecisionRow, ReviewReportRow } from '../domain/reviews.ts';
 import type {
   CommunityPostRow,
   ContentDecisionRow,
@@ -89,12 +98,14 @@ import {
   applyV7Schema,
   applyV8Schema,
   applyV9Schema,
+  applyV10Schema,
   BASE_SCHEMA,
   coherenceProblems,
   foreignKeyViolations,
   insertFixture,
   m08CoherenceProblems,
   m09CoherenceProblems,
+  m10CoherenceProblems,
   V2_SCHEMA,
   V3_OBJECTS,
   V3_SCHEMA,
@@ -107,6 +118,7 @@ import {
   V7_OBJECTS,
   V8_OBJECTS,
   V9_OBJECTS,
+  V10_OBJECTS,
 } from './schema.ts';
 import {
   type UpgradeHooks,
@@ -118,11 +130,13 @@ import {
   upgradeFixtureV6ToV7,
   upgradeFixtureV7ToV8,
   upgradeFixtureV8ToV9,
+  upgradeFixtureV9ToV10,
   v5SchemaProblems,
   v6SchemaProblems,
   v7SchemaProblems,
   v8SchemaProblems,
   v9SchemaProblems,
+  v10SchemaProblems,
 } from './upgrade.ts';
 
 export { appendAudit, type AuditInput, insertFixture } from './schema.ts';
@@ -156,6 +170,8 @@ export type OpenOptions = {
   upgradeV8Hooks?: UpgradeHooks;
   /** M09: v8→v9. */
   upgradeV9Hooks?: UpgradeHooks;
+  /** M10: v9→v10. */
+  upgradeV10Hooks?: UpgradeHooks;
 };
 
 /** The fixture versions this build can open, oldest first (an index is a position in the upgrade chain). */
@@ -168,6 +184,7 @@ const VERSION_ORDER = [
   FIXTURE_V6_VERSION,
   FIXTURE_V7_VERSION,
   FIXTURE_V8_VERSION,
+  FIXTURE_V9_VERSION,
   FIXTURE_VERSION,
 ];
 
@@ -235,7 +252,7 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         assertCoherent(db, false);
         upgradeFixtureV7ToV8(db, dataDir, opts.upgradeV8Hooks);
       }
-      if (rank < VERSION_ORDER.indexOf(FIXTURE_VERSION)) {
+      if (rank < VERSION_ORDER.indexOf(FIXTURE_V9_VERSION)) {
         assertV2Structure(db);
         assertV3Structure(db);
         assertV4Structure(db);
@@ -246,14 +263,27 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         assertCoherent(db, true);
         upgradeFixtureV8ToV9(db, dataDir, opts.upgradeV9Hooks);
       }
+      if (rank < VERSION_ORDER.indexOf(FIXTURE_VERSION)) {
+        assertV2Structure(db);
+        assertV3Structure(db);
+        assertV4Structure(db);
+        // The unchanged v8 and v9 structure checks (and their errors) come first; the v10 check follows.
+        assertV8Structure(db);
+        assertV9Structure(db);
+        // A fixture-v9 database is only upgraded when it is coherent (M07–M09 rules; the M10 tables do not
+        // exist yet, and a same-name leftover is handled by the upgrade's own refusal).
+        assertCoherent(db, true, true);
+        upgradeFixtureV9ToV10(db, dataDir, opts.upgradeV10Hooks);
+      }
       assertV2Structure(db);
       assertV3Structure(db);
       assertV4Structure(db);
       assertV8Structure(db);
       assertV9Structure(db);
+      assertV10Structure(db);
     }
     assertNoMaintenanceLock(db);
-    assertCoherent(db, true, true);
+    assertCoherent(db, true, true, true);
   } catch (e) {
     db.close();
     throw e;
@@ -332,14 +362,71 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
       ).run(r.personaId, r.checkType, r.result, r.decidedAt, r.evidenceRef);
     },
 
-    /** Sets the SIMULATED risk restriction (approved decision Q4). */
+    /**
+     * Sets the SIMULATED risk restriction (approved decision Q4). Signature unchanged. From fixture-v10 it is
+     * ledger-backed (AUTH-M10-B1 T0-Q5; M10_PLAN.md §Q.5): `restricted` appends an `ops_simulated` action,
+     * `active` lifts only the subject's active `ops_simulated` actions (basis `ops_clear`), and the stored
+     * status is then DERIVED from every active action, so clearing an OPS restriction never lifts another
+     * one. Atomic (a savepoint, so it also nests inside a caller's transaction); demo-clock time basis. When no
+     * other restriction is active the stored row is exactly the inherited upsert (status, reason code, since).
+     * The store only ever runs on fixture-v10 (every older file is upgraded first), so there is no legacy path.
+     */
     setAccountStatus(r: { personaId: string; status: AccountStatus; reasonCode: string | null; since: string }): void {
       requireAccount(r.personaId);
-      db.prepare(
-        `INSERT INTO account_status (persona_id, status, reason_code, since) VALUES (?, ?, ?, ?)
-         ON CONFLICT (persona_id) DO UPDATE SET
-           status = excluded.status, reason_code = excluded.reason_code, since = excluded.since`,
-      ).run(r.personaId, r.status, r.reasonCode, r.since);
+      const upsert = (status: AccountStatus, reasonCode: string | null, since: string) =>
+        db.prepare(
+          `INSERT INTO account_status (persona_id, status, reason_code, since) VALUES (?, ?, ?, ?)
+           ON CONFLICT (persona_id) DO UPDATE SET
+             status = excluded.status, reason_code = excluded.reason_code, since = excluded.since`,
+        ).run(r.personaId, status, reasonCode, since);
+      db.exec('SAVEPOINT set_account_status');
+      try {
+        const nowMs = demoNowMs(db);
+        const actions = () =>
+          (db.prepare('SELECT * FROM enforcement_actions WHERE subject_account_id = ?').all(r.personaId) as EnforcementActionRow[]).map(plain);
+        const liftedIds = () =>
+          new Set(
+            (db.prepare(
+              'SELECT l.action_id AS id FROM enforcement_lifts l JOIN enforcement_actions a ON a.id = l.action_id WHERE a.subject_account_id = ?',
+            ).all(r.personaId) as { id: string }[]).map((x) => x.id),
+          );
+        if (r.status === 'restricted') {
+          const at = new Date(nowMs).toISOString();
+          db.prepare(
+            `INSERT INTO enforcement_actions (id, subject_account_id, kind, origin, scope, reason_code, starts_at, ends_at, decided_by,
+               booking_id, evidence_kind, evidence_id, appeal_deadline, created_at)
+             VALUES (?, ?, 'ops_simulated', 'ops', 'marketplace', ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, ?)`,
+          ).run(`ea-${randomBytes(8).toString('hex')}`, r.personaId, r.reasonCode, at, at);
+        } else {
+          const lifted = liftedIds();
+          const lift = db.prepare("INSERT INTO enforcement_lifts (action_id, basis, actor_account_id, at) VALUES (?, 'ops_clear', NULL, ?)");
+          for (const a of actions()) {
+            if (a.kind !== 'ops_simulated' || lifted.has(a.id)) continue;
+            // The lift is never earlier than the action it lifts (el_insert_guard). An inherited migration action is
+            // exempt from that rule and may carry any historical `since`, so its lift is simply dated now
+            // (independent review L3: never a future-dated lift).
+            const atMs = a.origin === 'migration' ? nowMs : Math.max(nowMs, Date.parse(a.starts_at) || 0);
+            lift.run(a.id, new Date(atMs).toISOString());
+          }
+        }
+        const derived = deriveAccountStatus(actions(), liftedIds(), nowMs);
+        if (derived.status === r.status) upsert(r.status, r.reasonCode, r.since);
+        else if (derived.status === 'restricted') upsert('restricted', derived.action.reason_code, derived.action.starts_at);
+        else upsert('active', null, r.since);
+        db.exec('RELEASE set_account_status');
+      } catch (e) {
+        // If SQLite already rolled the whole transaction back (I/O error, full disk), the savepoint is gone: never
+        // let the cleanup hide the original error (independent review L5).
+        if (db.isTransaction) {
+          try {
+            db.exec('ROLLBACK TO set_account_status');
+            db.exec('RELEASE set_account_status');
+          } catch {
+            /* the original error is rethrown below */
+          }
+        }
+        throw e;
+      }
     },
 
     /** Inserts a manager authorization row; the manager must be a login-capable account. */
@@ -529,7 +616,7 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
     },
 
     /** The fifteen M09 (fixture-v9) tables, in the FixtureData shape (dumped separately, like M07 and M08). */
-    dumpM09Tables(): Omit<FixtureData, keyof FixtureV8Data> {
+    dumpM09Tables(): Omit<FixtureV9Data, keyof FixtureV8Data> {
       const all = (sql: string) => db.prepare(sql).all().map(plain);
       return {
         media_assets: all('SELECT * FROM media_assets ORDER BY id') as MediaAssetRow[],
@@ -549,6 +636,26 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         media_takedowns: all('SELECT * FROM media_takedowns ORDER BY id') as MediaTakedownRow[],
         social_notifications: all('SELECT * FROM social_notifications ORDER BY id') as SocialNotificationRow[],
         notice_reads: all('SELECT * FROM notice_reads ORDER BY notification_id, account_id') as NoticeReadRow[],
+      };
+    },
+
+    /** The thirteen M10 (fixture-v10) tables, in the FixtureData shape (dumped separately, like M07–M09). */
+    dumpM10Tables(): Omit<FixtureData, keyof FixtureV9Data> {
+      const all = (sql: string) => db.prepare(sql).all().map(plain);
+      return {
+        favorites: all('SELECT * FROM favorites ORDER BY id') as FavoriteRow[],
+        rebook_links: all('SELECT * FROM rebook_links ORDER BY proposal_id') as RebookLinkRow[],
+        recurring_plans: all('SELECT * FROM recurring_plans ORDER BY id') as RecurringPlanRow[],
+        recurring_instances: all('SELECT * FROM recurring_instances ORDER BY id') as RecurringInstanceRow[],
+        booking_reviews: all('SELECT * FROM booking_reviews ORDER BY id') as BookingReviewRow[],
+        review_decisions: all('SELECT * FROM review_decisions ORDER BY id') as ReviewDecisionRow[],
+        review_reports: all('SELECT * FROM review_reports ORDER BY id') as ReviewReportRow[],
+        risk_signals: all('SELECT * FROM risk_signals ORDER BY id') as RiskSignalRow[],
+        enforcement_actions: all('SELECT * FROM enforcement_actions ORDER BY id') as EnforcementActionRow[],
+        enforcement_reviews: all('SELECT * FROM enforcement_reviews ORDER BY id') as EnforcementReviewRow[],
+        appeals: all('SELECT * FROM appeals ORDER BY id') as AppealRow[],
+        enforcement_lifts: all('SELECT * FROM enforcement_lifts ORDER BY action_id') as EnforcementLiftRow[],
+        account_notices: all('SELECT * FROM account_notices ORDER BY id') as AccountNoticeRow[],
       };
     },
 
@@ -760,11 +867,30 @@ function assertV9Structure(db: DatabaseSync): void {
 }
 
 /**
+ * M10: a database labelled fixture-v10 must first pass the unchanged v8 and v9 structure checks (run separately,
+ * before this one), then have every M10 object by name and match V10_SCHEMA exactly (closed world,
+ * v10SchemaProblems). Otherwise refuse without changing anything.
+ */
+function assertV10Structure(db: DatabaseSync): void {
+  const names = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')").all() as { name: string }[]).map(
+      (r) => r.name,
+    ),
+  );
+  const missing = [...V10_TABLES, ...V10_OBJECTS].filter((n) => !names.has(n));
+  if (missing.length > 0) {
+    throw new Error(`Refusing to open: fixture-v10 database is missing ${missing.join(', ')}`);
+  }
+  const problems = v10SchemaProblems(db);
+  if (problems.length > 0) throw new Error(`Refusing to open: fixture-v10 schema mismatch (${problems.join('; ')})`);
+}
+
+/**
  * OD-M7-26: cross-table M07 invariants SQLite cannot check at COMMIT (orphan settlement markers,
  * money without a settlement, a booking without its binding, …). A violation refuses to open,
  * shows the reason and changes nothing (never auto-repaired).
  */
-function assertCoherent(db: DatabaseSync, withM08: boolean, withM09 = false): void {
+function assertCoherent(db: DatabaseSync, withM08: boolean, withM09 = false, withM10 = false): void {
   // PRAGMA integrity_check also verifies every CHECK constraint, so rows committed by a connection that
   // bypassed them (PRAGMA ignore_check_constraints) are refused here, not trusted (M07 adversarial review).
   const integrity = (db.prepare('PRAGMA integrity_check').all() as { integrity_check: string }[]).map((r) => r.integrity_check);
@@ -777,6 +903,21 @@ function assertCoherent(db: DatabaseSync, withM08: boolean, withM09 = false): vo
   // M09: checked on every fixture-v9 open (never on a fixture-v8 database before its upgrade).
   const m09 = withM09 ? m09CoherenceProblems(db) : [];
   if (m09.length > 0) throw new Error(`Refusing to open: M09 coherence check failed (${m09.join('; ')})`);
+  // M10: checked on every fixture-v10 open (never on a fixture-v9 database before its upgrade).
+  const m10 = withM10 ? m10CoherenceProblems(db) : [];
+  if (m10.length > 0) throw new Error(`Refusing to open: M10 coherence check failed (${m10.join('; ')})`);
+}
+
+/**
+ * The demo-clock "now" (G2 basis: wall + offset, never below the persisted high-water), read inside the
+ * caller's write. The per-process read floor of src/store/clock.ts is not needed here: a stored timestamp is
+ * never compared with a reader's floor.
+ */
+function demoNowMs(db: DatabaseSync): number {
+  const c = db.prepare('SELECT offset_ms, high_water_ms FROM demo_clock WHERE id = 1').get() as
+    | { offset_ms: number; high_water_ms: number }
+    | undefined;
+  return c ? Math.max(Date.now() + Number(c.offset_ms), Number(c.high_water_ms)) : Date.now();
 }
 
 /**
@@ -788,7 +929,7 @@ function assertNoMaintenanceLock(db: DatabaseSync): void {
   if (n !== 0) throw new Error('Refusing to open: unexpected maintenance lock');
 }
 
-/** A brand-new empty database: create the full schema and seed fixture-v9 atomically. */
+/** A brand-new empty database: create the full schema and seed fixture-v10 atomically. */
 function seedFresh(db: DatabaseSync): void {
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -801,11 +942,12 @@ function seedFresh(db: DatabaseSync): void {
     applyV7Schema(db);
     applyV8Schema(db);
     applyV9Schema(db);
+    applyV10Schema(db);
     const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
     setMeta.run('environment', 'isolated-demo');
     setMeta.run('fixture_version', FIXTURE_VERSION);
     setMeta.run('reset_epoch', '0');
-    insertFixture(db, fixtureV9());
+    insertFixture(db, fixtureV10());
     if (foreignKeyViolations(db).length > 0) throw new Error('Seed aborted: foreign key check failed');
     db.exec('COMMIT');
   } catch (e) {

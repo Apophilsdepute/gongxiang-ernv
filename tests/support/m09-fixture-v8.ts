@@ -3,6 +3,7 @@
 // database: drop the fifteen M09 tables (children first; every M09 index and trigger lives on them) and
 // relabel. The unchanged v7 and v8 closed-world checks must then pass. Scratch databases only.
 import { DatabaseSync } from 'node:sqlite';
+import { stripV10Additions } from './m10-fixture-v9.ts';
 import { FIXTURE_V8_VERSION, V9_TABLES } from '../../src/domain/fixture.ts';
 import { v7SchemaProblems, v8SchemaProblems } from '../../src/store/upgrade.ts';
 
@@ -10,6 +11,7 @@ export function stripToFixtureV8(file: string): void {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: true });
   try {
     db.exec('BEGIN');
+    stripV10Additions(db);
     for (const t of [...V9_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
     db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V8_VERSION);
     const problems = [...v7SchemaProblems(db), ...v8SchemaProblems(db)];

@@ -7,13 +7,14 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { fixtureV2, fixtureV6, V2_TABLES } from '../../src/domain/fixture.ts';
+import { fixtureV2, fixtureV6, fixtureV10Core, V2_TABLES } from '../../src/domain/fixture.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { resetToFixture } from '../../src/store/reset.ts';
 import { foreignKeyViolations } from '../../src/store/schema.ts';
 import { databaseFingerprint, type UpgradeHooks } from '../../src/store/upgrade.ts';
 import { canonical } from '../support/canonical.ts';
 import { stripToFixtureV5 } from '../support/fixture-v5.ts';
+import { exceptV10Additions } from '../support/m10-fixture-v9.ts';
 import { createM01Database } from '../support/m01-frozen.ts';
 
 let dir: string;
@@ -66,10 +67,10 @@ describe('successful upgrade (MIG-8)', () => {
     const before = fingerprintOf(dbFile());
     const s = upgrade();
 
-    expect(s.meta('fixture_version')).toBe('fixture-v9'); // OD-14: chain end state; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(s.meta('fixture_version')).toBe('fixture-v10'); // OD-14: chain end state; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(s.getPersona('p-wang')?.bio).toBe('升级前编辑过的简介');
     const tables = s.dumpFixtureTables();
-    for (const t of V2_TABLES) expect(checksum({ [t]: tables[t] }), t).toBe(checksum({ [t]: fixtureV2()[t] }));
+    for (const t of V2_TABLES) expect(checksum({ [t]: exceptV10Additions(tables)[t] }), t).toBe(checksum({ [t]: fixtureV2()[t] }));
     expect(foreignKeyViolations(s.db)).toEqual([]);
 
     const [name] = v1Backups();
@@ -82,7 +83,7 @@ describe('successful upgrade (MIG-8)', () => {
     expect(s.meta('upgrade_backup_sha256')).toBe(sha256(file));
 
     const audit = s.auditEvents();
-    expect(audit.map((e) => e.operation)).toEqual(['fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade']); // OD-14: v1→v2, then v2→v3; // M04 baseline (OD-M4-2/OD-M4-13): then v3→v4; // M05 baseline (OD-M5-13): then v4→v5 // M06 baseline (OD-M6-12): + v5→v6 // M07 baseline (DV-5)
+    expect(audit.map((e) => e.operation)).toEqual(['fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade', 'fixture_upgrade']); // OD-14: v1→v2, then v2→v3; // M04 baseline (OD-M4-2/OD-M4-13): then v3→v4; // M05 baseline (OD-M5-13): then v4→v5 // M06 baseline (OD-M6-12): + v5→v6 // M07 baseline (DV-5)
     expect(JSON.parse(audit[0]!.detail)).toEqual({
       from: 'fixture-v1',
       to: 'fixture-v2',
@@ -98,7 +99,7 @@ describe('successful upgrade (MIG-8)', () => {
     const fp = fingerprintOf(dbFile());
     const s = upgrade();
     expect(backups()).toEqual(files);
-    expect(s.auditEvents()).toHaveLength(8); // OD-14: the upgrade events, nothing new; // M04 baseline (OD-M4-2/OD-M4-13): three steps; // M05 baseline (OD-M5-13): four steps // M07 baseline (DV-5)
+    expect(s.auditEvents()).toHaveLength(9); // OD-14: the upgrade events, nothing new; // M04 baseline (OD-M4-2/OD-M4-13): three steps; // M05 baseline (OD-M5-13): four steps // M07 baseline (DV-5)
     s.close();
     open = undefined;
     expect(fingerprintOf(dbFile())).toBe(fp);
@@ -121,7 +122,7 @@ describe('failure inside the upgrade transaction leaves fixture-v1 untouched (MI
       expect(fingerprintOf(join(backupsDir(), backups()[0]!))).toBe(before);
 
       const s = upgrade();
-      expect(s.meta('fixture_version')).toBe('fixture-v9'); // OD-14: chain end state; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+      expect(s.meta('fixture_version')).toBe('fixture-v10'); // OD-14: chain end state; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
       expect(s.getPersona('p-wang')?.bio).toBe('升级前编辑过的简介');
       expect(v1Backups()).toHaveLength(2);
     });
@@ -306,9 +307,9 @@ describe('refusals and edge cases (MIG-9, MIG-10, MIG-11)', () => {
       false,
     );
     const s = upgrade();
-    expect(s.meta('fixture_version')).toBe('fixture-v9'); // OD-14: chain end state; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(s.meta('fixture_version')).toBe('fixture-v10'); // OD-14: chain end state; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     const tables = s.dumpFixtureTables();
-    for (const t of V2_TABLES) expect(checksum({ [t]: tables[t] }), t).toBe(checksum({ [t]: fixtureV2()[t] }));
+    for (const t of V2_TABLES) expect(checksum({ [t]: exceptV10Additions(tables)[t] }), t).toBe(checksum({ [t]: fixtureV2()[t] }));
     expect(foreignKeyViolations(s.db)).toEqual([]);
   });
 
@@ -325,6 +326,6 @@ describe('refusals and edge cases (MIG-9, MIG-10, MIG-11)', () => {
     expect(foreignKeyViolations(s.db)).toEqual([]);
     resetToFixture(s, { actor: 'operator' });
     expect(foreignKeyViolations(s.db)).toEqual([]);
-    expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV6())); // OD-14: current baseline; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
+    expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV10Core())); // OD-14: current baseline; // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)
   });
 });
