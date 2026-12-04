@@ -1,5 +1,17 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M10 PLAN PRESENTED FOR ACCEPTANCE (AUTH-M10-PLAN, AUTH-M10-PLAN-DOC, 2026-12-04, Beijing time). NO M10 IMPLEMENTATION IS AUTHORIZED.**
+
+- **Baseline:** `main` = `5c97471` (`5c97471d4ea3a1b4796a8ca95f7c413a187dcac2`); M09 finally closed (corrective PR #13 merged as `402384e`; final CI `47280436306` passed on attempt 1); fixture-v9; Vitest 2365, Playwright 432, Windows smoke 36. Planning branch `claude/clever-wozniak-xqrc94`.
+- **Plan:** `docs/engineering/M10_PLAN.md`. It covers favorites and direct rebooking, recurring plans with individually consented, paid and cancellable instances, bilateral double-blind reviews with a selective public companion projection, confidential complaints through the M07 incident channel, composable temporary and human restrictions on an append-only ledger, qualified risk signals, appeals with revalidated restores, the booking policy, and notifications. It records reuse, invariants I-1…I-21, batches with file allowlists, tests, the v9→v10 migration and owner Windows W1–W10 (`C:\gx-m10-sandbox`, port 8800). **Every domain choice is a recommendation** (OD-M10-1…33), including **OD-M10-30 = proposed CR-012** (not adopted), O-07 (OD-M10-12), order reporting (OD-M10-28) and O-13 availability (OD-M10-9).
+- **Recorded:** EXT-001…005 are approved future requirements, **not implementation authorization**. OD-M9-46 is superseded by ROADMAP-SEQ-1 (OD-M10-32); detailed rewards decisions remain separate.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; all inherited limitations; the 30 s Windows default. CR-011 is M09-only and is not extended.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — REQUIRED BEFORE REAL PUBLIC OPERATION. THE M10 REVIEW BASIS (PROPOSED CR-012) IS AN OPEN OWNER DECISION.**
+- **NOT authorized:** M10 implementation (any batch); application, test, schema, fixture, dependency, workflow or timeout changes; accepted-test edits; a PR, a merge or any change to `main`; rewards; visual integration; deployment; EXT-001…005 implementation; any access to the owner's Windows installations, databases or backups.
+- **Next:** acceptance of the M10 plan with dispositions of OD-M10-1…33; then a separate AUTH-M10-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M09 COMPLETE AND FINALLY CLOSED (MERGE-M09 + MERGE-M09-FIX-1, 2026-12-04, Beijing time). NEXT: A SEPARATE M10 PLANNING AUTHORIZATION.**
 
 - **Corrective merge:** ACC-M09-POSTMERGE-FIX-1 accepted the moderation correction `130ebd7` (`130ebd7b2ba8073b3beaccac2097284749aad665`), with review findings **L1** (suppressed feedback from an abandoned selection; accepted within classroom scope; revisit the UX during visual integration) and **L2** (one localized 10 s assertion budget; global timeouts unchanged). Under AUTH-M09-CORRECTIVE-MERGE, **PR #13** merged with a normal merge commit, guarded on the head: `402384e` (`402384e6fd0422f17ce358479cf4e9a3bd42ea0c`), parents `a25591d` and `130ebd7`; merged tree `cf8663e` = the accepted head. Only `ModCommunity.tsx`, the new `m09-mod-race.spec.ts` and documentation changed against `a25591d`.
@@ -816,3 +828,15 @@ Phase numbering is a proposed engineering order, not a promise of completion dat
 ## 8.5 Proposed next preparatory artifact (not yet approved)
 
 Before implementation, produce a compact **screen map + click-through wireframe** and a **field-level permissions/data dictionary**. Those deliverables would clarify navigation, which data each role can see, and what exactly should be persisted. They are planning artifacts only.
+
+## 8.6 Approved future requirements (recorded under AUTH-M10-PLAN, 2026-12-04; not implementation authorization)
+
+ROADMAP-SEQ-1 remains binding: M10 → rewards foundations and demo enrichment → comprehensive visual integration → controlled classroom deployment → M11 final verification and presentation freeze. The items below are approved future requirements. None is part of M10, and each needs its own authorization (`docs/engineering/M10_PLAN.md` §L.2).
+
+| ID | Requirement | Dependencies and constraints |
+|---|---|---|
+| EXT-001 | Controlled gallery uploads | OD-M9-42 (photographic rights and model consent) unresolved; upload screening and moderation; M09 media-authorization rules |
+| EXT-002 | Customizable instant demo accounts (体验青助助); WeChat authentication optional if practical | Fictional accounts only, outside the regression fixture; M08 handle model; M10 enforcement model |
+| EXT-003 | Expanded fictional population and activity | **A separate presentation dataset, never loaded by tests**; the regression fixture stays minimal and deterministic |
+| EXT-004 | Realistic Beijing map with an offline fallback | O-18 granularity; PR-020/PR-023 address rules; no exact fictional home location exposed |
+| EXT-005 | In-app notification banners; real push optional | Built on the M09/M10 notification projection; the same no-leak rules apply to banners |

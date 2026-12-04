@@ -770,6 +770,8 @@ Research workstream **R0 → R1 → R2** proceeds separately and joins the prese
 
 ### Milestone M10 — Repeat visits, reviews, risk controls and full secondary paths
 
+> **2026-12-04 (AUTH-M10-PLAN-DOC):** the proposed M10 design is `docs/engineering/M10_PLAN.md`. It is presented for plan acceptance, with open owner decisions OD-M10-1…33 (including the proposed CR-012). Implementation needs a separate AUTH-M10-B1.
+
 **Goal:** ensure the 49 approved requirements are represented at least minimally beyond the one happiest booking path.
 
 **Screen IDs:** REV, favorites/rebook, recurrence, cancellation and appeal sheets, moderator UI.  
