@@ -5,7 +5,7 @@
 // (approve / remove with a reason / keep / restore). Approving or keeping protected content requires the
 // moderator to affirm a false positive; the server re-checks live screening, live media authorization and
 // the version inside the decision transaction. Evidence images load through `?mod=` under the live check.
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { MOD_ACTIONS, PROTECTED_REPORT_CATEGORIES, REMOVE_REASONS } from '../../domain/community.ts';
 import { PROTECTED_RULE_IDS } from '../../domain/community-screening.ts';
 import { errCode, type Evidence, m9ErrorKey, type Page, type QueueItem, useM9Live } from '../community.ts';
@@ -24,7 +24,7 @@ export function ackCodesFor(e: Pick<Evidence, 'rule_ids' | 'report_categories'>)
 
 const catKey = (c: string) => `m9.cat.${c}` as MessageKey;
 
-function EvidenceView({ item, onDone }: { item: QueueItem; onDone: (note: string) => void }) {
+function EvidenceView({ item, onStart, onDone }: { item: QueueItem; onStart: () => void; onDone: (note: string) => void }) {
   const { t } = useI18n();
   const live = useM9Live<{ viewer: string; item: Evidence }>(`/api/mod/community/${item.kind}/${item.id}`, 'member');
   const [action, setAction] = useState<string>('');
@@ -38,6 +38,7 @@ function EvidenceView({ item, onDone }: { item: QueueItem; onDone: (note: string
   async function decide() {
     if (!action || pending || (action === 'remove' && !reason) || (needsFinding && !finding)) return;
     setPending(true);
+    onStart(); // a new decision clears any earlier decision's feedback
     const body: Record<string, unknown> = { expected_version: e.version, action };
     if (action === 'remove') body.reason_code = reason;
     if (needsFinding) {
@@ -157,8 +158,15 @@ export function ModCommunity({ session }: ScreenProps) {
   const { t } = useI18n();
   const member = modeOf(session) === 'member';
   const live = useM9Live<Page<QueueItem>>(member ? '/api/mod/community' : null, 'member');
-  const [open, setOpen] = useState<QueueItem | null>(null);
+  // Each selection is a distinct instance (A → B → A included): a decision completes only against the
+  // instance it was started from, so a late answer never closes or overwrites a newer selection.
+  const [open, setOpen] = useState<{ item: QueueItem; gen: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const selectionGen = useRef(0);
+  const select = (q: QueueItem) => {
+    setNote(null);
+    setOpen({ item: q, gen: ++selectionGen.current });
+  };
   if (!member) return <Loading status={401} />;
   if (live.status !== 200 || !live.data) return <Loading status={live.status} />;
   const items = live.data.items;
@@ -177,7 +185,7 @@ export function ModCommunity({ session }: ScreenProps) {
       ) : (
         <div class="card" data-testid="mod-queue">
           {items.map((q) => (
-            <button type="button" class="list-item m9-queue-item" key={`${q.kind}:${q.id}`} data-testid="queue-item" data-kind={q.kind} data-id={q.id} aria-pressed={open?.id === q.id} onClick={() => setOpen(q)}>
+            <button type="button" class="list-item m9-queue-item" key={`${q.kind}:${q.id}`} data-testid="queue-item" data-kind={q.kind} data-id={q.id} aria-pressed={open?.item.kind === q.kind && open.item.id === q.id} onClick={() => select(q)}>
               <span>
                 <strong>
                   {t(q.kind === 'post' ? 'm9.mod.post' : 'm9.mod.comment')}
@@ -198,11 +206,13 @@ export function ModCommunity({ session }: ScreenProps) {
       )}
       {open && (
         <EvidenceView
-          key={`${open.kind}:${open.id}`}
-          item={open}
+          key={open.gen}
+          item={open.item}
+          onStart={() => selectionGen.current === open.gen && setNote(null)}
           onDone={(n) => {
-            setNote(n);
-            setOpen(null);
+            const gen = open.gen;
+            if (selectionGen.current === gen) setNote(n);
+            setOpen((cur) => (cur?.gen === gen ? null : cur));
             live.reload();
           }}
         />
