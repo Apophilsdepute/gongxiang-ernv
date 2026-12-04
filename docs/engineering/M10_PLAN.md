@@ -1,8 +1,8 @@
 # M10 plan: repeat visits, reviews, risk controls and full secondary paths
 
-**Status: M10 PLANNING DOCUMENT (AUTH-M10-PLAN, AUTH-M10-PLAN-DOC, 2026-12-04, Beijing time). PRESENTED FOR PLAN ACCEPTANCE. NO M10 IMPLEMENTATION IS AUTHORIZED.** Every domain choice below is a recommendation, and so is the proposed CR-012. The owner approves or amends them one by one in §K.
+**Status: M10 PLAN ACCEPTED (ACC-M10-PLAN, 2026-12-04, Beijing time) WITH OD-M10-1…33 AS RECOMMENDED AND THE BINDING CLARIFICATIONS IN §Q; BATCH 1 T0 COMPLETE (AUTH-M10-B1-T0). NO M10 IMPLEMENTATION IS AUTHORIZED UNTIL AUTH-M10-B1.** Dispositions are in §K; CR-012 is approved for the isolated, fictional M10 classroom scope only. Where §C–§J conflict with §Q, §Q wins.
 
-**INDEPENDENT HUMAN REVIEW NOT PERFORMED. CR-011 DOES NOT EXTEND TO M10 (`09_DECISION_LOG.md`, CR-011). THE M10 REVIEW BASIS IS AN OPEN OWNER DECISION (OD-M10-30, PROPOSED CR-012, CLASSROOM ONLY). INDEPENDENT HUMAN REVIEW IS REQUIRED BEFORE REAL PUBLIC OPERATION.**
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.** CR-011 does not extend to M10; CR-012 does not extend to public, multi-device or later operation.
 
 **Scope and sources**
 - **Base:** `main` = `5c97471` (`5c97471d4ea3a1b4796a8ca95f7c413a187dcac2`), M09 finally closed (MERGE-M09, MERGE-M09-FIX-1; corrective PR #13 merged as `402384e`); final CI `47280436306` passed on attempt 1. Fixture-v9. Accepted baseline: Vitest 2365, Playwright 432, Windows smoke 36. Planning branch `claude/clever-wozniak-xqrc94` (from `5c97471`).
@@ -122,7 +122,7 @@ A case-insensitive search of `src/` for favorite, rebook, recurring, review, rat
 | **Expire** | System, when the slot passes without a booking | State `expired` on read or sweep | No record against anyone |
 | **End plan** | Owner at any time; companion by "leave plan"; automatically when the count or end date is reached, or when the owner loses authority for the recipient | Plan `ended`: no further offers. **Existing bookings are untouched** and continue or are cancelled only through their own paths | No cancellation of confirmed bookings by ending a plan |
 
-- **Companion participation:** a companion is never obliged to accept any instance. "Leave plan" ends it with a neutral notice and no record (I-6).
+- **Companion participation:** a companion is never obliged to accept any instance. "Leave plan" ends it with a neutral notice and no record (I-6); authority and response shape per §Q.2.
 - **Restriction:** while the owner or the companion is restricted, offers are refused with the accepted restriction code. Existing bookings follow the accepted M06/M07 rules (§C.4).
 - **Concurrency:** "offer next" versus "end plan" are serialized by `transactionStrict` and the plan `version`; replaying the same `client_id` returns the original result. Two offers can never coexist (a partial unique index on the open state).
 
@@ -171,7 +171,7 @@ The companion's review of the client side has **one subject: the booking's clien
 - `suspension`: human moderator only, scope `marketplace`, `ends_at` optional (null = until lifted), reason mandatory.
 - `ops_simulated`: an OPS demo control that represents the inherited M02 `simulated_risk` restriction.
 
-A separate `enforcement_lifts` row (at most one per action) records a lift: basis `appeal_reversed`, `moderator_lift` or `ops_cleared`; actor; time. **Expiry is never written as a lift.** It is computed from `ends_at`.
+A separate `enforcement_lifts` row (at most one per action) records a lift: basis `appeal_reversed`, `moderator_lift` or `ops_clear`; actor; time. **Expiry is never written as a lift.** It is computed from `ends_at`.
 
 **Composition rule (I-14):**
 ```
@@ -257,7 +257,7 @@ Signals are **deduplicated** on (reporter, subject, rolling 7-day window) across
 - **Decider independence:** the appeal is decided by a moderator who passes the historical conflict-of-interest check (`isPartyTo`, `contentInvolved`, review parties) **and is not the decider of the appealed decision** (I-17). If no eligible moderator exists, the appeal stays `pending` and visible as such. It is never auto-granted or auto-denied (L-M9-9 pattern).
 - Outcomes: `upheld`, or `reversed` with a reason. The appellant receives a notice either way.
 
-**Revalidation before restoring (I-18):**
+**Revalidation before restoring (I-12; full contract in §Q.6):**
 - A reversed M09 removal calls the accepted `decide(... restore ...)` path **in the same transaction, after checking**:
   - the post or comment still exists and is not author-deleted;
   - its `target_version` is unchanged;
@@ -294,7 +294,7 @@ Signals are **deduplicated** on (reporter, subject, rolling 7-day window) across
 | I-3 | Rebook grants no priority, price, consent or availability; every check is live | `createFromProfile` unchanged | N8–N15 |
 | I-4 | A rebook link from an unreadable source booking is neither shown nor usable | `bookingViewFor` | N15 |
 | I-5 | A plan creates no proposal, booking, consent, charge, availability or obligation | No write path; SQL guard: an instance's proposal is created only by an explicit offer | N16–N22 |
-| I-6 | Refusing, skipping, cancelling or leaving never creates a penalty record and never affects a sibling instance | Instance-local transitions | N23–N30 |
+| I-6 | Refusing, skipping, withdrawing, expiring or leaving is neutral (no record against anyone) and never affects a sibling instance; a cancellation keeps the accepted M06/M07 timing record, a human review input only (§Q.8) | Instance-local transitions | N23–N30 |
 | I-7 | No platform- or OPS-authored recipient review | No OPS review route; guard on author kind | N44 |
 | I-8 | A client-side subject is the booking side, never a persona, handle or profile | Schema (no subject persona column) | N45 |
 | I-9 | Sealed reviews are invisible to everyone but their author until release | One projection function | N51–N56 |
@@ -319,7 +319,7 @@ Signals are **deduplicated** on (reporter, subject, rolling 7-day window) across
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `favorites` | id `fv-`, owner_account_id, recipient_id (nullable for self), companion_profile_id, created_at; UNIQUE(owner, recipient, profile) | Delete allowed by the owner (un-favorite) through a guarded tombstone (`removed_at`), not a physical delete |
+| `favorites` | id `fv-`, owner_account_id, recipient_id (nullable for self), companion_profile_id, created_at, removed_at; partial unique indexes over active rows `fv_active_self` (recipient NULL) and `fv_active_mgr` (recipient set), §Q.1 | Delete allowed by the owner (un-favorite) through a guarded tombstone (`removed_at`), not a physical delete |
 | `rebook_links` | proposal_id PK, source_booking_id | Insert-once |
 | `recurring_plans` | id `rp-`, owner_account_id, recipient_id, companion_profile_id, pattern fields, max_instances, end_date, status, ended_by, ended_reason, version, client_id | Transition guard active → ended only |
 | `recurring_instances` | id `ri-`, plan_id, seq, slot_date, state, proposal_id (nullable), version; UNIQUE(plan, seq); partial UNIQUE(plan) WHERE state = 'offered' | Guard: `proposal_id` set only with state `offered`; proposal origin `profile` |
@@ -355,7 +355,7 @@ The same seven steps as `upgradeFixtureV8ToV9`:
 1. v7, v8 and v9 schema-problem checks pass; `databaseFingerprint`; `writeVerifiedBackup`.
 2. `BEGIN IMMEDIATE`; re-check version and fingerprint; refuse leftover M10 rows.
 3. Snapshot per-table checksums.
-4. `applyV10Schema`; replace the `mock_notifications` type CHECK (the v7 `V7_REPLACED_TRIGGERS` precedent for a CHECK change: table rebuild with identical rows, verified by checksum).
+4. `applyV10Schema`; replace the `mock_notifications` type CHECK (the v7 `V7_REPLACED_TRIGGERS` precedent for a CHECK change: table rebuild with identical rows, verified by checksum). **Open at T0 (T0-Q2):** the dry run showed this rebuild needs `PRAGMA foreign_keys=OFF` before `BEGIN` and `legacy_alter_table=ON`, changes the stored table SQL and moves the table out of the v7 closed-world check. The T0 recommendation (Option B) keeps `mock_notifications` and `NOTIFICATION_TYPES` unchanged and records booking-bound review notices in `account_notices` (nullable booking reference); then this step is dropped.
 5. Seed: the second moderator rows; **convert restricted `account_status` rows into `ops_simulated` actions with origin `migration`**.
 6. Verify: closed-world `v10SchemaProblems` against an in-memory reference build; foreign keys; unchanged checksums of every earlier table (except the counted additions to `personas`, `account_status`, `mock_verifications`, `role_grants`, `member_handles`, compared row by row); M07, M08, M09 and M10 coherence (including "restricted iff active action").
 7. Set the version, write the `V10_BACKUP_META` keys, audit `fixture_upgrade`, then COMMIT. On any failure the database is unchanged (still fixture-v9) and the backup is kept.
@@ -375,9 +375,9 @@ The same seven steps as `upgradeFixtureV8ToV9`:
 | Method and path | Purpose |
 |---|---|
 | `GET /api/favorites`; `PUT /api/favorites/:profileId`; `DELETE /api/favorites/:profileId` (`?recipient=`) | Own favorites |
-| `GET /api/bookings/:id/rebook` | Prefill (structured terms only); the submission uses the accepted `POST /api/companions/:profileId/proposals` with `rebook_of` |
+| `GET /api/bookings/:id/rebook`; `POST /api/bookings/:id/rebook` | Prefill (structured terms only); the submission is a new generation-bound route calling `createFromProfile` internally (§Q.7); the accepted companions route is unchanged |
 | `GET/POST /api/recurring-plans`; `GET /api/recurring-plans/:id`; `POST /api/recurring-plans/:id/{offer-next,skip,end}`; `POST /api/recurring-plans/:id/leave` (companion) | Plans and instances |
-| `GET /api/bookings/:id/review` (own state plus released counterpart); `POST /api/bookings/:id/review` | Reviews |
+| `GET /api/bookings/:id/review` (`{ own, counterpart: { submitted, review? } }`, audiences per §Q.3); `POST /api/bookings/:id/review` | Reviews |
 | `GET /api/companions/:profileId/reviews` | Public projection (I-10), cursor-paged |
 | `POST /api/reviews/:id/report` | Review report |
 | `GET /api/me/enforcement` | Own active and past actions in category terms, appeal state; no reporter or signal data |
@@ -494,7 +494,7 @@ Every screen is zh/en at 375 and 1280 px. The copy never promises a live emergen
 - **Modified (restriction in brackets):**
   - `src/server/app.ts` (mount lines only);
   - `src/server/routes/ops-m02.ts` (account-status via the ledger, OD-M10-16);
-  - `src/server/routes/companions.ts` (`rebook_of` passthrough plus the public reviews mount, if not separate);
+  - ~~`src/server/routes/companions.ts`~~ withdrawn at ACC-M10-PLAN: not modified; rebook and the public reviews read are new route files (§Q.7);
   - `src/store/proposals.ts` (accept an optional rebook or instance link written in the same transaction; no rule change);
   - `src/store/visits.ts` (risk-signal and review-window hooks after incident creation and closure, additive only; the sweep calls `recomputeAccountStatus` and the review release);
   - `src/store/community.ts` (an exported restore-with-revalidation entry used by appeals; `decide` semantics unchanged);
@@ -619,13 +619,13 @@ Anything outside these is a finding for the owner, not an edit.
 | Check | What is verified |
 |---|---|
 | W1 | Upgrade fixture-v9 → v10 from `main`: verified backup, data preserved, the second moderator present, an inherited OPS restriction converted and still effective |
-| W2 | 王奶奶 favorites a companion and books again: live checks shown; a restricted companion is refused |
+| W2 | 王阿姨 favorites a companion and books again: live checks shown; a restricted companion is refused |
 | W3 | 李女士 (manager for the accountless 李奶奶) creates a recurring plan: nothing is booked; offers instance 1; companion agrees on the time; OPS simulates recipient consent; pays; cancels instance 2; instance 3 needs fresh consent |
 | W4 | Visit completed via the demo clock; both reviews sealed, then released; the public profile hides the aggregate below the threshold; no client text anywhere public |
 | W5 | Review report: the moderator removes it; the author appeals; the second moderator reverses; the text is re-screened |
 | W6 | Urgent blocking incident: temporary restriction (bounded), a banner, protective actions still possible, a human review item at the top |
 | W7 | Moderator suspension overlapping the temporary action: the temporary expires, the account stays restricted; the appeal is reversed by the other moderator, then unrestricted |
-| W8 | Three reports from unqualified or duplicate reporters: no restriction; qualified distinct reporters: temporary only; never permanent |
+| W8 | Unqualified or duplicate reports: no restriction; the emergency path is W6; the qualified distinct-reporter path is automated only (N99–N110, §Q.8); never permanent |
 | W9 | M09 removal appeal with media authorization revoked in the meantime: `reversed_restore_blocked` with a category explanation |
 | W10 | Policy page and notices zh/en; reset restores v10; loopback only; no outbound traffic; previous installations untouched |
 
@@ -636,6 +636,8 @@ W1–W10 are executed and reported by the owner, and are required before final A
 ## K. Owner decision register
 
 All recommendations. **No permanent product requirement is removed by any recommendation.** Values marked illustrative are demo parameters, not policy (O-05/O-06 stay OPEN).
+
+**Dispositions (ACC-M10-PLAN, 2026-12-04):** OD-M10-1…33 approved as recommended. Explicitly: OD-M10-9 = **A** (O-13 availability not delivered in M10); OD-M10-12 = **no public or companion-facing client reputation**, O-07 stays open for real operation; OD-M10-28 = **A, conditional on Batch 2 T0 compatibility** (otherwise it returns to the owner); OD-M10-30 = **CR-012 approved**, isolated fictional M10 classroom scope only, every other gate mandatory, no extension to multi-device, public or later operation; OD-M10-32 = **OD-M9-46 closed** as superseded by ROADMAP-SEQ-1. The binding clarifications are §Q.
 
 | ID | Decision | Recommendation |
 |---|---|---|
@@ -709,7 +711,7 @@ EXT-001…005 are approved future requirements. **They are not implementation au
 |---|---|---|
 | The 12-07 target is tight for three batches | High | Provisional; numbered scope decisions only |
 | The second moderator touches the shared persona list | Medium | Split list; T0 dry run; count-only edits |
-| The `mock_notifications` CHECK change requires a table rebuild | Medium | The v7 precedent; checksum verification |
+| The `mock_notifications` CHECK change requires a table rebuild | Medium | Avoided under the T0-Q2 recommendation (Option B, `account_notices`); otherwise the v7 precedent plus the FK-off procedure measured at T0 and checksum verification |
 | An OPS-route behaviour change | Medium | OD-M10-16; accepted observable results preserved |
 | A Windows timing or payment 500 recurrence in new payment tests | Medium | Reported, not masked; no rerun without authorization |
 
@@ -726,6 +728,215 @@ All inherited limitations remain binding, including the Windows payment 500.
 
 ---
 
+## Q. Plan-acceptance clarifications (ACC-M10-PLAN, recorded at AUTH-M10-B1-T0)
+
+The owner accepted this plan with OD-M10-1…33 as recommended (dispositions in §K) and required eight bounded clarifications. They are binding contracts for Batches 1–3. Where §C–§J say otherwise, this section wins. They are clarifications only, not authorization for unrelated architecture changes. Three of them depend on T0 owner questions (T0-Q2, T0-Q3, T0-Q5 in `M10_BATCH1_REPORT.md` §0.6); the dependent text is marked.
+
+### Q.1 Favorites
+
+- **Scopes.** A *self* favorite has `recipient_id IS NULL` (the owner books for themselves). A *manager* favorite has `recipient_id` set (the owner acts for that recipient).
+- **Uniqueness under SQLite NULL semantics.** A plain `UNIQUE(owner, recipient, profile)` does not stop duplicates when `recipient_id` is NULL, because SQLite treats NULLs as distinct. Two **partial unique indexes over active rows** are used instead:
+  - `fv_active_self ON favorites(owner_account_id, profile_id) WHERE recipient_id IS NULL AND removed_at IS NULL`;
+  - `fv_active_mgr ON favorites(owner_account_id, recipient_id, profile_id) WHERE recipient_id IS NOT NULL AND removed_at IS NULL`.
+
+  Both were exercised in the T0 dry run schema (§0.4 of the report).
+- **Un-favorite and safe reactivation.** Un-favoriting sets `removed_at` once (an update guard allows only `removed_at` NULL → value, and nothing else). A removed row is a tombstone and is **never** updated again. Favoriting again **inserts a new row** with a new id. The partial indexes allow it because the tombstone is outside them. `PUT` is idempotent: an existing active row is returned unchanged; a concurrent double `PUT` resolves to one row, with the loser receiving the winner's row (unique-index conflict inside `transactionStrict`, no error to the user). `DELETE` of a missing or already removed favorite answers 404 with nothing written.
+- **Live manager authority.** Every read and write of a manager favorite re-checks `canActForRecipient(owner, recipient)` **at that moment**, inside the transaction for writes.
+  - Without it, `GET` omits that recipient's favorites entirely (no count, no "hidden" marker). `PUT` and `DELETE` answer 404.
+  - The rows are **not** deleted. They reappear only if a new authorization for the same manager and recipient becomes active (OD-M10-3 privacy is per owner; the M02 re-authorization A1 limitation applies unchanged).
+  - A self favorite needs no manager check, but its owner must still be a requester-capable account for the rebook action (not for viewing).
+- **Visibility of the profile** stays as §C.1 (I-2). A favorite never reaches the companion, any other manager, the public, or any count.
+
+### Q.2 Recurrence
+
+**One source of truth.** An instance stores only `plan_id`, `seq`, `slot_date`, an `offer` reference (`proposal_id`, nullable), `skipped_at`, `version` and `client_id`. Its **effective state is derived** at read time from the linked proposal, booking, visit and the demo clock. The instance never copies a proposal or booking status, so it can never disagree with the accepted M05–M07 records.
+
+| Effective state | Derived when |
+|---|---|
+| `pending` | no proposal, not skipped, the slot not passed |
+| `skipped` | `skipped_at` set (only from `pending`) |
+| `offered` | proposal `open` |
+| `agreed` | proposal `agreed`, no booking yet |
+| `booking_pending` | booking exists, not yet confirmed (recipient consent or payment outstanding) |
+| `confirmed` | booking confirmed, visit not closed |
+| `completed` | visit closed with `completed`, `auto_settled` or `moderator_payout` |
+| `ended_other` | visit closed with any other accepted close reason |
+| `refused` | proposal `rejected` (companion decline), or the booking ended through the recipient's consent refusal |
+| `withdrawn` | proposal `withdrawn` (owner withdraw, or a plan end, below) |
+| `expired` | proposal `lapsed`, or `pending`/`offered`/`agreed` with the slot passed on the demo clock |
+| `cancelled` | booking cancelled through `cancelBooking` |
+
+**Transition graph** (only these edges exist; each happens through the accepted path named):
+
+```
+pending ──skip──▶ skipped
+pending ──offer-next (createFromProfile)──▶ offered
+offered ──counter/accept (M05)──▶ agreed
+offered ──companion decline (M05)──▶ refused
+offered ──owner withdraw (M05) / plan end──▶ withdrawn
+offered ──lapse (M05) / slot passed──▶ expired
+agreed ──createBooking (M06)──▶ booking_pending
+agreed ──slot passed──▶ expired
+booking_pending ──consent + payBooking (M06)──▶ confirmed
+booking_pending ──recipient refuses consent (M06)──▶ refused
+booking_pending ──cancelBooking (M06)──▶ cancelled
+confirmed ──cancelBooking (M06)──▶ cancelled
+confirmed ──visit closed (M07 closeVisitInTx)──▶ completed | ended_other
+```
+
+- **Outstanding** = `offered`, `agreed` or `booking_pending`. Terminal for the "next offer" rule = every other state.
+- **No concurrent outstanding offers:**
+  - (i) `offer-next` runs in `transactionStrict` (`BEGIN IMMEDIATE`) with the plan `expected_version`. It increments the plan version, so two concurrent offers serialize and the second gets 409 `stale_version`.
+  - (ii) An SQL insert guard on `recurring_instances` refuses a new row with a proposal while a sibling of the same plan has a proposal whose derived state is outstanding (the guard reads `proposals.status` and `bookings`, the same pattern as the M07 guards).
+  - (iii) The store re-derives the sibling states inside the transaction before calling `createFromProfile`.
+- **Plan end** (owner `end`, count or end date reached, or loss of manager authority):
+  - the plan becomes `ended` (no further offers);
+  - an **`offered`** instance's open proposal is withdrawn through the accepted M05 withdraw path **in the same transaction, only when the actor is the plan owner** (`withdrawn`). On authority loss the accepted M02 revoke hook already ends that proposal (`manager_authority_revoked`).
+  - an **`agreed` proposal, a `booking_pending` or a `confirmed` booking is never cancelled or withdrawn by ending a plan**. It stays, the owner sees "已有预约不受影响 / existing bookings are unaffected", and it continues or ends only through its own accepted paths (cancellation with the accepted timing classification and release).
+  - Nothing is cancelled silently.
+- **Companion leave:**
+  - Authority: only the companion account of the plan's companion profile, addressed by an **opaque plan reference** shown on its own instance (`rp-` id). Any other account, including a former companion, gets 404 with nothing written.
+  - Response: `{ ok: true }` only. It carries no pattern, no instance count, no recipient, no owner, no other instance and no plan status.
+  - Effect: the plan becomes `ended` with `ended_by = companion`. An `offered` instance's proposal is declined through the accepted companion decline path (`refused`). Agreed proposals and bookings are untouched.
+  - The owner receives a neutral account notice ("同伴已退出该计划 / the companion has left the plan") with no reason. No record against anyone.
+- **Neutral outcomes (I-6, corrected):** see §Q.8.
+
+### Q.3 Reviews
+
+**States** (`booking_reviews.status`): `held`, `sealed`, `released`, `removed`, `void`.
+
+```
+submit ──prohibited screening──▶ (refused, nothing stored)
+submit ──review-tier privacy or text screening (§Q.4)──▶ held
+submit ──clean──▶ sealed
+held ──moderator approve_held──▶ sealed
+held ──moderator reject_held──▶ removed   (appealable, §Q.6)
+sealed ──both sides sealed, or window closed──▶ released
+sealed ──dispute resolved with a close reason that is not review-eligible──▶ void
+released ──moderator remove (after a report)──▶ removed
+removed ──appeal reversed + revalidation (§Q.6)──▶ released
+```
+
+- **Held text** is moderated before anyone but the author and the deciding moderator sees it:
+  - A held review **does not count as submitted** for the mutual-release rule.
+  - Its existence is **never disclosed** to the counterpart, the subject or any count.
+  - The counterpart's own sealed review therefore releases at window close at the earliest, unless the held review is approved first (then it is `sealed`, and the mutual rule applies at once).
+  - The moderator queue shows a held review with the booking's parties for the conflict-of-interest check (I-17). It is not shown to a moderator who is a party.
+- **Window and disputes:**
+  - The window opens at visit closure with an eligible reason and lasts `REVIEW_WINDOW_DAYS` (illustrative 7) demo days.
+  - While a dispute on the booking is open, submission answers `dispute_open`, and **both the window clock and release pause**. The paused time is added back on resolution.
+  - If the dispute resolves to a close reason that is not review-eligible (for example `moderator_release`), any `sealed` review becomes `void`: never released, author-visible only, and no notice is sent to the counterpart.
+  - Window closure releases every `sealed` review of that booking. A `held` review at closure stays held until moderated, then is released alone if approved.
+- **Audiences of released feedback** (this replaces the §E.4 "released counterpart" wording):
+
+| Item | Author | Subject | Other party | Public (guest, member, companion) | Moderator |
+|---|---|---|---|---|---|
+| Client → companion, `released` | Own review | Content (stars, tags, screened text), month only | Counterpart of a companion review: `counterpart_submitted: true` only | **Only within the aggregate threshold rule (§Q.4)**: items and aggregate when ≥ 3 released, else nothing | On a case or report they are not party to |
+| Companion → client, `released` | Own review | **Nothing** (OD-M10-12: no client-facing reputation) | The client side sees only `counterpart_submitted: true`, never stars or tags | **Nothing** | On a case they are not party to |
+| Any `held`, `sealed`, `void` | Own review, with state | Nothing | Nothing | Nothing | Held: the deciding moderator only |
+| `removed` | Own review, state `removed`, reason category | Nothing | Nothing | Nothing | On appeal or report |
+
+`GET /api/bookings/:id/review` therefore returns `{ own, counterpart: { submitted: boolean, review?: … } }`. `counterpart.review` is present only for the companion viewing a released client → companion review. This reconciles §E.4 with OD-M10-12.
+- **Historical authority for family-managed ownership** (amends §C.3 and the OD-M10-15 table):
+  - A manager may author the client-side review only if (a) that manager's authorization is the one recorded in the booking's M07 `booking_authority` binding (`relation = manager`, `manager_auth_id` matches), **and** (b) that authorization is still active now (`canActForRecipient`).
+  - A manager authorized only after the booking, or a re-authorized manager under a new authorization id, cannot author it.
+  - A recipient self account may author whenever the recipient is the booking's recipient and the account is active.
+  - The first eligible submission holds the side (a unique index on (booking, side)). An `unbound` booking has no eligible manager author.
+  - Authority is re-checked inside the submission transaction.
+
+### Q.4 Public reputation and review-text privacy
+
+- **Threshold:** the public projection returns **neither the aggregate nor any individual item** until ≥ `REPUTATION_MIN_REVIEWS` (illustrative 3) released, non-removed client → companion reviews exist. Below it, the response is `{ state: 'few_reviews' }` with no count. This corrects the ambiguous §C.3 wording: no item is shown below the threshold.
+- **Dedicated review-privacy screen** (new, deterministic, in `src/domain/reviews.ts`; it does not replace `screenFreeText`, which still runs first). Any match sends the review to **`held`** (human review), never to automatic release:
+  - personal names and honorific forms (the fixture surnames; a surname followed by 阿姨, 奶奶, 爷爷, 叔叔, 老师, 先生, 女士 and similar; romanised `Mr/Mrs/Ms/Grandma/Granny` + a capitalised word);
+  - relationship terms (女儿, 儿子, 母亲, 父亲, 老伴, 孙子, 孙女, 家属, daughter, son, mother, father, grandchild and similar);
+  - places (district and street names in the fixture vocabulary, 小区, 路, 街, 号, 楼, 单元, 室, 医院, 养老院, `road`, `street`, `apartment`, `hospital` and similar), and any digit sequence of 3 or more;
+  - ages (`\d+岁`, `aged \d+`);
+  - health and sensitive terms (the M09 sensitive-term vocabulary, plus diagnoses, medication and disability terms);
+  - contact patterns (the accepted phone, e-mail, WeChat and QQ detectors).
+
+  **Tag-only reviews** (no text) skip the screen. The screen's rule list is versioned (`REVIEW_PRIVACY_RULES_VERSION`), and a restore re-runs it under the current version (§Q.6).
+- The allowlist projection and key-set tests (I-10) stay as well: the screen protects free text, and the allowlist protects structure.
+- **No community identity linkage:** reviews appear only on the M04 companion profile. The M09 member profile, member handles, community posts and messaging identities are never joined with review data, in any direction (I-11).
+
+### Q.5 Enforcement and risk signals
+
+- **Incident subject attribution.** An emergency automated restriction is imposed only when **all** of these hold:
+  - the incident is `urgent` and `blocking` (M07);
+  - its category is `safety_concern` or `conduct_concern`;
+  - its reporter role is client-side (`recipient`, `requester`, `requester_history`, `operator_for_recipient`);
+  - the subject is **that booking's companion account**.
+
+  Every other incident (filed by the companion; other categories; non-urgent; any case where the subject cannot be determined this way) creates a **human review item only**, with no restriction. **The reporter is never restricted for filing.** The booking parties are never restricted wholesale. A companion-filed incident about a client never auto-restricts the requester or the manager: a moderator decides.
+- **Rolling-window deduplication.** A report-derived signal counts only if no counted signal exists for the same (reporter, subject) with `created_at` within the preceding 7 demo days. The check and insert run in one `BEGIN IMMEDIATE` transaction (no fixed calendar buckets, so no boundary double count). `window_key` is replaced by this rule. The unique index is on (source kind, source id) only.
+- **Relationship clustering.** Before the distinct-reporter threshold is compared, reporters are grouped:
+  - any two reporters who share a booking (as requester, recipient self account, or binding manager);
+  - or who are linked through a manager authorization for the same recipient (active or historical);
+
+  form one cluster and count once. The threshold counts clusters, not accounts.
+- **Human suspension evidence.** A `suspension` requires a reason code and **at least one substantiated item** linked to the action:
+  - a triaged M07 incident with an outcome;
+  - an M09 `remove` decision about the subject's content;
+  - a message report closed with a "noted" outcome; or
+  - a held or removed review authored by the subject.
+
+  Reports or signals alone are insufficient (I-16). The store refuses `confirm_suspension` without such a link.
+- **Emergency trigger and the 30-day cooldown.**
+  - The cooldown (one automated action per subject per 30 demo days) applies to the **report-threshold trigger only**.
+  - An emergency trigger is not blocked by the cooldown. **It never extends, renews or stacks on an active automated action**: if one is active, the new emergency links to it and raises its review item's priority.
+  - At most one emergency action per booking.
+  - The emergency action is bounded by `RISK_MAX_HOURS` and counts toward the cooldown for later report triggers.
+- **Preserved:** protective actions, complaints, appeals and safe completion (I-15). Independent restriction sources compose per §C.4 (I-14).
+- **OPS and the ledger (depends on T0-Q5).** `store.setAccountStatus` keeps its signature and writes through the ledger: `restricted` inserts an `ops_simulated` action, and `active` lifts only `ops_simulated` actions (`ops_clear`). The accepted callers, in tests and in OPS, therefore stay coherent with recomputation.
+
+### Q.6 Appeals
+
+- **Latest permitted appeal date:** imposition (or decision) time + 14 demo days, for every appealable kind, including `temporary_risk`. This replaces "while active" in §C.6. The deadline is fixed at decision time and stored on the decision record.
+- **Already expired or lifted actions** remain appealable until the deadline. A reversal then writes the appeal outcome `overturned` as a record only (no lift row, since nothing is active) and a neutral notice. It never re-imposes or extends anything.
+- **Revalidation before any restore** (I-12; one transaction, after the body read):
+  1. the appealed removal is **still the currently effective decision** for the target (no later `restore`, `keep`, `remove` or `approve` exists for that target);
+  2. **no newer valid removal** exists from any source (an M09 decision, a review decision or a takedown); if one does, the appeal ends `reversed_restore_blocked` (reason `superseded`), and **a reversal never overrides a newer valid removal**;
+  3. the target's `version` equals the version the appealed decision recorded;
+  4. the target is not deleted, by its author or by the booking ending;
+  5. for reviews, the booking's review eligibility still holds (not `void`);
+  6. current `screenFreeText` and, for reviews, the current §Q.4 privacy screen: a held result keeps it hidden and routes it to moderation;
+  7. for M09 content, live media authorization for every pinned asset;
+  8. the author is not under a `suspension`.
+
+  Any failure records `reversed_restore_blocked` with the reason category, and nothing is restored.
+- Decider independence (I-17) unchanged.
+
+### Q.7 Integration and allowlists (reconciled)
+
+- **Batch 1** adds to §I.1:
+  - `tests/support/m10-fixture-v9.ts`, which holds `stripToFixtureV9`, `stripV10Additions` and `exceptV10Additions` (the latter two exercised in the T0 dry run);
+  - the four accepted support helpers `tests/support/fixture-v5.ts`, `fixture-v6.ts`, `m08-fixture-v7.ts` and `m09-fixture-v8.ts`, each +2 lines (an import and one `stripV10Additions(db)` call; approval T0-Q6);
+  - a new export `fixtureV10Core()` in `src/domain/fixture.ts` (the current fixture-v6 table set).
+
+  `src/domain/visits.ts` is **removed** from the Batch 1 allowlist if T0-Q2 = B.
+- **Batch 2** replaces the §I.1 Batch 2 list:
+  - `src/store/visits.ts`: additive hooks only. They go in `closeVisitInTx` (review window open and the `review_open` notice), `fileIncident` and `fileIncidentOps` (signal derivation, §Q.5), `sweepVisits` (review release, instance expiry, `recomputeAccountStatus`) and `advanceDemoClock` (recompute after the move). No change to visit rules.
+  - `src/store/messaging.ts`: an **additive signal hook in `fileReport`**, inside its transaction, with no change to report semantics. It is no longer "read only".
+  - `src/store/community.ts`: an additive signal hook in `fileContentReport`, plus the restore-with-revalidation export.
+  - `src/store/db.ts`: `setAccountStatus` through the ledger (T0-Q5).
+  - `src/store/notification-center.ts`, `src/server/routes/me.ts`, `src/server/app.ts` (mount lines) and `src/server/routes/ops-m02.ts` (ledger write only), as listed.
+- **Generation-bound identity.** **No M10 operation goes through an existing endpoint without the generation binding.**
+  - Rebook is `POST /api/bookings/:id/rebook` and recurring offers are `POST /api/recurring-plans/:id/offer-next`. Both are **new** routes using `liveIdentity` (`X-Expected-Generation`) and calling `createFromProfile` internally. `src/server/routes/companions.ts` is **not modified** (the `rebook_of` passthrough is withdrawn), and the public reviews read is a new route file.
+  - New OPS enforcement controls use `operatorGeneration`. The accepted `POST /api/ops/account-status` keeps its accepted M02 contract without a generation binding (T0-Q1).
+- **Historical schemas and checksums.**
+  - `PERSONAS_BASE` stays the frozen persona list for fixture-v1…v9 (verified in the dry run: every historical fixture function and the M01 checksum unchanged).
+  - If T0-Q2 = B, `NOTIFICATION_TYPES` and `V7_SCHEMA` stay untouched. If T0-Q2 = A, a frozen `V7_NOTIFICATION_TYPES` must feed `V7_SCHEMA`, and the rebuild procedure in the report applies.
+  - The audited reset checksum keeps its meaning (the fixture-v6 table set). M10 tables get a separate checksum, as in M07–M09.
+
+### Q.8 Invariant, runbook and reference corrections
+
+- **I-6 (corrected):** refusal, skip, leave, withdrawal and expiry are **neutral**. They create no record against anyone and never affect a sibling instance. **Cancellation is not neutral in that sense.** It keeps the accepted M06/M07 timing record (a recorded late cancellation), which counts only as a human review input through `reliability_pattern` (§C.5, OD-M10-18) and never restricts automatically.
+- **Lift basis:** the lift bases are `appeal_reversed`, `moderator_lift` and `ops_clear` everywhere (`ops_cleared` in §C.4 corrected).
+- **Invariant references:** §C.6's "Revalidation before restoring" is **I-12** (I-18 is the notification projection). §F.2's "Projection rules" are I-18.
+- **Runbook outline (§J):**
+  - W2 uses 王阿姨 (the self-account persona), not "王奶奶".
+  - W8 is narrowed: the owner shows that duplicate or unqualified reports produce **no** restriction, and shows the emergency path (W6). The qualified distinct-reporter threshold path is verified by automated tests only (N99–N110), because it needs several qualified relationships that are impractical to stage by hand.
+
 ## N. Stop gate
 
 This document is a documentation checkpoint only (AUTH-M10-PLAN-DOC).
@@ -737,6 +948,6 @@ This document is a documentation checkpoint only (AUTH-M10-PLAN-DOC).
 - rewards; visual integration or the redesign; deployment; real data or integrations; EXT-001…005 implementation;
 - any access to the owner's Windows installations, databases or backups.
 
-**Next gates:** acceptance of this plan, with owner dispositions of OD-M10-1…33 (CR-012 under OD-M10-30); then a separate AUTH-M10-B1 with the T0 procedure in §I.1 and §I.4.
+**Next gates:** ~~acceptance of this plan~~ done (ACC-M10-PLAN, dispositions in §K, clarifications in §Q); the Batch 1 T0 dry run is reported in `M10_BATCH1_REPORT.md` §0. Next: AUTH-M10-B1, which approves the enumerated accepted-test adaptations, the support-helper edits and the T0 questions. Until then no Batch 1 code is committed.
 
 **Checkpoint review:** a self-check against the owner's AUTH-M10-PLAN and AUTH-M10-PLAN-DOC requirements (§B traceability; requirements 1–7 in §C.2, §C.3, §C.4, §C.5, §C.6, §E.2 and §F). No independent AI review and no independent human review were performed on this plan.

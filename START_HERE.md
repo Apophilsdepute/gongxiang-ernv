@@ -1,5 +1,17 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M10 PLAN ACCEPTED (ACC-M10-PLAN, 2026-12-04, Beijing time); BATCH 1 T0 COMPLETE (AUTH-M10-B1-T0) — STOPPED AT THE T0 GATE FOR AUTH-M10-B1. NO BATCH 1 IMPLEMENTATION.**
+
+- **Accepted:** `docs/engineering/M10_PLAN.md` (planning checkpoint `22245a0`, plan CI `47286008839` passed on attempt 1) with OD-M10-1…33 as recommended. OD-M10-9 = A (O-13 availability not in M10); OD-M10-12 = no public client reputation, **O-07 stays open for real operation**; OD-M10-28 = A, conditional on Batch 2 T0 compatibility; OD-M10-32 = OD-M9-46 closed (ROADMAP-SEQ-1). Binding clarifications: plan §Q (favorites, recurrence, reviews, public reputation and review-text privacy, enforcement, appeals, integration, corrections). `main` = `5c97471` (unchanged).
+- **CR-012 (OD-M10-30):** independent human review optional for the isolated, fictional M10 classroom prototype only; every automated, AI-review, adversarial, migration, regression, CI, owner-Windows and acceptance gate mandatory; mandatory before real public operation; not extended to multi-device, public or later operation.
+- **T0 (report `docs/engineering/M10_BATCH1_REPORT.md` §0):** disposable fixture-v10 dry run (discarded, nothing committed). **161 single-line accepted-test edits on 160 lines in 26 files** (categories (a) 47, (b) 35, (c) 6, (d) 47; outside the categories: G chain preservation 24, F frozen-list import 2, and four support-helper files × 2 lines); Vitest 2365/2365 after them; Playwright 432/432 and the `@smoke` mobile subset 36/36 with no end-to-end adaptation. Questions T0-Q1…Q6 for the owner. The commit that adds this paragraph is documentation only and is the Batch 1 rollback point.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; all inherited limitations; the 30 s Windows default. CR-011 is M09-only.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** permanent Batch 1 implementation; application, schema, fixture, dependency, workflow or timeout changes; accepted-test edits (pending approval of the T0 list); a PR, a merge or any change to `main`; rewards; visual integration; deployment; external integrations; EXT-001…005 implementation; any access to the owner's Windows installations, databases or backups.
+- **Next:** AUTH-M10-B1 approving the adaptation list and T0-Q1…Q6; preserve Vitest 2365, Playwright 432 and Windows smoke 36.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 PLAN PRESENTED FOR ACCEPTANCE (AUTH-M10-PLAN, AUTH-M10-PLAN-DOC, 2026-12-04, Beijing time). NO M10 IMPLEMENTATION IS AUTHORIZED.**
 
 - **Baseline:** `main` = `5c97471` (`5c97471d4ea3a1b4796a8ca95f7c413a187dcac2`); M09 finally closed (corrective PR #13 merged as `402384e`; final CI `47280436306` passed on attempt 1); fixture-v9; Vitest 2365, Playwright 432, Windows smoke 36. Planning branch `claude/clever-wozniak-xqrc94`.
