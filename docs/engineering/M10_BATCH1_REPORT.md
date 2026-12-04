@@ -356,3 +356,123 @@ Legend for the table: **A (legend)** = current fixture label after the v9→v10 
 - **Next:** AUTH-M10-B1 approves (or amends) the 161 edits, the G, F and support-helper edits, and T0-Q1…Q6. Batch 1 T1 starts only then. The dry-run worktree has been discarded.
 - **Still binding:** all inherited limitations, including the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16), L-M9-5, L-M8-17, L-B2-2 OPEN, O-05/O-06 OPEN, M01 AC8 PENDING and the 30 s Windows default. CR-011 is not extended; CR-012 is classroom-only.
 - **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+
+## 1. Batch 1 implementation report (AUTH-M10-B1, 2026-12-04, Beijing time)
+
+### 1.1 Authorization and dispositions
+
+- AUTH-M10-B1 accepted the T0 evidence (rollback point `c682c3a`, CI `47296252309` passed on attempt 1) and decided:
+  - **T0-Q1:** the inherited M02 `POST /api/ops/account-status` contract is preserved within isolated classroom scope, with no extension of its authority. New M10 OPS operations require `operatorGeneration`. When the legacy endpoint writes through the ledger in Batch 2, its response must reflect the effective restriction (including `still_restricted`), and operator authority is rechecked after asynchronous body parsing. The inherited generation-binding limitation is recorded as **L-M10-B1-1**.
+  - **T0-Q2 = Option B:** review notices use `account_notices`. `NOTIFICATION_TYPES`, `mock_notifications`, `V7_SCHEMA` and the historical checks are unchanged, `src/domain/visits.ts` is not modified, and OD-M10-26 is amended (`M10_PLAN.md` §F.2, §K, §I.1, §Q.7).
+  - **T0-Q3:** the second moderator `p-moderator-2` (复核员 孙老师) is seeded at migration, fresh installation and reset.
+  - **T0-Q4:** the frozen historical persona list is preserved as `PERSONAS_BASE`.
+  - **T0-Q5:** `setAccountStatus` keeps its signature and is ledger-backed. The three raw `UPDATE account_status` lines in `m07-sql-guards.test.ts` are a Batch 2 T0 item.
+  - **T0-Q6:** the four support-helper edits and the new `tests/support/m10-fixture-v9.ts`.
+
+### 1.2 Delivered (allowlist: `M10_PLAN.md` §I.1 Batch 1 as reconciled in §Q.7 and amended by T0-Q2)
+
+| File | Change |
+|---|---|
+| `src/domain/enforcement.ts` (new) | Ledger vocabulary. Composition (`deriveAccountStatus`: restricted iff any active action; reported by precedence suspension > temporary > OPS, then latest). Activity, appeal window and deadline, temporary bound, incident subject attribution, 7-day deduplication, qualification, relationship clusters, threshold and 30-day cooldown, emergency non-stacking, reversal outcome. Account-notice kinds. |
+| `src/domain/reviews.ts` (new) | Review vocabulary and tags, validation, the exact transition graph, the review-privacy screen `review-privacy-v1`, screening precedence (prohibited → refused; privacy → held), window and pause, double-blind release, the public threshold (≥ 3). |
+| `src/domain/repeat.ts` (new) | Favorite scope and visibility, plan vocabulary and validation, the derived instance state (one source of truth), the outstanding rule, plan-end effect, slot dates, automatic end. |
+| `src/domain/personas.ts` | `PERSONAS_BASE` (frozen, v1–v9) + `V10_PERSONAS`. |
+| `src/domain/fixture.ts` | `fixture-v10`, `V10_TABLES` (13), `V10_EXTENDED_TABLES`, `v10Seeds`, `v10EmptyTables`, `fixtureV10`, `fixtureV10Core`. `fixtureV1`…`fixtureV9` unchanged. |
+| `src/store/schema.ts` | `V10_SCHEMA`, as described below, plus `DELETE_ORDER`, `insertFixture` (M10 rows refused unless empty) and `M10_COHERENCE_SQL`. |
+| `src/store/upgrade.ts` | `upgradeFixtureV9ToV10`, `v10SchemaProblems` (closed world) and the M10 exclusion in the v7/v8/v9 checks. |
+| `src/store/db.ts` | `VERSION_ORDER`, the v9→v10 step, `assertV10Structure`, M10 coherence on every open, fresh seed at v10, `dumpM10Tables`, and the ledger-backed `setAccountStatus`. |
+| `src/store/reset.ts` | M10 tables restored empty; M10 checksum and coherence verified. |
+| `src/client/i18n.ts` | The four reset strings (`fixture-v9` → `fixture-v10`). |
+
+`V10_SCHEMA` contains:
+- 13 STRICT tables;
+- 4 partial unique indexes: `fv_active_self`, `fv_active_mgr`, `one_open_review_report`, `one_emergency_action_per_booking`;
+- 39 guard triggers.
+
+**Final table inventory:**
+- **63 fixture tables** (`FIXTURE_TABLES`; 50 inherited + 13 new). The three count assertions approved as `53` at T0 use **63** (`store-v3.test.ts:31`, `store-v4.test.ts:61`, `m09-domain.test.ts:27`).
+- **67 tables** in a fixture-v10 database: the 63 plus `meta`, `audit_events`, `maintenance_lock` and `sqlite_sequence`.
+- The new tables, parents first: `favorites`, `rebook_links`, `recurring_plans`, `recurring_instances`, `booking_reviews`, `review_decisions`, `review_reports`, `risk_signals`, `enforcement_actions`, `enforcement_reviews`, `appeals`, `enforcement_lifts`, `account_notices`.
+
+**Migration v9→v10:**
+1. The unchanged v7, v8 and v9 checks run, then the M07–M09 coherence check.
+2. A verified backup is written; then `BEGIN IMMEDIATE` and a fingerprint re-check.
+3. The upgrade refuses leftover M10 rows and a pre-existing `p-moderator-2`.
+4. Schema creation, then an early closed-world check.
+5. The seeds are inserted. Every inherited `account_status = 'restricted'` row is converted into an `ops_simulated` action with origin `migration`, keeping its reason code and `since`; `account_status` itself is unchanged.
+6. Final checks: exact preservation of every earlier row (extended tables = before + the exact seeds), exact M10 counts, foreign keys, M07–M10 coherence.
+7. Version, backup metadata and one audit event (`inherited_restrictions_converted`), then `COMMIT`.
+
+**Ledger-backed `setAccountStatus` (T0-Q5):**
+- `restricted` appends one `ops_simulated` action at demo time (`starts_at = created_at`).
+- `active` writes `ops_clear` lifts for that subject's unlifted `ops_simulated` actions only.
+- The stored row is then derived: when nothing else is active it equals the inherited upsert exactly (status, reason, `since`); otherwise it stays `restricted` with the winning action's reason and start.
+- The write is atomic: it runs in a SAVEPOINT, so it also nests in a caller's transaction.
+
+### 1.3 Accepted tests (exact dispositions)
+
+- **The 161 approved edits** were applied verbatim from §0.5, with exactly two mechanical substitutions:
+  - the helper path became `../support/m10-fixture-v9.ts` (the plan's allowlisted name);
+  - the three skeleton counts became `63`.
+- **Verification:** every one of the 26 files was reproduced byte for byte from `c682c3a` plus the listed edits.
+- **The four support-helper edits** (§0.4) are applied: each adds +2 lines (an import, and `stripV10Additions(db)` after `BEGIN`).
+- No other accepted test, and no Playwright spec, is changed.
+
+`exceptV10Additions`:
+- identifies the second moderator's rows in the five extended tables;
+- **throws unless they equal `v10Seeds()` exactly**, once each (missing, duplicated, modified or extra rows refused);
+- removes only them.
+
+`stripV10Additions` is idempotent on an already-stripped file (accepted tests strip the same file twice) and refuses a partial state.
+
+### 1.4 New tests (72)
+
+| File | Tests | Covers |
+|---|---:|---|
+| `tests/unit/m10-domain.test.ts` | 16 | composition and non-interference, appeal window, attribution, deduplication, clusters, cooldown, emergency non-stacking; review validation, privacy screen and precedence, transitions, release; favorite visibility; every derived instance state; plan rules |
+| `tests/integration/m10-sql-guards.test.ts` | 14 | nullable favorite uniqueness (self vs manager scope), tombstones, authority, delete guard; ledger CHECKs (72 h bound, appeal deadline, suspension evidence, origin), append-only, insert-once lifts and lift bases; `setAccountStatus` composition (clearing OPS never lifts a temporary restriction), atomicity (failure and caller rollback), demo-clock basis, non-account refusal |
+| `tests/integration/m10-migration.test.ts` | 39 | see below |
+| `tests/integration/m10-reset.test.ts` | 3 | M10 tables restored empty, second moderator kept, coherence and checksum; a leftover M10 row and an incoherent restore abort, unchanged |
+
+`m10-migration.test.ts` covers:
+- preservation, the exact seed, conversion (including a non-ISO inherited `since`), the backup and the audit event;
+- injected faults at three points, a corrupt backup, leftover tables, a pre-existing second moderator, an over-long inherited reason code (review L2), and a future-dated inherited `since` cleared with a lift dated now (review L3);
+- tampered and incoherent fixture-v9 databases refused before any backup;
+- the v8→v9→v10 chain;
+- a fresh database, eight fixture-v10 tamper and coherence refusals, unknown versions, a mislabelled file and a non-demo file;
+- the negative tests of `exceptV10Additions` and the strip helper (missing, duplicated, modified or extra seeded rows; changed, missing or added historical rows still detected; partial strip refused).
+
+**Historical preservation, checked directly against `c682c3a`:**
+- `fixtureV1()`…`fixtureV9()` checksums are identical.
+- `BASE_SCHEMA` and `V2_SCHEMA`…`V9_SCHEMA` are identical strings.
+- The first 50 `FIXTURE_TABLES` are identical.
+- `src/domain/visits.ts`, `mock_notifications` and every route are unchanged.
+
+### 1.5 Deviations (for ACC-M10-B1)
+
+- **D-M10-B1-1:** `setAccountStatus` is ledger-backed in Batch 1, not Batch 2 (§Q.7 listed it under Batch 2). The M10 coherence rule is checked on every fixture-v10 open, and accepted tests restrict accounts through this function. Without the ledger write, a restricted account would have no action and the database would be refused. `db.ts` is in the Batch 1 allowlist.
+- **D-M10-B1-2:** action activity is not gated on `starts_at`. No action is future-dated, and an inherited migration action keeps its historical `since` text, which need not parse. The SQL `starts_at` CHECK accepts any text only for origin `migration`.
+- **D-M10-B1-3:** the appeal deadline of an M09 `content_decisions` removal is computed as `created_at + 14 days` in the guard. The accepted M09 table gains no column.
+- **D-M10-B1-4:** the SQL outstanding-sibling guard of recurring instances ignores slot passage (fail-closed: an expired-but-open offer still blocks the next one until its proposal lapses).
+- **D-M10-B1-5:** the helper negative tests live in `m10-migration.test.ts`, so that no test file outside the allowlist is added.
+
+### 1.6 Limitations
+
+- **L-M10-B1-1 (T0-Q1):** the inherited OPS account-status route has no generation binding (M02 contract, L-M8-15 scope). Classroom only.
+- **L-M10-3:** an expired temporary action keeps `account_status = 'restricted'` until recomputation (Batch 2 sweep). This is fail-closed and tolerated by the coherence rule.
+- **Batch 2 T0 item:** the raw `UPDATE account_status` lines in `m07-sql-guards.test.ts` bypass the ledger (T0-Q5). They pass in Batch 1 because the M10 coherence rule runs at open, reset and migration, and these tests never reopen the database after the raw write.
+- All inherited limitations remain binding.
+
+### 1.7 Independent AI code/security review (one focused review, CR-012)
+
+The review was read-only, with scratch experiments on disposable databases. **No Critical, High or Medium findings.** All Lows were fixed with regression tests:
+
+| Finding | Disposition |
+|---|---|
+| **L1:** the coherence rule's demo "now" ignored the persisted high-water mark, unlike the store's writes. | **Fixed.** `DEMO_NOW_SQL` = max(wall + offset, high-water). Test in `m10-sql-guards`. |
+| **L2:** an inherited reason code longer than 200 characters failed the upgrade on a bare CHECK. | **Fixed.** Explicit refusal before any write; the database is unchanged and the verified backup kept. Test. |
+| **L3:** clearing a converted restriction whose inherited `since` lies in the future wrote a future-dated lift. | **Fixed.** A migration action's lift is dated now. Test. |
+| **L4:** `origin = 'migration'` was not limited to the upgrade. | **Fixed.** `ea_insert_guard` refuses it unless the database is still labelled `fixture-v9` (only inside the conversion). Test. |
+| **L5:** a savepoint cleanup error could hide the original error after a full-transaction rollback. | **Fixed.** Cleanup only while a transaction is open; the original error is always rethrown. |
+| **I1:** mixed time sources (migration `created_at` is wall time; the OPS route's injected `now()` versus `demoNowMs`). | Display only; no guard compares them. Carried to Batch 2 T0. |
+| **I2:** the stored reason and the OPS response can differ from the ledger when another action is active. | Not reachable in Batch 1, where only OPS actions exist. Batch 2 implements T0-Q1 (`still_restricted`) and recomputation. |

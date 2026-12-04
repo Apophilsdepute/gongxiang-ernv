@@ -413,7 +413,9 @@ The accepted M05 proposal notices (if any are shown through the proposal screens
 
 ### F.2 Recommended contract (OD-M10-26)
 
-- **Booking-bound review events:** new `NOTIFICATION_TYPES` values in `mock_notifications`. They appear in the services category through the unchanged `listOwnNotifications`, and in the accepted M07 endpoint (same audience; i18n strings added).
+> **Amended by AUTH-M10-B1 (T0-Q2 = Option B, 2026-12-04).** Booking-bound review notices go into `account_notices`, which carries a nullable booking reference (and review reference), projected into the services category through a **live booking-reader projection**. `NOTIFICATION_TYPES`, `V7_SCHEMA`, `mock_notifications` and the historical schema checks stay **unchanged**; `src/domain/visits.ts` is not modified. The first bullet below is superseded.
+
+- ~~**Booking-bound review events:** new `NOTIFICATION_TYPES` values in `mock_notifications`.~~ Superseded (T0-Q2 = B): `account_notices` kinds `review_open`, `review_released`, `review_removed`, `review_restored`.
 - **Account-level events:** a new STRICT table `account_notices`:
   - columns: id `an-`, recipient account, kind, ref columns (plan, appeal, action) with a per-kind shape CHECK, `dedup_key UNIQUE`, created_at, read_at;
   - projected into the **services** category by one function used for both list and count, extending `listCategory` and `centerSummary` (`store/notification-center.ts`);
@@ -477,7 +479,7 @@ Every screen is zh/en at 375 and 1280 px. The copy never promises a live emergen
 - **Modified:**
   - `src/domain/personas.ts` (split into base and V10 only; the base list unchanged);
   - `src/domain/fixture.ts` (v10 constants, tables, seed delta);
-  - `src/domain/visits.ts` (`NOTIFICATION_TYPES` additions only);
+  - ~~`src/domain/visits.ts` (`NOTIFICATION_TYPES` additions only)~~ removed by AUTH-M10-B1 (T0-Q2 = B);
   - `src/store/schema.ts` (V10 schema, objects, `DELETE_ORDER`, `insertFixture`, coherence);
   - `src/store/upgrade.ts` (v9→v10 step; M10 exclusion in the earlier checks);
   - `src/store/db.ts` (`VERSION_ORDER`, assert, dump);
@@ -666,7 +668,7 @@ All recommendations. **No permanent product requirement is removed by any recomm
 | OD-M10-23 | Appeal eligibility per the §C.6 table (OPS, `keep` and M07 money outcomes not appealable) | Approve |
 | OD-M10-24 | Appeal decider ≠ original decider and free of historical conflicts; no auto-decision when none is eligible | Approve |
 | OD-M10-25 | Booking policy as a static client page (no API) | Approve (client page) |
-| OD-M10-26 | Notifications: review events in `mock_notifications` (new types); account-level events in a new `account_notices` table, projected into the services category; no new category | Approve |
+| OD-M10-26 | Notifications: review events in `mock_notifications` (new types); account-level events in a new `account_notices` table, projected into the services category; no new category. **Amended (AUTH-M10-B1, T0-Q2 = B):** review notices also in `account_notices` (booking reference, live booking-reader projection); `mock_notifications` unchanged | Approve |
 | OD-M10-27 | Rewards compatibility via stable dedup keys only; enforcement events never reward inputs | Approve; detailed rewards decisions remain separate |
 | OD-M10-28 | **Order reporting and takedown of a published order (M03 deferral, PR-024 secondary path): open product decision.** Option A: include minimally (an approved companion reports a published order → M03 case queue → takedown or keep; order-rejection appeals excluded). Option B: record as not delivered in M10 and place it explicitly | **A**, if Batch 2 T0 confirms it fits the M03 case schema without new state; otherwise return to the owner (no silent deferral) |
 | OD-M10-29 | Review reports never count as risk signals | Approve |
@@ -913,12 +915,12 @@ removed ──appeal reversed + revalidation (§Q.6)──▶ released
   - the four accepted support helpers `tests/support/fixture-v5.ts`, `fixture-v6.ts`, `m08-fixture-v7.ts` and `m09-fixture-v8.ts`, each +2 lines (an import and one `stripV10Additions(db)` call; approval T0-Q6);
   - a new export `fixtureV10Core()` in `src/domain/fixture.ts` (the current fixture-v6 table set).
 
-  `src/domain/visits.ts` is **removed** from the Batch 1 allowlist if T0-Q2 = B.
+  `src/domain/visits.ts` is **removed** from the Batch 1 allowlist (T0-Q2 = B, AUTH-M10-B1).
 - **Batch 2** replaces the §I.1 Batch 2 list:
   - `src/store/visits.ts`: additive hooks only. They go in `closeVisitInTx` (review window open and the `review_open` notice), `fileIncident` and `fileIncidentOps` (signal derivation, §Q.5), `sweepVisits` (review release, instance expiry, `recomputeAccountStatus`) and `advanceDemoClock` (recompute after the move). No change to visit rules.
   - `src/store/messaging.ts`: an **additive signal hook in `fileReport`**, inside its transaction, with no change to report semantics. It is no longer "read only".
   - `src/store/community.ts`: an additive signal hook in `fileContentReport`, plus the restore-with-revalidation export.
-  - `src/store/db.ts`: `setAccountStatus` through the ledger (T0-Q5).
+  - `src/store/db.ts`: ~~`setAccountStatus` through the ledger (T0-Q5)~~ done in Batch 1 (deviation D-M10-B1-1: the M10 coherence rule checked on every fixture-v10 open requires it); Batch 2 adds `recomputeAccountStatus` and the OPS response contract of T0-Q1.
   - `src/store/notification-center.ts`, `src/server/routes/me.ts`, `src/server/app.ts` (mount lines) and `src/server/routes/ops-m02.ts` (ledger write only), as listed.
 - **Generation-bound identity.** **No M10 operation goes through an existing endpoint without the generation binding.**
   - Rebook is `POST /api/bookings/:id/rebook` and recurring offers are `POST /api/recurring-plans/:id/offer-next`. Both are **new** routes using `liveIdentity` (`X-Expected-Generation`) and calling `createFromProfile` internally. `src/server/routes/companions.ts` is **not modified** (the `rebook_of` passthrough is withdrawn), and the public reviews read is a new route file.
