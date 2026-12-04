@@ -1,5 +1,20 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M09 COMPLETE AND FINALLY CLOSED (MERGE-M09 + MERGE-M09-FIX-1, 2026-12-04, Beijing time). NEXT: A SEPARATE M10 PLANNING AUTHORIZATION.**
+
+- **Corrective merge:** ACC-M09-POSTMERGE-FIX-1 accepted the moderation correction `130ebd7` (`130ebd7b2ba8073b3beaccac2097284749aad665`), with review findings **L1** (suppressed feedback from an abandoned selection; accepted within classroom scope; revisit the UX during visual integration) and **L2** (one localized 10 s assertion budget; global timeouts unchanged). Under AUTH-M09-CORRECTIVE-MERGE, **PR #13** merged with a normal merge commit, guarded on the head: `402384e` (`402384e6fd0422f17ce358479cf4e9a3bd42ea0c`), parents `a25591d` and `130ebd7`; merged tree `cf8663e` = the accepted head. Only `ModCommunity.tsx`, the new `m09-mod-race.spec.ts` and documentation changed against `a25591d`.
+- **CI (all attempt 1):** push `47273001408` on `130ebd7`; PR CI `47275929268` (Linux Vitest 2365 and Playwright 432; Windows unit 2365; Windows smoke 36/36); `main` push CI `47277980615` (Linux Vitest 2365 and Playwright 432; Windows unit 2365; smoke skipped on push) on `402384e`. The earlier `main` CI `47209597191` (attempt 1 failed, attempt 2 passed) stays in the record.
+- **M09 overall:** ACC-M09 (2026-12-04), MERGE-M09 (PR #12, `0183a3d`) and the corrective merge above. Vitest 2365, Playwright 432 (420 accepted + 12), Windows smoke 36.
+- **Still binding:**
+  - the Windows payment 500 (FC-B2-1): cause and failed-iteration invariants unverified, recorded under L-B2-2, B1-L10 and L-M8-16; revisit before multi-user deployment and real operation;
+  - M09 deviations; L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; L-M8-16; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; M01 AC8 PENDING;
+  - OD-M9-42 unresolved; OD-M9-46 open until 12-08; DR-M9-1…6 deferred; all inherited limitations; the 30 s Windows default.
+- **ROADMAP-SEQ-1 confirmed:** M10 → rewards foundations and demo enrichment → comprehensive visual integration → controlled classroom deployment → M11 final verification and presentation freeze.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M09 CLASSROOM PROTOTYPE UNDER CR-011 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** M10 planning or implementation; rewards; visual integration; deployment; application, test, workflow, dependency or timeout changes; any access to the owner's Windows installations, databases or backups.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M09 MERGED (MERGE-M09, PR #12, `0183a3d`); FINAL MERGE CLOSURE PENDING. POST-MERGE MODERATION FIX IMPLEMENTED AND VERIFIED (AUTH-M09-POSTMERGE-FIX-1, 2026-12-04, Beijing time); PRESENTED FOR TARGETED FIX ACCEPTANCE; NOT ACCEPTED, NO CORRECTIVE PR OR MERGE.**
 
 - **Final `main` CI `47209597191` on the close-out `a25591d` (documentation only):** attempt 1 **failed** — Linux Playwright 419/420 (new M09 test `m09.spec.ts:199`, moderator) and Windows unit 2364/2365 (accepted `bookings-http-concurrency.test.ts:107`, FC-B2-1 different-key payment: HTTP 500 `server_error` instead of 409). Both failures stay in the record. Under AUTH-M09-MERGE-CI-1 exactly one rerun of both failed jobs, attempt 2, **passed** (Linux Vitest 2365, Playwright 420; Windows unit 2365).
