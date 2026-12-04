@@ -1,5 +1,17 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M10 BATCH 1 ACCEPTED (ACC-M10-B1); BATCH 2 T0 COMPLETE (AUTH-M10-B2, 2026-12-04, Beijing time) — STOPPED AT THE T0 GATE FOR TWO TARGETED OWNER DECISIONS. NO BATCH 2 IMPLEMENTATION.**
+
+- **Accepted (ACC-M10-B1):** tested code `5b3174b` (`5b3174ba294d53366022cf09fad5c631f6ce08a3`), documentation head `5fbbed6`; CI `47332418980` and `47335060421` passed on attempt 1; Vitest 2437, Playwright 432; fixture-v10 (63 managed tables, 13 M10). D-M10-B1-1…5, review dispositions and limitations accepted; **D-M10-B1-2 conditional:** every new runtime restriction takes effect immediately on the demo-clock basis, no future-scheduled restrictions, inherited migration timestamps preserved. `main` = `5c97471` (unchanged).
+- **T0 (report `docs/engineering/M10_BATCH2_REPORT.md` §0):** items 1–3, 6, 7 compatible (raw `account_status` guard tests unchanged in meaning; one recomputation path with high-water time reconciliation; OPS route operator recheck and effective status with `still_restricted`). No accepted-test edit needed. The commit that adds this paragraph is documentation only and is the Batch 2 rollback point.
+- **Decisions required:** **T0-B2-Q1** OD-M10-28 is incompatible with the M03 case schema (needs new state); recommendation Option B, not delivered in M10. **T0-B2-Q2** the accepted M05 `one_live_direct_request` index keeps an agreed proposal live until its start, so the next recurring instance can be offered only after the current slot start (or a terminal outcome); recommendation Option A, accept as D-M10-B2-1.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; L-M10-B1-1, L-M10-3; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** Batch 2 implementation before the two decisions; schema, fixture or accepted-test changes; Batch 3; rewards; visual integration; external integrations; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** the owner's T0-B2-Q1 and T0-B2-Q2 decisions; then Batch 2 implementation and ACC-M10-B2.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 BATCH 1 IMPLEMENTED AND VERIFIED (AUTH-M10-B1, 2026-12-04, Beijing time); PRESENTED FOR ACC-M10-B1; NOT ACCEPTED.**
 
 - **Tested code:** `5b3174b` (`5b3174ba294d53366022cf09fad5c631f6ce08a3`) on `claude/clever-wozniak-xqrc94` (T0 rollback point `c682c3a`); `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH1_REPORT.md` §1. The commit that adds this paragraph is documentation only.
