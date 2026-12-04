@@ -1,5 +1,21 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M10 BATCH 1 IMPLEMENTED AND VERIFIED (AUTH-M10-B1, 2026-12-04, Beijing time); PRESENTED FOR ACC-M10-B1; NOT ACCEPTED.**
+
+- **Tested code:** `5b3174b` (`5b3174ba294d53366022cf09fad5c631f6ce08a3`) on `claude/clever-wozniak-xqrc94` (T0 rollback point `c682c3a`); `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH1_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **T0 decisions (AUTH-M10-B1):** Q1 inherited OPS account-status contract preserved, classroom scope (L-M10-B1-1); Q2 = Option B (review notices in `account_notices`; `mock_notifications` unchanged; OD-M10-26 amended); Q3 second moderator seeded at migration, fresh install and reset; Q4 frozen persona lists; Q5 ledger-backed `setAccountStatus` (clearing OPS never lifts another restriction); Q6 support-helper edits and `tests/support/m10-fixture-v9.ts`.
+- **Delivered:** pure M10 domain (enforcement, reviews, favorites and recurrence); fixture-v10 with 13 STRICT tables (63 fixture tables; 67 database tables), 4 partial unique indexes, 39 guard triggers; verified atomic v9→v10 migration converting inherited restrictions; reset; M10 coherence on open, reset and migration.
+- **Accepted tests:** exactly the 161 approved edits (counts 63) and the four support-helper edits; `exceptV10Additions` verifies the exact seeded rows before excluding them, with negative tests; historical v1–v9 fixtures, schemas and checksums unchanged; no accepted Playwright edit.
+- **Evidence:** typecheck and build passed; Vitest **2437/2437** (2365 accepted + 72 new); Playwright **432/432**; push CI `47332418980` passed on attempt 1 (Linux, Windows unit; smoke skipped on push).
+- **Review:** one focused independent AI code/security review: no Critical, High or Medium; L1–L5 fixed with tests; I1/I2 carried to Batch 2 T0.
+- **For owner decision (ACC-M10-B1):** deviations D-M10-B1-1…5; limitations L-M10-B1-1, L-M10-3.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** Batch 2 or 3; rewards; redesign; external integration; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M10-B1 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 PLAN ACCEPTED (ACC-M10-PLAN, 2026-12-04, Beijing time); BATCH 1 T0 COMPLETE (AUTH-M10-B1-T0) — STOPPED AT THE T0 GATE FOR AUTH-M10-B1. NO BATCH 1 IMPLEMENTATION.**
 
 - **Accepted:** `docs/engineering/M10_PLAN.md` (planning checkpoint `22245a0`, plan CI `47286008839` passed on attempt 1) with OD-M10-1…33 as recommended. OD-M10-9 = A (O-13 availability not in M10); OD-M10-12 = no public client reputation, **O-07 stays open for real operation**; OD-M10-28 = A, conditional on Batch 2 T0 compatibility; OD-M10-32 = OD-M9-46 closed (ROADMAP-SEQ-1). Binding clarifications: plan §Q (favorites, recurrence, reviews, public reputation and review-text privacy, enforcement, appeals, integration, corrections). `main` = `5c97471` (unchanged).

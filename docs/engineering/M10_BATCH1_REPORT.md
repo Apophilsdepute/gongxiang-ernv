@@ -476,3 +476,11 @@ The review was read-only, with scratch experiments on disposable databases. **No
 | **L5:** a savepoint cleanup error could hide the original error after a full-transaction rollback. | **Fixed.** Cleanup only while a transaction is open; the original error is always rethrown. |
 | **I1:** mixed time sources (migration `created_at` is wall time; the OPS route's injected `now()` versus `demoNowMs`). | Display only; no guard compares them. Carried to Batch 2 T0. |
 | **I2:** the stored reason and the OPS response can differ from the ledger when another action is active. | Not reachable in Batch 1, where only OPS actions exist. Batch 2 implements T0-Q1 (`still_restricted`) and recomputation. |
+
+### 1.8 Evidence and next gate
+
+- Tested code `5b3174b`. Local: typecheck and build passed; Vitest 2437/2437 (2365 accepted + 72 new); Playwright 432/432 (both projects; no accepted Playwright edit).
+- Push CI `47332418980` on `5b3174b`: **passed on attempt 1** (Linux Vitest and Playwright; Windows unit; Windows smoke skipped on push).
+- `main` = `5c97471` (unchanged). No PR, no merge.
+- **STOP for ACC-M10-B1.** Batch 2 and 3, rewards, redesign, external integration and deployment are not authorized. All inherited limitations and CR-012 remain binding.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
