@@ -1,5 +1,40 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M10 BATCH 3 FORMALLY ACCEPTED (ACC-M10-B3, 2026-12-05, Beijing time); W2 RUNBOOK CORRECTED (AUTH-M10-WIN-RUNBOOK-CORRECTION). ACC-M10-B1, ACC-M10-B2 AND ACC-M10-B3 ACCEPTED; M10 AS A WHOLE NOT ACCEPTED — AWAITING THE OWNER'S WINDOWS W1–W10.**
+
+- **Accepted (ACC-M10-B3, classroom-demo scope):** implementation `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`), documentation checkpoint `2180b1a`. Vitest 2512/2512; Playwright 476/476; **Windows smoke 42/42**. Push CI `47514514581`, manual dispatch `47516289816` and documentation CI `47517954840` passed on attempt 1. The failed push CI `47511382899` and the local browser-build substitution stay in the record. `main` = `5c97471` (unchanged). Record: `docs/engineering/M10_BATCH3_REPORT.md` §2. The commit that adds this paragraph is documentation only.
+- **Deviations:**
+  - D-M10-B3-1: retrospectively accepted; no precedent for unauthorized allowlist expansion.
+  - D-M10-B3-2: accepted; restriction refusals must keep appropriate explanations; restriction communication is revisited in visual integration.
+  - D-M10-B3-3: accepted.
+  - D-M10-B3-4: accepted; no standalone plan-creation flow required.
+  - D-M10-B3-5: accepted; the M07 reporting mechanism is preserved.
+- **Limitations (accepted does not mean fixed or closed):**
+  - L-M10-B3-1, 2 and 5: accepted for the classroom scope.
+  - **L-M10-B3-3 and L-M10-B3-4: conditionally accepted**, recorded as pre-public-operation items.
+- **OPS:** the Q3 mapping is accepted. No OPS enforcement screen, endpoint or bypass. L-M10-B1-1 is preserved.
+- **Runbook:** W2 step 4 now uses 李女士's chat booking: eligibility checked first, the restriction-specific refusal, nothing created, a positive control after the lift. A re-entry note covers L-M10-B3-5. Documentation only.
+- **Still binding:**
+  - the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16);
+  - **D-M10-B2-2 conditional**; **N131–N134 deferred**; L-M10-B1-1, L-M10-3, L-M10-B2-1…6;
+  - L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11;
+  - O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING;
+  - OD-M9-42 unresolved; OD-M10-27 and OD-M10-32 (rewards) open; DR-M9-1…6 deferred;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE — REQUIRED BEFORE REAL PUBLIC OPERATION. AI REVIEW DOES NOT SUBSTITUTE FOR IT.**
+- **NOT authorized:**
+  - final ACC-M10;
+  - a PR, a merge or any change to `main`;
+  - rewards; visual integration; new feature work;
+  - schema or fixture changes; deployment;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:**
+  1. The owner runs W1–W10 (`docs/engineering/M10_WINDOWS_RUNBOOK.md`, `C:\gx-m10-sandbox`, port 8800, `main` `5c97471` fixture-v9 → `28e3fc1` fixture-v10). WIN-M10-EVID is pending.
+  2. Final ACC-M10, a separate decision.
+  3. Then, under ROADMAP-SEQ-1: the separately authorized PR and merge; rewards foundations; visual integration; controlled classroom deployment; the M11 freeze.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 BATCH 3 IMPLEMENTED AND VERIFIED (AUTH-M10-B3-T0-RESOLUTION, AUTH-M10-B3, 2026-12-05, Beijing time); PRESENTED FOR ACC-M10-B3; NOT ACCEPTED. ACC-M10-B1 and ACC-M10-B2 remain valid.**
 
 - **Tested code:** `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`) on `claude/clever-wozniak-xqrc94` (backend `a8f28c6`; T0 rollback point `4af101f`); `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH3_REPORT.md` §1. The commit that adds this paragraph is documentation only.

@@ -1,6 +1,6 @@
 # M10 security notes — favorites, recurrence, reviews, enforcement and appeals (classroom prototype)
 
-**Scope:** M10 Batches 1–3 on `claude/clever-wozniak-xqrc94` (Batch 1 and 2 accepted; Batch 3 presented for ACC-M10-B3, not accepted). Isolated, fictional, local-only classroom prototype. **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.** These notes are not production security certification.
+**Scope:** M10 Batches 1–3 on `claude/clever-wozniak-xqrc94` (Batches 1–3 accepted: ACC-M10-B1, ACC-M10-B2, ACC-M10-B3; final ACC-M10 pending). Isolated, fictional, local-only classroom prototype. **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.** These notes are not production security certification.
 
 ## 1. Trust boundaries
 - **Identity:**
@@ -23,6 +23,7 @@
   - Review text is screened, including a privacy screen; matches are held for a human, never released automatically.
 - **Companion side:**
   - Restriction views show category terms only: no reporter, signal count or moderator.
+  - A companion's restriction is private to the companion and the moderators. Requesters are not told about it: while it lasts, the companion is absent from 发现, the profile shows the generic unavailable page and Book again is not offered (verified for the W2 runbook correction; restriction communication is a visual-integration item under D-M10-B3-2).
   - The recurring-offer notice and `GET /api/recurring-plans/offers` expose a proposal id and an opaque plan reference only: no schedule, recipient, owner or pattern.
   - The review id (G1) goes only to the subject companion, after release.
 - **Moderators:**

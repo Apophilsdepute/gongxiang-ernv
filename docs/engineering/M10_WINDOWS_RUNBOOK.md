@@ -43,6 +43,8 @@
 
 **App address:** `http://127.0.0.1:8800/`. **Stop the server** with Ctrl+C. **Acting as someone:** 我的 → 演示入口 → 操作员登录 → 切换虚构角色. **Fictional people:** 王阿姨 (own account), 李女士 (manager of 李奶奶, who has no account), 小陈 (companion), 小周 (restricted in the fixture), 小林, 审核员 赵老师 and **复核员 孙老师** (the second moderator, new in M10).
 
+**Switching people (L-M10-B3-5):** after 切换虚构角色, re-open the screen you need (for example, go back to 我的 and open the booking again). Some read-only panels inside existing screens stay blank after a switch until the screen is re-entered. This is deliberate fail-closed behaviour, not a failure.
+
 **Booking recipes (as in the M07 runbook):**
 - **Path A (王阿姨):** 小陈: 发现 → 王阿姨's mahjong order (Sat 12-19 10:00) → apply. 王阿姨: 我的 → 我的协商 → accept → 发起预约. 小陈: accept the place. 王阿姨: 我同意此次到访 → 模拟支付.
 - **Path B (李女士 for 李奶奶):** 李女士: 发现 → 小陈's profile → direct request for 李奶奶 (home, Xicheng, **Mon 12-21 15:00**, 90 min). 小陈: accept. 李女士: 发起预约. 小陈: accept the place. OPS console → 长者本人到访同意（模拟，仅无账户长者） → 记录：长者同意. 李女士: 模拟支付.
@@ -55,11 +57,53 @@
 2. `git fetch origin claude/clever-wozniak-xqrc94`, `git checkout 28e3fc1867faed592d798536d0ec489a496c50f0`, `npm ci`, `npm run build`, `npm start`.
 3. **Expected:** the OPS console shows **fixture-v10**; `data\backups` contains a new `demo-fixture-v9-…` file; 王阿姨's message is still there; 社区 shows the seeded posts; 切换虚构角色 now offers 复核员 孙老师; 小周 is **still restricted** (as 小周: 我的 shows 「你的账户目前受到限制。」 → 查看详情 → 账户状态 shows the restriction).
 
-### W2 — favorites and book again (王阿姨), with live checks
+### W2 — favorites and book again, with live checks; a restricted companion is refused
+*W2 step 4 was corrected under AUTH-M10-WIN-RUNBOOK-CORRECTION (2026-12-05). The earlier version restricted 小陈 and then retried 王阿姨's mahjong Book again, which is already refused for an unrelated reason (step 3), so it could not show the restriction. The corrected step uses 李女士's chat booking, the path of the automated E1.*
+
+**Part A — 王阿姨: favorites and the live profile check**
 1. As 王阿姨: 发现 → 小陈's profile → under 收藏, tap 收藏 for 我自己 → it shows 已收藏. 我的 → 我的收藏 lists 小陈.
 2. Book and complete **Path A**. On the completed booking, 王阿姨 → 再次预约 → date **Mon 12-28** (only weekday afternoons are offered, as 小陈's profile says), 14:00 → 发送请求.
-3. **Expected:** the request is checked live against 小陈's current profile. 小陈 does not offer mahjong, so it is refused with 「这位陪伴者目前不提供这类陪伴，不能再次预约。」 and nothing is created. A successful Book again (李女士, chat, which 小陈 offers) is covered by the automated E1; W3 shows the related 设为定期 path.
-4. As OPS, restrict 小陈 (account status → restricted). As 王阿姨, open 小陈's profile and try 再次预约 again: **Expected:** refused; nothing is created. Clear the OPS restriction afterwards; OPS reports whether the account is still restricted for another reason (`still_restricted`).
+3. **Expected:** the request is checked live against 小陈's current profile. 小陈 does not offer mahjong, so it is refused with 「这位陪伴者目前不提供这类陪伴，不能再次预约。」 and nothing is created. *This shows the live profile check. It is not the restriction check: that is step 4.*
+
+**Part B — 李女士: Book again refused because 小陈 is restricted (step 4, corrected)**
+
+4a. **Clean start.** OPS → 重置为初始测试数据. (Part A's results are already recorded; the reset clears any restriction and any live request, and W3 starts with its own reset anyway.)
+
+4b. **A booking that may be booked again.** Book and complete **Path B** (李女士 for 李奶奶, chat, Mon 12-21 15:00), **including the last step 「跳至结束时间」**. Without it, Book again is refused with 「你和这位陪伴者已有一个进行中的请求。」 (L-M10-B3-1), which is not the restriction.
+
+4c. **Precondition check — the ordinary eligibility conditions hold. Do not send anything here.** As 李女士:
+   - the completed booking shows the **再次预约** button, and tapping it shows the form (date, time, 发送请求). Leave the page **without** sending;
+   - 发现 lists 小陈 under his public alias **晨光同学** (共 2 位), and his profile opens normally. Keep that profile open in a second tab;
+   - 我的 → 我的协商 lists **no request dated 12-28**.
+   If any of these fails, stop and report W2 as FAIL: the check would not be valid.
+
+4d. **Apply the restriction** with the existing OPS control: OPS console → 模拟核验与风险限制 → 小陈 → **施加模拟风险限制**. **Expected:** 已更新, and 小陈's badge shows **账户受限（模拟）**.
+
+4e. **Attempt Book again under the restriction.** As 李女士, open the completed booking again (go back to 我的 → 我的预约 and re-open it, so the page shows the current state). **Expected — a genuine enforcement pass:**
+   - the **再次预约** button is **no longer shown**, so no request can be sent;
+   - 发现 no longer lists **晨光同学** (共 1 位: only 星河同学);
+   - reloading the profile tab from 4c shows 「该资料不可查看」 with 「该陪伴者可能已暂停展示，或当前身份没有权限。」.
+   The requester is deliberately not told that the companion is restricted; the restriction is private to the companion and the moderators.
+
+4f. **Nothing was created.** 我的 → 我的协商 still lists **no request dated 12-28**; no new booking exists.
+
+4g. **Lift the restriction** with the same OPS control: 小陈 → **解除模拟限制**. **Expected:** 已更新, and 小陈's badge shows **账户正常** (no other restriction remains).
+
+4h. **Positive control: the same request now succeeds.** As 李女士, re-open the completed booking → **再次预约** is back → date **Mon 12-28**, time **15:00** → 发送请求. **Expected:** 「请求已发送，等待陪伴者回复。」, and 我的协商 shows the 12-28 15:00 request as 等待对方回应. Because only the restriction changed between 4e and 4h, this shows that the refusal in 4e came from the restriction.
+
+**How to read the result:**
+
+| What you see | Meaning |
+|---|---|
+| 4e: no 再次预约, 晨光同学 gone from 发现 and the profile unavailable; 4f: nothing created; 4h: the same request succeeds | **PASS**: refused specifically because of the restriction |
+| 「这位陪伴者目前不提供这类陪伴，不能再次预约。」 | Unrelated refusal (a booking whose terms 小陈 does not offer). Not a pass: report it |
+| 「你和这位陪伴者已有一个进行中的请求。」 | Unrelated refusal (a live request; usually 「跳至结束时间」 was skipped in 4b). Not a pass: report it |
+| A date or time message | Unrelated refusal (only weekday afternoons are offered). Not a pass: report it |
+| 4e shows 再次预约, or 4h also fails | **FAIL**: report it with a screenshot |
+
+Report any outcome other than PASS as it is; do not retry or work around it.
+
+4i. **State for the next check.** 小陈 must show 账户正常 before you continue. W3 starts with a reset, which also removes the 12-28 request from 4h.
 
 ### W3 — recurring plan for 李奶奶 (李女士): per-instance consent and payment
 1. Reset (OPS → 重置为初始测试数据). Book and complete **Path B**.

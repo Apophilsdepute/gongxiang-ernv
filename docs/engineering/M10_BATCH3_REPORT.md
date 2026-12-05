@@ -322,3 +322,89 @@ No Critical. No leak or client-side authorization was found; the review confirme
   - external integrations, deployment;
   - a PR, a merge or any change to `main`;
   - any access to the owner's Windows installations, databases or backups.
+
+## 2. ACC-M10-B3 (owner acceptance) and AUTH-M10-WIN-RUNBOOK-CORRECTION (2026-12-05, Beijing time)
+
+**Batch 3 is formally accepted for the classroom-demo scope** at tested implementation commit **`28e3fc1`** (`28e3fc1867faed592d798536d0ec489a496c50f0`) and documentation checkpoint **`2180b1a`**.
+- Accepted evidence: Vitest 2512/2512; Playwright 476/476; **Windows smoke 42/42**; final push CI `47514514581`, manual dispatch `47516289816` and documentation CI `47517954840`, each passed on attempt 1.
+- This acceptance is **not** final ACC-M10, production-readiness approval or deployment authorization.
+- Kept in the record:
+  - the failed push CI `47511382899` on `a30a3d4` (§1.7);
+  - the local browser-build substitution (§1.3), which remains a documented exception. The pinned-browser verification came from CI.
+
+### 2.1 Deviations (owner dispositions)
+| ID | Disposition |
+|---|---|
+| D-M10-B3-1 | **Retrospectively accepted.** This does not set a precedent for expanding an allowlist without authorization. |
+| D-M10-B3-2 | **Accepted.** Restriction-related refusals must continue to give appropriate explanations. Restriction communication is to be revisited during visual integration (§2.5). |
+| D-M10-B3-3 | **Accepted.** |
+| D-M10-B3-4 | **Accepted** for the classroom scope. No standalone recurring-plan creation flow is required. |
+| D-M10-B3-5 | **Accepted.** The established M07 reporting mechanism is preserved. |
+
+### 2.2 Limitations (owner dispositions; accepted does not mean fixed or closed)
+| ID | Disposition |
+|---|---|
+| L-M10-B3-1 | **Accepted** for the classroom scope. The clock advance (「跳至结束时间」) stays in the runbook and the guided demo (§1.2). |
+| L-M10-B3-2 | **Accepted** for the classroom scope. Placement and wording of Leave are recorded for visual integration. Leaving a plan must not imply cancelling existing agreed bookings, and it does not: only open offers end (§Q.2). |
+| L-M10-B3-3 | **Conditionally accepted** for the classroom scope. Filing stays authoritative. Recorded as a **pre-public-operation correctness and usability item**: reconcile the time bases of eligibility discovery and filing. |
+| L-M10-B3-4 | **Conditionally accepted** for the classroom scope. Recorded as a **pre-public-operation item**: better recovery from uncertain writes and an idempotency-aware retry experience. Duplicate-submission protection must not be weakened. |
+| L-M10-B3-5 | **Accepted** for the classroom scope. Fail-closed behaviour is preserved. The re-entry requirement is documented for the guided demo (below) and in the runbook. |
+
+**Guided demo, re-entry (L-M10-B3-5):** after switching the acting person, re-open the screen you need (for example, go back to 我的 and open the booking again). Some read-only panels inside accepted screens stay blank after a switch until the screen is re-entered. This is deliberate fail-closed behaviour.
+
+### 2.3 OPS requirements (T0-B3-Q3)
+- The Q3 requirement mapping (§0, T0 resolution) is accepted.
+- No OPS enforcement screen, endpoint or enforcement bypass is authorized.
+- L-M10-B1-1 and every earlier operator-generation limitation are preserved.
+
+### 2.4 Windows runbook correction (AUTH-M10-WIN-RUNBOOK-CORRECTION; documentation only)
+`M10_WINDOWS_RUNBOOK.md` W2 step 4 now uses 李女士's chat booking (the path of the automated E1) instead of 王阿姨's mahjong booking, which is refused for an unrelated reason. The corrected step:
+- starts from a reset and a completed Path B with the clock past the slot;
+- checks the ordinary Book again conditions first, without sending anything: the 再次预约 button, 小陈 listed in 发现, no request dated 12-28;
+- restricts 小陈 with the existing OPS control (模拟核验与风险限制 → 施加模拟风险限制);
+- expects, under the restriction:
+  - no 再次预约 button;
+  - 晨光同学 no longer listed in 发现 (共 1 位);
+  - the profile page showing 「该资料不可查看」;
+  - nothing created;
+- lifts the restriction (badge 账户正常) and sends the **same** request as a positive control, which succeeds with 「请求已发送，等待陪伴者回复。」. Only the restriction changed, so this shows the earlier refusal came from the restriction;
+- lists the unrelated refusals that are **not** a pass (wrong terms, a live request, date or time messages);
+- leaves 小陈 账户正常 for W3, which begins with its own reset.
+
+The runbook also gains the re-entry note for L-M10-B3-5. No code, test or configuration changed.
+
+**Verified before writing:**
+- The behaviour above was checked against the tested code in two temporary browser scripts that were deleted, not committed. They covered: no button under the restriction; 发现 共 2 位 → 共 1 位; the profile message; no 12-28 request; and success after the lift.
+- Two corrections to the earlier step text:
+  - The OPS screen shows the effective status as a badge, not a `still_restricted` line; that value appears only in the API response.
+  - Under a companion restriction, the requester sees a neutral "unavailable" state rather than a restriction-specific explanation. That is by design: a companion's restriction is private to the companion and the moderators (`M10_SECURITY_NOTES.md` §2). This is the requester-side communication that D-M10-B3-2 says to revisit in visual integration (§2.5).
+
+### 2.5 Recorded follow-up items (not authorized; for their later gates)
+- **Visual integration:**
+  - restriction communication: the companion's banner and the requester's neutral unavailable state (D-M10-B3-2);
+  - placement and wording of Leave (L-M10-B3-2).
+- **Before real public operation:**
+  - reconcile the time bases of appeal discovery and filing (L-M10-B3-3);
+  - recovery from uncertain writes and an idempotency-aware retry experience, without weakening duplicate protection (L-M10-B3-4).
+
+### 2.6 Still binding
+- Every inherited deviation and limitation, including:
+  - L-M10-B1-1 and L-M10-3;
+  - L-M10-B2-1…6;
+  - **D-M10-B2-2 conditional**;
+  - **N131–N134 deferred** (neither satisfied nor cancelled).
+- The unresolved Windows payment HTTP 500 (**FC-B2-1**; L-B2-2, B1-L10, L-M8-16). It did not recur in this batch's CI, and that is not a fix.
+- L-M9-5, L-M8-17 and L-B2-2 OPEN.
+- **CR-012:** independent human review was not performed and is required before real public operation; AI review does not substitute for it.
+- OD-M10-27, OD-M10-32 (rewards) and OD-M9-42 (photographic rights) remain open.
+
+### 2.7 Next gates (ROADMAP-SEQ-1)
+1. The owner runs W1–W10 (WIN-M10-EVID; **pending**).
+2. Final ACC-M10, a separate decision (**not accepted**).
+3. A separately authorized PR and merge, following the milestone integration precedent.
+4. Rewards foundations and demo enrichment.
+5. Comprehensive visual integration.
+6. Controlled classroom deployment.
+7. The M11 freeze.
+
+None of these is authorized by ACC-M10-B3.
