@@ -485,7 +485,52 @@ export type ModEnforcementItem = {
   /** Relationship and timing summary (§C.5): no reporter identity, no report text. */
   signals: { source_kind: string; qualified: boolean; counted: boolean; at: string; cluster: number }[];
   decision: { decision: string; decided_at: string } | null;
+  /** G4 (detail only): substantiated records about the subject that this moderator may cite, valid at read time. */
+  evidence_candidates?: EvidenceCandidate[];
 };
+
+/** No text, reporter, author, moderator or booking: the kind, the opaque id, a category and the time (and a content target). */
+export type EvidenceCandidate = { kind: EvidenceKind; id: string; category: string | null; at: string; target?: { kind: 'post' | 'comment'; id: string } };
+
+/**
+ * G4 (AUTH-M10-B3): built from the SAME `evidenceOk` and `evidenceInvolved` checks `decideReviewItem` applies at
+ * submission, so a listed candidate is exactly one that would be accepted now. A listing is never authorization:
+ * the decision revalidates both (a candidate invalidated between read and submit is refused).
+ */
+function evidenceCandidates(store: Store, subject: string, mod: string): EvidenceCandidate[] {
+  const raw: EvidenceCandidate[] = [];
+  for (const r of store.db
+    .prepare(
+      `SELECT i.id, i.category, i.created_at FROM incidents i JOIN bookings b ON b.id = i.booking_id
+        WHERE (b.companion_account_id = ? OR b.requester_account_id = ?) AND i.status <> 'open' ORDER BY i.created_at DESC, i.id DESC`,
+    )
+    .all(subject, subject) as { id: string; category: string; created_at: string }[])
+    raw.push({ kind: 'incident', id: r.id, category: r.category, at: r.created_at });
+  for (const r of store.db
+    .prepare(
+      `SELECT d.id, d.reason_code, d.created_at, d.target_post_id AS p, d.target_comment_id AS c FROM content_decisions d
+        WHERE d.action = 'remove' AND coalesce((SELECT author_account_id FROM community_posts WHERE id = d.target_post_id),
+                                               (SELECT author_account_id FROM post_comments WHERE id = d.target_comment_id)) = ?
+        ORDER BY d.created_at DESC, d.id DESC`,
+    )
+    .all(subject) as { id: string; reason_code: string | null; created_at: string; p: string | null; c: string | null }[])
+    raw.push({ kind: 'content_decision', id: r.id, category: r.reason_code, at: r.created_at, target: r.p ? { kind: 'post', id: r.p } : { kind: 'comment', id: r.c! } });
+  for (const r of store.db
+    .prepare(
+      `SELECT r.id, r.category, r.created_at FROM message_reports r JOIN messages m ON m.id = r.message_id
+        WHERE m.sender_account_id = ? AND r.status = 'closed' ORDER BY r.created_at DESC, r.id DESC`,
+    )
+    .all(subject) as { id: string; category: string; created_at: string }[])
+    raw.push({ kind: 'message_report', id: r.id, category: r.category, at: r.created_at });
+  for (const r of store.db
+    .prepare(
+      `SELECT v.id, v.updated_at, (SELECT d.reason_code FROM review_decisions d WHERE d.review_id = v.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS reason
+         FROM booking_reviews v WHERE v.author_account_id = ? AND v.status = 'removed' ORDER BY v.updated_at DESC, v.id DESC`,
+    )
+    .all(subject) as { id: string; updated_at: string; reason: string | null }[])
+    raw.push({ kind: 'review', id: r.id, category: r.reason, at: r.updated_at });
+  return raw.filter((c) => evidenceOk(store, subject, c.kind, c.id) && !evidenceInvolved(store, c.kind, c.id).has(mod)).slice(0, 50);
+}
 
 function itemView(store: Store, item: EnforcementReviewRow, t: number): ModEnforcementItem {
   const a = item.action_id ? plain<EnforcementActionRow>(store.db.prepare('SELECT * FROM enforcement_actions WHERE id = ?').get(item.action_id)) : null;
@@ -541,7 +586,7 @@ export function modEnforcementItem(store: Store, mod: string, id: string, now: D
   if (r === undefined) return undefined;
   const item = plain<EnforcementReviewRow>(r);
   if (itemInvolved(store, item).has(mod)) return 'conflict';
-  return itemView(store, item, now.getTime());
+  return { ...itemView(store, item, now.getTime()), evidence_candidates: evidenceCandidates(store, item.subject_account_id, mod) };
 }
 
 export const SUSPENSION_REASONS = ['safety', 'conduct', 'harassment', 'off_platform_payment', 'repeated_violations'] as const;

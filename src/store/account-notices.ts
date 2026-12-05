@@ -43,7 +43,11 @@ export function insertNoticeInTx(store: Store, n: { recipient: string; kind: Acc
   return true;
 }
 
-type Target = { route: 'booking'; id: string } | { route: 'recurring_plan'; id: string } | { route: 'enforcement' } | { route: 'appeal'; id: string };
+type Target =
+  | { route: 'booking'; id: string }
+  | { route: 'recurring_plan'; id: string }
+  | { route: 'recurring_offer'; proposal_id: string; plan_ref: string | null }
+  | { route: 'enforcement' } | { route: 'appeal'; id: string };
 export type AccountNoticeItem = {
   id: string;
   kind: AccountNoticeKind;
@@ -79,7 +83,21 @@ export function projectAccountNotice(store: Store, viewer: string, n: AccountNot
   if (n.plan_id !== null) {
     const p = store.db.prepare('SELECT owner_account_id, recipient_id FROM recurring_plans WHERE id = ?').get(n.plan_id) as { owner_account_id: string; recipient_id: string } | undefined;
     if (!p) return null;
-    if (n.kind !== 'recurring_offer' && !ownerMayAct(store, viewer, p.recipient_id)) return null;
+    if (n.kind === 'recurring_offer') {
+      // G5 (AUTH-M10-B3): the companion's offer notice opens the accepted M05 proposal view (which applies its own
+      // state and authorization). Only the stored instance's proposal, only while the viewer is that proposal's
+      // companion; `plan_ref` (the opaque plan id, nothing else) only while the plan is active. No plan fields.
+      const inst = n.dedup_key.startsWith('recurring_offer:') ? n.dedup_key.slice('recurring_offer:'.length) : '';
+      const x = store.db
+        .prepare(
+          `SELECT i.proposal_id, r.status FROM recurring_instances i JOIN recurring_plans r ON r.id = i.plan_id JOIN proposals g ON g.id = i.proposal_id
+            WHERE i.id = ? AND i.plan_id = ? AND g.companion_account_id = ?`,
+        )
+        .get(inst, n.plan_id, viewer) as { proposal_id: string; status: string } | undefined;
+      if (!x) return null;
+      return { ...base, target: { route: 'recurring_offer', proposal_id: x.proposal_id, plan_ref: x.status === 'active' ? n.plan_id : null }, detail: {} };
+    }
+    if (!ownerMayAct(store, viewer, p.recipient_id)) return null;
     return { ...base, target: { route: 'recurring_plan', id: n.plan_id }, detail: {} };
   }
   if (n.action_id !== null) {

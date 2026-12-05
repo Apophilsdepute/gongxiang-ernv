@@ -27,6 +27,7 @@ import {
   validateReviewInput,
 } from '../domain/reviews.ts';
 import { APPEAL_WINDOW_DAYS } from '../domain/enforcement.ts';
+import { appealEligibility, ownAppealFor } from './appeals.ts';
 import { insertNoticeInTx } from './account-notices.ts';
 import { bookingViewFor } from './bookings.ts';
 import { persistHighWaterInTx } from './clock.ts';
@@ -151,11 +152,22 @@ export function releaseDueReviewsInTx(store: Store, t: number): number {
 
 // ---- GET /api/bookings/:id/review --------------------------------------------------------------------------
 
-export type OwnReview = { id: string; side: ReviewSide; stars: number; tags: string[]; text: string | null; status: 'pending_review' | 'submitted' | 'published' | 'removed'; created_at: string };
+/** G2 (AUTH-M10-B3): the removal decision on the author's own review, through the shared appeal predicate (Q1). */
+export type OwnRemoval = { decision_id: string; reason_code: string | null; appeal_deadline: string; appealable: boolean; appeal: { id: string; status: string; outcome: string | null } | null };
+export type OwnReview = {
+  id: string;
+  side: ReviewSide;
+  stars: number;
+  tags: string[];
+  text: string | null;
+  status: 'pending_review' | 'submitted' | 'published' | 'removed';
+  created_at: string;
+  removal?: OwnRemoval;
+};
 export type ReviewView = {
   eligibility: { state: 'open' | 'not_eligible' | 'not_a_reviewer' | 'dispute_open' | 'window_closed' | 'submitted' | 'account_restricted'; side: ReviewSide | null; window_ends_at: string | null };
   own: OwnReview | null;
-  counterpart: { submitted: boolean; review?: { stars: number; tags: string[]; text: string | null; month: string } };
+  counterpart: { submitted: boolean; review?: { id: string; stars: number; tags: string[]; text: string | null; month: string } };
 };
 
 /** Author-facing status vocabulary: a held review is "pending_review" to its author only; void reads as removed. */
@@ -192,13 +204,26 @@ export function reviewViewFor(store: Store, viewerId: string, bookingId: string,
   const own: OwnReview | null = ownRow
     ? { id: ownRow.id, side: ownRow.side, stars: ownRow.stars, tags: JSON.parse(ownRow.tags) as string[], text: ownRow.text, status: ownStatus(ownRow.status), created_at: ownRow.created_at }
     : null;
+  // G2: only the author, only for a review currently removed by a moderator decision (a void review has none).
+  if (own && ownRow && ownRow.status === 'removed') {
+    const d = store.db
+      .prepare("SELECT id, reason_code, action FROM review_decisions WHERE review_id = ? ORDER BY created_at DESC, id DESC LIMIT 1")
+      .get(ownRow.id) as { id: string; reason_code: string | null; action: string } | undefined;
+    if (d && (d.action === 'reject_held' || d.action === 'remove')) {
+      const e = appealEligibility(store, viewerId, 'review_decision', d.id, now.getTime());
+      if (e.ok || e.error !== 'not_found') {
+        own.removal = { decision_id: d.id, reason_code: d.reason_code, appeal_deadline: e.deadline!, appealable: e.ok, appeal: ownAppealFor(store, viewerId, 'review_decision', d.id) };
+      }
+    }
+  }
   // Counterpart: "submitted" only once released (a held, sealed or removed counterpart review is never disclosed).
   const cpSide: ReviewSide | null = me ? (me.side === 'client_to_companion' ? 'companion_to_client' : 'client_to_companion') : null;
   const cp = cpSide ? rows.find((r) => r.side === cpSide) : undefined;
   const counterpart: ReviewView['counterpart'] = { submitted: cp?.status === 'released' };
   // Only the companion reads the released client → companion review (it is about them, and public anyway at ≥ 3).
   if (cp && cp.status === 'released' && cpSide === 'client_to_companion' && viewerId === b.companion_account_id) {
-    counterpart.review = { stars: cp.stars, tags: JSON.parse(cp.tags) as string[], text: cp.text, month: reviewMonth(cp.released_at!) };
+    // G1 (AUTH-M10-B3): the id, so the subject companion can use the accepted `POST /api/reviews/:id/report`.
+    counterpart.review = { id: cp.id, stars: cp.stars, tags: JSON.parse(cp.tags) as string[], text: cp.text, month: reviewMonth(cp.released_at!) };
   }
   return { eligibility: { state, side: me?.side ?? null, window_ends_at: windowEndsAt }, own, counterpart };
 }

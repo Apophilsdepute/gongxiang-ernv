@@ -547,6 +547,23 @@ export function leavePlan(store: Store, p: { viewerId: string; planId: string; b
   });
 }
 
+/**
+ * Q2 (AUTH-M10-B3): `GET /api/recurring-plans/offers`, companion-only. For each ACTIVE plan that offered the caller
+ * an instance, the caller's own proposal ids with the opaque plan reference, so the proposal view can show Leave
+ * from any entry point. Nothing else: no schedule, recipient, owner, pattern, count or other companion. An ended
+ * plan produces no entry (no misleading Leave). Leave itself revalidates on the server (`leavePlan`).
+ */
+export function companionOffers(store: Store, viewerId: string): { proposal_id: string; plan_ref: string }[] {
+  return (
+    store.db
+      .prepare(
+        `SELECT i.proposal_id, i.plan_id FROM recurring_instances i JOIN recurring_plans r ON r.id = i.plan_id JOIN proposals x ON x.id = i.proposal_id
+          WHERE x.companion_account_id = ? AND r.status = 'active' ORDER BY i.created_at DESC, i.id DESC`,
+      )
+      .all(viewerId) as { proposal_id: string; plan_id: string }[]
+  ).map((r) => ({ proposal_id: r.proposal_id, plan_ref: r.plan_id }));
+}
+
 /** Sweep hook: plans whose owner can no longer act for the recipient end (`authority_lost`, system). */
 export function endOrphanPlansInTx(store: Store, t: number): number {
   const rows = (store.db.prepare("SELECT * FROM recurring_plans WHERE status = 'active' ORDER BY id").all() as RecurringPlanRow[]).map((r) => plain<RecurringPlanRow>(r));

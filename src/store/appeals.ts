@@ -71,6 +71,59 @@ function targetOf(store: Store, kind: AppealTargetKind, id: string): { subject: 
   return r && { subject: r.author_account_id, at: r.created_at, deadline: r.appeal_deadline };
 }
 
+/**
+ * Batch 3 Q1 (AUTH-M10-B3): whether a content or review removal is still the EFFECTIVE decision on its target: no
+ * later decision exists on the same post, comment or review, and the target is still removed (not restored, kept,
+ * re-decided or author-deleted). A superseded or overturned removal is therefore never appealable. Enforcement
+ * actions are not affected (§Q.6: an expired or lifted action stays appealable, with a record-only reversal).
+ */
+function stillEffective(store: Store, kind: AppealTargetKind, id: string): boolean {
+  if (kind === 'enforcement') return true;
+  if (kind === 'content_decision') {
+    const r = store.db
+      .prepare(
+        `SELECT 1 FROM content_decisions d
+          WHERE d.id = ? AND d.action = 'remove'
+            AND NOT EXISTS (SELECT 1 FROM content_decisions l
+                             WHERE l.id <> d.id AND l.target_post_id IS d.target_post_id AND l.target_comment_id IS d.target_comment_id
+                               AND (l.created_at > d.created_at OR (l.created_at = d.created_at AND l.id > d.id)))
+            AND coalesce((SELECT status FROM community_posts WHERE id = d.target_post_id),
+                         (SELECT status FROM post_comments WHERE id = d.target_comment_id)) = 'removed'`,
+      )
+      .get(id);
+    return r !== undefined;
+  }
+  const r = store.db
+    .prepare(
+      `SELECT 1 FROM review_decisions d JOIN booking_reviews v ON v.id = d.review_id
+        WHERE d.id = ? AND d.action IN ('reject_held', 'remove') AND v.status = 'removed'
+          AND NOT EXISTS (SELECT 1 FROM review_decisions l
+                           WHERE l.review_id = d.review_id AND l.id <> d.id
+                             AND (l.created_at > d.created_at OR (l.created_at = d.created_at AND l.id > d.id)))`,
+    )
+    .get(id);
+  return r !== undefined;
+}
+
+export type AppealEligibility =
+  | { ok: true; deadline: string }
+  | { ok: false; error: 'not_found' | 'appeal_exists' | 'appeal_window_closed' | 'invalid_transition'; deadline?: string };
+
+/**
+ * The ONE eligibility predicate (Q1) used by `fileAppeal` (inside its transaction), by the author's review view
+ * (G2) and by the eligible-appeals listing (G3), so the three cannot disagree. Order: unknown or someone else's →
+ * not_found; already appealed → appeal_exists; no longer the effective decision → invalid_transition; past the
+ * deadline → appeal_window_closed. Discovery is never authorization: `fileAppeal` evaluates it again at submission.
+ */
+export function appealEligibility(store: Store, viewerId: string, kind: AppealTargetKind, id: string, t: number): AppealEligibility {
+  const target = targetOf(store, kind, id);
+  if (!target || target.subject !== viewerId) return { ok: false, error: 'not_found' };
+  if (store.db.prepare('SELECT 1 FROM appeals WHERE target_kind = ? AND target_id = ?').get(kind, id)) return { ok: false, error: 'appeal_exists', deadline: target.deadline };
+  if (!stillEffective(store, kind, id)) return { ok: false, error: 'invalid_transition', deadline: target.deadline };
+  if (t > Date.parse(target.deadline)) return { ok: false, error: 'appeal_window_closed', deadline: target.deadline };
+  return { ok: true, deadline: target.deadline };
+}
+
 /** Independence (§C.6): the appealed decision's moderator and everyone involved in its subject matter. */
 function appealConflicts(store: Store, a: AppealRow): Set<string> {
   if (a.target_kind === 'enforcement') {
@@ -115,9 +168,10 @@ export function fileAppeal(store: Store, p: { appellantId: string; body: Record<
     // A decision about someone else is indistinguishable from an unknown one.
     const target = targetOf(store, v.kind, v.targetId);
     if (!target || target.subject !== p.appellantId) return refuse('not_found');
-    if (store.db.prepare('SELECT 1 FROM appeals WHERE target_kind = ? AND target_id = ?').get(v.kind, v.targetId)) return refuse('appeal_exists');
     const t = m10Time(store, p.now, [target.at]);
-    if (t > Date.parse(target.deadline)) return refuse('appeal_window_closed');
+    // Q1: the shared predicate, re-evaluated here inside the write transaction (never trusted from a listing).
+    const elig = appealEligibility(store, p.appellantId, v.kind, v.targetId, t);
+    if (!elig.ok) return refuse(elig.error);
     const recent = store.db.prepare('SELECT count(*) AS n FROM appeals WHERE appellant_account_id = ? AND created_at > ?').get(p.appellantId, iso(t - DAY)) as { n: number };
     if (recent.n >= APPEALS_PER_DAY) return refuse('rate_limited');
     const s = screenCommunityText(v.statement);
@@ -145,6 +199,62 @@ export function ownAppeal(store: Store, viewerId: string, id: string): OwnAppeal
   if (r === undefined) return undefined;
   const a = plain<AppealRow>(r);
   return { id: a.id, target_kind: a.target_kind, target_id: a.target_id, status: a.status, outcome: a.outcome, outcome_reason: a.outcome_reason, created_at: a.created_at, decided_at: a.decided_at };
+}
+
+// ---- G3: the caller's own appealable decisions ---------------------------------------------------------------------
+
+export type EligibleAppealItem = {
+  target_kind: 'content_decision' | 'review_decision';
+  target_id: string;
+  /** post | comment | review: which kind of the caller's own content was removed. */
+  content_kind: 'post' | 'comment' | 'review';
+  reason_code: string | null;
+  decided_at: string;
+  appeal_deadline: string;
+  appealable: boolean;
+  appeal: { id: string; status: string; outcome: string | null } | null;
+};
+
+/** The appeal (if any) the caller filed for this decision; never anyone else's. */
+export function ownAppealFor(store: Store, viewerId: string, kind: AppealTargetKind, id: string): { id: string; status: string; outcome: string | null } | null {
+  const a = store.db.prepare('SELECT id, status, outcome FROM appeals WHERE target_kind = ? AND target_id = ? AND appellant_account_id = ?').get(kind, id, viewerId) as
+    | { id: string; status: string; outcome: string | null }
+    | undefined;
+  return a ? { ...a } : null;
+}
+
+/**
+ * G3 (`GET /api/appeals/eligible`): the caller's own M09 post and comment removals and M10 review removals that are
+ * appealable now (the shared Q1 predicate) or that the caller already appealed. Never content, author, reporter,
+ * moderator, evidence or anyone else's decision. Enforcement appeals stay in `GET /api/me/enforcement`.
+ */
+export function eligibleAppeals(store: Store, viewerId: string, now: Date): EligibleAppealItem[] {
+  const t = now.getTime();
+  const content = store.db
+    .prepare(
+      `SELECT d.id, d.reason_code, d.created_at, CASE WHEN d.target_post_id IS NOT NULL THEN 'post' ELSE 'comment' END AS ck
+         FROM content_decisions d
+        WHERE d.action = 'remove'
+          AND coalesce((SELECT author_account_id FROM community_posts WHERE id = d.target_post_id),
+                       (SELECT author_account_id FROM post_comments WHERE id = d.target_comment_id)) = ?`,
+    )
+    .all(viewerId) as { id: string; reason_code: string | null; created_at: string; ck: 'post' | 'comment' }[];
+  const reviews = store.db
+    .prepare(
+      `SELECT d.id, d.reason_code, d.created_at FROM review_decisions d JOIN booking_reviews v ON v.id = d.review_id
+        WHERE d.action IN ('reject_held', 'remove') AND v.author_account_id = ?`,
+    )
+    .all(viewerId) as { id: string; reason_code: string | null; created_at: string }[];
+  const out: EligibleAppealItem[] = [];
+  const add = (kind: 'content_decision' | 'review_decision', ck: EligibleAppealItem['content_kind'], d: { id: string; reason_code: string | null; created_at: string }) => {
+    const e = appealEligibility(store, viewerId, kind, d.id, t);
+    const appeal = ownAppealFor(store, viewerId, kind, d.id);
+    if (!e.ok && appeal === null) return;
+    out.push({ target_kind: kind, target_id: d.id, content_kind: ck, reason_code: d.reason_code, decided_at: d.created_at, appeal_deadline: e.deadline!, appealable: e.ok, appeal });
+  };
+  content.forEach((d) => add('content_decision', d.ck, d));
+  reviews.forEach((d) => add('review_decision', 'review', d));
+  return out.sort((a, b) => (a.decided_at < b.decided_at ? 1 : a.decided_at > b.decided_at ? -1 : a.target_id < b.target_id ? 1 : -1));
 }
 
 // ---- moderator ---------------------------------------------------------------------------------------------------

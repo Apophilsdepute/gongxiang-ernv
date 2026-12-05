@@ -4,7 +4,7 @@
 // (`previous_offer_live` | `live_request_exists`) while the preceding proposal is still live under the accepted M05
 // rule. The companion's `leave` carries no plan data and answers 404 to anyone else.
 import { Hono } from 'hono';
-import { createPlan, endPlan, getPlan, leavePlan, listPlans, offerNext, skipNext } from '../../store/repeat.ts';
+import { companionOffers, createPlan, endPlan, getPlan, leavePlan, listPlans, offerNext, skipNext } from '../../store/repeat.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { m10Fail, noQuery } from './favorites.ts';
 import { liveIdentity } from './messages.ts';
@@ -21,6 +21,15 @@ export function recurringRoutes({ store, sessions, now }: AppServices) {
     const r = listPlans(store, w.account.id, clock());
     if (!Array.isArray(r)) return m10Fail(c, w.viewer, r);
     return c.json({ viewer: w.viewer, plans: r });
+  });
+
+  // Q2 (AUTH-M10-B3): the caller's own offered proposals on active plans, as { proposal_id, plan_ref } only. Any
+  // other caller (the owner, another companion, a moderator) simply has none. Registered before `/:id`.
+  routes.get('/offers', (c) => {
+    const w = who(c);
+    if (!w) return unauth(c);
+    if (!noQuery(c)) return m10Fail(c, w.viewer, { ok: false, error: 'invalid_query' });
+    return c.json({ viewer: w.viewer, offers: companionOffers(store, w.account.id) });
   });
 
   routes.get('/:id', (c) => {
