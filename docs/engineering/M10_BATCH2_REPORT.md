@@ -241,3 +241,60 @@ No Critical or High findings.
 ### 1.8 Not authorized
 
 ACC-M10-B2 is a separate owner decision. Also not authorized: Batch 3, rewards, redesign, external integrations, deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+
+## 2. Follow-up (ACC-M10-B2-CONDITIONAL, AUTH-M10-B2-FOLLOWUP, 2026-12-05, Beijing time)
+
+### 2.1 Conditional acceptance recorded
+- Supervisor verified: tested code `d0aab1d` (`d0aab1df5bbc4fd90e704faadd5b193cd1324a73`), documentation head `20cb72d` (`20cb72dbe45c849d7d48913ec8e1394c717aa157`), `main` `5c97471` unchanged, CI `47484461420` and `47486194314` passed on attempt 1, Vitest 2491, Playwright 432.
+- Accepted: the engineering evidence, D-M10-B2-1, D-M10-B2-3, and L-M10-B2-1, 3, 4, 5 and 6 within classroom scope. **D-M10-B2-2 and L-M10-B2-2 remain conditional.**
+- **Recorded exception:** the final local Playwright run for Batch 2 (432/432) ran on `5879e47`, before the review fixes in `d0aab1d`. The full browser verification of the final code came from CI `47484461420`. The owner accepted this as a specific exception; it does not change the sequential gate procedure. The follow-up below ran its full local Playwright suite on its own final code.
+
+### 2.2 Item 1: suspension evidence (store correction, `src/store/enforcement.ts`)
+- **Review evidence:** a `held` review (a pending screening hold) no longer qualifies. Only a review whose status is `removed` qualifies, and the latest decision on it must be a human `reject_held` or `remove` with a reason.
+- **Content evidence:** a cited M09 removal must still be the effective decision on its target. A later decision (for example a restore after an appeal) disqualifies it.
+- **Evidence conflicts:** the deciding moderator is also checked against the historical involvement in the cited record, by that record's own domain rule. A conflict refuses with `conflict_of_interest`.
+  - Incident: the booking parties and the reporter.
+  - Content: `contentInvolved` of the target (author, reporters, commenters, media subjects and grantors).
+  - Message report: the thread involvement (`involvedIn`).
+  - Review: `reviewInvolved` (author, booking parties, bound manager, review reporters).
+  - The moderator who made the cited decision is not treated as conflicted: citing one's own removal is escalation, not party involvement.
+- New exports, additive only: `contentEvidenceInvolved` (community.ts), `messageReportInvolved` (messaging.ts), `reviewEvidenceInvolved` (reviews.ts). The SQL guard is unchanged (no schema change; L-M10-B2-5).
+
+### 2.3 Item 2: historical qualification of derived message-report signals
+- **Booking:** a shared booking now counts only if it was created after the relationship lower bound **and no later than the report**. A booking made after the report no longer qualifies it retroactively. Clustering links stay any-time, because merging more reporters into one cluster is the conservative direction.
+- **Conversation:** the `threads` row keeps only its latest decision, so the only historical fact on record is: the conversation is accepted now and that acceptance was decided no later than the report. A conversation accepted (or re-accepted) after the report, or no longer accepted, does not qualify. No relationship is assumed without such a record.
+- **Still current-state (unchanged, still L-M10-B2-2):** the reporter's own verification and restriction state. No historical record of these is consulted.
+
+### 2.4 Tests and gates
+- New `tests/integration/m10-b2-followup.test.ts` (4 tests):
+  - a held review is refused as evidence, and its later human removal is accepted;
+  - a moderator who commented on the post cannot cite its removal; another moderator can;
+  - a conversation accepted, or a booking made, after the report does not qualify it;
+  - positive control: a report filed during an accepted conversation qualifies and counts.
+- Three of the four fail on `d0aab1d`; the positive control passes on both. The booking assertion was also checked on its own, by removing only the upper bound: it then fails.
+- No accepted test, schema or fixture change.
+- Local gates on tested code `7eb2023`: typecheck and build passed; Vitest **2495/2495** (2491 + 4); Playwright: see §2.6.
+
+### 2.5 Batch 3 API contract preflight (item 3): findings, no code
+Already reachable:
+- Restrictions: `GET /api/me/enforcement` gives action ids, `appealable`, the deadline and any appeal; `POST /api/appeals` with kind `enforcement`.
+- Moderator lifts: the item view carries `action.id`, used by `POST /api/mod/enforcement/:id/lift`.
+- Notices to the restricted account: `restriction_*` notices lead to `enforcement`, `appeal_*` notices to `GET /api/appeals/:id`, review notices to `GET /api/bookings/:id/review`.
+- Plan owners: plan notices lead to `GET /api/recurring-plans/:id`.
+- Public reputation: items carry no id, author, booking or exact time (month only). This stays unchanged.
+
+Gaps (proposed for AUTH-M10-B3; no client-side identifiers, nothing private exposed):
+
+| # | Gap | Proposed contract | Proposed allowlist |
+|---|---|---|---|
+| G1 | The companion cannot get the id of the released client review about them, which `POST /api/reviews/:id/report` needs. | Add `counterpart.review.id` in `GET /api/bookings/:id/review`, **only** for the subject companion of a released client→companion review. | `src/store/reviews.ts` (`reviewViewFor`) |
+| G2 | A review author cannot get the removal decision id needed to appeal (`review_decision`). | Add `own.removal: { decision_id, reason_code, appeal_deadline, appealable, appeal }` when the author's own review is removed. | `src/store/reviews.ts` (`reviewViewFor`) |
+| G3 | An M09 author cannot get the `content_decision` id of a removed post or comment. | New owner-only `GET /api/appeals/eligible`: the caller's own appealable removal decisions (M09 post or comment, M10 review), each with decision id, target kind, reason code, decided time, deadline and appeal state. No other person's data. Alternatively, add `removal.decision_id` to `ownPost`, but that leaves comments uncovered. | `src/store/appeals.ts`, `src/server/routes/appeals.ts` |
+| G4 | A moderator sees only the item's own incident id. There is no conflict-checked way to find the other evidence ids about the subject: content decision ids are exposed nowhere. | Add `evidence_candidates: [{ kind, id, category, at }]` to the moderator item view. It lists only records that pass `evidenceOk` and whose involvement excludes the viewing moderator; category terms only (no text, no reporter). Content candidates also carry the target kind and id, for the conflict-checked M09 moderator view. | `src/store/enforcement.ts` (`itemView`, `modEnforcementItem`) |
+| G5 | The companion's `recurring_offer` notice leads to `recurring_plan`, whose `GET` is owner-only and answers 404 to the companion. No companion projection links the offered proposal to the plan reference that `leave` needs. | For the companion, project `recurring_offer` as `{ route: 'recurring_offer', proposal_id, plan_ref }`. `proposal_id` is taken from the stored instance named by the notice's dedup key (`recurring_offer:<instance>`), and the notice is shown only while the viewer is that proposal's companion. Plan data stays undisclosed. | `src/store/account-notices.ts` |
+| G6 | Review complaints: reachable for the subject companion only after G1. No other gap. | None beyond G1. | — |
+
+The Batch 3 client files (`src/client/**` for the review, appeal, enforcement, recurring and notification screens) are a separate Batch 3 allowlist, not proposed here.
+
+### 2.6 CI
+- _pending_
