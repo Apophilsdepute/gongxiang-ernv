@@ -1,5 +1,29 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — PUBLIC VERIFICATION ACCEPTED (ACC-PUBLIC-VERIFICATION); REWARDS FOUNDATIONS T0 COMPLETE (AUTH-REWARDS-T0, 2026-12-06, Beijing time) — STOPPED AT THE APPROVAL GATE. NO REWARDS IMPLEMENTATION.**
+
+- **ACC-PUBLIC-VERIFICATION:**
+  - Repository public. Verified commit `f3c80e0` (`f3c80e0deda21db22b3345293f39fdad4456bc0b`) = `main`.
+  - Manual CI `47561029886`, attempt 1: Linux Vitest 2512/2512 and Playwright 476/476; Windows unit 2512/2512; Windows smoke 42/42. No failures, reruns or implementation changes.
+  - The accepted M10 implementation is intact; the public-release notices are accessible.
+  - **The one-time pre-publication CI exception is closed; the normal CI procedure applies.**
+- **T0 (report `docs/engineering/REWARDS_PLAN.md`):**
+  - Rewards are not in the PR-001…049 baseline. What exists is the reserved notification contract (OD-M9-30), I-21 and OD-M10-27 (dedup keys; enforcement never a reward input) and ROADMAP-SEQ-1.
+  - "User codes" are undefined.
+  - OD-M10-27 and OD-M10-32 were approved at ACC-M10-PLAN but later listed as open. Proposed reading: the M10 contract is delivered; the rewards-side decisions are open.
+  - Proposed smallest design **R-A**: points and levels derived read-only from final payout settlements. No schema, fixture, migration, ledger or money change; private to the owner; no coupons, referrals or redemption.
+  - Proposed batches RW-B1 (domain and API) and RW-B2 (bilingual client); RW-B3 (demo enrichment, EXT-002/003/005) to be decided separately.
+- **Decisions required:** OD-RW-1…14 (architecture, earning events, values, ownership, visibility, coupons, user codes, notification-centre chip with one accepted-test line, enrichment scope, I-21 confirmation, review basis, owner Windows check, RW-B1 authorization). The runbook W1 wording finding still awaits disposition.
+- **Still binding:**
+  - **FC-B2-1 unresolved** (L-B2-2, B1-L10, L-M8-16); **D-M10-B2-2 conditional**; **L-M10-B3-3 and L-M10-B3-4 conditional**; **N131–N134 deferred**; all M10 deviations and limitations as accepted;
+  - L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING;
+  - OD-M9-42, OD-M10-27 and OD-M10-32 open; DR-M9-1…6 deferred; the historical screenshot inspection limitation; the failed CI `47511382899`; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; REQUIRED BEFORE REAL PUBLIC OPERATION. AI REVIEW DOES NOT SUBSTITUTE FOR IT.** Public source visibility is not deployment authorization or real-world operation.
+- **NOT authorized:** rewards implementation; application, schema, fixture or test changes; visual integration; mascot integration; external integrations; deployment; a PR or merge; any access to the owner's Windows installations, databases or backups.
+- **Next:** the owner's OD-RW-1…14, then a separate AUTH-RW-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 COMPLETE — FORMALLY ACCEPTED (ACC-M10), MERGED INTO `main` AND POST-MERGE VERIFIED (MERGE-M10, 2026-12-06, Beijing time).**
 
 - **Accepted:** ACC-M10-B1, ACC-M10-B2, ACC-M10-B3 and final ACC-M10. WIN-M10-EVID: owner W1–W10 10/10 PASS, owner-reported. Accepted implementation `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`); fixture-v10.
