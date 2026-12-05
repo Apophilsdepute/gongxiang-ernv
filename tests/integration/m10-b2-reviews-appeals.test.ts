@@ -6,7 +6,7 @@ import { closedManaged, closedSelf, incidentBy, n, row, rows, scratchStore, type
 import { atE, atS, confirmedSelf, toAwaiting } from '../support/visits-http.ts';
 import { decideReview, modReviewQueue, parseReviewBody, parseReviewDecideBody, parseReviewReportBody, publicReviews, reportReview, reviewViewFor, submitReview } from '../../src/store/reviews.ts';
 import { decideAppeal, fileAppeal, modAppealQueue, ownAppeal, parseAppealDecideBody } from '../../src/store/appeals.ts';
-import { recomputeOnRead } from '../../src/store/enforcement.ts';
+import { decideReviewItem, parseDecideBody, recomputeOnRead } from '../../src/store/enforcement.ts';
 import type { BookingRow } from '../../src/domain/booking.ts';
 import { REVIEW_SCREENING_VERSION } from '../../src/domain/reviews.ts';
 
@@ -281,5 +281,22 @@ describe('D-M10-B2-3: the corrected rv_insert_guard tag check', () => {
     refusedWith(() => ins('rv-00000000000000c4', 'companion_to_client', 'p-chen', 'companion', '[1]'));
     refusedWith(() => ins('rv-00000000000000c5', 'client_to_companion', 'p-wang', 'recipient_self', '["punctual","punctual"]'));
     expect(n(s.store, 'booking_reviews')).toBe(0);
+  });
+});
+
+describe('review finding L1: every moderator who decided the matter is excluded from its appeal', () => {
+  it('a moderator who kept an automated restriction cannot decide its appeal', () => {
+    s = scratchStore();
+    const b = confirmedSelf(s.store);
+    toAwaiting(s.store, b);
+    incidentBy(s.store, 'p-wang', b, 'safety_concern', 'urgent', atS(b, 100));
+    const item = row<{ id: string; version: number }>(s.store, "SELECT id, version FROM enforcement_reviews WHERE subject_account_id = 'p-chen' AND trigger = 'emergency'")!;
+    const kept = decideReviewItem(s.store, { mod: 'p-moderator', itemId: item.id, parse: () => parseDecideBody({ expected_version: item.version, decision: 'no_further_action' }), now: atS(b, 110) });
+    expect(kept.ok).toBe(true);
+    const action = row<{ id: string }>(s.store, "SELECT id FROM enforcement_actions WHERE subject_account_id = 'p-chen'")!.id;
+    const ap = appeal(s, 'p-chen', 'enforcement', action, atS(b, 120)) as { appealId: string };
+    expect(modAppealQueue(s.store, 'p-moderator')!.map((x) => x.id)).not.toContain(ap.appealId);
+    expect(appealDecide(s, 'p-moderator', ap.appealId, 'reversed', atS(b, 130))).toMatchObject({ ok: false, error: 'conflict_of_interest' });
+    expect(appealDecide(s, 'p-moderator-2', ap.appealId, 'reversed', atS(b, 130))).toMatchObject({ ok: true, outcome: 'reversed' });
   });
 });

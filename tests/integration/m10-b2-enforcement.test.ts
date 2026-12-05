@@ -259,3 +259,20 @@ describe('report signals: qualification and rolling deduplication (§Q.5)', () =
     expect(n(s.store, 'risk_signals')).toBe(0);
   });
 });
+
+describe('review M2: suspension evidence must be about the subject', () => {
+  it("the subject's own complaint is never evidence against them; an incident attributed to them is", () => {
+    s = scratchStore();
+    const b = confirmedSelf(s.store);
+    toAwaiting(s.store, b);
+    const own = incidentBy(s.store, 'p-wang', b, 'conduct_concern', 'routine', atS(b, 100)); // 王阿姨 about 小陈
+    const about = incidentBy(s.store, 'p-chen', b, 'conduct_concern', 'routine', atS(b, 101)); // 小陈 about 王阿姨
+    s.store.db.prepare("UPDATE incidents SET status = 'triaged' WHERE id IN (?, ?)").run(own, about);
+    const item = itemsOf(s, 'p-wang')[0]!;
+    const body = (evidence: string) => ({ expected_version: item.version, decision: 'confirm_suspension', reason_code: 'conduct', evidence_kind: 'incident', evidence_id: evidence });
+    expect(decide(s, 'p-moderator', String(item.id), body(own), atS(b, 200))).toMatchObject({ ok: false, error: 'evidence_required' });
+    expect(n(s.store, 'enforcement_actions')).toBe(0);
+    expect(decide(s, 'p-moderator', String(item.id), body(about), atS(b, 200))).toMatchObject({ ok: true });
+    expect(statusOf(s.store, 'p-wang').status).toBe('restricted');
+  });
+});

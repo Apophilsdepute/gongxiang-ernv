@@ -77,6 +77,8 @@ function appealConflicts(store: Store, a: AppealRow): Set<string> {
     const s = actionInvolved(store, a.target_id) ?? new Set<string>();
     const d = store.db.prepare('SELECT decided_by FROM enforcement_actions WHERE id = ?').get(a.target_id) as { decided_by: string | null } | undefined;
     if (d?.decided_by) s.add(d.decided_by);
+    // Review L1: every moderator who decided a review item about this action (e.g. kept an automated restriction).
+    (store.db.prepare('SELECT decided_by AS m FROM enforcement_reviews WHERE action_id = ? AND decided_by IS NOT NULL').all(a.target_id) as { m: string }[]).forEach((x) => s.add(x.m));
     return s;
   }
   if (a.target_kind === 'content_decision') return contentDecisionInvolved(store, a.target_id) ?? new Set<string>();

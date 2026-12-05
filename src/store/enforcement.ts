@@ -568,10 +568,17 @@ function evidenceOk(store: Store, subject: string, kind: EvidenceKind, id: strin
   const q = (sql: string, ...a: string[]) => store.db.prepare(sql).get(...a) !== undefined;
   switch (kind) {
     case 'incident':
+      // Review M2: the incident must be ABOUT the subject under the attribution rule (a client-side report about the
+      // companion, or a companion report about the requester) and never the subject's own report. The database
+      // guard stays the looser backstop (L-M10-B2-5).
       return q(
-        `SELECT 1 FROM incidents i JOIN bookings pb ON pb.id = i.booking_id LEFT JOIN recipient_profiles pr ON pr.id = pb.recipient_id
-         WHERE i.id = ? AND i.status <> 'open' AND ? IN (pb.companion_account_id, pb.requester_account_id, pr.self_account_id)`,
+        `SELECT 1 FROM incidents i JOIN bookings pb ON pb.id = i.booking_id
+         WHERE i.id = ? AND i.status <> 'open' AND i.reporter_account_id <> ?
+           AND ((i.reporter_role IN ('recipient', 'requester', 'requester_history', 'operator_for_recipient') AND pb.companion_account_id = ?)
+             OR (i.reporter_role = 'companion' AND pb.requester_account_id = ?))`,
         id,
+        subject,
+        subject,
         subject,
       );
     case 'content_decision':

@@ -364,6 +364,8 @@ export function reviewDecisionInvolved(store: Store, decisionId: string): Set<st
   const rv = plain<BookingReviewRow>(store.db.prepare('SELECT * FROM booking_reviews WHERE id = ?').get(d.review_id));
   const s = reviewInvolved(store, rv);
   s.add(d.moderator_account_id);
+  // Review L1: every moderator who decided anything about this review (approval, keep, earlier removal).
+  (store.db.prepare('SELECT moderator_account_id AS m FROM review_decisions WHERE review_id = ?').all(rv.id) as { m: string }[]).forEach((x) => s.add(x.m));
   return s;
 }
 
@@ -490,12 +492,25 @@ export function restoreReviewAfterAppealInTx(store: Store, p: { moderator: strin
     )
     .get(rv.author_account_id, iso(p.t));
   if (suspended) return 'author_suspended';
+  // Double-blind (§Q.3; review M1): a review that was never released may be published only when release is due
+  // now: no open dispute, and the window has ended or the counterpart holds a sealed review (both release
+  // together). Otherwise the restoration is blocked (`not_eligible`; L-M10-B2-4), never a one-sided release.
+  let counterpart: BookingReviewRow | undefined;
+  if (rv.released_at === null) {
+    const w = windowEnd(store, b, p.t);
+    counterpart = reviewsOf(store, rv.booking_id).find((x) => x.side !== rv.side && x.status === 'sealed');
+    if (w.disputeOpen || (p.t < w.endMs && !counterpart)) return 'not_eligible';
+  }
   const at = iso(p.t);
   store.db
     .prepare("INSERT INTO review_decisions (id, review_id, target_version, moderator_account_id, action, reason_code, appeal_deadline, created_at) VALUES (?, ?, ?, ?, 'restore', NULL, NULL, ?)")
     .run(`rd-${hex()}`, rv.id, rv.version, p.moderator, at);
-  // L-M10-B2: a review rejected while held was never released; restoring it releases it alone, at the restore time.
   store.db.prepare("UPDATE booking_reviews SET status = 'released', released_at = ?, version = version + 1, updated_at = ? WHERE id = ?").run(rv.released_at ?? at, at, rv.id);
+  if (counterpart) {
+    const cat = iso(Math.max(p.t, Date.parse(counterpart.updated_at)));
+    store.db.prepare("UPDATE booking_reviews SET status = 'released', released_at = ?, updated_at = ?, version = version + 1 WHERE id = ?").run(cat, cat, counterpart.id);
+    insertNoticeInTx(store, { recipient: counterpart.author_account_id, kind: 'review_released', refs: { bookingId: rv.booking_id, reviewId: counterpart.id }, dedupKey: `review_released:${counterpart.id}:${counterpart.author_account_id}`, t: p.t });
+  }
   insertNoticeInTx(store, { recipient: rv.author_account_id, kind: 'review_restored', refs: { bookingId: rv.booking_id, reviewId: rv.id }, dedupKey: `review_restored:${rv.id}:${at}`, t: p.t });
   return null;
 }
