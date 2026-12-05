@@ -202,7 +202,7 @@ Every M10 read resolves the account through `liveIdentity`. Every write also req
 - Typecheck and build passed.
 - Vitest **2491/2491**: 2437 accepted plus 54 new, in 5 new files (`m10-b2-enforcement`, `m10-b2-reviews-appeals`, `m10-b2-repeat`, `m10-b2-http`, `m10-b2-race`) and 2 new support files (`tests/support/m10.ts`, `tests/support/m10-race-worker.ts`). No accepted test changed.
 - Playwright **432/432** locally on `5879e47`. The later review fixes (`d0aab1d`) change server stores only; Linux CI reruns the full suite.
-- Push CI on tested code `d0aab1d`: see §1.7.
+- Push CI `47484461420` on `d0aab1d` passed on attempt 1 (§1.7).
 
 ### 1.5 Independent AI review (one focused code and security review)
 
@@ -236,7 +236,7 @@ No Critical or High findings.
 
 ### 1.7 CI
 
-- Push CI on `d0aab1d`: _pending_.
+- Push CI `47484461420` on tested code `d0aab1d` (`d0aab1d` = the code head): **passed on attempt 1**: Linux (typecheck, build, Vitest 2491, Playwright 432) and Windows unit (Vitest 2491); Windows smoke skipped on push.
 
 ### 1.8 Not authorized
 

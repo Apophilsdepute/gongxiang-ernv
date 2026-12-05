@@ -1,5 +1,20 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M10 BATCH 2 IMPLEMENTED AND VERIFIED (AUTH-M10-B2, AUTH-M10-B2-T0-RESOLUTION, 2026-12-05, Beijing time); PRESENTED FOR ACC-M10-B2; NOT ACCEPTED. ACC-M10-B1 remains valid.**
+
+- **Tested code:** `d0aab1d` on `claude/clever-wozniak-xqrc94` (T0 rollback point `70ea71c`); `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH2_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **Decisions applied:** T0-B2-Q1 = Option B (order reporting and report-based takedown deferred to the pre-deployment safety backlog; N131–N134 deferred, not cancelled or satisfied); T0-B2-Q2 = Option A (D-M10-B2-1: next recurring offer only when the previous proposal is no longer live under the M05 rules; actionable `offer_not_yet_available` reasons). **D-M10-B2-3 (owner-approved 2026-12-05):** the accepted fixture-v10 `rv_insert_guard` failed on every insert (`row value misused`); corrected with two side-specific tag checks, no accepted test changed. D-M10-B2-2: message-report signals derived read-side (N88 preserved).
+- **Delivered:** enforcement recomputation and ledger, signals, emergency attribution and non-stacking, moderator enforcement, favorites, rebook, recurring plans, double-blind reviews with the privacy hold, appeals with revalidated restoration, account notices in the notification centre, the legacy OPS route with operator recheck and `still_restricted`, `GET /api/me/enforcement`.
+- **Evidence:** typecheck and build passed; Vitest **2491/2491** (2437 accepted + 54 new); Playwright **432/432**; push CI `47484461420` passed on attempt 1 (Linux, Windows unit; smoke skipped on push).
+- **Review:** one focused independent AI code/security review: no Critical or High; M1 (defensive), M2 and L1 fixed with tests; L2–L4 recorded as limitations.
+- **For owner decision (ACC-M10-B2):** deviations D-M10-B2-1…3; limitations L-M10-B2-1…6.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; L-M10-B1-1, L-M10-3; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** Batch 3; rewards; visual integration; external integrations; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M10-B2 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 BATCH 1 ACCEPTED (ACC-M10-B1); BATCH 2 T0 COMPLETE (AUTH-M10-B2, 2026-12-04, Beijing time) — STOPPED AT THE T0 GATE FOR TWO TARGETED OWNER DECISIONS. NO BATCH 2 IMPLEMENTATION.**
 
 - **Accepted (ACC-M10-B1):** tested code `5b3174b` (`5b3174ba294d53366022cf09fad5c631f6ce08a3`), documentation head `5fbbed6`; CI `47332418980` and `47335060421` passed on attempt 1; Vitest 2437, Playwright 432; fixture-v10 (63 managed tables, 13 M10). D-M10-B1-1…5, review dispositions and limitations accepted; **D-M10-B1-2 conditional:** every new runtime restriction takes effect immediately on the demo-clock basis, no future-scheduled restrictions, inherited migration timestamps preserved. `main` = `5c97471` (unchanged).
