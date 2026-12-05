@@ -273,7 +273,8 @@ ACC-M10-B2 is a separate owner decision. Also not authorized: Batch 3, rewards, 
   - positive control: a report filed during an accepted conversation qualifies and counts.
 - Three of the four fail on `d0aab1d`; the positive control passes on both. The booking assertion was also checked on its own, by removing only the upper bound: it then fails.
 - No accepted test, schema or fixture change.
-- Local gates on tested code `7eb2023`: typecheck and build passed; Vitest **2495/2495** (2491 + 4); Playwright: see §2.6.
+- Local gates on tested code `7eb2023`: typecheck and build passed; Vitest **2495/2495** (2491 + 4); Playwright **432/432** (full suite, both projects) on the same code.
+- Environment note: the first local Playwright attempt could not start a browser. The container's pre-installed headless shell was build 1243, while the project's Playwright 1.65.1 expects build 1255, so all 432 tests failed at browser launch, before running any test code. Only in the session container, the expected path was linked to the installed shell; no repository, configuration or test change. The rerun passed 432/432.
 
 ### 2.5 Batch 3 API contract preflight (item 3): findings, no code
 Already reachable:
