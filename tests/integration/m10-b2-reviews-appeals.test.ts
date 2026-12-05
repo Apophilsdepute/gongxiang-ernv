@@ -8,6 +8,7 @@ import { decideReview, modReviewQueue, parseReviewBody, parseReviewDecideBody, p
 import { decideAppeal, fileAppeal, modAppealQueue, ownAppeal, parseAppealDecideBody } from '../../src/store/appeals.ts';
 import { recomputeOnRead } from '../../src/store/enforcement.ts';
 import type { BookingRow } from '../../src/domain/booking.ts';
+import { REVIEW_SCREENING_VERSION } from '../../src/domain/reviews.ts';
 
 let s: Scratch;
 afterEach(() => s?.cleanup());
@@ -245,5 +246,40 @@ describe('appeals (§Q.6)', () => {
     expect(out).toMatchObject({ ok: true, outcome: 'reversed' });
     expect(status(s, id).status).toBe('released');
     expect(n(s.store, 'account_notices', "kind = 'review_restored' AND recipient_account_id = 'p-wang'")).toBe(1);
+  });
+});
+
+describe('D-M10-B2-3: the corrected rv_insert_guard tag check', () => {
+  it('accepts side-correct tags and refuses a tag of the other side, an unknown tag and a non-text tag', () => {
+    s = scratchStore();
+    const b = closedSelf(s.store);
+    const at = atE(b, 60).toISOString();
+    const ins = (id: string, side: string, author: string, role: string, tags: string) =>
+      s.store.db
+        .prepare(
+          `INSERT INTO booking_reviews (id, booking_id, side, author_account_id, author_role, stars, tags, text, outcome, rule_ids, rules_version, status, version, client_id, created_at, updated_at, released_at)
+           VALUES (?, ?, ?, ?, ?, 5, ?, NULL, 'pass', '[]', ?, 'sealed', 1, ?, ?, ?, NULL)`,
+        )
+        .run(id, b.id, side, author, role, tags, REVIEW_SCREENING_VERSION, uuid4(), at, at);
+    const refusedWith = (fn: () => void) => {
+      s.store.db.exec('BEGIN');
+      try {
+        expect(fn).toThrow(/invalid review/);
+      } finally {
+        s.store.db.exec('ROLLBACK');
+      }
+    };
+    // Positive controls: the same rows with side-correct tags are stored (then rolled back).
+    s.store.db.exec('BEGIN');
+    ins('rv-00000000000000b1', 'client_to_companion', 'p-wang', 'recipient_self', '["patient","respectful"]');
+    ins('rv-00000000000000b2', 'companion_to_client', 'p-chen', 'companion', '["welcoming"]');
+    expect(n(s.store, 'booking_reviews')).toBe(2);
+    s.store.db.exec('ROLLBACK');
+    refusedWith(() => ins('rv-00000000000000c1', 'client_to_companion', 'p-wang', 'recipient_self', '["welcoming"]'));
+    refusedWith(() => ins('rv-00000000000000c2', 'client_to_companion', 'p-wang', 'recipient_self', '["unknown_tag"]'));
+    refusedWith(() => ins('rv-00000000000000c3', 'companion_to_client', 'p-chen', 'companion', '["patient"]'));
+    refusedWith(() => ins('rv-00000000000000c4', 'companion_to_client', 'p-chen', 'companion', '[1]'));
+    refusedWith(() => ins('rv-00000000000000c5', 'client_to_companion', 'p-wang', 'recipient_self', '["punctual","punctual"]'));
+    expect(n(s.store, 'booking_reviews')).toBe(0);
   });
 });

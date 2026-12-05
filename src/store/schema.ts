@@ -3271,8 +3271,9 @@ CREATE TRIGGER IF NOT EXISTS rv_insert_guard BEFORE INSERT ON booking_reviews
     OR NEW.created_at < (SELECT closed_at FROM visits WHERE booking_id = NEW.booking_id)
     OR ${OPEN_DISPUTE('NEW.booking_id')}
     OR ${BAD_REVIEW_RULE_IDS('NEW.rule_ids')}
-    OR EXISTS (SELECT 1 FROM json_each(NEW.tags) j WHERE j.type IS NOT 'text' OR j.value NOT IN (CASE NEW.side
-      WHEN 'client_to_companion' THEN ${sqlIn(REVIEW_TAGS.client_to_companion)} ELSE ${sqlIn(REVIEW_TAGS.companion_to_client)} END))
+    OR EXISTS (SELECT 1 FROM json_each(NEW.tags) j WHERE j.type IS NOT 'text'
+      OR (NEW.side = 'client_to_companion' AND j.value NOT IN ${sqlIn(REVIEW_TAGS.client_to_companion)})
+      OR (NEW.side IS NOT 'client_to_companion' AND j.value NOT IN ${sqlIn(REVIEW_TAGS.companion_to_client)}))
     OR (SELECT count(*) FROM json_each(NEW.tags)) IS NOT (SELECT count(DISTINCT value) FROM json_each(NEW.tags))
     OR NOT (CASE NEW.author_role
       WHEN 'companion' THEN NEW.author_account_id = (SELECT companion_account_id FROM bookings WHERE id = NEW.booking_id)
