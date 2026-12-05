@@ -40,6 +40,7 @@ import { effectiveTimeInTx } from './clock.ts';
 import type { Store } from './db.ts';
 import { appendAudit } from './schema.ts';
 import { loadVisitCtx } from './visits.ts';
+import { onReportFiledInTx } from './enforcement.ts';
 
 const newId = (prefix: 'th' | 'ms' | 'bl' | 'mr') => `${prefix}-${randomBytes(8).toString('hex')}`;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -674,6 +675,8 @@ export function fileReport(w: W, threadId: string, messageId: string, parse: () 
       .prepare("INSERT INTO message_reports (id, message_id, reporter_account_id, category, status, outcome, closed_by, created_at, closed_at) VALUES (?, ?, ?, ?, 'open', NULL, NULL, ?, NULL)")
       .run(id, m.id, caller, body.category, iso(t));
     audit(store, caller, 'message_report_filed', { report_id: id }, t);
+    // M10 Batch 2 (§C.5, §Q.5): additive risk-signal hook in the same transaction; the report itself is unchanged.
+    onReportFiledInTx(store, { sourceKind: 'message_report', sourceId: id, reporter: caller, subject: m.sender_account_id, category: body.category, t });
     return { ok: true, reportId: id, category: body.category };
   });
 }
@@ -713,6 +716,12 @@ function involvedIn(store: Store, threadId: string): Set<string> {
   ids('SELECT DISTINCT account_id AS a FROM thread_reads WHERE thread_id = ?');
   ids('SELECT DISTINCT x.reporter_account_id AS a FROM message_reports x JOIN messages m ON m.id = x.message_id WHERE m.thread_id = ?');
   return out;
+}
+
+/** M10 follow-up (item 1): the historical involvement in the thread of a message report cited as evidence. */
+export function messageReportInvolved(store: Store, reportId: string): Set<string> | null {
+  const r = store.db.prepare('SELECT m.thread_id AS t FROM message_reports x JOIN messages m ON m.id = x.message_id WHERE x.id = ?').get(reportId) as { t: string } | undefined;
+  return r ? involvedIn(store, r.t) : null;
 }
 
 /** §F.3 evidence: one message fragment and review metadata. No names, handles, ids of people or bookings, other messages or the reporter. */

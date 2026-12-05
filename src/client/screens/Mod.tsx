@@ -100,6 +100,16 @@ export function ModDesk({ refreshSession }: ScreenProps) {
       <a class="btn secondary" href="#/mod-messages" data-testid="mod-messages-link">
         {t('modmsg.link')}
       </a>
+      {/* M10 (Batch 3): account restrictions, reviews and appeals (server-checked authority and conflicts). */}
+      <a class="btn secondary" href="#/mod-enforcement" data-testid="mod-enforcement-link">
+        {t('m10.mod.enfLink')}
+      </a>
+      <a class="btn secondary" href="#/mod-reviews" data-testid="mod-reviews-link">
+        {t('m10.mod.reviewsLink')}
+      </a>
+      <a class="btn secondary" href="#/mod-appeals" data-testid="mod-appeals-link">
+        {t('m10.mod.appealsLink')}
+      </a>
       <section class="card" data-testid="mod-open">
         <h2>
           {t('mod.open')} <span class="muted">({open.length})</span>

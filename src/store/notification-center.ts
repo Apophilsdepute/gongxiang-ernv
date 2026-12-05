@@ -18,6 +18,7 @@ import type { Store } from './db.ts';
 import { isoOf } from './media-auth.ts';
 import { handleOf, summary as messagingSummary } from './messaging.ts';
 import { listOwnNotifications, type NotificationItem } from './notifications.ts';
+import { type AccountNoticeItem, markAccountNoticesReadInTx, visibleAccountNotices } from './account-notices.ts';
 
 type Target = { route: 'post'; id: string } | { route: 'member'; handle: string } | { route: 'booking'; id: string };
 export type SocialItem = {
@@ -139,18 +140,39 @@ export function listCategory(store: Store, viewer: string, category: 'social' | 
     if (!cur) return 'invalid_cursor' as const;
   }
   const read = readServiceIds(store, viewer);
-  const p = pageOfS(s, cur);
+  const merged = mergeServices(
+    s.map((n): ServiceItem => ({ ...n, read: read.has(n.id), target: { route: 'booking', id: n.booking_id } })),
+    visibleAccountNotices(store, viewer, now).map((x) => x.item),
+  );
+  const p = pageOfS(merged, cur);
   return {
-    items: p.items.map((n): ServiceItem => ({ ...n, read: read.has(n.id), target: { route: 'booking', id: n.booking_id } })),
+    items: p.items,
     next_cursor: p.next ? encodeCursor(p.next.at, p.next.id) : null,
   };
+}
+
+/**
+ * M10 (§F.2, I-18): the services category is S (unchanged) merged with the viewer's visible account notices, newest
+ * first. A stable merge: S keeps its own order, and on an equal time S comes first, so with no account notice the
+ * list, its pages and cursors are exactly the accepted ones.
+ */
+function mergeServices(s: readonly ServiceItem[], a: readonly AccountNoticeItem[]): (ServiceItem | AccountNoticeItem)[] {
+  const out: (ServiceItem | AccountNoticeItem)[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < s.length || j < a.length) {
+    if (j >= a.length || (i < s.length && s[i]!.at >= a[j]!.at)) out.push(s[i++]!);
+    else out.push(a[j++]!);
+  }
+  return out;
 }
 
 export function centerSummary(store: Store, viewer: string, now: Date) {
   const social = socialAll(store, viewer).filter((x) => !x.item.read).length;
   const s = listOwnNotifications(store, viewer, now);
   const m = messagingSummary(store, viewer, now);
-  return { social_unread: social, services_unread: servicesUnread(s, readServiceIds(store, viewer)), messaging: { unread_total: m.unread_total, requests_incoming: m.requests_incoming }, rewards_unread: 0 };
+  const accountUnread = visibleAccountNotices(store, viewer, now).filter((x) => !x.item.read).length;
+  return { social_unread: social, services_unread: servicesUnread(s, readServiceIds(store, viewer)) + accountUnread, messaging: { unread_total: m.unread_total, requests_incoming: m.requests_incoming }, rewards_unread: 0 };
 }
 
 export type ReadInput = { category: Extract<NotificationCategory, 'social' | 'services'>; ids?: string[]; through?: string };
@@ -185,6 +207,8 @@ export function markRead(store: Store, viewer: string, v: ReadInput, now: Date):
     const at = new Map(s.map((n) => [n.id, n.at]));
     const ins = store.db.prepare('INSERT INTO notice_reads (notification_id, account_id, read_at) VALUES (?, ?, ?)');
     for (const id of ids) ins.run(id, viewer, at.get(id)! > nowIso ? at.get(id)! : nowIso);
-    return { ok: true as const, n: ids.length };
+    // M10: account notices through the same single projection (only visible, unread ones).
+    const an = markAccountNoticesReadInTx(store, viewer, now, (x) => (v.ids ? v.ids.includes(x.id) : x.at <= v.through!));
+    return { ok: true as const, n: ids.length + an };
   }).n;
 }

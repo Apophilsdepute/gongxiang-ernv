@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { fixtureV6, V8_SEED_THREADS, v8MessagingSeeds } from '../../src/domain/fixture.ts';
+import { fixtureV6, fixtureV10Core, V8_SEED_THREADS, v8MessagingSeeds } from '../../src/domain/fixture.ts';
+import { exceptV10Additions } from '../support/m10-fixture-v9.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { resetToFixture } from '../../src/store/reset.ts';
 import { coherenceProblems, foreignKeyViolations, m08CoherenceProblems } from '../../src/store/schema.ts';
@@ -42,16 +43,16 @@ describe('N49: reset restores the messaging fixture', () => {
     mutate();
     expect(checksum(store.dumpM08Tables())).not.toBe(checksum(v8MessagingSeeds()));
     const result = resetToFixture(store, { actor: 'operator' });
-    expect(result).toEqual({ fixtureVersion: 'fixture-v9', resetEpoch: 1 });
-    expect(checksum(store.dumpM08Tables())).toBe(checksum(v8MessagingSeeds()));
-    expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV6()));
+    expect(result).toEqual({ fixtureVersion: 'fixture-v10', resetEpoch: 1 });
+    expect(checksum(exceptV10Additions(store.dumpM08Tables()))).toBe(checksum(v8MessagingSeeds()));
+    expect(checksum(store.dumpFixtureTables())).toBe(checksum(fixtureV10Core()));
     expect(m08CoherenceProblems(store.db)).toEqual([]);
     expect(coherenceProblems(store.db)).toEqual([]);
     expect(foreignKeyViolations(store.db)).toEqual([]);
     // Reopening a reset database passes every structure and coherence check.
     store.close();
     store = openStore(dir);
-    expect(store.meta('fixture_version')).toBe('fixture-v9');
+    expect(store.meta('fixture_version')).toBe('fixture-v10');
   });
 
   it('a reset is repeatable: two resets leave the same M08 content', () => {

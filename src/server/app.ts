@@ -29,6 +29,13 @@ import { recipientRoutes } from './routes/recipients.ts';
 import { bookingRoutes } from './routes/bookings.ts';
 import { visitRoutes } from './routes/visits.ts';
 import { type Session, SessionStore } from './session.ts';
+import { appealRoutes } from './routes/appeals.ts';
+import { favoriteRoutes, rebookRoutes } from './routes/favorites.ts';
+import { modAppealRoutes } from './routes/mod-appeals.ts';
+import { modEnforcementRoutes } from './routes/mod-enforcement.ts';
+import { modReviewRoutes } from './routes/mod-reviews.ts';
+import { recurringRoutes } from './routes/recurring.ts';
+import { bookingReviewRoutes, publicReviewRoutes, reviewReportRoutes } from './routes/reviews.ts';
 
 /** `now` is the WALL clock source (tests inject a fixed or movable one); the demo clock is derived from it. */
 export type AppDeps = { config: Config; store: Store; now?: () => number };
@@ -114,6 +121,18 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
 
   // M09 Batch 2 (AUTH-M09-B2): mounted before /api/me and /api/mod so their own routers never shadow them.
   app.route('/api/me/notification-center', notificationCenterRoutes(services));
+  // M10 Batch 2 (AUTH-M10-B2): mounted before /api/mod and the accepted /api/bookings and /api/companions routers;
+  // no path overlaps an accepted route.
+  app.route('/api/mod/enforcement', modEnforcementRoutes(services));
+  app.route('/api/mod/reviews', modReviewRoutes(services));
+  app.route('/api/mod/appeals', modAppealRoutes(services));
+  app.route('/api/favorites', favoriteRoutes(services));
+  app.route('/api/recurring-plans', recurringRoutes(services));
+  app.route('/api/reviews', reviewReportRoutes(services));
+  app.route('/api/appeals', appealRoutes(services));
+  app.route('/api/bookings', bookingReviewRoutes(services));
+  app.route('/api/bookings', rebookRoutes(services));
+  app.route('/api/companions', publicReviewRoutes(services));
   app.route('/api/mod/community', modCommunityRoutes(services));
   app.route('/api/community', communityRoutes(services));
   app.route('/api/media', mediaRoutes(services));

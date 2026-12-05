@@ -15,6 +15,7 @@ import {
 } from '../../domain/recipients.ts';
 import { CHECK_TYPES, capabilitiesOf, isAccountStatus, isCheckResult, isCheckType } from '../../domain/verification.ts';
 import { PERSONAS } from '../../domain/personas.ts';
+import { canOperate } from '../../domain/access.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { opsBookingViewFor, opsVisitConsentItems, recordConsentOps } from '../../store/bookings.ts';
 import { revokeAuthorityInTx } from '../../store/visits.ts';
@@ -25,7 +26,7 @@ const readBody = async (c: { req: { json: () => Promise<unknown> } }): Promise<B
   (await c.req.json().catch(() => null)) as Body;
 const isUniqueViolation = (e: unknown) => /UNIQUE constraint failed/.test((e as Error)?.message ?? '');
 
-export function opsM02Routes({ config, store, now }: AppServices) {
+export function opsM02Routes({ config, store, now, sessions }: AppServices) {
   const r = new Hono<AppEnv>();
   const nowIso = () => new Date(now()).toISOString();
   const audit = (operation: string, detail: Record<string, unknown>) =>
@@ -67,12 +68,19 @@ export function opsM02Routes({ config, store, now }: AppServices) {
     return c.json({ ok: true, personaId, checkType, result });
   });
 
+  // M10 Batch 2 (AUTH-M10-B2, T0-Q1 / Batch 2 T0 item 3): the inherited M02 contract without a generation binding
+  // (L-M8-15 scope), written through the enforcement ledger. The operator authority is RE-CHECKED on the live
+  // session after the asynchronous body read (a logout, reset or replaced session meanwhile → 403, nothing
+  // written), and the response reports the EFFECTIVE status: clearing the OPS restriction never lifts a
+  // moderator or automated one, and `still_restricted` says so truthfully.
   r.post('/account-status', async (c) => {
     const b = await readBody(c);
+    const live = sessions.get(c.get('sid'));
+    if (!live || live !== c.get('session') || !canOperate(live, config)) return c.json({ error: 'forbidden' }, 403);
     if (!accountOf(b?.personaId)) return c.json({ error: 'invalid_persona' }, 400);
     if (!isAccountStatus(b?.status)) return c.json({ error: 'invalid_status' }, 400);
     const [personaId, status] = [b!.personaId as string, b!.status];
-    store.transaction(() => {
+    const effective = store.transaction(() => {
       store.setAccountStatus({
         personaId,
         status,
@@ -80,8 +88,9 @@ export function opsM02Routes({ config, store, now }: AppServices) {
         since: nowIso(),
       });
       audit('account_status_set', { persona_id: personaId, status });
+      return store.getAccountState(personaId)!.status;
     });
-    return c.json({ ok: true, personaId, status });
+    return c.json({ ok: true, personaId, status: effective, still_restricted: status === 'active' && effective === 'restricted' });
   });
 
   r.post('/manager-requests', async (c) => {

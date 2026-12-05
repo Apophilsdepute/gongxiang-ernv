@@ -8,6 +8,7 @@ import { api } from '../api.ts';
 import { authLabelKey, checkResultKey, relationKey } from '../messages.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import type { ScreenProps } from '../session.ts';
+import { RestrictionBanner, useOwnEnforcement } from './Enforcement.tsx';
 
 type Capabilities = { social: boolean; requester: boolean; companion: boolean };
 type Me = {
@@ -317,8 +318,36 @@ function Profile({ refreshSession }: ScreenProps) {
       </div>
       <M03Entries roles={me.roles ?? []} />
       <NegotiationsEntry />
+      <M10Entries />
       <Verification me={me} />
       <Recipients refreshSession={refreshSession} />
+    </>
+  );
+}
+
+/** M10 (Batch 3): favorites, recurring plans, account status and appeals; every list is server-scoped. */
+function M10Entries() {
+  const { t } = useI18n();
+  const status = useOwnEnforcement();
+  const entry = (href: string, id: string, title: MessageKey, hint: MessageKey) => (
+    <a class="list-item" href={href} data-testid={id}>
+      <span>
+        <strong>{t(title)}</strong>
+        <small>{t(hint)}</small>
+      </span>
+      <span class="chevron">›</span>
+    </a>
+  );
+  return (
+    <>
+      <RestrictionBanner data={status} />
+      <div class="card" data-testid="m10-entries">
+        {entry('#/favorites', 'entry-favorites', 'm10.title.favorites', 'm10.me.favoritesHint')}
+        {entry('#/plans', 'entry-plans', 'm10.title.plans', 'm10.me.plansHint')}
+        {entry('#/enforcement', 'entry-enforcement', 'm10.title.enforcement', 'm10.me.enforcementHint')}
+        {entry('#/appeals', 'entry-appeals', 'm10.title.appeals', 'm10.me.appealsHint')}
+        {entry('#/policy', 'entry-policy', 'm10.title.policy', 'm10.me.policyHint')}
+      </div>
     </>
   );
 }

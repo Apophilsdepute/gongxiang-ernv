@@ -38,6 +38,15 @@ import { ModCommunity } from './screens/ModCommunity.tsx';
 import { NotificationCenter } from './screens/NotificationCenter.tsx';
 import { OpsMediaAuth } from './screens/OpsMediaAuth.tsx';
 import { PostDetail } from './screens/PostDetail.tsx';
+import { AppealDetail, Appeals } from './screens/Appeal.tsx';
+import { Enforcement } from './screens/Enforcement.tsx';
+import { Favorites } from './screens/Favorites.tsx';
+import { ModAppeals } from './screens/ModAppeals.tsx';
+import { ModEnforcement } from './screens/ModEnforcement.tsx';
+import { ModReviews } from './screens/ModReviews.tsx';
+import { Policy } from './screens/Policy.tsx';
+import { PlanDetail, Plans } from './screens/RecurringPlan.tsx';
+import { Review } from './screens/Review.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
 
 const TITLES: Record<Route, MessageKey> = {
@@ -83,6 +92,18 @@ const TITLES: Record<Route, MessageKey> = {
   'ops-media': 'title.opsMedia',
   'mod-community': 'title.modCommunity',
   notifications: 'title.notifications',
+  // M10 (Batch 3)
+  favorites: 'm10.title.favorites',
+  plans: 'm10.title.plans',
+  plan: 'm10.title.plan',
+  review: 'm10.title.review',
+  enforcement: 'm10.title.enforcement',
+  appeal: 'm10.title.appeal',
+  appeals: 'm10.title.appeals',
+  'mod-enforcement': 'm10.title.modEnforcement',
+  'mod-reviews': 'm10.title.modReviews',
+  'mod-appeals': 'm10.title.modAppeals',
+  policy: 'm10.title.policy',
 };
 
 /** Back-button target for screens that are not tabs. */
@@ -120,6 +141,18 @@ const BACK: Partial<Record<Route, Route>> = {
   'media-auth': 'me',
   'ops-media': 'ops',
   'mod-community': 'me',
+  // M10 (Batch 3)
+  favorites: 'me',
+  plans: 'me',
+  plan: 'plans',
+  review: 'bookings',
+  enforcement: 'me',
+  appeal: 'appeals',
+  appeals: 'me',
+  'mod-enforcement': 'mod',
+  'mod-reviews': 'mod',
+  'mod-appeals': 'mod',
+  policy: 'me',
 };
 
 /** M08 screens whose private state is discarded on every identity change (IC-M8-4). */
@@ -130,7 +163,12 @@ const MESSAGING_ROUTES: ReadonlySet<Route> = new Set<Route>(['messages', 'conver
  * while open. MESSAGING_ROUTES itself and every other accepted screen are unchanged.
  */
 const M09_IDENTITY_ROUTES: ReadonlySet<Route> = new Set<Route>(['community', 'post', 'compose', 'post-edit', 'member', 'me-posts', 'media-auth', 'ops-media', 'mod-community', 'notifications']);
-const identityRoute = (r: Route) => MESSAGING_ROUTES.has(r) || M09_IDENTITY_ROUTES.has(r);
+/**
+ * M10 (Batch 3; report §0.4): the member-bound M10 screens get the same identity behaviours as the M09 screens
+ * (their private state — reviews, appeals, plans, moderator evidence — never survives an identity change).
+ */
+const M10_IDENTITY_ROUTES: ReadonlySet<Route> = new Set<Route>(['favorites', 'plans', 'plan', 'review', 'enforcement', 'appeal', 'appeals', 'mod-enforcement', 'mod-reviews', 'mod-appeals']);
+const identityRoute = (r: Route) => MESSAGING_ROUTES.has(r) || M09_IDENTITY_ROUTES.has(r) || M10_IDENTITY_ROUTES.has(r);
 
 function Screen({ route, param, ...props }: ScreenProps & { route: Route; param: string }) {
   switch (route) {
@@ -154,6 +192,29 @@ function Screen({ route, param, ...props }: ScreenProps & { route: Route; param:
       return <ModCommunity {...props} />;
     case 'notifications':
       return <NotificationCenter {...props} />;
+    // M10 (Batch 3)
+    case 'favorites':
+      return <Favorites {...props} />;
+    case 'plans':
+      return <Plans {...props} />;
+    case 'plan':
+      return <PlanDetail {...props} planId={param} />;
+    case 'review':
+      return <Review {...props} bookingId={param} />;
+    case 'enforcement':
+      return <Enforcement {...props} />;
+    case 'appeal':
+      return <AppealDetail {...props} appealId={param} />;
+    case 'appeals':
+      return <Appeals {...props} />;
+    case 'mod-enforcement':
+      return <ModEnforcement {...props} />;
+    case 'mod-reviews':
+      return <ModReviews {...props} />;
+    case 'mod-appeals':
+      return <ModAppeals {...props} />;
+    case 'policy':
+      return <Policy {...props} />;
     case 'discover':
       return <Discover {...props} />;
     case 'messages':

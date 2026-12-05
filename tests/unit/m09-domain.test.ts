@@ -22,9 +22,9 @@ import { dedupKey, excerpt, idsToRecord, pageOfS, projectable, servicesUnread, s
 
 describe('fixture-v9 constants', () => {
   it('fifteen M09 tables, all reset-restored (35 → 50)', () => {
-    expect(FIXTURE_VERSION).toBe('fixture-v9');
+    expect(FIXTURE_VERSION).toBe('fixture-v10');
     expect(V9_TABLES).toHaveLength(15);
-    expect(FIXTURE_TABLES).toHaveLength(50);
+    expect(FIXTURE_TABLES).toHaveLength(63);
     for (const t of V9_TABLES) expect(FIXTURE_TABLES).toContain(t);
     const seeds = v9CommunitySeeds();
     expect(Object.keys(seeds).sort()).toEqual([...V9_TABLES].sort());

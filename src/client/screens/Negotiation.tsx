@@ -40,6 +40,8 @@ import {
   yuan,
 } from './negotiationViews.tsx';
 import { BookingPanel, CompanionBookingsLink } from './bookingViews.tsx';
+import { PolicyLink } from './Policy.tsx';
+import { LeavePlan } from './RecurringPlan.tsx';
 
 /** What the user opened a dialog or form on: the action is sent for exactly this revision (F2). */
 type Opened = { revision: number; status: ProposalView['status'] };
@@ -223,6 +225,10 @@ export function Negotiation({ proposalId, refreshSession }: ScreenProps & { prop
       )}
       <Timeline p={p} />
       {p.my_party === 'requester' ? <BookingPanel p={p} /> : <CompanionBookingsLink />}
+      {/* M10 (Batch 3; Q2): the companion's Leave for a recurring offer, from the server's own offers list only —
+          the same on every entry point (notification, list, direct link). */}
+      {p.my_party === 'companion' && <LeavePlan proposalId={proposalId} />}
+      <PolicyLink />
       <a class="btn secondary" href="#/negotiations">
         {t('neg.back')}
       </a>

@@ -46,7 +46,19 @@ export type Route =
   | 'media-auth'
   | 'ops-media'
   | 'mod-community'
-  | 'notifications';
+  | 'notifications'
+  // M10 (Batch 3)
+  | 'favorites'
+  | 'plans'
+  | 'plan'
+  | 'review'
+  | 'enforcement'
+  | 'appeal'
+  | 'appeals'
+  | 'mod-enforcement'
+  | 'mod-reviews'
+  | 'mod-appeals'
+  | 'policy';
 
 export const TABS = [
   { route: 'community', key: 'tab.community' },
@@ -81,6 +93,15 @@ const SIMPLE_ROUTES: ReadonlySet<string> = new Set<Route>([
   'ops-media',
   'mod-community',
   'notifications',
+  // M10 (Batch 3)
+  'favorites',
+  'plans',
+  'enforcement',
+  'appeals',
+  'mod-enforcement',
+  'mod-reviews',
+  'mod-appeals',
+  'policy',
 ]);
 
 /** Routes with exactly one record id after them ("#/family/<id>", "#/order/<id>", "#/mod/<id>"). */
@@ -101,6 +122,10 @@ const PARAM_ROUTES: Readonly<Record<string, Route>> = {
   // M09 (Batch 3): a post by opaque po- id; a community profile by opaque mb- handle.
   post: 'post',
   member: 'member',
+  // M10 (Batch 3): a recurring plan by opaque rp- id; a booking's reviews by its bk- id; an own appeal by ap- id.
+  plan: 'plan',
+  review: 'review',
+  appeal: 'appeal',
 };
 
 /** Record ids are simple: letters, digits and '-' (the server's id convention). */
@@ -157,7 +182,7 @@ export function navigate(route: Route): void {
 }
 
 /** Hash for a route that takes an id (only simple ids are ever produced). */
-export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' | 'companion' | 'proposal' | 'booking' | 'conversation' | 'booking-chat' | 'post' | 'post-edit' | 'member', id: string): string {
+export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' | 'companion' | 'proposal' | 'booking' | 'conversation' | 'booking-chat' | 'post' | 'post-edit' | 'member' | 'plan' | 'review' | 'appeal', id: string): string {
   if (!ID_RE.test(id)) return '#/me';
   switch (route) {
     case 'order':
@@ -184,6 +209,12 @@ export function hrefFor(route: 'order' | 'order-edit' | 'mod-case' | 'listing' |
       return `#/post/${id}/edit`;
     case 'member':
       return `#/member/${id}`;
+    case 'plan':
+      return `#/plan/${id}`;
+    case 'review':
+      return `#/review/${id}`;
+    case 'appeal':
+      return `#/appeal/${id}`;
   }
 }
 

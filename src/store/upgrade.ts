@@ -25,6 +25,7 @@ import {
   FIXTURE_V7_VERSION,
   FIXTURE_V8_VERSION,
   FIXTURE_V9_VERSION,
+  FIXTURE_V10_VERSION,
   fixtureV2,
   fixtureV3,
   type OrderRefRow,
@@ -36,6 +37,9 @@ import {
   V7_TABLES,
   V8_TABLES,
   V9_TABLES,
+  V10_EXTENDED_TABLES,
+  V10_TABLES,
+  v10Seeds,
   v8MessagingSeeds,
   v9CommunitySeeds,
   v4AddedOrderRows,
@@ -48,11 +52,13 @@ import {
   applyV7Schema,
   applyV8Schema,
   applyV9Schema,
+  applyV10Schema,
   BINDING_COLUMNS,
   coherenceProblems,
   deleteFixtureRows,
   m08CoherenceProblems,
   m09CoherenceProblems,
+  m10CoherenceProblems,
   foreignKeyViolations,
   insertFixture,
   V2_SCHEMA,
@@ -64,6 +70,7 @@ import {
   V7_REPLACED_TRIGGERS,
   V8_SCHEMA,
   V9_SCHEMA,
+  V10_SCHEMA,
 } from './schema.ts';
 import { backfillBinding, LEGACY_BASIS } from '../domain/visits.ts';
 
@@ -672,9 +679,17 @@ const M08_OWNED = new Set<string>(V8_TABLES);
  * unchanged v7 and v8 treatment.
  */
 const M09_OWNED = new Set<string>(V9_TABLES);
+/**
+ * M10 (AUTH-M10-B1): objects defined ON one of the thirteen M10 tables are owned and checked closed-world by
+ * v10SchemaProblems; the v7, v8 and v9 checks skip exactly those (their guards name bookings, messages and
+ * community tables, which would otherwise read as unexpected earlier objects). Every other object keeps its
+ * unchanged earlier treatment.
+ */
+const M10_OWNED = new Set<string>(V10_TABLES);
 const v7Relevant = (owned: Set<string>) => (o: SchemaObj) =>
   !M08_OWNED.has(o.tbl_name.toLowerCase()) &&
   !M09_OWNED.has(o.tbl_name.toLowerCase()) &&
+  !M10_OWNED.has(o.tbl_name.toLowerCase()) &&
   (owned.has(o.tbl_name.toLowerCase()) ||
     (o.type === 'trigger' && (V7_RELEVANT_SQL.test(o.sql ?? '') || V7_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase()))));
 
@@ -856,6 +871,7 @@ const v8ExpectedCache = new Map<string, Map<string, SchemaObj>>();
  */
 const v8Relevant = (o: SchemaObj) =>
   !M09_OWNED.has(o.tbl_name.toLowerCase()) &&
+  !M10_OWNED.has(o.tbl_name.toLowerCase()) &&
   (M08_OWNED.has(o.tbl_name.toLowerCase()) ||
     (o.type === 'view' && V8_RELEVANT_SQL.test(o.sql ?? '')) ||
     (o.type === 'trigger' && (V8_RELEVANT_SQL.test(o.sql ?? '') || V8_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase()))));
@@ -998,7 +1014,8 @@ const v9ExpectedCache = new Map<string, Map<string, SchemaObj>>();
  * Triggers on the earlier tables the M09 guards read stay watched by the unchanged v7 and v8 checks.
  */
 const v9Relevant = (o: SchemaObj) =>
-  M09_OWNED.has(o.tbl_name.toLowerCase()) || ((o.type === 'view' || o.type === 'trigger') && V9_RELEVANT_SQL.test(o.sql ?? ''));
+  !M10_OWNED.has(o.tbl_name.toLowerCase()) &&
+  (M09_OWNED.has(o.tbl_name.toLowerCase()) || ((o.type === 'view' || o.type === 'trigger') && V9_RELEVANT_SQL.test(o.sql ?? '')));
 
 /**
  * M09: the M09 objects must be EXACTLY those of V9_SCHEMA (closed world). Runs after the unchanged v7 and
@@ -1126,3 +1143,179 @@ export function upgradeFixtureV8ToV9(db: DatabaseSync, dataDir: string, hooks: U
 function allTables(db: DatabaseSync): string[] {
   return (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
 }
+
+// ---- M10: fixture-v9 → fixture-v10 (M10_PLAN.md §E.3, §Q; AUTH-M10-B1 T2) -------------------------------
+
+/** meta keys recording the fixture-v9 backup taken before the v10 upgrade (earlier keys are kept). */
+export const V10_BACKUP_META = { file: 'upgrade_v10_backup_file', sha256: 'upgrade_v10_backup_sha256' } as const;
+
+/** Every view or trigger that reaches into an M10 table by name. */
+const V10_RELEVANT_SQL = new RegExp(`\\b(${V10_TABLES.join('|')})\\b`, 'i');
+const v10ExpectedCache = new Map<string, Map<string, SchemaObj>>();
+/**
+ * Closed world for M10: every table, index and trigger defined on an M10 table, plus any view or trigger
+ * elsewhere whose SQL names an M10 table (the reference has none, so such an object is unexpected).
+ */
+const v10Relevant = (o: SchemaObj) =>
+  M10_OWNED.has(o.tbl_name.toLowerCase()) || ((o.type === 'view' || o.type === 'trigger') && V10_RELEVANT_SQL.test(o.sql ?? ''));
+
+/**
+ * M10: the M10 objects must be EXACTLY those of V10_SCHEMA (closed world). Runs after the unchanged v7, v8 and
+ * v9 checks on every open of a fixture-v10 database, and inside the v9→v10 upgrade before COMMIT.
+ */
+export function v10SchemaProblems(db: DatabaseSync): string[] {
+  const deps = db
+    .prepare(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'recipient_profiles', 'orders', 'companion_profiles', 'manager_authorizations', 'account_status', 'mock_verifications', 'role_grants') ORDER BY name",
+    )
+    .all() as { sql: string }[];
+  const key = deps.map((d) => d.sql).join('\u0000');
+  let expected = v10ExpectedCache.get(key);
+  if (!expected) {
+    const ref = new DatabaseSync(':memory:');
+    try {
+      ref.exec('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+      for (const d of deps) ref.exec(d.sql);
+      ref.exec(V5_SCHEMA);
+      ref.exec(V6_SCHEMA);
+      for (const tr of V7_REPLACED_TRIGGERS) ref.exec(`DROP TRIGGER ${tr}`);
+      ref.exec(V7_SCHEMA);
+      ref.exec(V8_SCHEMA);
+      ref.exec(V9_SCHEMA);
+      ref.exec(V10_SCHEMA);
+      expected = new Map(
+        (ref.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[]).filter(v10Relevant).map((o) => [o.name.toLowerCase(), { ...o }]),
+      );
+    } finally {
+      ref.close();
+    }
+    v10ExpectedCache.set(key, expected);
+  }
+  const live = (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[]).filter(v10Relevant);
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const o of live) {
+    const k = o.name.toLowerCase();
+    const want = expected.get(k);
+    if (!want) problems.push(`unexpected ${o.type} ${o.name}`);
+    else if (want.name !== o.name || want.type !== o.type || want.sql !== o.sql) problems.push(`${o.type} ${o.name} differs`);
+    seen.add(k);
+  }
+  for (const k of expected.keys()) if (!seen.has(k)) problems.push(`missing ${k}`);
+  return problems;
+}
+
+const EXTENDED = new Set<string>(V10_EXTENDED_TABLES);
+
+/**
+ * Upgrades an open fixture-v9 database to fixture-v10 in place (M10_PLAN.md §E.3). PRESERVES every existing
+ * row (M01–M09). The live schema must first pass the UNCHANGED v7, v8 and v9 checks. It then writes a verified
+ * fixture-v9 backup, creates the thirteen M10 tables, inserts exactly the second moderator's rows (OD-M10-21,
+ * T0-Q3) and converts every inherited `account_status = 'restricted'` row into an `ops_simulated` ledger action
+ * with origin `migration`, keeping its reason code and `since` (account_status itself is unchanged, §C.4). It
+ * verifies the exact v7 + v8 + v9 + v10 schema, foreign keys, the M07–M10 coherence rules, that every earlier
+ * row is unchanged and that the five extended tables differ by exactly the seeded rows. Any leftover M10 row or
+ * pre-existing second-moderator row aborts. Throws, with nothing changed, on any failure; the verified
+ * fixture-v9 backup is kept.
+ */
+export function upgradeFixtureV9ToV10(db: DatabaseSync, dataDir: string, hooks: UpgradeHooks = {}): UpgradeResult {
+  const from = FIXTURE_V9_VERSION;
+  const before9 = [...v7SchemaProblems(db), ...v8SchemaProblems(db), ...v9SchemaProblems(db)];
+  if (before9.length > 0) abort(`fixture-v9 schema mismatch (${before9.join('; ')})`, from);
+  const fingerprint = databaseFingerprint(db);
+  const backup = writeVerifiedBackup(db, dataDir, fingerprint, hooks, from);
+  hooks.beforeLock?.(db);
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const version = (db.prepare("SELECT value FROM meta WHERE key = 'fixture_version'").get() as { value: string } | undefined)?.value;
+    if (version !== from) abort('fixture version changed after the backup', from);
+    if (databaseFingerprint(db) !== fingerprint) abort('database changed after the backup', from);
+
+    const present = new Set(allTables(db).map((t) => t.toLowerCase()));
+    for (const t of V10_TABLES) {
+      if (present.has(t) && (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n > 0) {
+        abort(`unexpected rows in leftover table ${t}`, from);
+      }
+    }
+    const seeds = v10Seeds();
+    for (const p of seeds.personas) {
+      if (db.prepare('SELECT 1 FROM personas WHERE id = ?').get(p.id)) abort(`persona ${p.id} already exists`, from);
+    }
+    const existing = allTables(db).filter((t) => !M10_OWNED.has(t.toLowerCase()) && t !== 'meta' && t !== 'sqlite_sequence');
+    const before = Object.fromEntries(existing.map((t) => [t, db.prepare(`SELECT * FROM "${t}"`).all()]));
+    const inherited = db.prepare("SELECT persona_id, reason_code, since FROM account_status WHERE status = 'restricted' ORDER BY persona_id").all() as {
+      persona_id: string;
+      reason_code: string | null;
+      since: string;
+    }[];
+
+    // An inherited reason code is preserved verbatim; one longer than the ledger allows is refused explicitly
+    // (fixture-v9 had no limit; the accepted writer stores a short code) rather than failing on a CHECK.
+    const tooLong = inherited.find((r) => r.reason_code !== null && r.reason_code.length > 200);
+    if (tooLong) abort(`inherited restriction reason code of ${tooLong.persona_id} exceeds 200 characters`, from);
+
+    try {
+      applyV10Schema(db);
+    } catch (err) {
+      abort(`fixture-v10 schema mismatch (leftover object: ${(err as Error).message})`, from);
+    }
+    hooks.afterCreateTables?.(db);
+    // CREATE ... IF NOT EXISTS keeps a same-name leftover definition, so the exact schema is verified
+    // BEFORE any seed statement runs against it.
+    const early = [...v7SchemaProblems(db), ...v8SchemaProblems(db), ...v9SchemaProblems(db), ...v10SchemaProblems(db)];
+    if (early.length > 0) abort(`fixture-v10 schema mismatch (${early.join('; ')})`, from);
+
+    insertFixture(db, seeds);
+    const nowIso = (hooks.now?.() ?? new Date()).toISOString();
+    const convert = db.prepare(
+      `INSERT INTO enforcement_actions (id, subject_account_id, kind, origin, scope, reason_code, starts_at, ends_at, decided_by,
+         booking_id, evidence_kind, evidence_id, appeal_deadline, created_at)
+       VALUES (?, ?, 'ops_simulated', 'migration', 'marketplace', ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, ?)`,
+    );
+    for (const r of inherited) convert.run(`ea-${randomBytes(8).toString('hex')}`, r.persona_id, r.reason_code, r.since, nowIso);
+    hooks.afterSeedNewTables?.(db);
+
+    const problems = [...v7SchemaProblems(db), ...v8SchemaProblems(db), ...v9SchemaProblems(db), ...v10SchemaProblems(db)];
+    if (problems.length > 0) abort(`fixture-v10 schema mismatch (${problems.join('; ')})`, from);
+    if (foreignKeyViolations(db).length > 0) abort('foreign key check failed', from);
+    for (const t of existing) {
+      const rows = db.prepare(`SELECT * FROM "${t}"`).all();
+      const key = t.toLowerCase();
+      const want = EXTENDED.has(key) ? [...before[t]!, ...(seeds[key as (typeof V10_EXTENDED_TABLES)[number]] as unknown as Record<string, unknown>[]).map(dbRow(key))] : before[t]!;
+      if (checksum({ [t]: rows }) !== checksum({ [t]: want })) abort(`existing ${t} rows changed`, from);
+    }
+    const count = (t: string) => (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n;
+    for (const t of V10_TABLES) {
+      if (count(t) !== (t === 'enforcement_actions' ? inherited.length : 0)) abort(`new table ${t} has an unexpected row count`, from);
+    }
+    const incoherent = [...coherenceProblems(db), ...m08CoherenceProblems(db), ...m09CoherenceProblems(db), ...m10CoherenceProblems(db)];
+    if (incoherent.length > 0) abort(`coherence check failed (${incoherent.join('; ')})`, from);
+
+    db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V10_VERSION);
+    const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
+    setMeta.run(V10_BACKUP_META.file, backup.backupFile);
+    setMeta.run(V10_BACKUP_META.sha256, backup.backupSha256);
+    appendAudit(db, {
+      actor: 'system',
+      operation: 'fixture_upgrade',
+      at: nowIso,
+      detail: JSON.stringify({
+        from,
+        to: FIXTURE_V10_VERSION,
+        backup_file: backup.backupFile,
+        backup_sha256: backup.backupSha256,
+        inherited_restrictions_converted: inherited.length,
+      }),
+    });
+    db.exec('COMMIT');
+    return backup;
+  } catch (e) {
+    if (db.isTransaction) db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+/** A seeded fixture row in its stored SQLite form (personas store `switchable` as 0/1). */
+const dbRow = (table: string) => (r: Record<string, unknown>): Record<string, unknown> =>
+  table === 'personas' ? { ...r, switchable: r.switchable ? 1 : 0 } : r;

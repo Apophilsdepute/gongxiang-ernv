@@ -16,6 +16,7 @@ import { coherenceProblems, V7_OBJECTS } from '../../src/store/schema.ts';
 import { databaseFingerprint, type UpgradeHooks, V7_BACKUP_META } from '../../src/store/upgrade.ts';
 import { agreedPathA, agreedPathB, cancel, confirmBooking, fresh, KEY2, NOW, PLACES } from '../support/bookings.ts';
 import { stripToFixtureV6 } from '../support/fixture-v6.ts';
+import { exceptV10Additions } from '../support/m10-fixture-v9.ts';
 import { count, incident, one, refused } from '../support/visits.ts';
 
 let dir: string;
@@ -82,12 +83,12 @@ describe('successful v6→v7 upgrade preserves all M06 data', () => {
     const before = fingerprintOf(dbFile());
     const rows = tablesOf(dbFile());
     const s = openV7();
-    expect(s.meta('fixture_version')).toBe('fixture-v9');
+    expect(s.meta('fixture_version')).toBe('fixture-v10');
     // Preservation: every pre-existing table is row-for-row identical, except one appended audit event.
     const after = tablesOf(dbFile());
     for (const [t, r] of Object.entries(rows)) {
       if (t === 'audit_events') expect(after[t]!.slice(0, r.length), t).toEqual(r);
-      else expect(after[t], t).toEqual(r);
+      else expect(exceptV10Additions(after)[t], t).toEqual(r);
     }
     expect(s.getPersona('p-wang')!.bio).toBe('M07 升级前编辑过的简介');
     // Back-fill (§C.5, §D.7): one legacy marker per existing release, one binding per booking.
@@ -102,15 +103,15 @@ describe('successful v6→v7 upgrade preserves all M06 data', () => {
     expect(coherenceProblems(s.db)).toEqual([]);
     // Verified backup of the exact fixture-v6 database.
     const [name] = v6Backups();
-    expect(backups().filter((f) => !f.startsWith('demo-fixture-v7-') && !f.startsWith('demo-fixture-v8-'))).toEqual([name]);
+    expect(backups().filter((f) => !f.startsWith('demo-fixture-v7-') && !f.startsWith('demo-fixture-v8-') && !f.startsWith('demo-fixture-v9-'))).toEqual([name]);
     const file = join(backupsDir(), name!);
     expect(fingerprintOf(file)).toBe(before);
     expect(withRaw(file, (db) => (db.prepare("SELECT value FROM meta WHERE key = 'fixture_version'").get() as { value: string }).value)).toBe('fixture-v6');
     expect(s.meta(V7_BACKUP_META.file)).toBe(`backups/${name}`);
     expect(s.meta(V7_BACKUP_META.sha256)).toBe(sha256(file));
     const events = s.auditEvents();
-    expect(events).toHaveLength(rows.audit_events!.length + 3);
-    expect(JSON.parse(events.at(-3)!.detail)).toEqual({
+    expect(events).toHaveLength(rows.audit_events!.length + 4);
+    expect(JSON.parse(events.at(-4)!.detail)).toEqual({
       from: 'fixture-v6',
       to: 'fixture-v7',
       backup_file: `backups/${name}`,
@@ -141,7 +142,7 @@ describe('deterministic binding back-fill (OD-M7-19): ambiguity and gaps fail sa
     withRaw(dbFile(), (db) => db.prepare("UPDATE manager_authorizations SET effective_at = '2026-12-31T00:00:00.000Z' WHERE id = 'ma-li-1'").run(), false);
     const s = openV7();
     expect(one(s, 'SELECT relation, manager_auth_id FROM booking_authority WHERE booking_id = ?', ids.confirmedB)).toEqual({ relation: 'unbound', manager_auth_id: null });
-    expect(JSON.parse(s.auditEvents().at(-3)!.detail).bindings).toEqual({ self: 1, manager: 0, unbound: 1 });
+    expect(JSON.parse(s.auditEvents().at(-4)!.detail).bindings).toEqual({ self: 1, manager: 0, unbound: 1 });
     // N95 (unbound): the requester of an unbound booking can file only a non-blocking history report …
     const b = fresh(s, ids.confirmedB);
     refused(s, () => incident(s, b, { role: 'requester', reporter: 'p-li-daughter', blocking: 1 }), /invalid incident/);
@@ -200,7 +201,7 @@ describe('faults and refusals leave fixture-v6 untouched', () => {
       open = undefined;
       expect(fingerprintOf(dbFile())).toBe(before);
       expect(v6Backups()).toHaveLength(1);
-      expect(openV7().meta('fixture_version')).toBe('fixture-v9');
+      expect(openV7().meta('fixture_version')).toBe('fixture-v10');
       expect(v6Backups()).toHaveLength(2);
     }, 20_000); // AUTH-M07-B1-CI-2: explicit per-test timeout (Windows runner)
   }

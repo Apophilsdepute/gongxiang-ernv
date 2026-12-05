@@ -8,6 +8,7 @@
 // M08 (AUTH-M08-B1, narrow helper update): the six M08 tables (and every M08 object on them) are
 // dropped first, before the M07 tables; the rest is unchanged.
 import { DatabaseSync } from 'node:sqlite';
+import { stripV10Additions } from './m10-fixture-v9.ts';
 import { FIXTURE_V5_VERSION, V6_TABLES, V7_TABLES, V8_TABLES, V9_TABLES } from '../../src/domain/fixture.ts';
 import { V6_OBJECTS } from '../../src/store/schema.ts';
 
@@ -15,6 +16,7 @@ export function stripToFixtureV5(file: string): void {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: true });
   try {
     db.exec('BEGIN');
+    stripV10Additions(db);
     for (const t of [...V8_TABLES, ...V9_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
     for (const t of [...V7_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
     const kinds = db.prepare("SELECT type, name FROM sqlite_master WHERE name = ?");

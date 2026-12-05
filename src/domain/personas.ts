@@ -15,7 +15,11 @@ export type Persona = {
   bio: string;
 };
 
-export const PERSONAS: readonly Readonly<Persona>[] = [
+/**
+ * FROZEN persona list of fixture-v1…v9 (M10_PLAN.md §E.2, §Q.7; AUTH-M10-B1 T0-Q4). Every historical
+ * fixture function and checksum is built from this list; it never changes.
+ */
+export const PERSONAS_BASE: readonly Readonly<Persona>[] = [
   {
     id: 'p-wang',
     display_name: '王阿姨',
@@ -89,3 +93,24 @@ export const PERSONAS: readonly Readonly<Persona>[] = [
     bio: '负责审核内容与纠纷。（虚构人物）',
   },
 ];
+
+/**
+ * Personas added by fixture-v10 (M10, OD-M10-21, AUTH-M10-B1 T0-Q3): a second fictional moderator, so an
+ * appeal can be decided by a moderator other than the original decider (I-17). Holds no booking, post,
+ * thread, report, recipient or companion profile.
+ */
+export const V10_PERSONAS: readonly Readonly<Persona>[] = [
+  {
+    id: 'p-moderator-2',
+    display_name: '复核员 孙老师',
+    age: 41,
+    area_label: '北京',
+    role_label: '申诉复核',
+    kind: 'account',
+    switchable: true,
+    bio: '负责独立复核申诉。（虚构人物）',
+  },
+];
+
+/** The current persona list (fixture-v10): the frozen base plus the fixture-v10 additions. */
+export const PERSONAS: readonly Readonly<Persona>[] = [...PERSONAS_BASE, ...V10_PERSONAS];

@@ -1,5 +1,195 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M10 FORMALLY ACCEPTED (ACC-M10, 2026-12-05, Beijing time); OWNER WINDOWS W1–W10 ALL PASS (WIN-M10-EVID, owner-reported). NOT MERGED — AWAITING A SEPARATE PR AND MERGE AUTHORIZATION.**
+
+- **Accepted (classroom-demo scope):** ACC-M10-B1, ACC-M10-B2, ACC-M10-B3 and final ACC-M10. Accepted implementation `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`); fixture-v10; branch `claude/clever-wozniak-xqrc94`. Vitest 2512/2512; Playwright 476/476; Windows smoke 42/42; owner W1–W10 10/10. `main` = `5c97471` (unchanged). The commit that adds this paragraph is documentation only.
+- **WIN-M10-EVID:** W1–W10 all PASS, **executed and reported by the owner** in `C:\gx-m10-sandbox`, port 8800, W1 from `5c97471` (fixture-v9) to `28e3fc1` (fixture-v10), with the runbook corrected at `09c357e`. Not executed or independently verified by the implementing agent. W10 rests on the owner's explicit PASS and main checklist. Original installations, previous sandboxes, databases and backups untouched (owner statement). Record: `docs/engineering/M10_WINDOWS_RUNBOOK.md` §5; `docs/engineering/M10_IMPLEMENTATION_REPORT.md` §5–§7.
+- **Still binding (all Batch 1–3 dispositions):**
+  - **FC-B2-1 unresolved**: the passing runs do not show that the Windows payment HTTP 500 is fixed (L-B2-2, B1-L10, L-M8-16);
+  - **D-M10-B2-2 conditional**; **L-M10-B3-3 and L-M10-B3-4 conditional** (pre-public-operation items); **N131–N134 deferred**;
+  - D-M10-B3-1…5 and L-M10-B3-1, 2, 5 as accepted; L-M10-B1-1, L-M10-3, L-M10-B2-1…6;
+  - L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING;
+  - OD-M9-42 unresolved; OD-M10-27 and OD-M10-32 (rewards) open; DR-M9-1…6 deferred;
+  - the failed CI `47511382899`, the local browser-build substitution, all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE — REQUIRED BEFORE REAL PUBLIC OPERATION. AI REVIEW DOES NOT SUBSTITUTE FOR IT.** Not production readiness or deployment authorization.
+- **NOT authorized:** a PR, a merge or any change to `main`; rewards foundations; comprehensive visual integration; external integrations; deployment; application, test, schema, fixture or dependency changes; any access to the owner's Windows installations, databases or backups.
+- **Next (ROADMAP-SEQ-1):** a separately authorized PR and merge (procedure proposed in `M10_IMPLEMENTATION_REPORT.md` §7); then rewards foundations; visual integration; controlled classroom deployment; the M11 freeze.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M10 BATCH 3 FORMALLY ACCEPTED (ACC-M10-B3, 2026-12-05, Beijing time); W2 RUNBOOK CORRECTED (AUTH-M10-WIN-RUNBOOK-CORRECTION). ACC-M10-B1, ACC-M10-B2 AND ACC-M10-B3 ACCEPTED; M10 AS A WHOLE NOT ACCEPTED — AWAITING THE OWNER'S WINDOWS W1–W10.**
+
+- **Accepted (ACC-M10-B3, classroom-demo scope):** implementation `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`), documentation checkpoint `2180b1a`. Vitest 2512/2512; Playwright 476/476; **Windows smoke 42/42**. Push CI `47514514581`, manual dispatch `47516289816` and documentation CI `47517954840` passed on attempt 1. The failed push CI `47511382899` and the local browser-build substitution stay in the record. `main` = `5c97471` (unchanged). Record: `docs/engineering/M10_BATCH3_REPORT.md` §2. The commit that adds this paragraph is documentation only.
+- **Deviations:**
+  - D-M10-B3-1: retrospectively accepted; no precedent for unauthorized allowlist expansion.
+  - D-M10-B3-2: accepted; restriction refusals must keep appropriate explanations; restriction communication is revisited in visual integration.
+  - D-M10-B3-3: accepted.
+  - D-M10-B3-4: accepted; no standalone plan-creation flow required.
+  - D-M10-B3-5: accepted; the M07 reporting mechanism is preserved.
+- **Limitations (accepted does not mean fixed or closed):**
+  - L-M10-B3-1, 2 and 5: accepted for the classroom scope.
+  - **L-M10-B3-3 and L-M10-B3-4: conditionally accepted**, recorded as pre-public-operation items.
+- **OPS:** the Q3 mapping is accepted. No OPS enforcement screen, endpoint or bypass. L-M10-B1-1 is preserved.
+- **Runbook:** W2 step 4 now uses 李女士's chat booking: eligibility checked first, the restriction-specific refusal, nothing created, a positive control after the lift. A re-entry note covers L-M10-B3-5. Documentation only.
+- **Still binding:**
+  - the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16);
+  - **D-M10-B2-2 conditional**; **N131–N134 deferred**; L-M10-B1-1, L-M10-3, L-M10-B2-1…6;
+  - L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11;
+  - O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING;
+  - OD-M9-42 unresolved; OD-M10-27 and OD-M10-32 (rewards) open; DR-M9-1…6 deferred;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE — REQUIRED BEFORE REAL PUBLIC OPERATION. AI REVIEW DOES NOT SUBSTITUTE FOR IT.**
+- **NOT authorized:**
+  - final ACC-M10;
+  - a PR, a merge or any change to `main`;
+  - rewards; visual integration; new feature work;
+  - schema or fixture changes; deployment;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:**
+  1. The owner runs W1–W10 (`docs/engineering/M10_WINDOWS_RUNBOOK.md`, `C:\gx-m10-sandbox`, port 8800, `main` `5c97471` fixture-v9 → `28e3fc1` fixture-v10). WIN-M10-EVID is pending.
+  2. Final ACC-M10, a separate decision.
+  3. Then, under ROADMAP-SEQ-1: the separately authorized PR and merge; rewards foundations; visual integration; controlled classroom deployment; the M11 freeze.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M10 BATCH 3 IMPLEMENTED AND VERIFIED (AUTH-M10-B3-T0-RESOLUTION, AUTH-M10-B3, 2026-12-05, Beijing time); PRESENTED FOR ACC-M10-B3; NOT ACCEPTED. ACC-M10-B1 and ACC-M10-B2 remain valid.**
+
+- **Tested code:** `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`) on `claude/clever-wozniak-xqrc94` (backend `a8f28c6`; T0 rollback point `4af101f`); `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH3_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **Decisions applied:**
+  - Q1: one shared appeal-eligibility predicate, revalidated in the `fileAppeal` transaction; superseded or overturned removals are not eligible.
+  - Q2 = B: companion-only `GET /api/recurring-plans/offers`; Leave from any entry point, revalidated on the server.
+  - Q3: no OPS enforcement screen; plan references classified.
+  - Q4: `data-testid`s and scoped markup; no accepted test edited.
+- **Delivered:**
+  - G1–G5;
+  - the bilingual client: favorites, Book again, recurring plans with the companion's Leave, double-blind reviews and review reports, public reputation, the restriction banner and account status, appeals, the three moderator screens, the platform rules page, entry points and notices;
+  - E1–E11; the guided demo walked through.
+- **Evidence:**
+  - Typecheck and build passed.
+  - Vitest **2512/2512** (2495 + 17).
+  - Playwright **476/476** (432 accepted + 44 new). Local runs used a browser-build substitution (headless shell 1243 for the pinned 1255), so they are not exact pinned-browser verification.
+  - CI:
+    - Push `47511382899` on `a30a3d4` **failed** (E8 [en] mobile, overflow 397 > 375; Playwright 475/476). It stays in the record. Fixed by one scoped style (`28e3fc1`), with no test change.
+    - Push `47514514581` and the single manual dispatch `47516289816` on `28e3fc1` passed on attempt 1: Linux Vitest 2512 and Playwright 476; Windows unit 2512; **Windows smoke 42/42**.
+    - The payment HTTP 500 did not recur in these runs. It is still unresolved.
+- **Review:** one focused independent AI code and security review. H1 (moderator Lift), M1 (selection race), M2 (plan first date), L1, L2 and L4 fixed with tests or mutation checks; L3 and two Info items recorded.
+- **For owner decision (ACC-M10-B3):** deviations D-M10-B3-1…5 (D-M10-B3-1: additive `putBound`/`deleteBound` in `src/client/api.ts`, outside the §0.4 allowlist); limitations L-M10-B3-1…5. Owner runbook `docs/engineering/M10_WINDOWS_RUNBOOK.md` (`C:\gx-m10-sandbox`, port 8800, W1–W10); not executed by the implementing agent.
+- **Still binding:**
+  - the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16);
+  - L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11;
+  - O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred;
+  - L-M10-B1-1, L-M10-3, L-M10-B2-1…6; N131–N134 deferred; D-M10-B2-2 conditional;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE — REQUIRED BEFORE REAL PUBLIC OPERATION. AI REVIEW DOES NOT SUBSTITUTE FOR IT.**
+- **NOT authorized:**
+  - visual integration, mascot or photographic assets; rewards;
+  - new seeded records; schema, fixture or accepted-test changes;
+  - external integrations; deployment;
+  - a PR, a merge or any change to `main`;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M10-B3 (a separate owner decision); then owner W1–W10 and final ACC-M10.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M10 BATCH 2 FORMALLY ACCEPTED (ACC-M10-B2); BATCH 3 T0 COMPLETE (AUTH-M10-B3-T0, 2026-12-05, Beijing time) — STOPPED AT THE T0 GATE. NO BATCH 3 IMPLEMENTATION.**
+
+- **Accepted (ACC-M10-B2):** implementation `7eb2023`, documentation head `0dfb27f`; Vitest 2495, Playwright 432; CI `47491667892` and `47493392851` passed on attempt 1. D-M10-B2-1 accepted; **D-M10-B2-2 conditional**; D-M10-B2-3 accepted under its earlier authorization; L-M10-B2-2 and all inherited limitations keep their dispositions; N131–N134 deferred (not satisfied, not cancelled). The Batch 2 local-Playwright exception and the follow-up's environment-only browser-build link (headless shell build 1243 vs 1255) are recorded as they happened. **Windows smoke has not run on any M10 code; it is not reported as passed.** `main` = `5c97471` (unchanged).
+- **G1–G5 approved in principle** for the Batch 3 scope, subject to T0 verification.
+- **T0 (report `docs/engineering/M10_BATCH3_REPORT.md` §0):** G1–G5 verified against the repository with exact contracts; backend and frontend allowlists; a requirement → API → screen → authorization → test map; the verification plan (Playwright expected 476, Windows smoke 42 from the manual dispatch only); the guided-demo path on the accepted demo mechanisms. The commit that adds this paragraph is documentation only and is the Batch 3 rollback point.
+- **Decisions required:**
+  - **T0-B3-Q1:** a superseded removal can still be appealed; recommend one shared eligibility predicate for `fileAppeal`, G2 and G3 (a store correction).
+  - **T0-B3-Q2:** where the companion finds Leave; recommend B (a companion-only `GET /api/recurring-plans/offers` returning plan references and proposal ids only).
+  - **T0-B3-Q3:** confirm no OPS enforcement screen in M10.
+  - **T0-B3-Q4:** acknowledge the accepted-Playwright locator risk and the stop-not-edit rule.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; L-M10-B1-1, L-M10-3; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE — REQUIRED BEFORE REAL PUBLIC OPERATION. AI REVIEW DOES NOT SUBSTITUTE FOR IT.**
+- **NOT authorized:** Batch 3 implementation; schema, fixture or accepted-test changes; visual, mascot or photographic integration; rewards; external integrations; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** the owner's Batch 3 implementation authorization with Q1–Q4.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M10 BATCH 2 CONDITIONALLY ACCEPTED (ACC-M10-B2-CONDITIONAL); FOLLOW-UP COMPLETE (AUTH-M10-B2-FOLLOWUP, 2026-12-05, Beijing time); AWAITING FINAL ACC-M10-B2 AND AUTH-M10-B3.**
+
+- **Accepted (conditional):** the engineering evidence, D-M10-B2-1, D-M10-B2-3; L-M10-B2-1, 3, 4, 5 and 6 (classroom scope). **D-M10-B2-2 and L-M10-B2-2 remain conditional.** Recorded exception: the final Batch 2 local Playwright run preceded the review fixes; final-code CI supplied the browser verification (not a change to the sequential gate procedure).
+- **Follow-up tested code:** `7eb2023` on `claude/clever-wozniak-xqrc94`; `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH2_REPORT.md` §2. The commit that adds this paragraph is documentation only.
+- **Item 1:** a held review is no longer suspension evidence (only a human removal that is still effective is); a cited M09 removal must still be effective; the cited evidence's own historical conflict rule applies to the deciding moderator.
+- **Item 2:** derived message-report signals qualify only through a booking created no later than the report, or a conversation whose current acceptance was decided no later than the report; the reporter's own state is still current-state (L-M10-B2-2).
+- **Evidence:** typecheck and build passed; Vitest **2495/2495** (2491 + 4 new); Playwright **432/432**; push CI `47491667892` passed on attempt 1. No schema, fixture or accepted-test change.
+- **Batch 3 contract preflight (§2.5):** gaps G1–G5 with exact proposed allowlists (review id for the subject companion, own removal decisions, eligible-appeal listing, moderator evidence candidates, the companion's recurring-offer navigation); public reviews stay anonymous.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; L-M10-B1-1, L-M10-3; N131–N134 deferred; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** Batch 3 (including G1–G5); rewards; redesign; external integrations; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** final ACC-M10-B2 and AUTH-M10-B3 (separate owner decisions).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M10 BATCH 2 IMPLEMENTED AND VERIFIED (AUTH-M10-B2, AUTH-M10-B2-T0-RESOLUTION, 2026-12-05, Beijing time); PRESENTED FOR ACC-M10-B2; NOT ACCEPTED. ACC-M10-B1 remains valid.**
+
+- **Tested code:** `d0aab1d` on `claude/clever-wozniak-xqrc94` (T0 rollback point `70ea71c`); `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH2_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **Decisions applied:** T0-B2-Q1 = Option B (order reporting and report-based takedown deferred to the pre-deployment safety backlog; N131–N134 deferred, not cancelled or satisfied); T0-B2-Q2 = Option A (D-M10-B2-1: next recurring offer only when the previous proposal is no longer live under the M05 rules; actionable `offer_not_yet_available` reasons). **D-M10-B2-3 (owner-approved 2026-12-05):** the accepted fixture-v10 `rv_insert_guard` failed on every insert (`row value misused`); corrected with two side-specific tag checks, no accepted test changed. D-M10-B2-2: message-report signals derived read-side (N88 preserved).
+- **Delivered:** enforcement recomputation and ledger, signals, emergency attribution and non-stacking, moderator enforcement, favorites, rebook, recurring plans, double-blind reviews with the privacy hold, appeals with revalidated restoration, account notices in the notification centre, the legacy OPS route with operator recheck and `still_restricted`, `GET /api/me/enforcement`.
+- **Evidence:** typecheck and build passed; Vitest **2491/2491** (2437 accepted + 54 new); Playwright **432/432**; push CI `47484461420` passed on attempt 1 (Linux, Windows unit; smoke skipped on push).
+- **Review:** one focused independent AI code/security review: no Critical or High; M1 (defensive), M2 and L1 fixed with tests; L2–L4 recorded as limitations.
+- **For owner decision (ACC-M10-B2):** deviations D-M10-B2-1…3; limitations L-M10-B2-1…6.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; L-M10-B1-1, L-M10-3; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** Batch 3; rewards; visual integration; external integrations; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M10-B2 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M10 BATCH 1 ACCEPTED (ACC-M10-B1); BATCH 2 T0 COMPLETE (AUTH-M10-B2, 2026-12-04, Beijing time) — STOPPED AT THE T0 GATE FOR TWO TARGETED OWNER DECISIONS. NO BATCH 2 IMPLEMENTATION.**
+
+- **Accepted (ACC-M10-B1):** tested code `5b3174b` (`5b3174ba294d53366022cf09fad5c631f6ce08a3`), documentation head `5fbbed6`; CI `47332418980` and `47335060421` passed on attempt 1; Vitest 2437, Playwright 432; fixture-v10 (63 managed tables, 13 M10). D-M10-B1-1…5, review dispositions and limitations accepted; **D-M10-B1-2 conditional:** every new runtime restriction takes effect immediately on the demo-clock basis, no future-scheduled restrictions, inherited migration timestamps preserved. `main` = `5c97471` (unchanged).
+- **T0 (report `docs/engineering/M10_BATCH2_REPORT.md` §0):** items 1–3, 6, 7 compatible (raw `account_status` guard tests unchanged in meaning; one recomputation path with high-water time reconciliation; OPS route operator recheck and effective status with `still_restricted`). No accepted-test edit needed. The commit that adds this paragraph is documentation only and is the Batch 2 rollback point.
+- **Decisions required:** **T0-B2-Q1** OD-M10-28 is incompatible with the M03 case schema (needs new state); recommendation Option B, not delivered in M10. **T0-B2-Q2** the accepted M05 `one_live_direct_request` index keeps an agreed proposal live until its start, so the next recurring instance can be offered only after the current slot start (or a terminal outcome); recommendation Option A, accept as D-M10-B2-1.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; L-M10-B1-1, L-M10-3; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** Batch 2 implementation before the two decisions; schema, fixture or accepted-test changes; Batch 3; rewards; visual integration; external integrations; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** the owner's T0-B2-Q1 and T0-B2-Q2 decisions; then Batch 2 implementation and ACC-M10-B2.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M10 BATCH 1 IMPLEMENTED AND VERIFIED (AUTH-M10-B1, 2026-12-04, Beijing time); PRESENTED FOR ACC-M10-B1; NOT ACCEPTED.**
+
+- **Tested code:** `5b3174b` (`5b3174ba294d53366022cf09fad5c631f6ce08a3`) on `claude/clever-wozniak-xqrc94` (T0 rollback point `c682c3a`); `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH1_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **T0 decisions (AUTH-M10-B1):** Q1 inherited OPS account-status contract preserved, classroom scope (L-M10-B1-1); Q2 = Option B (review notices in `account_notices`; `mock_notifications` unchanged; OD-M10-26 amended); Q3 second moderator seeded at migration, fresh install and reset; Q4 frozen persona lists; Q5 ledger-backed `setAccountStatus` (clearing OPS never lifts another restriction); Q6 support-helper edits and `tests/support/m10-fixture-v9.ts`.
+- **Delivered:** pure M10 domain (enforcement, reviews, favorites and recurrence); fixture-v10 with 13 STRICT tables (63 fixture tables; 67 database tables), 4 partial unique indexes, 39 guard triggers; verified atomic v9→v10 migration converting inherited restrictions; reset; M10 coherence on open, reset and migration.
+- **Accepted tests:** exactly the 161 approved edits (counts 63) and the four support-helper edits; `exceptV10Additions` verifies the exact seeded rows before excluding them, with negative tests; historical v1–v9 fixtures, schemas and checksums unchanged; no accepted Playwright edit.
+- **Evidence:** typecheck and build passed; Vitest **2437/2437** (2365 accepted + 72 new); Playwright **432/432**; push CI `47332418980` passed on attempt 1 (Linux, Windows unit; smoke skipped on push).
+- **Review:** one focused independent AI code/security review: no Critical, High or Medium; L1–L5 fixed with tests; I1/I2 carried to Batch 2 T0.
+- **For owner decision (ACC-M10-B1):** deviations D-M10-B1-1…5; limitations L-M10-B1-1, L-M10-3.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** Batch 2 or 3; rewards; redesign; external integration; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M10-B1 is a separate owner decision.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M10 PLAN ACCEPTED (ACC-M10-PLAN, 2026-12-04, Beijing time); BATCH 1 T0 COMPLETE (AUTH-M10-B1-T0) — STOPPED AT THE T0 GATE FOR AUTH-M10-B1. NO BATCH 1 IMPLEMENTATION.**
+
+- **Accepted:** `docs/engineering/M10_PLAN.md` (planning checkpoint `22245a0`, plan CI `47286008839` passed on attempt 1) with OD-M10-1…33 as recommended. OD-M10-9 = A (O-13 availability not in M10); OD-M10-12 = no public client reputation, **O-07 stays open for real operation**; OD-M10-28 = A, conditional on Batch 2 T0 compatibility; OD-M10-32 = OD-M9-46 closed (ROADMAP-SEQ-1). Binding clarifications: plan §Q (favorites, recurrence, reviews, public reputation and review-text privacy, enforcement, appeals, integration, corrections). `main` = `5c97471` (unchanged).
+- **CR-012 (OD-M10-30):** independent human review optional for the isolated, fictional M10 classroom prototype only; every automated, AI-review, adversarial, migration, regression, CI, owner-Windows and acceptance gate mandatory; mandatory before real public operation; not extended to multi-device, public or later operation.
+- **T0 (report `docs/engineering/M10_BATCH1_REPORT.md` §0):** disposable fixture-v10 dry run (discarded, nothing committed). **161 single-line accepted-test edits on 160 lines in 26 files** (categories (a) 47, (b) 35, (c) 6, (d) 47; outside the categories: G chain preservation 24, F frozen-list import 2, and four support-helper files × 2 lines); Vitest 2365/2365 after them; Playwright 432/432 and the `@smoke` mobile subset 36/36 with no end-to-end adaptation. Questions T0-Q1…Q6 for the owner. The commit that adds this paragraph is documentation only and is the Batch 1 rollback point.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; all inherited limitations; the 30 s Windows default. CR-011 is M09-only.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** permanent Batch 1 implementation; application, schema, fixture, dependency, workflow or timeout changes; accepted-test edits (pending approval of the T0 list); a PR, a merge or any change to `main`; rewards; visual integration; deployment; external integrations; EXT-001…005 implementation; any access to the owner's Windows installations, databases or backups.
+- **Next:** AUTH-M10-B1 approving the adaptation list and T0-Q1…Q6; preserve Vitest 2365, Playwright 432 and Windows smoke 36.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
+**CURRENT STATUS — M10 PLAN PRESENTED FOR ACCEPTANCE (AUTH-M10-PLAN, AUTH-M10-PLAN-DOC, 2026-12-04, Beijing time). NO M10 IMPLEMENTATION IS AUTHORIZED.**
+
+- **Baseline:** `main` = `5c97471` (`5c97471d4ea3a1b4796a8ca95f7c413a187dcac2`); M09 finally closed (corrective PR #13 merged as `402384e`; final CI `47280436306` passed on attempt 1); fixture-v9; Vitest 2365, Playwright 432, Windows smoke 36. Planning branch `claude/clever-wozniak-xqrc94`.
+- **Plan:** `docs/engineering/M10_PLAN.md`. It covers favorites and direct rebooking, recurring plans with individually consented, paid and cancellable instances, bilateral double-blind reviews with a selective public companion projection, confidential complaints through the M07 incident channel, composable temporary and human restrictions on an append-only ledger, qualified risk signals, appeals with revalidated restores, the booking policy, and notifications. It records reuse, invariants I-1…I-21, batches with file allowlists, tests, the v9→v10 migration and owner Windows W1–W10 (`C:\gx-m10-sandbox`, port 8800). **Every domain choice is a recommendation** (OD-M10-1…33), including **OD-M10-30 = proposed CR-012** (not adopted), O-07 (OD-M10-12), order reporting (OD-M10-28) and O-13 availability (OD-M10-9).
+- **Recorded:** EXT-001…005 are approved future requirements, **not implementation authorization**. OD-M9-46 is superseded by ROADMAP-SEQ-1 (OD-M10-32); detailed rewards decisions remain separate.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; all inherited limitations; the 30 s Windows default. CR-011 is M09-only and is not extended.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — REQUIRED BEFORE REAL PUBLIC OPERATION. THE M10 REVIEW BASIS (PROPOSED CR-012) IS AN OPEN OWNER DECISION.**
+- **NOT authorized:** M10 implementation (any batch); application, test, schema, fixture, dependency, workflow or timeout changes; accepted-test edits; a PR, a merge or any change to `main`; rewards; visual integration; deployment; EXT-001…005 implementation; any access to the owner's Windows installations, databases or backups.
+- **Next:** acceptance of the M10 plan with dispositions of OD-M10-1…33; then a separate AUTH-M10-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M09 COMPLETE AND FINALLY CLOSED (MERGE-M09 + MERGE-M09-FIX-1, 2026-12-04, Beijing time). NEXT: A SEPARATE M10 PLANNING AUTHORIZATION.**
 
 - **Corrective merge:** ACC-M09-POSTMERGE-FIX-1 accepted the moderation correction `130ebd7` (`130ebd7b2ba8073b3beaccac2097284749aad665`), with review findings **L1** (suppressed feedback from an abandoned selection; accepted within classroom scope; revisit the UX during visual integration) and **L2** (one localized 10 s assertion budget; global timeouts unchanged). Under AUTH-M09-CORRECTIVE-MERGE, **PR #13** merged with a normal merge commit, guarded on the head: `402384e` (`402384e6fd0422f17ce358479cf4e9a3bd42ea0c`), parents `a25591d` and `130ebd7`; merged tree `cf8663e` = the accepted head. Only `ModCommunity.tsx`, the new `m09-mod-race.spec.ts` and documentation changed against `a25591d`.
@@ -783,16 +973,16 @@ Phase numbering is a proposed engineering order, not a promise of completion dat
 | O-04 | How accountless recipient authorizes manager, consent evidence, revocation and accessibility | Product/safety | Design simulated demo method now; real protocol only after legal/operational review **M06 (OD-M6-ALL):** demo method approved — own-account consent or labelled OPS simulation (mutually exclusive per recipient); refusal/rescheduling per OD-M6-4 Option D. A real protocol remains open. |
 | O-05 | Precise cancellation notice, emergency exceptions and no-show consequences | Business | Pick mock demo defaults and flag them illustrative **M07 (OD-M7-ALL, OD-M7-7):** illustrative classroom defaults are set in one `DEMO_POLICY` constant: late cancellation means less than 24 h before the start; no-show and recipient-unavailable apply after 30 min; the close-out grace is 60 min after the scheduled end. Late-cancellation and no-show counts are recorded only, and enforcement belongs to M10. These are not validated real-world policies, so **the decision remains OPEN.** |
 | O-06 | Mock dispute window, settlement timing, real provider suitability | Transaction | Choose reversible demo defaults; later financial/provider review **M07 (OD-M7-ALL, OD-M7-7/12):** the illustrative classroom review window runs to check-out plus 24 h on the demo clock. Settlement happens through an explicit OPS sweep or the requester's confirmation; a dispute blocks payout. These are not validated settlement policy or a provider choice, so **the decision remains OPEN.** |
-| O-07 | Companion profile visibility, review indicators and what limited client reputation means | Privacy | Define per-field permissions and copy |
+| O-07 | Companion profile visibility, review indicators and what limited client reputation means | Privacy | Define per-field permissions and copy **M10 (ACC-M10-PLAN, OD-M10-12, 2026-12-04):** no public or companion-facing client reputation in M10; client-side feedback visible only to its author and moderators handling a case; public companion reputation only at ≥ 3 released reviews (`M10_PLAN.md` §Q.3–§Q.4). **O-07 stays OPEN for real operation.** |
 | O-08 | Role eligibility of minors for social use, if any | Legal/safety | Decide demo age assumption; real deployment requires policy review |
 | O-09 | Photo authorization scope, record form, expiration, withdrawal/takedown details | Privacy/legal | Design explicit mock consent; legal review before real people |
 | O-10 | Moderation rules, escalation SLAs and what counts as automatic vs human-reviewed | Operations | Create transparent sample rulebook and queue fixtures |
 | O-11 | Exact WeChat Mini Program SDK/runtime, development/test access and map provider | Technical | **Classroom demo: resolved by M00 D1 (web stack) — map approach still PROPOSED (static SVG).** Future WeChat channel: verify current capabilities before choosing dependencies |
 | O-12 | Whether anonymous public-style feed is technically possible in chosen private demo distribution | Technical | Define guest-mode test representation; avoid public release |
-| O-13 | Simple recurring-booking UI, companion availability controls and rebooking interactions | UX | Draw minimal flows and test with personas |
+| O-13 | Simple recurring-booking UI, companion availability controls and rebooking interactions | UX | Draw minimal flows and test with personas **M10 (ACC-M10-PLAN, OD-M10-9 Option A):** simple recurrence and rebooking are in M10 (§C.1–§C.2, §Q.2); companion availability controls are **not delivered in M10** (visual integration or later). |
 | O-14 | Design language, prototype name/logo, typography scale, UI patterns | Branding | Agree on a coherent China-appropriate design system |
 | O-15 | Survey sample, recruiting channels, interview consent script and marketing report deadline | Research | Set practical class deliverable plan |
-| O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate. **For M02: owner decision CR-003 (2026-11-19)** — independent human review recommended but not mandatory; acceptance rests on owner tests, automated tests, CI, AI-assisted reviews and explicit owner acceptance. **For M03: CR-004** — same basis, M03 only. Later milestones: decide per milestone. **M06: OD-M6-13 — mandatory independent human review after Batch 2; CR-006 not inherited.** **For M07: CR-009 (2026-11-24)** makes independent human review recommended but not mandatory for the isolated, fictional classroom prototype. All other gates remain mandatory. Independent human review of the actual release candidate is mandatory before any real public operation, real users, real payments or genuine sensitive data. **For M08: CR-010 (2026-12-02)** — the same classroom-only basis for the isolated, fictional M08 prototype (OD-M8-27 Option B); all other gates mandatory; does not extend to M09+ or multi-device deployment. **For M09: CR-011 (2026-12-03, OD-M9-40 Option B)** — the same classroom-only basis for the isolated, fictional M09 prototype; all other gates mandatory; mandatory before real public operation; does not extend to M10+ or multi-device deployment. |
+| O-16 | What constitutes passing “independent review” for security-sensitive demo logic | Quality | Agree reviewer/test tooling and severity gate. **For M02: owner decision CR-003 (2026-11-19)** — independent human review recommended but not mandatory; acceptance rests on owner tests, automated tests, CI, AI-assisted reviews and explicit owner acceptance. **For M03: CR-004** — same basis, M03 only. Later milestones: decide per milestone. **M06: OD-M6-13 — mandatory independent human review after Batch 2; CR-006 not inherited.** **For M07: CR-009 (2026-11-24)** makes independent human review recommended but not mandatory for the isolated, fictional classroom prototype. All other gates remain mandatory. Independent human review of the actual release candidate is mandatory before any real public operation, real users, real payments or genuine sensitive data. **For M08: CR-010 (2026-12-02)** — the same classroom-only basis for the isolated, fictional M08 prototype (OD-M8-27 Option B); all other gates mandatory; does not extend to M09+ or multi-device deployment. **For M09: CR-011 (2026-12-03, OD-M9-40 Option B)** — the same classroom-only basis for the isolated, fictional M09 prototype; all other gates mandatory; mandatory before real public operation; does not extend to M10+ or multi-device deployment. **For M10: CR-012 (OD-M10-30, 2026-12-04)** — independent human review optional for the isolated, fictional M10 classroom prototype only; every other gate mandatory; mandatory before real public operation; not extended to multi-device, public or later operation. |
 | O-17 | Cloud-hosted testing vs local-only demo, backups, and device availability | Technical | **Resolved by M00 D2:** local-only on owner's Windows laptop; LAN phone access only with owner approval |
 | O-18 | Intended time/date zone formatting and localized location granularity | UX | Set China time/¥ defaults without exposing exact coordinates |
 
@@ -816,3 +1006,26 @@ Phase numbering is a proposed engineering order, not a promise of completion dat
 ## 8.5 Proposed next preparatory artifact (not yet approved)
 
 Before implementation, produce a compact **screen map + click-through wireframe** and a **field-level permissions/data dictionary**. Those deliverables would clarify navigation, which data each role can see, and what exactly should be persisted. They are planning artifacts only.
+
+## 8.6 Approved future requirements (recorded under AUTH-M10-PLAN, 2026-12-04; not implementation authorization)
+
+ROADMAP-SEQ-1 remains binding: M10 → rewards foundations and demo enrichment → comprehensive visual integration → controlled classroom deployment → M11 final verification and presentation freeze. The items below are approved future requirements. None is part of M10, and each needs its own authorization (`docs/engineering/M10_PLAN.md` §L.2).
+
+| ID | Requirement | Dependencies and constraints |
+|---|---|---|
+| EXT-001 | Controlled gallery uploads | OD-M9-42 (photographic rights and model consent) unresolved; upload screening and moderation; M09 media-authorization rules |
+| EXT-002 | Customizable instant demo accounts (体验青助助); WeChat authentication optional if practical | Fictional accounts only, outside the regression fixture; M08 handle model; M10 enforcement model |
+| EXT-003 | Expanded fictional population and activity | **A separate presentation dataset, never loaded by tests**; the regression fixture stays minimal and deterministic |
+| EXT-004 | Realistic Beijing map with an offline fallback | O-18 granularity; PR-020/PR-023 address rules; no exact fictional home location exposed |
+| EXT-005 | In-app notification banners; real push optional | Built on the M09/M10 notification projection; the same no-leak rules apply to banners |
+
+## 8.7 Items recorded at ACC-M10-B3 (2026-12-05; not implementation authorization)
+
+| Source | Item | Gate |
+|---|---|---|
+| D-M10-B3-2 | Restriction communication: the companion's banner and account status; the requester's neutral "unavailable" state (a companion's restriction is private to the companion and the moderators) | Comprehensive visual integration |
+| L-M10-B3-2 | Placement and wording of the companion's Leave; leaving never implies cancelling existing agreed bookings | Comprehensive visual integration |
+| L-M10-B3-3 | Reconcile the time bases of appeal-eligibility discovery and filing (filing stays authoritative) | Before real public operation (correctness and usability) |
+| L-M10-B3-4 | Recovery from uncertain writes and an idempotency-aware retry experience, without weakening duplicate-submission protection | Before real public operation |
+| L-M10-B3-5 | Read-only panels blank after an identity switch until re-entry (fail-closed); re-entry documented in the guided demo and the runbook | Classroom scope accepted; revisit in visual integration |
+

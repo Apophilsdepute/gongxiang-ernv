@@ -43,6 +43,9 @@ export function createApi(fetchImpl: typeof fetch = (input, init) => fetch(input
     patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
     /** M08 Batch 3 (Option B): a mutation bound to the identity snapshot it was created under. */
     postBound: <T>(path: string, body: unknown, generation: string) => request<T>('POST', path, body, { 'x-expected-generation': generation }),
+    /** M10 Batch 3 (D-M10-B3-1): the favorites routes are PUT / DELETE; the same identity binding as postBound. */
+    putBound: <T>(path: string, body: unknown, generation: string) => request<T>('PUT', path, body, { 'x-expected-generation': generation }),
+    deleteBound: <T>(path: string, body: unknown, generation: string) => request<T>('DELETE', path, body, { 'x-expected-generation': generation }),
     onEpochChange(listener: () => void): () => void {
       listeners.add(listener);
       return () => listeners.delete(listener);

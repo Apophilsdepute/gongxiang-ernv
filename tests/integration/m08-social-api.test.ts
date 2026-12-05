@@ -161,7 +161,7 @@ describe('IC-M8-3: response contract and expected_viewer (N89)', () => {
     const lin = await as(t, 'p-community');
     const r = await get(lin, '/members');
     const list = r.body.members as Record<string, unknown>[];
-    expect(list).toHaveLength(5);
+    expect(list).toHaveLength(6);
     for (const m of list) expect(Object.keys(m).sort()).toEqual(['blocked_by_me', 'display_name', 'handle']);
     expect(list.map((m) => m.handle)).not.toContain(HANDLE['p-community']);
     expect(JSON.stringify(r.body)).not.toMatch(/"p-[a-z]|cp-|晨光|星河/); // no persona ids, profile ids or companion aliases
