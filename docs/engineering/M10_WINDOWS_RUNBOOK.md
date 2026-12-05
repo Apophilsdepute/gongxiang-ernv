@@ -158,3 +158,27 @@ Report any outcome other than PASS as it is; do not retry or work around it.
 
 ## 4. Reporting
 For each check: PASS / FAIL, what you saw, a screenshot for any FAIL, and "original installations untouched: yes/no". A FAIL is reported, not worked around; nothing is retried or edited without a decision.
+
+## 5. Owner results record (WIN-M10-EVID, 2026-12-05, Beijing time)
+**Owner-executed and owner-reported.** The implementing agent did not execute, observe or independently verify these checks; no screenshots or logs are claimed. Executed personally by the owner in the isolated sandbox `C:\gx-m10-sandbox`, port 8800, with Node.js v24.22.3 and Git 2.56.1.windows.1, against tested code `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`), fixture-v10; W1 upgraded from accepted M09 `main` `5c97471` (`5c97471d4ea3a1b4796a8ca95f7c413a187dcac2`, fixture-v9). The procedure followed is the version corrected under AUTH-M10-WIN-RUNBOOK-CORRECTION (checkpoint `09c357e`).
+
+| Check | Result | Owner observations |
+|---|---|---|
+| W1 — v9 → v10 upgrade, verified backup, data preserved | PASS | Fixture-v9 migrated to fixture-v10; the existing message preserved; backup created; seeded content preserved; the second moderator available; the inherited restriction retained |
+| W2 — Favorites and book again; restricted companion refused | PASS | Favorites work; the incompatible rebooking is refused; the compatible rebooking becomes unavailable during the companion's restriction and succeeds after it is cleared |
+| W3 — Recurring plan | PASS | Plan creation, sequential offers, independent consent and payment, cancellation, release of funds and fresh later requests correct |
+| W4 — Reviews | PASS | Double-blind reviews released after mutual submission; public review privacy preserved |
+| W5 — Review report, removal, appeal | PASS | Reporting, anonymous moderation, removal, independent appeal and restoration correct |
+| W6 — Urgent incident | PASS | The temporary restriction applied to the correct account; reporter identity protected; essential safety controls still available |
+| W7 — Suspension and appeal | PASS | Evidence-based suspension, independent expiry of the temporary action, moderator separation and a successful appeal |
+| W8 — Unqualified and duplicate reports | PASS | Duplicate reports refused; non-qualifying reports trigger no restriction |
+| W9 — Removal appeal with media authorization withdrawn | PASS | A successful appeal does not restore content whose media authorization was withdrawn |
+| W10 — Policy, notices, reset, offline, layout | PASS | Policy access, bilingual notices, reset integrity, offline operation and responsive layout confirmed by the owner |
+
+All ten checks PASS; no failures reported. Original installations, previous sandboxes, databases and backups untouched (owner statement).
+
+Notes, as reported by the owner:
+- W10 rests on the owner's explicit PASS confirmation and completed main checklist, not on separately recorded individual layout checkbox results.
+- Service notifications were checked during the relevant earlier scenarios, before their intervening resets.
+
+The procedure in §0–§4 is unchanged.

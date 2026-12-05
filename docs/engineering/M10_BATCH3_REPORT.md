@@ -408,3 +408,5 @@ The runbook also gains the re-entry note for L-M10-B3-5. No code, test or config
 7. The M11 freeze.
 
 None of these is authorized by ACC-M10-B3.
+
+**Update (2026-12-05, Beijing time):** gates 1 and 2 are complete: WIN-M10-EVID (owner W1–W10 all PASS; `M10_WINDOWS_RUNBOOK.md` §5) and final ACC-M10 (`M10_IMPLEMENTATION_REPORT.md` §6). Gate 3 onward remains unauthorized.

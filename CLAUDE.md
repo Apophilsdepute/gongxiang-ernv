@@ -1,5 +1,22 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M10 FORMALLY ACCEPTED (ACC-M10, 2026-12-05, Beijing time); OWNER WINDOWS W1–W10 ALL PASS (WIN-M10-EVID, owner-reported). NOT MERGED — AWAITING A SEPARATE PR AND MERGE AUTHORIZATION.**
+
+- **Accepted (classroom-demo scope):** ACC-M10-B1, ACC-M10-B2, ACC-M10-B3 and final ACC-M10. Accepted implementation `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`); fixture-v10; branch `claude/clever-wozniak-xqrc94`. Vitest 2512/2512; Playwright 476/476; Windows smoke 42/42; owner W1–W10 10/10. `main` = `5c97471` (unchanged). The commit that adds this paragraph is documentation only.
+- **WIN-M10-EVID:** W1–W10 all PASS, **executed and reported by the owner** in `C:\gx-m10-sandbox`, port 8800, W1 from `5c97471` (fixture-v9) to `28e3fc1` (fixture-v10), with the runbook corrected at `09c357e`. Not executed or independently verified by the implementing agent. W10 rests on the owner's explicit PASS and main checklist. Original installations, previous sandboxes, databases and backups untouched (owner statement). Record: `docs/engineering/M10_WINDOWS_RUNBOOK.md` §5; `docs/engineering/M10_IMPLEMENTATION_REPORT.md` §5–§7.
+- **Still binding (all Batch 1–3 dispositions):**
+  - **FC-B2-1 unresolved**: the passing runs do not show that the Windows payment HTTP 500 is fixed (L-B2-2, B1-L10, L-M8-16);
+  - **D-M10-B2-2 conditional**; **L-M10-B3-3 and L-M10-B3-4 conditional** (pre-public-operation items); **N131–N134 deferred**;
+  - D-M10-B3-1…5 and L-M10-B3-1, 2, 5 as accepted; L-M10-B1-1, L-M10-3, L-M10-B2-1…6;
+  - L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING;
+  - OD-M9-42 unresolved; OD-M10-27 and OD-M10-32 (rewards) open; DR-M9-1…6 deferred;
+  - the failed CI `47511382899`, the local browser-build substitution, all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE — REQUIRED BEFORE REAL PUBLIC OPERATION. AI REVIEW DOES NOT SUBSTITUTE FOR IT.** Not production readiness or deployment authorization.
+- **NOT authorized:** a PR, a merge or any change to `main`; rewards foundations; comprehensive visual integration; external integrations; deployment; application, test, schema, fixture or dependency changes; any access to the owner's Windows installations, databases or backups.
+- **Next (ROADMAP-SEQ-1):** a separately authorized PR and merge (procedure proposed in `M10_IMPLEMENTATION_REPORT.md` §7); then rewards foundations; visual integration; controlled classroom deployment; the M11 freeze.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 BATCH 3 FORMALLY ACCEPTED (ACC-M10-B3, 2026-12-05, Beijing time); W2 RUNBOOK CORRECTED (AUTH-M10-WIN-RUNBOOK-CORRECTION). ACC-M10-B1, ACC-M10-B2 AND ACC-M10-B3 ACCEPTED; M10 AS A WHOLE NOT ACCEPTED — AWAITING THE OWNER'S WINDOWS W1–W10.**
 
 - **Accepted (ACC-M10-B3, classroom-demo scope):** implementation `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`), documentation checkpoint `2180b1a`. Vitest 2512/2512; Playwright 476/476; **Windows smoke 42/42**. Push CI `47514514581`, manual dispatch `47516289816` and documentation CI `47517954840` passed on attempt 1. The failed push CI `47511382899` and the local browser-build substitution stay in the record. `main` = `5c97471` (unchanged). Record: `docs/engineering/M10_BATCH3_REPORT.md` §2. The commit that adds this paragraph is documentation only.
