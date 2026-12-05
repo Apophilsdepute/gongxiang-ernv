@@ -718,6 +718,12 @@ function involvedIn(store: Store, threadId: string): Set<string> {
   return out;
 }
 
+/** M10 follow-up (item 1): the historical involvement in the thread of a message report cited as evidence. */
+export function messageReportInvolved(store: Store, reportId: string): Set<string> | null {
+  const r = store.db.prepare('SELECT m.thread_id AS t FROM message_reports x JOIN messages m ON m.id = x.message_id WHERE x.id = ?').get(reportId) as { t: string } | undefined;
+  return r ? involvedIn(store, r.t) : null;
+}
+
 /** §F.3 evidence: one message fragment and review metadata. No names, handles, ids of people or bookings, other messages or the reporter. */
 export type ReportEvidence = {
   report_id: string;

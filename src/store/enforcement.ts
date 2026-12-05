@@ -39,6 +39,9 @@ import { canModerate } from '../domain/order-rules.ts';
 import { insertNoticeInTx } from './account-notices.ts';
 import { effectiveTimeInTx, persistHighWaterInTx } from './clock.ts';
 import type { Store } from './db.ts';
+import { contentEvidenceInvolved } from './community.ts';
+import { messageReportInvolved } from './messaging.ts';
+import { reviewEvidenceInvolved } from './reviews.ts';
 
 export type Refusal = { ok: false; error: string; field?: string };
 const refuse = (error: string, field?: string): Refusal => (field === undefined ? { ok: false, error } : { ok: false, error, field });
@@ -227,17 +230,34 @@ const PARTIES = `SELECT b.id AS booking_id, b.created_at AS at, x.acct AS acct F
         UNION ALL SELECT ba.booking_id, m.manager_account_id FROM booking_authority ba JOIN manager_authorizations m ON m.id = ba.manager_auth_id) x
     ON x.bid = b.id`;
 
-function sharedBooking(store: Store, a: string, b: string, sinceIso: string | null): boolean {
+/**
+ * A booking shared by `a` and `b`, created after `sinceIso` (when given) and no later than `untilIso` (when given).
+ * Follow-up item 2: report qualification passes the report time as the upper bound, so a booking made after the
+ * report never qualifies it retroactively. (Clustering links stay any-time: merging more reporters is conservative.)
+ */
+function sharedBooking(store: Store, a: string, b: string, sinceIso: string | null, untilIso: string | null): boolean {
   return (
     store.db
-      .prepare(`SELECT 1 FROM (${PARTIES}) p JOIN (${PARTIES}) q ON q.booking_id = p.booking_id WHERE p.acct = ? AND q.acct = ? AND (? IS NULL OR p.at > ?) LIMIT 1`)
-      .get(a, b, sinceIso, sinceIso) !== undefined
+      .prepare(
+        `SELECT 1 FROM (${PARTIES}) p JOIN (${PARTIES}) q ON q.booking_id = p.booking_id
+          WHERE p.acct = ? AND q.acct = ? AND (? IS NULL OR p.at > ?) AND (? IS NULL OR p.at <= ?) LIMIT 1`,
+      )
+      .get(a, b, sinceIso, sinceIso, untilIso, untilIso) !== undefined
   );
 }
 
-function acceptedConversation(store: Store, a: string, b: string): boolean {
+/**
+ * Follow-up item 2: an accepted social conversation that provably existed at `atIso`. The threads row keeps only
+ * its latest decision, so the only historical fact available is: it is accepted now and that acceptance was decided
+ * no later than the report. A conversation accepted (or re-accepted) after the report, or no longer accepted, does
+ * not qualify (conservative: no history, no relationship).
+ */
+function acceptedConversationAt(store: Store, a: string, b: string, atIso: string): boolean {
   const [lo, hi] = a < b ? [a, b] : [b, a];
-  return store.db.prepare("SELECT 1 FROM threads WHERE kind = 'social' AND state = 'accepted' AND member_lo = ? AND member_hi = ?").get(lo, hi) !== undefined;
+  return (
+    store.db.prepare("SELECT 1 FROM threads WHERE kind = 'social' AND state = 'accepted' AND member_lo = ? AND member_hi = ? AND decided_at <= ?").get(lo, hi, atIso) !==
+    undefined
+  );
 }
 
 /** For a content report: the reporter authored the post the reported comment belongs to (the target thread). */
@@ -251,7 +271,7 @@ function authorOfReportedThread(store: Store, reportId: string, reporter: string
 
 /** Clustering links (§Q.5): a shared booking (any time) or manager authorizations over the same recipient. */
 function linked(store: Store, a: string, b: string): boolean {
-  if (sharedBooking(store, a, b, null)) return true;
+  if (sharedBooking(store, a, b, null, null)) return true;
   return (
     store.db
       .prepare(
@@ -309,9 +329,10 @@ export function onReportFiledInTx(store: Store, r: { sourceKind: 'message_report
 function reportQualifies(store: Store, reporter: string, subject: string, t: number, sourceKind: string, sourceId: string): boolean {
   const rep = store.getAccountState(reporter);
   const sinceRel = iso(t - RELATIONSHIP_DAYS * DAY);
+  const at = iso(t);
   const related =
-    sharedBooking(store, reporter, subject, sinceRel) ||
-    acceptedConversation(store, reporter, subject) ||
+    sharedBooking(store, reporter, subject, sinceRel, at) ||
+    acceptedConversationAt(store, reporter, subject, at) ||
     (sourceKind === 'content_report' && authorOfReportedThread(store, sourceId, reporter));
   return reporterQualifies({
     reporterActive: rep !== undefined,
@@ -583,8 +604,12 @@ function evidenceOk(store: Store, subject: string, kind: EvidenceKind, id: strin
       );
     case 'content_decision':
       return q(
+        // Follow-up item 1: the cited removal must still be the effective decision on its target (no later restore).
         `SELECT 1 FROM content_decisions d WHERE d.id = ? AND d.action = 'remove' AND coalesce(
-           (SELECT author_account_id FROM community_posts WHERE id = d.target_post_id), (SELECT author_account_id FROM post_comments WHERE id = d.target_comment_id)) = ?`,
+           (SELECT author_account_id FROM community_posts WHERE id = d.target_post_id), (SELECT author_account_id FROM post_comments WHERE id = d.target_comment_id)) = ?
+           AND NOT EXISTS (SELECT 1 FROM content_decisions l WHERE l.id <> d.id
+             AND l.target_post_id IS d.target_post_id AND l.target_comment_id IS d.target_comment_id
+             AND (l.created_at > d.created_at OR (l.created_at = d.created_at AND l.id > d.id)))`,
         id,
         subject,
       );
@@ -595,7 +620,36 @@ function evidenceOk(store: Store, subject: string, kind: EvidenceKind, id: strin
         subject,
       );
     case 'review':
-      return q("SELECT 1 FROM booking_reviews WHERE id = ? AND author_account_id = ? AND status IN ('held', 'removed')", id, subject);
+      // Follow-up item 1: a screening hold alone is never substantiated misconduct. Only a review that is currently
+      // removed by a human moderator decision (reject_held or remove, with a reason) qualifies, and that decision must
+      // be the latest one on the review. The looser database guard stays the backstop (no schema change authorized).
+      return q(
+        `SELECT 1 FROM booking_reviews v WHERE v.id = ? AND v.author_account_id = ? AND v.status = 'removed'
+           AND (SELECT d.action FROM review_decisions d WHERE d.review_id = v.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) IN ('reject_held', 'remove')`,
+        id,
+        subject,
+      );
+  }
+}
+
+/** The historical involvement in one evidence record, by the conflict rule of its own domain (M07, M09, M08, M10). */
+function evidenceInvolved(store: Store, kind: EvidenceKind, id: string): Set<string> {
+  switch (kind) {
+    case 'incident': {
+      const out = new Set<string>();
+      const i = store.db.prepare('SELECT booking_id, reporter_account_id FROM incidents WHERE id = ?').get(id) as { booking_id: string; reporter_account_id: string } | undefined;
+      if (i) {
+        out.add(i.reporter_account_id);
+        (store.db.prepare(`SELECT acct AS a FROM (${PARTIES}) WHERE booking_id = ?`).all(i.booking_id) as { a: string }[]).forEach((x) => out.add(x.a));
+      }
+      return out;
+    }
+    case 'content_decision':
+      return contentEvidenceInvolved(store, id) ?? new Set();
+    case 'message_report':
+      return messageReportInvolved(store, id) ?? new Set();
+    case 'review':
+      return reviewEvidenceInvolved(store, id) ?? new Set();
   }
 }
 
@@ -619,6 +673,8 @@ export function decideReviewItem(store: Store, p: { mod: string; itemId: string;
     let actionId: string | null = null;
     if (v.decision === 'confirm_suspension') {
       if (!evidenceOk(store, item.subject_account_id, v.evidenceKind!, v.evidenceId!)) return refuse('evidence_required', 'evidence_id');
+      // Follow-up item 1: the cited evidence's own historical conflict rule applies to the deciding moderator too.
+      if (evidenceInvolved(store, v.evidenceKind!, v.evidenceId!).has(p.mod)) return refuse('conflict_of_interest');
       actionId = `ea-${hex()}`;
       store.db
         .prepare(

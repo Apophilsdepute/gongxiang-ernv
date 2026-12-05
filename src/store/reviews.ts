@@ -358,6 +358,12 @@ function reviewInvolved(store: Store, rv: BookingReviewRow): Set<string> {
   return out;
 }
 
+/** M10 follow-up (item 1): the historical involvement in a review cited as suspension evidence. */
+export function reviewEvidenceInvolved(store: Store, reviewId: string): Set<string> | null {
+  const r = store.db.prepare('SELECT * FROM booking_reviews WHERE id = ?').get(reviewId);
+  return r === undefined ? null : reviewInvolved(store, plain<BookingReviewRow>(r));
+}
+
 export function reviewDecisionInvolved(store: Store, decisionId: string): Set<string> | undefined {
   const d = store.db.prepare('SELECT review_id, moderator_account_id FROM review_decisions WHERE id = ?').get(decisionId) as { review_id: string; moderator_account_id: string } | undefined;
   if (!d) return undefined;

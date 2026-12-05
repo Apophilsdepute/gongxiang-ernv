@@ -946,6 +946,20 @@ export function contentDecisionInvolved(store: Store, decisionId: string): Set<s
   return out;
 }
 
+/**
+ * M10 follow-up (AUTH-M10-B2-FOLLOWUP item 1): the historical involvement in the TARGET of an M09 decision cited as
+ * suspension evidence (contentInvolved; the deciding moderator is not added: citing one's own removal is escalation,
+ * not a party conflict). Null for an unknown decision.
+ */
+export function contentEvidenceInvolved(store: Store, decisionId: string): Set<string> | null {
+  const d = store.db.prepare('SELECT target_post_id, target_comment_id FROM content_decisions WHERE id = ?').get(decisionId) as
+    | { target_post_id: string | null; target_comment_id: string | null }
+    | undefined;
+  if (!d) return null;
+  const t = targetOf(store, d.target_post_id !== null ? 'post' : 'comment', (d.target_post_id ?? d.target_comment_id)!);
+  return t ? contentInvolved(store, t) : null;
+}
+
 export { STORABLE_RULE_IDS };
 
 // ---- Rate limits (OD-M9-27, illustrative; in memory, L-M9-6) ------------------------------------------------------
