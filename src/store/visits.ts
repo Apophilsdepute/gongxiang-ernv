@@ -74,6 +74,9 @@ import { applyManagerRevocationInTx, cancelConfirmedForEmergencyInTx, getBooking
 import { advanceClockInTx, effectiveTimeInTx, persistHighWaterInTx, readDemoNow } from './clock.ts';
 import type { Store } from './db.ts';
 import { lapseUnbookedLiveProposalsForOrderInTx } from './proposals.ts';
+import { onIncidentFiledInTx, recomputeAllInTx, reliabilityScanInTx } from './enforcement.ts';
+import { endOrphanPlansInTx } from './repeat.ts';
+import { openReviewWindowInTx, releaseDueReviewsInTx } from './reviews.ts';
 
 export type VisitOpError = { ok: false; error: string; field?: string };
 export type VisitOpResult = { ok: true; bookingId: string; replay?: boolean; noop?: boolean; incidentId?: string } | VisitOpError;
@@ -259,6 +262,18 @@ function closeVisitInTx(store: Store, c: VisitCtx, basis: VisitBoundBasis, decid
   for (const n of opts.extraNotices ?? []) notifyInTx(store, c, n, t, actorKey);
   notifyInTx(store, c, outcome === 'payout' ? (basis === 'requester_confirmed' ? 'visit_completed' : 'visit_settled') : 'visit_released', t, actorKey);
   audit(store, decidedBy === OPERATOR_ACTOR ? 'operator' : decidedBy, 'visit_closed', { booking_id: c.booking.id, basis, outcome }, t);
+  // M10 (§C.3): an eligible close opens the review window for the account-holding parties that still read it.
+  openReviewWindowInTx(store, c.booking.id, [c.booking.companion_account_id, c.recipientSelfAccountId, boundRequester(c)], t);
+}
+
+/**
+ * M10 (§C.4, §C.3, §C.5): the work the accepted OPS sweep and clock advance additionally perform, at one effective
+ * time t in the caller's transaction: release due reviews, the reliability scan, plans whose owner lost authority,
+ * and the ledger recomputation.
+ */
+function m10SweepInTx(store: Store, t: number): void {
+  const n = releaseDueReviewsInTx(store, t) + reliabilityScanInTx(store, t) + endOrphanPlansInTx(store, t) + recomputeAllInTx(store, t);
+  if (n > 0) persistHighWaterInTx(store, t);
 }
 
 // ---- Entry-point scaffolding ------------------------------------------------------------------
@@ -647,6 +662,7 @@ function insertIncidentInTx(store: Store, c: VisitCtx, who: Who, a: IncidentAuth
     .run(id, c.booking.id, who.key, a.role, category, severity, a.blocking, a.settled ? 1 : 0, iso(t), iso(t));
   notifyInTx(store, c, 'incident_filed', t, who.key);
   audit(store, who.operator ? 'operator' : who.key, 'incident_filed', { booking_id: c.booking.id, incident_id: id, category, severity, blocking: a.blocking, post_settlement: a.settled ? 1 : 0 }, t);
+  onIncidentFiledInTx(store, id, t); // M10 Batch 2 (§Q.5): additive signal and review hook; no change to the incident
   return id;
 }
 
@@ -908,7 +924,9 @@ export function sweepVisits(store: Store, p: { input: unknown; now: Date }): { o
     : (store.db
         .prepare("SELECT id FROM bookings WHERE status = 'confirmed' AND id NOT IN (SELECT booking_id FROM visit_settlements) ORDER BY start_min, id")
         .all() as { id: string }[]).map((r) => r.id);
-  return { ok: true, results: ids.map((id) => sweepOneBooking(store, { bookingId: id, now: p.now })) };
+  const results = ids.map((id) => sweepOneBooking(store, { bookingId: id, now: p.now }));
+  store.transaction(() => m10SweepInTx(store, effectiveTimeInTx(store, p.now.getTime())));
+  return { ok: true, results };
 }
 
 // ---- RV: the composed revocation inside the EXISTING M02 transaction (§C.5; AUTH-M07-B2 §9) ----------
@@ -1046,6 +1064,7 @@ export function advanceDemoClock(store: Store, p: { wallMs: number; input: unkno
     const r = advanceClockInTx(store, p.wallMs, target);
     if (!r.ok) return fail('clock_not_forward');
     audit(store, 'operator', 'demo_clock_advanced', { ...detail, demo_time: iso(r.demoMs), offset_ms: r.demoMs - p.wallMs }, r.demoMs);
+    m10SweepInTx(store, effectiveTimeInTx(store, r.demoMs));
     return { ok: true, demoMs: r.demoMs };
   });
 }

@@ -371,6 +371,35 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
      * other restriction is active the stored row is exactly the inherited upsert (status, reason code, since).
      * The store only ever runs on fixture-v10 (every older file is upgraded first), so there is no legacy path.
      */
+    /**
+     * M10 Batch 2 (AUTH-M10-B2; M10_PLAN.md §C.4, I-14): THE recomputation of one account's stored status from
+     * the enforcement ledger, at `nowMs` (default: the demo-clock basis). Restricted iff any action is active;
+     * the stored reason is that of the highest-precedence active action (suspension > temporary_risk >
+     * ops_simulated, latest first). Writes ONLY when the stored status or reason differs, so a repeated read
+     * writes nothing. When an expired action is what makes the account active again, the persisted high-water
+     * is raised to `nowMs` in the same statement group, so a later open never sees that action as active
+     * (time reconciliation, Batch 2 T0 item 2). Never a trigger: raw `account_status` writes in accepted tests
+     * keep their meaning. Must run inside the caller's transaction or savepoint when combined with a ledger write.
+     */
+    recomputeAccountStatus(personaId: string, nowMs?: number): { status: AccountStatus; reasonCode: string | null; changed: boolean } {
+      requireAccount(personaId);
+      const n = nowMs ?? demoNowMs(db);
+      const { actions, lifted } = ledgerOf(db, personaId);
+      const derived = deriveAccountStatus(actions, lifted, n);
+      const stored = db.prepare('SELECT status, reason_code FROM account_status WHERE persona_id = ?').get(personaId) as
+        | { status: AccountStatus; reason_code: string | null }
+        | undefined;
+      const want = derived.status === 'restricted' ? { status: 'restricted' as const, reason: derived.action.reason_code, since: derived.action.starts_at } : { status: 'active' as const, reason: null, since: new Date(n).toISOString() };
+      if (stored && stored.status === want.status && stored.reason_code === want.reason) return { status: want.status, reasonCode: want.reason, changed: false };
+      db.prepare(
+        `INSERT INTO account_status (persona_id, status, reason_code, since) VALUES (?, ?, ?, ?)
+         ON CONFLICT (persona_id) DO UPDATE SET status = excluded.status, reason_code = excluded.reason_code, since = excluded.since`,
+      ).run(personaId, want.status, want.reason, want.since);
+      const expiredUnlifted = actions.some((a) => !lifted.has(a.id) && a.ends_at !== null && Date.parse(a.ends_at) <= n);
+      if (want.status === 'active' && expiredUnlifted) db.prepare('UPDATE demo_clock SET high_water_ms = ? WHERE id = 1 AND high_water_ms < ?').run(n, n);
+      return { status: want.status, reasonCode: want.reason, changed: true };
+    },
+
     setAccountStatus(r: { personaId: string; status: AccountStatus; reasonCode: string | null; since: string }): void {
       requireAccount(r.personaId);
       const upsert = (status: AccountStatus, reasonCode: string | null, since: string) =>
@@ -409,8 +438,11 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
             lift.run(a.id, new Date(atMs).toISOString());
           }
         }
-        const derived = deriveAccountStatus(actions(), liftedIds(), nowMs);
-        if (derived.status === r.status) upsert(r.status, r.reasonCode, r.since);
+        // The same derivation as recomputeAccountStatus (one rule); when the result is what OPS asked for, the
+        // stored row is exactly the inherited M02 upsert (status, reason code, since), so the accepted contract holds.
+        const ledger = ledgerOf(db, r.personaId);
+        const derived = deriveAccountStatus(ledger.actions, ledger.lifted, nowMs);
+        if (derived.status === r.status && (derived.status === 'active' || derived.action.kind === 'ops_simulated')) upsert(r.status, r.reasonCode, r.since);
         else if (derived.status === 'restricted') upsert('restricted', derived.action.reason_code, derived.action.starts_at);
         else upsert('active', null, r.since);
         db.exec('RELEASE set_account_status');
@@ -913,6 +945,17 @@ function assertCoherent(db: DatabaseSync, withM08: boolean, withM09 = false, wit
  * caller's write. The per-process read floor of src/store/clock.ts is not needed here: a stored timestamp is
  * never compared with a reader's floor.
  */
+/** One account's enforcement ledger: every action and the set of lifted action ids. */
+function ledgerOf(db: DatabaseSync, personaId: string): { actions: EnforcementActionRow[]; lifted: Set<string> } {
+  const actions = (db.prepare('SELECT * FROM enforcement_actions WHERE subject_account_id = ?').all(personaId) as EnforcementActionRow[]).map(plain);
+  const lifted = new Set(
+    (db.prepare('SELECT l.action_id AS id FROM enforcement_lifts l JOIN enforcement_actions a ON a.id = l.action_id WHERE a.subject_account_id = ?').all(personaId) as {
+      id: string;
+    }[]).map((x) => x.id),
+  );
+  return { actions, lifted };
+}
+
 function demoNowMs(db: DatabaseSync): number {
   const c = db.prepare('SELECT offset_ms, high_water_ms FROM demo_clock WHERE id = 1').get() as
     | { offset_ms: number; high_water_ms: number }

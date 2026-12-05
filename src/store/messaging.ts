@@ -40,6 +40,7 @@ import { effectiveTimeInTx } from './clock.ts';
 import type { Store } from './db.ts';
 import { appendAudit } from './schema.ts';
 import { loadVisitCtx } from './visits.ts';
+import { onReportFiledInTx } from './enforcement.ts';
 
 const newId = (prefix: 'th' | 'ms' | 'bl' | 'mr') => `${prefix}-${randomBytes(8).toString('hex')}`;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -674,6 +675,8 @@ export function fileReport(w: W, threadId: string, messageId: string, parse: () 
       .prepare("INSERT INTO message_reports (id, message_id, reporter_account_id, category, status, outcome, closed_by, created_at, closed_at) VALUES (?, ?, ?, ?, 'open', NULL, NULL, ?, NULL)")
       .run(id, m.id, caller, body.category, iso(t));
     audit(store, caller, 'message_report_filed', { report_id: id }, t);
+    // M10 Batch 2 (§C.5, §Q.5): additive risk-signal hook in the same transaction; the report itself is unchanged.
+    onReportFiledInTx(store, { sourceKind: 'message_report', sourceId: id, reporter: caller, subject: m.sender_account_id, category: body.category, t });
     return { ok: true, reportId: id, category: body.category };
   });
 }

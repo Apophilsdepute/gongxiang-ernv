@@ -326,7 +326,35 @@ export function createFromOrder(store: Store, p: { actorId: string | null; ref: 
  * actable, profile unknown/not public, own profile or companion on the recipient's side) → 400
  * terms (profile constraints binding, OD-M5-17) → 409 duplicate_proposal. All before any write.
  */
-export function createFromProfile(store: Store, p: { actorId: string | null; profileId: string; input: unknown; now: Date }): ProposalOpResult {
+/** M10 (AUTH-M10-B2, §Q.7): a refusal raised by an optional same-transaction link; rolls the whole creation back. */
+class LinkRefusal extends Error {
+  readonly refusal: ProposalOpError;
+  constructor(refusal: ProposalOpError) {
+    super(refusal.error);
+    this.refusal = refusal;
+  }
+}
+
+/**
+ * `link` (M10 rebook and recurrence only; optional, no rule change): runs inside the SAME transaction right after the
+ * proposal row exists, to write the M10 link row. A refusal it returns rolls the whole creation back.
+ */
+export function createFromProfile(
+  store: Store,
+  p: { actorId: string | null; profileId: string; input: unknown; now: Date; link?: (proposal: ProposalRow) => ProposalOpError | null },
+): ProposalOpResult {
+  try {
+    return createFromProfileTx(store, p);
+  } catch (e) {
+    if (e instanceof LinkRefusal) return e.refusal;
+    throw e;
+  }
+}
+
+function createFromProfileTx(
+  store: Store,
+  p: { actorId: string | null; profileId: string; input: unknown; now: Date; link?: (proposal: ProposalRow) => ProposalOpError | null },
+): ProposalOpResult {
   return store.transaction(() => {
     const actor = p.actorId ? store.getAccountState(p.actorId) : undefined;
     if (!actor) return fail('no_persona');
@@ -383,6 +411,10 @@ export function createFromProfile(store: Store, p: { actorId: string | null; pro
     insertRow(store, 'proposals', PROPOSAL_COLUMNS, row);
     insertRevisionAndAcceptance(store, row, 'requester', actor.id, body.terms, p.now);
     audit(store, actor.id, 'proposal_created', { proposal_id: row.id, origin: 'profile', profile_id: profile.id, revision: 1 });
+    if (p.link) {
+      const refusal = p.link(row);
+      if (refusal) throw new LinkRefusal(refusal);
+    }
     return { ok: true, proposal: row, noop: false };
   });
 }

@@ -12,11 +12,15 @@ import { loadProfile, viewerCanBrowseCompanions } from './companions.ts';
 import { sendError } from './orders.ts';
 import { listOwnNotifications } from '../../store/notifications.ts';
 import { readableRecipients } from './recipients.ts';
+import { ownEnforcement, recomputeOnRead } from '../../store/enforcement.ts';
 
 export function meRoutes({ store, now }: AppServices) {
   const me = new Hono<AppEnv>();
 
   me.get('/', (c) => {
+    // M10 (§C.4): an expired action is recomputed on read; writes only when the derived status differs.
+    const first = actingAccount(c.get('session'), store);
+    if (first) recomputeOnRead(store, first.id, now());
     const account = actingAccount(c.get('session'), store);
     const p = account && store.getPersona(account.id);
     if (!account || !p) return c.json({ error: 'no_persona' }, 401);
@@ -37,6 +41,15 @@ export function meRoutes({ store, now }: AppServices) {
       // every request; the discovery and profile routes re-check independently (D1, D4).
       discovery: { orders: canBrowseOrders(account), companions: viewerCanBrowseCompanions(store, account) },
     });
+  });
+
+  // M10 (§C.4, §C.6): own actions in category terms with appeal state; no reporter, signal or moderator data.
+  me.get('/enforcement', (c) => {
+    const first = actingAccount(c.get('session'), store);
+    if (!first) return c.json({ error: 'no_persona' }, 401);
+    if (new URL(c.req.url).searchParams.size > 0) return c.json({ error: 'invalid_query' }, 400);
+    recomputeOnRead(store, first.id, now());
+    return c.json(ownEnforcement(store, first.id, new Date(now())));
   });
 
   me.get('/recipients', (c) => {

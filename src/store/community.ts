@@ -50,6 +50,7 @@ import type { Store } from './db.ts';
 import { assetFacts, ineligibleFor, isoOf, isVersion, newId, onlyKeys, type Refusal, refuse, servableFor } from './media-auth.ts';
 import { accountOfHandle, handleOf, isModerator, pairBlocks } from './messaging.ts';
 import { appendAudit } from './schema.ts';
+import { onReportFiledInTx } from './enforcement.ts';
 
 export type W = { store: Store; caller: string; now: Date };
 const at = (w: { now: Date }, ...floors: string[]) => floors.reduce((m, f) => (f > m ? f : m), isoOf(w.now));
@@ -652,6 +653,8 @@ export function fileContentReport(w: W, v: { clientId: string; kind: 'post' | 'c
       .prepare("INSERT INTO content_reports (id, target_post_id, target_comment_id, reporter_account_id, category, status, client_id, created_at, closed_at, closed_by, outcome) VALUES (?, ?, ?, ?, ?, 'open', ?, ?, NULL, NULL, NULL)")
       .run(id, v.kind === 'post' ? v.id : null, v.kind === 'comment' ? v.id : null, caller, v.category, v.clientId, atIso);
     appendAudit(store.db, { actor: caller, operation: 'content_report_filed', detail: JSON.stringify({ id, category: v.category }), at: atIso });
+    // M10 Batch 2 (§C.5, §Q.5): additive risk-signal hook in the same transaction; the report itself is unchanged.
+    onReportFiledInTx(store, { sourceKind: 'content_report', sourceId: id, reporter: caller, subject: author, category: v.category, t: Date.parse(atIso) });
     return { ok: true, replay: false, id };
   });
 }
@@ -874,6 +877,73 @@ export function decide(w: W, kind: TargetKind, id: string, v: DecideInput): Deci
     appendAudit(store.db, { actor: caller, operation: 'content_decision', detail: JSON.stringify({ id: did, kind: t.kind, target: t.id, action: v.action, reports: reports.length }), at: atIso });
     return { ok: true, target: targetOf(store, t.kind, t.id)! };
   });
+}
+
+/**
+ * M10 Batch 2 (AUTH-M10-B2; M10_PLAN.md §C.6, §Q.6, I-12): the restore of a REVERSED appeal of an M09 `remove`
+ * decision, inside the caller's (appeal) transaction, ONLY after revalidation. Every check runs before any write;
+ * on any failure nothing is written and the reason category is returned (the appeal then records
+ * `reversed_restore_blocked`). A newer valid decision is never overridden. The moderator must be the appeal's
+ * independent decider and not involved in the content (checked here again). The restore itself is the accepted
+ * M09 `restore` decision: a `content_decisions` row, the status change and the author's notice.
+ */
+export type RestoreBlock = 'superseded' | 'version_changed' | 'target_deleted' | 'screening' | 'media_unauthorized' | 'author_suspended';
+export function restoreAfterAppealInTx(store: Store, p: { moderator: string; decisionId: string; t: number }): { ok: true } | { ok: false; reason: RestoreBlock } {
+  if (!store.db.isTransaction) throw new Error('restoreAfterAppealInTx must run inside the caller\'s transaction');
+  const d = store.db.prepare('SELECT * FROM content_decisions WHERE id = ?').get(p.decisionId) as
+    | { id: string; target_post_id: string | null; target_comment_id: string | null; target_version: number; action: string; created_at: string }
+    | undefined;
+  if (!d || d.action !== 'remove') return { ok: false, reason: 'superseded' };
+  const kind: TargetKind = d.target_post_id !== null ? 'post' : 'comment';
+  const id = (d.target_post_id ?? d.target_comment_id)!;
+  const t = targetOf(store, kind, id);
+  // 4. the target still exists and is not author-deleted (a comment of a deleted post is gone with it).
+  if (!t || t.status === 'deleted') return { ok: false, reason: 'target_deleted' };
+  if (contentInvolved(store, t).has(p.moderator)) return { ok: false, reason: 'superseded' }; // never reached: the caller checks first
+  // 1–2. the appealed removal is still the effective decision: nothing decided after it.
+  const col = kind === 'post' ? 'target_post_id' : 'target_comment_id';
+  const later = store.db.prepare(`SELECT 1 FROM content_decisions WHERE ${col} = ? AND id <> ? AND created_at >= ?`).get(id, d.id, d.created_at);
+  if (later !== undefined || t.status !== 'removed') return { ok: false, reason: 'superseded' };
+  // 3. the version the removal produced is unchanged.
+  if (t.version !== d.target_version + 1) return { ok: false, reason: 'version_changed' };
+  // 6. current screening: any rule match keeps it hidden (a held result is never restored by an appeal).
+  if (screenCommunityText(bodyOf(store, t)).outcome !== 'pass') return { ok: false, reason: 'screening' };
+  // 7. live media authorization for every pinned asset; a media-withdrawn post stays withdrawn.
+  if (kind === 'post' && !mediaLiveOk(store, t)) return { ok: false, reason: 'media_unauthorized' };
+  // 8. the author is not under an active suspension.
+  const susp = store.db
+    .prepare(
+      `SELECT 1 FROM enforcement_actions a WHERE a.subject_account_id = ? AND a.kind = 'suspension' AND (a.ends_at IS NULL OR a.ends_at > ?)
+         AND NOT EXISTS (SELECT 1 FROM enforcement_lifts l WHERE l.action_id = a.id)`,
+    )
+    .get(t.author, isoOf(new Date(p.t)));
+  if (susp !== undefined) return { ok: false, reason: 'author_suspended' };
+  const atIso = at({ now: new Date(p.t) }, t.created_at, kind === 'post' ? t.post.updated_at : commentRow(store, t.id)!.updated_at, d.created_at);
+  const did = newId('cd');
+  store.db
+    .prepare(
+      'INSERT INTO content_decisions (id, target_post_id, target_comment_id, target_version, moderator_account_id, action, reason_code, finding, ack_codes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run(did, kind === 'post' ? id : null, kind === 'comment' ? id : null, t.version, p.moderator, 'restore', null, null, '[]', atIso);
+  store.db.prepare(`UPDATE ${kind === 'post' ? 'community_posts' : 'post_comments'} SET status = 'visible', version = version + 1, updated_at = ? WHERE id = ?`).run(atIso, id);
+  const target = { post: kind === 'post' ? id : null, comment: kind === 'comment' ? id : null };
+  notify(store, { recipient: t.author, kind: 'content_restored', actor: null, ...target, key: dedupKey.restored(did), at: atIso });
+  if (kind === 'comment') notifyComment(store, commentRow(store, id)!, atIso);
+  appendAudit(store.db, { actor: p.moderator, operation: 'content_decision', detail: JSON.stringify({ id: did, kind, target: id, action: 'restore', reports: 0, appeal: true }), at: atIso });
+  return { ok: true };
+}
+
+/** The appeal-independence set of an M09 decision's target (contentInvolved), for the appeal queue. */
+export function contentDecisionInvolved(store: Store, decisionId: string): Set<string> | null {
+  const d = store.db.prepare('SELECT target_post_id, target_comment_id, moderator_account_id FROM content_decisions WHERE id = ?').get(decisionId) as
+    | { target_post_id: string | null; target_comment_id: string | null; moderator_account_id: string }
+    | undefined;
+  if (!d) return null;
+  const kind: TargetKind = d.target_post_id !== null ? 'post' : 'comment';
+  const t = targetOf(store, kind, (d.target_post_id ?? d.target_comment_id)!);
+  const out = t ? contentInvolved(store, t) : new Set<string>();
+  out.add(d.moderator_account_id);
+  return out;
 }
 
 export { STORABLE_RULE_IDS };
