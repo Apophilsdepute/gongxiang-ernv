@@ -1,5 +1,22 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — M10 BATCH 2 FORMALLY ACCEPTED (ACC-M10-B2); BATCH 3 T0 COMPLETE (AUTH-M10-B3-T0, 2026-12-05, Beijing time) — STOPPED AT THE T0 GATE. NO BATCH 3 IMPLEMENTATION.**
+
+- **Accepted (ACC-M10-B2):** implementation `7eb2023`, documentation head `0dfb27f`; Vitest 2495, Playwright 432; CI `47491667892` and `47493392851` passed on attempt 1. D-M10-B2-1 accepted; **D-M10-B2-2 conditional**; D-M10-B2-3 accepted under its earlier authorization; L-M10-B2-2 and all inherited limitations keep their dispositions; N131–N134 deferred (not satisfied, not cancelled). The Batch 2 local-Playwright exception and the follow-up's environment-only browser-build link (headless shell build 1243 vs 1255) are recorded as they happened. **Windows smoke has not run on any M10 code; it is not reported as passed.** `main` = `5c97471` (unchanged).
+- **G1–G5 approved in principle** for the Batch 3 scope, subject to T0 verification.
+- **T0 (report `docs/engineering/M10_BATCH3_REPORT.md` §0):** G1–G5 verified against the repository with exact contracts; backend and frontend allowlists; a requirement → API → screen → authorization → test map; the verification plan (Playwright expected 476, Windows smoke 42 from the manual dispatch only); the guided-demo path on the accepted demo mechanisms. The commit that adds this paragraph is documentation only and is the Batch 3 rollback point.
+- **Decisions required:**
+  - **T0-B3-Q1:** a superseded removal can still be appealed; recommend one shared eligibility predicate for `fileAppeal`, G2 and G3 (a store correction).
+  - **T0-B3-Q2:** where the companion finds Leave; recommend B (a companion-only `GET /api/recurring-plans/offers` returning plan references and proposal ids only).
+  - **T0-B3-Q3:** confirm no OPS enforcement screen in M10.
+  - **T0-B3-Q4:** acknowledge the accepted-Playwright locator risk and the stop-not-edit rule.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; L-M10-B1-1, L-M10-3; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE — REQUIRED BEFORE REAL PUBLIC OPERATION. AI REVIEW DOES NOT SUBSTITUTE FOR IT.**
+- **NOT authorized:** Batch 3 implementation; schema, fixture or accepted-test changes; visual, mascot or photographic integration; rewards; external integrations; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** the owner's Batch 3 implementation authorization with Q1–Q4.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 BATCH 2 CONDITIONALLY ACCEPTED (ACC-M10-B2-CONDITIONAL); FOLLOW-UP COMPLETE (AUTH-M10-B2-FOLLOWUP, 2026-12-05, Beijing time); AWAITING FINAL ACC-M10-B2 AND AUTH-M10-B3.**
 
 - **Accepted (conditional):** the engineering evidence, D-M10-B2-1, D-M10-B2-3; L-M10-B2-1, 3, 4, 5 and 6 (classroom scope). **D-M10-B2-2 and L-M10-B2-2 remain conditional.** Recorded exception: the final Batch 2 local Playwright run preceded the review fixes; final-code CI supplied the browser verification (not a change to the sequential gate procedure).
