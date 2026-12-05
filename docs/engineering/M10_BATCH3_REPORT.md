@@ -158,3 +158,54 @@ This is a documentation-only checkpoint. No Batch 3 code, test, schema or fixtur
 - rewards; external integrations; deployment;
 - a PR, a merge or any change to `main`;
 - any access to the owner's Windows installations, databases or backups.
+
+### 0.10 T0 resolution (AUTH-M10-B3-T0-RESOLUTION, AUTH-M10-B3, 2026-12-05, Beijing time)
+
+Rollback checkpoint `4af101f` (CI `47495723911` passed); `main` = `5c97471` (preserved). This section is recorded before any Batch 3 implementation, as the authorization requires.
+
+**Q1 — approved (store correction).**
+- One shared eligibility predicate in `src/store/appeals.ts`, used by `fileAppeal` (inside its `transactionStrict`, re-read after the body), by G2 (`own.removal` in `reviewViewFor`) and by G3 (`GET /api/appeals/eligible`).
+- Eligible only if: the decision exists and is a removal; the caller is its subject (author); it is still the **effective** decision on its target (no later decision on the same post, comment or review, so a superseded or overturned removal is not eligible); it is inside the 14-day window; no appeal exists for it.
+- Ownership, deadline, duplicate-appeal, target-kind and authorization rules are preserved. Discovery is never authorization: `fileAppeal` re-evaluates the predicate at submission.
+- Enforcement-action appeals keep §Q.6 (expired or lifted actions remain appealable, record-only reversal).
+- No existing appeal row is rewritten; no new appeal state.
+- Regression tests: superseded decision, overturned removal, expired deadline, unrelated author, duplicate appeal, eligibility changing between discovery and submission.
+
+**Q2 — Option B approved.**
+- New companion-only `GET /api/recurring-plans/offers` in `src/server/routes/recurring.ts` (registered before `/:id`), backed by a read in `src/store/repeat.ts`.
+- Response: `{ offers: [{ proposal_id, plan_ref }] }` for the caller's own offered instances on plans that are currently `active` and of which the caller is the companion. Nothing else: no schedule, recipient, owner, family or plan pattern data, no other companion's offers.
+- Inactive plans produce no entry, so no Leave action is shown for them. The proposal screen shows Leave whenever the proposal appears in this list, whatever the entry point (notification, 我的协商 or a direct link). Leave uses the existing `POST /api/recurring-plans/:id/leave`, which revalidates on the server.
+- Positive and adversarial tests (owner, other companion, guest, moderator, ended plan, leak scan).
+
+**Q3 — no new OPS enforcement screen; plan references:**
+
+| Plan reference | Requirement | Disposition |
+|---|---|---|
+| §C.4 lines 185–186, OD-M10-16, §Q.7 line 892 | OPS account-status writes through the ledger; clear lifts only `ops_simulated`; `still_restricted` | **Satisfied** by existing authorized functionality (Batch 2: `m10-b2-http.test.ts` "OPS account-status", migration tests). Batch 3 adds one test variant: an OPS clear while a **human suspension** is active reports `still_restricted: true` (N91–N95 coverage was for a temporary restriction only). |
+| §C.4 line 184, N95 | Inherited restriction converted and not silently cleared | **Satisfied** (Batch 1 migration tests). |
+| §C.8 line 281 | "OPS mutations use `operatorGeneration`" | **Satisfied for every OPS mutation M10 adds: none.** The accepted `/api/ops/account-status` keeps its inherited contract without generation binding (AUTH-M10-B1 T0-Q1, L-M10-B1-1). |
+| §Q.7 line 927 | "New OPS enforcement controls use `operatorGeneration`" | A conditional rule, not a mandate. §E.4 (API), §H (screens) and §J (batches) define no OPS enforcement endpoint or screen. **Outside the intended M10 implementation scope**; no requirement is deferred or cancelled. |
+| §C.8 line 283 race "the OPS clear versus a moderator suspension" | | Covered by the composition rule (recompute inside the transaction); Batch 3 adds the variant test above. |
+
+No contradiction with a mandatory accepted requirement was found. OPS persona switching, clock controls, reset and the moderator enforcement workflow are preserved unchanged.
+
+**Q4 — acknowledged.** New elements use `data-testid` and scoped classes; 375 px without horizontal overflow, clipped actions, inaccessible controls or obstructed navigation. The accepted Playwright suite runs at the integration checkpoints (after the backend, after the screens, after the E2E tests). A failing accepted test is investigated (functional regression, selector collision or environment) and **never edited**; the batch stops and reports it.
+
+**Final backend allowlist:**
+- `src/store/appeals.ts` (Q1 predicate; G3 listing);
+- `src/store/reviews.ts` (G1, G2);
+- `src/store/enforcement.ts` (G4 `evidence_candidates`);
+- `src/store/account-notices.ts` (G5);
+- `src/store/community.ts` (read-only effective-decision export for Q1, only if needed);
+- `src/store/repeat.ts` (Q2 read);
+- `src/server/routes/appeals.ts` (`GET /eligible`);
+- `src/server/routes/recurring.ts` (`GET /offers`).
+No other server file; the routes are already registered in `app.ts` (no change there).
+
+**Final frontend allowlist:** as §0.4, plus `src/client/screens/Negotiation.tsx` also carrying the companion's Leave action (Q2) in addition to the policy link. `NotificationCenter.tsx`, `notification-center.ts` as §0.4.
+
+**Tests and documents:** as §0.4.
+
+**Requirement mapping:** §0.5 stands, with these rows updated: "Companion leave (G5)" → API: notice target and `GET /api/recurring-plans/offers` (Q2); screen: the proposal view from any entry point; tests: G5 and Q2 contracts, E4. "Appeals (G2, G3)" → authorization: the shared Q1 predicate, revalidated in the `fileAppeal` transaction. "OPS enforcement" → Q3 table above.
+
+**Exclusions unchanged:** broader visual integration, mascot, photographic assets, rewards and coupons, new seeded demo records, schema or fixture changes, unrelated refactoring, external integrations, deployment, a PR, a merge or any change to `main`.
