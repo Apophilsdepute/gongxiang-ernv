@@ -1,6 +1,6 @@
 # M10 security notes — favorites, recurrence, reviews, enforcement and appeals (classroom prototype)
 
-**Scope:** M10 Batches 1–3 on `claude/clever-wozniak-xqrc94` (Batches 1–3 accepted: ACC-M10-B1, ACC-M10-B2, ACC-M10-B3; owner W1–W10 PASS (WIN-M10-EVID); M10 accepted (ACC-M10, classroom scope); not merged). Isolated, fictional, local-only classroom prototype. **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.** These notes are not production security certification.
+**Scope:** M10 Batches 1–3 on `claude/clever-wozniak-xqrc94` (Batches 1–3 accepted: ACC-M10-B1, ACC-M10-B2, ACC-M10-B3; owner W1–W10 PASS (WIN-M10-EVID); M10 accepted (ACC-M10, classroom scope); merged into `main` (MERGE-M10, `8f0a8e8`)). Isolated, fictional, local-only classroom prototype. **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.** These notes are not production security certification.
 
 ## 1. Trust boundaries
 - **Identity:**
