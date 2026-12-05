@@ -391,3 +391,5 @@ button.m9-queue-item { width: 100%; text-align: left; background: none; border: 
 .m9-auth { gap: 8px; }
 .m9-auth > span { min-width: 0; overflow-wrap: anywhere; }
 a.seg-item { text-align: center; text-decoration: none; color: inherit; }
+/* M10 Batch 3: an M10 restriction shows the long English status badge on 我的; let it wrap inside its row at 375 px. */
+[data-testid='verification'] .row > .badge { white-space: normal; text-align: right; min-width: 0; }
