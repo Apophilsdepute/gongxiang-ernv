@@ -126,3 +126,118 @@ Neither question needs an accepted-test edit or any other schema change. Under O
 ### 0.6 Not authorized until the decisions
 
 Batch 2 implementation; schema, fixture or accepted-test changes; Batch 3; rewards; visual integration; external integrations; deployment; a PR, a merge or any change to `main`. All inherited limitations, the Windows payment HTTP 500 (FC-B2-1), L-M9-5, L-M8-17 and L-B2-2 OPEN, and CR-012 remain binding.
+
+## 1. Batch 2 implementation (AUTH-M10-B2, AUTH-M10-B2-T0-RESOLUTION, 2026-12-05, Beijing time)
+
+### 1.1 Decisions applied
+
+- **T0-B2-Q1 = Option B.** Published-order reporting and report-based takedown (OD-M10-28) are deferred to the pre-deployment safety backlog. N131–N134 stay deferred: neither cancelled nor satisfied. The existing M03 screening and moderation are unchanged. Reassess before controlled classroom deployment; implementing it needs a separate authorization.
+- **T0-B2-Q2 = Option A; D-M10-B2-1.** The accepted M05 one-live-direct-request rule and schema are preserved.
+  - The next recurring offer becomes available only when the preceding proposal is no longer live under the existing M05 rules.
+  - Instance states are derived from the **actual** proposal, booking and visit rows, never a stored status.
+  - Expired live proposals are lapsed atomically inside the creation transaction (the accepted `createFromProfile`) before the new proposal is inserted. The plan link re-checks the plan version and the siblings' actual states in that same transaction; a refusal rolls back the whole creation.
+  - A refused offer answers `409 offer_not_yet_available` with `reason` `previous_offer_live` (the plan's own instance) or `live_request_exists` (another live request for the same pair). Batch 3 must explain both reasons in the bilingual UI.
+  - There is no premature lapse, no overlapping outstanding proposal, no automatic booking, no inherited consent and no automatic payment.
+- **D-M10-B2-3 (owner-approved schema correction, 2026-12-05).** The accepted fixture-v10 `rv_insert_guard` failed with `row value misused` on **every** insert. A `CASE` returned an `IN` list, and no Batch 1 test inserted a review. Probing every trigger of all 66 database tables confirmed it was the only compile-level defect.
+  - The correction replaces the `CASE` with two side-specific `NOT IN` tests, preserving the guard's meaning.
+  - No accepted test changed, and the data checksums are unaffected.
+  - Consequence: the closed-world check refuses a fixture-v10 database created before the correction. Only scratch and test databases are known; fixture-v10 was never released to the owner's Windows sandbox.
+- **D-M10-B2-2.** A message report is never materialized as a `risk_signals` row. The accepted N88 invariant holds: an M08 mutation writes no non-M08 row.
+  - Message-report signals are derived on the read side (`signalEvents`) from `message_reports` joined to `messages`, with the same qualification and 7-day deduplication.
+  - Only a threshold effect writes (an enforcement action, review item and notice).
+  - Derived qualification uses the reporter's **current** state and the relationship at the report time (L-M10-B2-2).
+
+### 1.2 Delivered (reconciled allowlist only)
+
+**New stores:**
+- `src/store/enforcement.ts`: recomputation; signals and the report hook; the incident hook with emergency attribution and non-stacking; the reliability scan; the moderator queue, decisions and lifts; the own view.
+- `src/store/repeat.ts`: favorites, rebook and recurring plans.
+- `src/store/reviews.ts`: the window, mutual release, the privacy-screen hold, audiences, reports, moderation and the revalidated restore.
+- `src/store/appeals.ts`: filing, independence and decisions with revalidated restoration.
+- `src/store/account-notices.ts`: one projection for list, count and mark-read.
+
+**New routes:**
+- `favorites.ts`, `recurring.ts`, `reviews.ts`, `appeals.ts`;
+- `mod-enforcement.ts`, `mod-reviews.ts`, `mod-appeals.ts`.
+
+Every M10 read resolves the account through `liveIdentity`. Every write also requires `X-Expected-Generation` and `expected_viewer`.
+
+**Modified files:**
+- `app.ts`: mounts.
+- `ops-m02.ts`: operator recheck after the body read; effective `status` and `still_restricted`.
+- `proposals.ts`: the optional in-transaction `link`.
+- `visits.ts`: the closure hook (review window) and the sweep and clock-advance hook (release, reliability, orphan plans, recompute).
+- `messaging.ts` and `community.ts`: report hooks and the restore export.
+- `db.ts`: ledger-backed `setAccountStatus` and `recomputeAccountStatus`.
+- `notification-center.ts`: account notices merged into services with a stable merge, so the accepted order is unchanged when no account notice exists.
+- `routes/me.ts`: read-time recompute and `GET /api/me/enforcement`.
+- `schema.ts`: D-M10-B2-3 only.
+
+`routes/companions.ts`, booking rules, settlement, payments and fixtures are unchanged.
+
+### 1.3 Owner focus points (verified by tests)
+
+- **Recomputation and precedence:** suspension > temporary_risk > ops_simulated.
+  - Clearing OPS never lifts another restriction (HTTP: `still_restricted: true`).
+  - Expiry restores access with one `restriction_expired` notice; repeated reads write nothing.
+  - A raw restriction with no ledger entry is never turned into access (fail-closed).
+- **No future-dated runtime restrictions:** `starts_at = created_at = t`, with `t` ≥ the high-water time.
+- **Legacy OPS route:** a session that is no longer the operator writes nothing.
+- **Account notices:** the list, `services_unread` and mark-read agree. Another account can neither see nor mark a notice.
+- **Emergency attribution:**
+  - Only a client-side reporter's urgent, blocking `safety_concern`/`conduct_concern` incident restricts that booking's companion. The reporter is never restricted.
+  - Companion-filed, routine and other-category incidents go to human review only.
+  - Non-stacking holds across bookings and under three parallel filers (one action).
+- **Substantiated evidence:** an open incident, an unknown id or the subject's own complaint is refused (`422 evidence_required`). An incident attributed to the subject is accepted (review M2).
+- **Historical conflicts:** reporters, booking parties, the deciding moderator and every moderator who decided the matter (review L1) are excluded from queue reads and decisions.
+- **Appeal restoration safeguards:**
+  - Superseded, version, eligibility, current screening (privacy included) and author-suspension checks run before any restore.
+  - A blocked restore is recorded as `reversed_restore_blocked`.
+  - An expired action is reversed record-only (`overturned`).
+  - The window closes at imposition + 14 days.
+- **D-M10-B2-1:** one live proposal under four parallel offer-next racers; atomic lapse; the two refusal reasons.
+
+### 1.4 Evidence
+
+- Typecheck and build passed.
+- Vitest **2491/2491**: 2437 accepted plus 54 new, in 5 new files (`m10-b2-enforcement`, `m10-b2-reviews-appeals`, `m10-b2-repeat`, `m10-b2-http`, `m10-b2-race`) and 2 new support files (`tests/support/m10.ts`, `tests/support/m10-race-worker.ts`). No accepted test changed.
+- Playwright **432/432** locally on `5879e47`. The later review fixes (`d0aab1d`) change server stores only; Linux CI reruns the full suite.
+- Push CI on tested code `d0aab1d`: see §1.7.
+
+### 1.5 Independent AI review (one focused code and security review)
+
+No Critical or High findings.
+
+**M1 — fixed defensively (not reachable today).** A review restored on appeal could be published one-sidedly inside the window. Restoring a never-released review now requires that no dispute is open and that either the window has ended or the counterpart holds a sealed review; in the counterpart case both release together. Otherwise the restore is blocked as `not_eligible` (L-M10-B2-4). With the deterministic screen, a held review stays held under current screening, so its restoration is already blocked as `screening`; no test can reach this path today.
+
+**M2 — fixed (store).** Incident evidence must be attributed to the subject and never be their own report. The SQL guard stays the looser backstop (L-M10-B2-5).
+
+**L1 — fixed with a test.** Appeal independence now excludes every moderator who decided the matter.
+
+**Recorded, not fixed:**
+- **L2:** derived qualification uses the reporter's current state (L-M10-B2-2).
+- **L3:** a companion leaving a plan withdraws, rather than declines, its open offer. The audit shows a system end with reason `recurring_plan_ended` (L-M10-B2-3).
+- **L4:** per-request query cost of moderator reads and report filing; classroom scale only (L-M10-B2-6).
+- **I1:** a reporter's restriction status is read as stored (fresh after recomputation).
+
+### 1.6 Deviations and limitations for owner decision (ACC-M10-B2)
+
+**Deviations:** D-M10-B2-1, D-M10-B2-2, D-M10-B2-3 (above).
+
+**Limitations:**
+- **L-M10-B2-1:** published-order reporting deferred (N131–N134; Q1 = B).
+- **L-M10-B2-2:** derived message-signal qualification uses the reporter's current state.
+- **L-M10-B2-3:** a companion leaving a plan withdraws (not declines) the open offer.
+- **L-M10-B2-4:** a never-released review whose removal is reversed before release is due is not restored (`not_eligible`); double-blind takes precedence.
+- **L-M10-B2-5:** the SQL evidence guard is looser than the store rule.
+- **L-M10-B2-6:** classroom-scale query cost.
+
+**Inherited, still binding:** L-M10-B1-1 and L-M10-3; the Windows payment HTTP 500 (FC-B2-1); L-M9-5, L-M8-17 and L-B2-2 OPEN; CR-012.
+
+### 1.7 CI
+
+- Push CI on `d0aab1d`: _pending_.
+
+### 1.8 Not authorized
+
+ACC-M10-B2 is a separate owner decision. Also not authorized: Batch 3, rewards, redesign, external integrations, deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
