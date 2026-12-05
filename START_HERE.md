@@ -1,5 +1,20 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — M10 BATCH 2 CONDITIONALLY ACCEPTED (ACC-M10-B2-CONDITIONAL); FOLLOW-UP COMPLETE (AUTH-M10-B2-FOLLOWUP, 2026-12-05, Beijing time); AWAITING FINAL ACC-M10-B2 AND AUTH-M10-B3.**
+
+- **Accepted (conditional):** the engineering evidence, D-M10-B2-1, D-M10-B2-3; L-M10-B2-1, 3, 4, 5 and 6 (classroom scope). **D-M10-B2-2 and L-M10-B2-2 remain conditional.** Recorded exception: the final Batch 2 local Playwright run preceded the review fixes; final-code CI supplied the browser verification (not a change to the sequential gate procedure).
+- **Follow-up tested code:** `7eb2023` on `claude/clever-wozniak-xqrc94`; `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH2_REPORT.md` §2. The commit that adds this paragraph is documentation only.
+- **Item 1:** a held review is no longer suspension evidence (only a human removal that is still effective is); a cited M09 removal must still be effective; the cited evidence's own historical conflict rule applies to the deciding moderator.
+- **Item 2:** derived message-report signals qualify only through a booking created no later than the report, or a conversation whose current acceptance was decided no later than the report; the reporter's own state is still current-state (L-M10-B2-2).
+- **Evidence:** typecheck and build passed; Vitest **2495/2495** (2491 + 4 new); Playwright **432/432**; push CI `47491667892` passed on attempt 1. No schema, fixture or accepted-test change.
+- **Batch 3 contract preflight (§2.5):** gaps G1–G5 with exact proposed allowlists (review id for the subject companion, own removal decisions, eligible-appeal listing, moderator evidence candidates, the companion's recurring-offer navigation); public reviews stay anonymous.
+- **Still binding:** the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16); L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11; O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred; L-M10-B1-1, L-M10-3; N131–N134 deferred; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE UNDER CR-012 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** Batch 3 (including G1–G5); rewards; redesign; external integrations; deployment; a PR, a merge or any change to `main`; any access to the owner's Windows installations, databases or backups.
+- **Next:** final ACC-M10-B2 and AUTH-M10-B3 (separate owner decisions).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 BATCH 2 IMPLEMENTED AND VERIFIED (AUTH-M10-B2, AUTH-M10-B2-T0-RESOLUTION, 2026-12-05, Beijing time); PRESENTED FOR ACC-M10-B2; NOT ACCEPTED. ACC-M10-B1 remains valid.**
 
 - **Tested code:** `d0aab1d` on `claude/clever-wozniak-xqrc94` (T0 rollback point `70ea71c`); `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH2_REPORT.md` §1. The commit that adds this paragraph is documentation only.

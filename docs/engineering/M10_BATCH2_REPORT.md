@@ -298,4 +298,4 @@ Gaps (proposed for AUTH-M10-B3; no client-side identifiers, nothing private expo
 The Batch 3 client files (`src/client/**` for the review, appeal, enforcement, recurring and notification screens) are a separate Batch 3 allowlist, not proposed here.
 
 ### 2.6 CI
-- _pending_
+- Push CI `47491667892` on `63e746d` (code identical to `7eb2023`; documentation only on top) **passed on attempt 1**: Linux (typecheck, build, Vitest 2495, Playwright 432) and Windows unit; Windows smoke skipped on push.
