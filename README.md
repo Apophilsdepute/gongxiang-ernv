@@ -38,3 +38,7 @@ npm run test:e2e
 ```
 
 Stack: TypeScript, Hono, Preact, Vite, built-in `node:sqlite` (Node 24), Vitest, Playwright.
+
+## Copyright
+
+青助助 (formerly 共享儿女). All rights reserved; the source is visible for reference only. See [`NOTICE.md`](NOTICE.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The artist retains copyright in the artwork. This is a fictional, local-only classroom prototype; visibility does not authorize deployment or real-world operation.

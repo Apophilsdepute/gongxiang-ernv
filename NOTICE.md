@@ -1,0 +1,38 @@
+# Copyright and usage notice
+
+青助助 (formerly 共享儿女)
+
+Copyright © 2026 the 青助助 project owner. All rights reserved.
+
+## Project-owned material
+
+This applies to the project-owned source code, tests, documentation, designs and data in this repository. It is published for viewing and reference only.
+
+- No licence is granted to use, copy, modify, merge, publish, distribute, sublicense or sell it, in whole or in part, beyond what the GitHub Terms of Service require for public repositories (viewing and forking on GitHub).
+- Making this repository public is not an open-source licence.
+
+## Third-party material
+
+Third-party components keep their own licences and copyright notices. Nothing in this notice restricts or replaces any right those licences grant.
+
+- **Files included in this repository:** see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- **npm dependencies:** these are not included in the repository. They are installed from the npm registry under their own licences, as listed in `package-lock.json` and in each package.
+
+## Artist-owned artwork and branding
+
+Artwork, mascot designs and branding created by the project's artist are **not** covered by this notice. The artist retains her copyright in them.
+
+- **Permission:** the artist has agreed to their inclusion in this public repository. Approved runtime artwork and mascot assets may be added during the visual integration phase. Each will carry the artist's attribution.
+- **No reuse by third parties:** public visibility of the repository grants no one else permission to reuse, copy, modify or redistribute the artwork.
+- **No modification:** the artist's original designs may not be modified without authorization.
+- **Source files:** source PSD files and other production assets are not distributed here unless separately authorized.
+- **Obsolete designs:** only the newly approved artistic branding may be used. Earlier AI-generated logos and mascot designs are obsolete and must not be used.
+
+This permission does not cover photographs or any other photographic assets, which remain unresolved.
+
+## Status
+
+This repository contains a fictional, local-only classroom prototype that uses synthetic data.
+
+- Making the source visible does not authorize public deployment, real users, real payments, real personal data or any real-world operation.
+- An independent human security and privacy review has not been performed. It is required before any real public operation.
