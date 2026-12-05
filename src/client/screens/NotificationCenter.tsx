@@ -7,8 +7,9 @@ import { useState } from 'preact/hooks';
 import { errCode, m9ErrorKey, type Page, useM9Live } from '../community.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { mutate } from '../messaging.ts';
-import { type CenterSummary, centerCount, type ServiceItem, type SocialItem, socialKindKey, targetHref, throughOf } from '../notification-center.ts';
+import { type AccountNoticeItem, type CenterSummary, centerCount, type ServiceItem, type SocialItem, socialKindKey, targetHref, throughOf } from '../notification-center.ts';
 import type { ScreenProps } from '../session.ts';
+import { codeKey } from '../m10.ts';
 import { beijingTime, dynKey } from '../visit.ts';
 import { reasonKey } from './Community.tsx';
 import { MessagesSegments } from './Messages.tsx';
@@ -44,7 +45,9 @@ function List({ category, onRead }: { category: 'social' | 'services'; onRead: (
           {items.map((i) => {
             const href = targetHref(i.target);
             const social = category === 'social' ? (i as SocialItem) : null;
-            const label = social ? t(socialKindKey(social.kind)) : t(dynKey(`notice.type.${(i as ServiceItem).type}`, 'notices.label'));
+            // M10 (Batch 3): account notices carry `kind`; the accepted M07 service notices keep `type`.
+            const m10 = !social && typeof (i as Partial<AccountNoticeItem>).kind === 'string' ? (i as unknown as AccountNoticeItem) : null;
+            const label = social ? t(socialKindKey(social.kind)) : m10 ? t(codeKey('n', m10.kind)) : t(dynKey(`notice.type.${(i as ServiceItem).type}`, 'notices.label'));
             const content = (
               <span>
                 <strong>
@@ -54,10 +57,12 @@ function List({ category, onRead }: { category: 'social' | 'services'; onRead: (
                 </strong>
                 {social?.excerpt && <small class="m9-text">"{social.excerpt}"</small>}
                 {social?.reason && <small class="muted">{t('m9.reasonPrefix')}{t(reasonKey(social.reason))}</small>}
+                {m10?.detail.reason && <small class="muted">{t('m9.reasonPrefix')}{t(codeKey('reason', m10.detail.reason))}</small>}
+                {m10?.detail.outcome && <small class="muted">{t(codeKey('outcome', m10.detail.outcome))}</small>}
                 <small class="muted">{beijingTime(i.at)}</small>
               </span>
             );
-            const attrs = { 'data-testid': 'center-item', 'data-id': i.id, 'data-kind': social ? social.kind : (i as ServiceItem).type, 'data-read': String(i.read) };
+            const attrs = { 'data-testid': 'center-item', 'data-id': i.id, 'data-kind': social ? social.kind : m10 ? m10.kind : (i as ServiceItem).type, 'data-read': String(i.read) };
             return href ? (
               <a class="list-item" key={i.id} href={href} {...attrs} onClick={() => !i.read && void read({ ids: [i.id] })}>
                 {content}

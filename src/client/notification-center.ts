@@ -4,7 +4,15 @@
 import type { MessageKey } from './i18n.ts';
 import { hrefFor } from './router.ts';
 
-export type Target = { route: 'post'; id: string } | { route: 'member'; handle: string } | { route: 'booking'; id: string };
+export type Target =
+  | { route: 'post'; id: string }
+  | { route: 'member'; handle: string }
+  | { route: 'booking'; id: string }
+  // M10 (Batch 3; G5): account notices.
+  | { route: 'recurring_plan'; id: string }
+  | { route: 'recurring_offer'; proposal_id: string; plan_ref: string | null }
+  | { route: 'enforcement' }
+  | { route: 'appeal'; id: string };
 export type SocialItem = {
   id: string;
   kind: string;
@@ -16,6 +24,8 @@ export type SocialItem = {
   read: boolean;
 };
 export type ServiceItem = { id: string; booking_id: string; type: string; at: string; read: boolean; target: Target };
+/** M10 (Batch 3): an account notice in the services list (`kind` instead of the M07 `type`). */
+export type AccountNoticeItem = { id: string; kind: string; at: string; read: boolean; target: Target | null; detail: Record<string, string | null> };
 export type CenterSummary = { viewer: string; social_unread: number; services_unread: number; messaging: { unread_total: number; requests_incoming: number }; rewards_unread: number };
 
 const SOCIAL_KINDS = ['post_liked', 'post_commented', 'comment_replied', 'new_follower', 'post_media_withdrawn', 'content_held', 'content_removed', 'content_approved', 'content_restored'] as const;
@@ -32,6 +42,15 @@ export function targetHref(target: Target | null | undefined): string | null {
       return ok(target.handle, /^mb-[0-9a-f]{16}$/) ? hrefFor('member', target.handle) : null;
     case 'booking':
       return ok(target.id, /^bk-[0-9a-f]{16}$/) ? hrefFor('booking', target.id) : null;
+    // M10 (Batch 3): G5 — the companion's offer opens the accepted M05 proposal view (which applies its own rules).
+    case 'recurring_plan':
+      return ok(target.id, /^rp-[0-9a-f]{16}$/) ? hrefFor('plan', target.id) : null;
+    case 'recurring_offer':
+      return ok(target.proposal_id, /^ng-[0-9a-f]{16}$/) ? hrefFor('proposal', target.proposal_id) : null;
+    case 'enforcement':
+      return '#/enforcement';
+    case 'appeal':
+      return ok(target.id, /^ap-[0-9a-f]{16}$/) ? hrefFor('appeal', target.id) : null;
     default:
       return null;
   }

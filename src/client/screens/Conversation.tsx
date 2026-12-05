@@ -15,6 +15,7 @@ import { type BookingThread, bodyLength, BODY_MAX, type Message, mutate, newClie
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { beijingTime } from '../visit.ts';
+import { PolicyLink } from './Policy.tsx';
 
 type Outgoing = { cmid: string; body: string; cap: Capture; state: 'sending' | 'failed' };
 const errOf = (data: unknown) => (data as { error?: string } | null)?.error;
@@ -245,6 +246,8 @@ export function Conversation({ threadId }: ScreenProps & { threadId: string }) {
         </button>
       )}
       {note && <p class="error" role="alert" data-testid="conv-note">{note}</p>}
+      {/* M10 (Batch 3): the platform rules (booking chat only). */}
+      {view.thread.kind === 'booking' && <PolicyLink />}
     </>
   );
 }

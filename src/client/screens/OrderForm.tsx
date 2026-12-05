@@ -21,6 +21,7 @@ import { DURATION_CHOICES, EMPTY_FORM, type FormState, formFromOrder, payloadFro
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { OrderDenied, type OrderView } from './orderViews.tsx';
+import { PolicyLink } from './Policy.tsx';
 
 type RecipientItem = { id: string; display_name: string; relation: string; can_act: boolean };
 type Saved = { id: string; revision: number; status: string };
@@ -330,6 +331,8 @@ export function OrderForm({ orderId, refreshSession }: ScreenProps & { orderId: 
           </>
         )}
       </div>
+      {/* M10 (Batch 3): the platform rules. */}
+      <PolicyLink />
     </form>
   );
 }

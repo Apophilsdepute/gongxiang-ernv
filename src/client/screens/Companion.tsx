@@ -15,6 +15,8 @@ import { useLive } from '../live.ts';
 import { codeLabel } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
 import { DiscoverDenied, ProfileBody } from './discoverViews.tsx';
+import { FavoriteToggles } from './Favorites.tsx';
+import { PublicReviews } from './Review.tsx';
 import { defaultProfilePrice, parseYuan, profileStartTimes } from '../negotiation.ts';
 import { DurationPrice, TermsFormShell, UncertainNotice, useCreateFlow } from './negotiationViews.tsx';
 
@@ -44,6 +46,9 @@ export function CompanionProfile({ profileId, refreshSession }: ScreenProps & { 
         <ProfileBody p={live.data} />
         <p class="muted">{t('price.illustrative')}</p>
       </div>
+      {/* M10 (Batch 3): favorites and the anonymous public reviews (server-scoped; ≥3 released reviews). */}
+      <FavoriteToggles profileId={live.data.profile_id} />
+      <PublicReviews profileId={live.data.profile_id} />
       <RequestPanel p={live.data} />
       <a class="btn secondary" href="#/discover">
         {t('listing.back')}

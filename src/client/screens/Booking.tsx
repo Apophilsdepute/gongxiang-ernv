@@ -38,6 +38,7 @@ import { codeLabel } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
 import { BookingBanner, bookingError, venueLabel } from './bookingViews.tsx';
 import { hasM07, isOlder, type M07Booking } from '../visit.ts';
+import { M10BookingPanel } from './RecurringPlan.tsx';
 import { OpsBookingTools } from './OpsVisits.tsx';
 import { VisitPanel } from './VisitPanel.tsx';
 import { startText, yuan } from './negotiationViews.tsx';
@@ -390,6 +391,8 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
           </div>
         </div>
       )}
+      {/* M10 (Batch 3): review, book again and make recurring; each shown only when the server's own read allows it. */}
+      {bookingId && <M10BookingPanel bookingId={bookingId} />}
       {/* M08 (Batch 3): entry to the booking chat; the server decides who may read, send or create it. */}
       {bookingId && (
         <a class="btn secondary" href={`#/booking-chat/${bookingId}`} data-testid="bk-chat-link">
