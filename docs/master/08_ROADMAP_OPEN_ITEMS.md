@@ -1,5 +1,44 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — M10 BATCH 3 IMPLEMENTED AND VERIFIED (AUTH-M10-B3-T0-RESOLUTION, AUTH-M10-B3, 2026-12-05, Beijing time); PRESENTED FOR ACC-M10-B3; NOT ACCEPTED. ACC-M10-B1 and ACC-M10-B2 remain valid.**
+
+- **Tested code:** `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`) on `claude/clever-wozniak-xqrc94` (backend `a8f28c6`; T0 rollback point `4af101f`); `main` = `5c97471` (unchanged). Report: `docs/engineering/M10_BATCH3_REPORT.md` §1. The commit that adds this paragraph is documentation only.
+- **Decisions applied:**
+  - Q1: one shared appeal-eligibility predicate, revalidated in the `fileAppeal` transaction; superseded or overturned removals are not eligible.
+  - Q2 = B: companion-only `GET /api/recurring-plans/offers`; Leave from any entry point, revalidated on the server.
+  - Q3: no OPS enforcement screen; plan references classified.
+  - Q4: `data-testid`s and scoped markup; no accepted test edited.
+- **Delivered:**
+  - G1–G5;
+  - the bilingual client: favorites, Book again, recurring plans with the companion's Leave, double-blind reviews and review reports, public reputation, the restriction banner and account status, appeals, the three moderator screens, the platform rules page, entry points and notices;
+  - E1–E11; the guided demo walked through.
+- **Evidence:**
+  - Typecheck and build passed.
+  - Vitest **2512/2512** (2495 + 17).
+  - Playwright **476/476** (432 accepted + 44 new). Local runs used a browser-build substitution (headless shell 1243 for the pinned 1255), so they are not exact pinned-browser verification.
+  - CI:
+    - Push `47511382899` on `a30a3d4` **failed** (E8 [en] mobile, overflow 397 > 375; Playwright 475/476). It stays in the record. Fixed by one scoped style (`28e3fc1`), with no test change.
+    - Push `47514514581` and the single manual dispatch `47516289816` on `28e3fc1` passed on attempt 1: Linux Vitest 2512 and Playwright 476; Windows unit 2512; **Windows smoke 42/42**.
+    - The payment HTTP 500 did not recur in these runs. It is still unresolved.
+- **Review:** one focused independent AI code and security review. H1 (moderator Lift), M1 (selection race), M2 (plan first date), L1, L2 and L4 fixed with tests or mutation checks; L3 and two Info items recorded.
+- **For owner decision (ACC-M10-B3):** deviations D-M10-B3-1…5 (D-M10-B3-1: additive `putBound`/`deleteBound` in `src/client/api.ts`, outside the §0.4 allowlist); limitations L-M10-B3-1…5. Owner runbook `docs/engineering/M10_WINDOWS_RUNBOOK.md` (`C:\gx-m10-sandbox`, port 8800, W1–W10); not executed by the implementing agent.
+- **Still binding:**
+  - the unresolved Windows payment HTTP 500 (FC-B2-1; L-B2-2, B1-L10, L-M8-16);
+  - L-M9-1…9 (**L-M9-5 OPEN**); L3; **L-M8-17 OPEN**; **L-B2-2 OPEN**; B1-L10/B1-L11;
+  - O-05/O-06 OPEN; O-07 open for real operation; M01 AC8 PENDING; OD-M9-42 unresolved; DR-M9-1…6 deferred;
+  - L-M10-B1-1, L-M10-3, L-M10-B2-1…6; N131–N134 deferred; D-M10-B2-2 conditional;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE M10 CLASSROOM PROTOTYPE — REQUIRED BEFORE REAL PUBLIC OPERATION. AI REVIEW DOES NOT SUBSTITUTE FOR IT.**
+- **NOT authorized:**
+  - visual integration, mascot or photographic assets; rewards;
+  - new seeded records; schema, fixture or accepted-test changes;
+  - external integrations; deployment;
+  - a PR, a merge or any change to `main`;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-M10-B3 (a separate owner decision); then owner W1–W10 and final ACC-M10.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — M10 BATCH 2 FORMALLY ACCEPTED (ACC-M10-B2); BATCH 3 T0 COMPLETE (AUTH-M10-B3-T0, 2026-12-05, Beijing time) — STOPPED AT THE T0 GATE. NO BATCH 3 IMPLEMENTATION.**
 
 - **Accepted (ACC-M10-B2):** implementation `7eb2023`, documentation head `0dfb27f`; Vitest 2495, Playwright 432; CI `47491667892` and `47493392851` passed on attempt 1. D-M10-B2-1 accepted; **D-M10-B2-2 conditional**; D-M10-B2-3 accepted under its earlier authorization; L-M10-B2-2 and all inherited limitations keep their dispositions; N131–N134 deferred (not satisfied, not cancelled). The Batch 2 local-Playwright exception and the follow-up's environment-only browser-build link (headless shell build 1243 vs 1255) are recorded as they happened. **Windows smoke has not run on any M10 code; it is not reported as passed.** `main` = `5c97471` (unchanged).

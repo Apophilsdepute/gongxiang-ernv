@@ -209,3 +209,116 @@ No other server file; the routes are already registered in `app.ts` (no change t
 **Requirement mapping:** §0.5 stands, with these rows updated: "Companion leave (G5)" → API: notice target and `GET /api/recurring-plans/offers` (Q2); screen: the proposal view from any entry point; tests: G5 and Q2 contracts, E4. "Appeals (G2, G3)" → authorization: the shared Q1 predicate, revalidated in the `fileAppeal` transaction. "OPS enforcement" → Q3 table above.
 
 **Exclusions unchanged:** broader visual integration, mascot, photographic assets, rewards and coupons, new seeded demo records, schema or fixture changes, unrelated refactoring, external integrations, deployment, a PR, a merge or any change to `main`.
+
+## 1. Batch 3 implementation (AUTH-M10-B3-T0-RESOLUTION, AUTH-M10-B3, 2026-12-05, Beijing time)
+
+Rollback point `4af101f` (T0) and the T0-resolution record `dad80a3` (push CI `47504873134` passed on attempt 1). Backend commit `a8f28c6`; tested code **`28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`)** (client, browser tests and the review fixes in `a30a3d4`, plus the 375 px style fix after push CI `47511382899`, §1.7). `main` = `5c97471` (unchanged). Presented for **ACC-M10-B3**; not accepted.
+
+### 1.1 Delivered
+
+**Backend (`a8f28c6`, final backend allowlist §0.10 only):**
+- **Q1:** one eligibility predicate in `src/store/appeals.ts`, used by `fileAppeal` (re-evaluated inside its `transactionStrict`), by G2 (`own.removal` in `reviewViewFor`) and by G3 (`GET /api/appeals/eligible`). Superseded or overturned removals, closed windows, other authors and duplicates are not eligible. No appeal row is rewritten; no new state. A superseded decision is refused as `invalid_transition` (the existing code).
+- **G1:** the released client review's id, for its subject companion only. **G2:** `own.removal` for the author. **G3:** the eligible-appeal listing. **G4:** `evidence_candidates` on the moderator item (kind, opaque id, category, time; conflict-filtered with the decide rule; no text or reporter). **G5:** the companion's `recurring_offer` notice targets the proposal with an opaque plan reference only.
+- **Q2:** companion-only `GET /api/recurring-plans/offers` → `{ offers: [{ proposal_id, plan_ref }] }` for the caller's own instances on **active** plans.
+- **Q3:** no OPS enforcement screen or endpoint; one added test, an OPS clear during an active human suspension reports `still_restricted: true`.
+
+**Client (bilingual zh/en; the current visual system; scoped `data-testid`s):**
+- `src/client/m10.ts`: typed reads through the M09 identity-bound live read (`viewer` required); writes only through the generation-bound helpers (`X-Expected-Generation` and `expected_viewer`): POST via the accepted `mutate`, PUT and DELETE via `api.putBound` / `api.deleteBound` with the same checks; error mapping (including field-level refusals from the live profile check); `useShownVersion` (writes carry the version the person was shown).
+- Screens: 我的收藏 (`#/favorites`), 定期陪伴 (`#/plans`, `#/plan/<id>`), 评价 (`#/review/<booking>`), 账户状态 (`#/enforcement`), 我的申诉 and 申诉详情 (`#/appeals`, `#/appeal/<id>`), 账户处置审核, 评价审核, 申诉审核 (`#/mod-enforcement`, `#/mod-reviews`, `#/mod-appeals`), 平台规则 (`#/policy`).
+- Entry points: 我的 (restriction banner and five entries), the companion profile (♡ per scope; public reviews), the booking (review link, 再次预约, 设为定期), 审核 (three links), 通知 (M10 notice kinds and targets), the proposal (the companion's Leave, shown only for proposals listed by `/offers`; the policy link), the booking chat and the order form (policy link).
+
+### 1.2 Guided demo (the §0.8 path, walked through on the real UI and APIs)
+- Steps 3–7 are E5, E7, E8, E9, E10 and E11.
+- **Step 1 adaptation:** 王阿姨's Book again is refused live, because 小陈's current profile does not offer mahjong (Path A). The refusal now says so (`m10.errField.category`; asserted in E5). The successful Book again uses 李女士 (Path B, chat; E1).
+- **Step 2:** walked through end to end once, in a temporary browser script that was not committed:
+  - offer instance 1; 小陈 agrees; booking; OPS consent; payment → the instance shows 已预约;
+  - the next offer is available only after the slot (D-M10-B2-1);
+  - instance 2 booked, paid and cancelled → 已取消, and the next offer is available at once;
+  - instance 3 is a fresh request.
+  - E2–E4 cover the UI parts.
+- **Demo-time rule found during the walkthrough:** a visit completed at its arrival time leaves its agreed request live until the slot starts (M05). The plan's next offer and Book again therefore need the demo clock moved past the slot (「跳至结束时间」). The runbook and the browser-test setup do this; no behaviour was changed.
+
+### 1.3 Evidence
+- Typecheck and build passed.
+- Vitest **2512/2512**: 2495 accepted plus 17 new (`m10-b3-contracts`). No accepted test changed.
+- Playwright **476/476** (432 accepted + 44 new: E1–E11 × zh/en × mobile/desktop), on the pre-review client, on `a30a3d4`, and again on the final code `28e3fc1` (`28e3fc1867faed592d798536d0ec489a496c50f0`) after the style fix. Vitest 2512/2512, typecheck and build were also re-run on `28e3fc1`.
+- The accepted suite passed **432/432** at the screens checkpoint, before any new browser test existed. No accepted test, schema, fixture, dependency, workflow or timeout change.
+- `@smoke`: E1, E5 and E9 → 6 mobile executions, so Windows smoke is expected at 36 + 6 = **42**. That figure is reported only from the manual dispatch (§1.7).
+- **Browser environment (local runs):**
+  - Playwright 1.65.1 expects headless shell build 1255. The container provides build 1243 (Chrome for Testing 158.0.8127.88).
+  - The expected path `/opt/pw-browsers/chromium_headless_shell-1255` is a container-only symlink to build 1243, created in the Batch 2 follow-up. No repository change.
+  - Local runs are therefore **not** exact pinned-browser verification. The CI runners install Playwright's own pinned browsers.
+  - Local Node 22.23.5 (the project's Windows target is 24.15+; CI uses the workflow's version).
+
+### 1.4 Independent AI review (one focused code and security review)
+No Critical. No leak or client-side authorization was found; the review confirmed:
+- Q1 revalidation inside the transaction;
+- the `/offers`, G1, G4 and G5 projections;
+- public reviews free of ids;
+- every M10 write identity-bound.
+
+| Finding | Disposition |
+|---|---|
+| **H1** — the moderator's Lift posted the review-item id; it always answered 404 | **Fixed**: Lift addresses the action id (validated as `ea-…`); E8 now lifts the temporary restriction in the UI and checks that the account is active again. |
+| **M1** — a decision that completed after the moderator had re-selected could close and annotate the new selection (the M09 race) | **Fixed** with selection generations (the AUTH-M09-POSTMERGE-FIX-1 rule). E9 now holds the decision's answer while the item is closed and re-opened. Mutation check: with the guard removed, E9 fails. |
+| **M2** — the plan form's "first date" was ignored (the server starts at the next matching weekday) | **Fixed in the client, no contract change**: the form asks for the weekday; the plan page shows the server's next date. |
+| **L1** — writes used the latest polled version, not the one shown | **Fixed** in the plan and moderator-enforcement screens (`useShownVersion`). The first attempt re-captured the stale version after a refresh; E3 caught it, and it was corrected before the final runs. |
+| **L2** — some hrefs were built by hand | **Fixed**: the validating `hrefFor` is used. |
+| **L3** — Leave is offered on any of the companion's instances of an active plan, including closed proposals | **Recorded** (L-M10-B3-2). Leave concerns the plan, not the proposal, and the server revalidates it. |
+| **L4** — raw evidence category codes | **Fixed**: each source's own labels are used. |
+| Info: the listing uses demo `now`, while filing uses the high-water time | **Recorded** (L-M10-B3-3): an item can be listed and then refused at filing; filing is authoritative. |
+| Info: a retry with edited text reuses the `client_id` → generic error | **Recorded** (L-M10-B3-4). |
+
+**Found by the new browser tests (fixed before review):**
+- An appeal from 账户状态 failed: `/api/me/enforcement` carries no `viewer`, so no identity was established. The screen now also reads the viewer-bearing `/api/appeals/eligible` before it offers an appeal.
+- Refusals from the live profile check (`invalid_field`) showed a generic message; they now name the term.
+
+### 1.5 Deviations and limitations for owner decision (ACC-M10-B3)
+**Deviations:**
+- **D-M10-B3-1:** `src/client/api.ts` (outside the §0.4 allowlist) gained two additive generation-bound helpers, `putBound` and `deleteBound`, mirroring `postBound`. The accepted test that allows `fetch(` only in `api.ts` required this; it was not worked around. No existing function changed.
+- **D-M10-B3-2:** the restriction banner is shown on 我的 and 账户状态, not globally in `App.tsx`. This avoids layout and locator risk in accepted screens (Q4).
+- **D-M10-B3-3:** guided-demo step 1 uses 李女士 (Path B) for the successful Book again; 王阿姨's attempt demonstrates the live refusal (§1.2).
+- **D-M10-B3-4:** a recurring plan is created from a completed booking (设为定期), with the weekday, the time and a count chosen in the form. There is no free-standing plan form.
+- **D-M10-B3-5:** complaints use the accepted M07 「报告问题」 visit action; no separate complaint link was added.
+
+**Limitations:**
+- **L-M10-B3-1:** demo time. The next recurring offer and Book again need the slot of the previous agreed request to have started (M05 and D-M10-B2-1); after a visit completed early, the demo clock must be moved (§1.2).
+- **L-M10-B3-2:** Leave appears on closed proposals of an active plan (cosmetic; server-checked).
+- **L-M10-B3-3:** the appeal listing and filing use different demo-time bases (filing authoritative).
+- **L-M10-B3-4:** an edited retry after a network failure shows a generic error.
+- **L-M10-B3-5:** read-only panels embedded in accepted screens (Booking, Companion, Negotiation, 我的) go blank after an identity switch until re-entry. This is fail-closed, with no write exposure.
+
+**Inherited, still binding:**
+- L-M10-B2-1…6, L-M10-B1-1, L-M10-3;
+- the Windows payment HTTP 500 (FC-B2-1);
+- L-M9-5, L-M8-17 and L-B2-2 OPEN;
+- CR-012; N131–N134 deferred.
+
+### 1.6 Owner Windows runbook
+`docs/engineering/M10_WINDOWS_RUNBOOK.md`: `C:\gx-m10-sandbox`, port 8800, W1–W10, from `main` `5c97471` (fixture-v9) to the tested code (fixture-v10). It has not been executed by the implementing agent.
+
+### 1.7 CI
+- **Push CI `47511382899` on `a30a3d4`: FAILED (attempt 1).** It stays in the record.
+  - Linux: Vitest 2512/2512; Playwright **475/476**. One failure: `tests/e2e/m10.spec.ts:252` E8 [en] **mobile**, "horizontal overflow 397 > 375" at the 我的 check (spec line 257).
+  - Windows unit: 2512/2512 passed. Smoke skipped on push.
+  - No rerun.
+- **Cause and correction:**
+  - Cause: the accepted M02 verification card on 我的 shows the account-status badge, which does not wrap. An M10 restriction makes it display "Account restricted (simulated)". Locally that badge already extended 15 px past its row; with the CI runner's fonts it overflowed the page.
+  - Fix: `28e3fc1` adds one scoped rule in `src/client/styles.css`, `[data-testid='verification'] .row > .badge`, which lets the badge wrap inside its row. No test, configuration or accepted-test change.
+  - Re-verified locally on `28e3fc1`: typecheck, build, Vitest 2512/2512, Playwright 476/476.
+- **Push CI `47514514581` on `28e3fc1`: passed on attempt 1.** Linux: Vitest 2512/2512, Playwright 476/476. Windows unit: 2512/2512. Smoke skipped on push.
+- **Single manual dispatch `47516289816` on `28e3fc1`: all three jobs passed on attempt 1.**
+  - Linux: Vitest 2512/2512, Playwright 476/476.
+  - Windows unit: 2512/2512.
+  - **Windows smoke: 42/42** (36 accepted + 6 new).
+  - No HTTP 500 or `server_error` appears in any of the three job logs. The inherited Windows payment HTTP 500 (FC-B2-1) did **not** recur in this run. This is not a fix: it remains unresolved and binding.
+- The CI runners use Playwright's own pinned browsers. This is the pinned-browser verification that the local runs (§1.3) could not provide.
+
+### 1.8 Not authorized
+- ACC-M10-B3 is a separate owner decision.
+- Also not authorized:
+  - visual integration, mascot or photographic assets, rewards;
+  - new seeded records, schema or fixture changes;
+  - external integrations, deployment;
+  - a PR, a merge or any change to `main`;
+  - any access to the owner's Windows installations, databases or backups.
