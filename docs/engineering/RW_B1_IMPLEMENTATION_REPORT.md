@@ -92,6 +92,15 @@
 
 No source-table schema was changed. No payment, settlement, ledger, booking, visit or enforcement file was changed.
 
+**Owner dispositions (AUTH-RW-B1-FINAL-VERIFICATION, 2026-12-06, Beijing time).** D-RW-B1-1…4 are accepted with these conditions. This is not final ACC-RW-B1.
+- **D-RW-B1-1:** moderator approval must correspond to the eligible **current** post revision. The implemented criterion joins the current revision (`r.rev = p.current_rev`) and requires an `approve` decision at or after that revision's creation.
+- **D-RW-B1-2:** the numerical level identifier is an **internal API representation**. RW-B2 must render the approved localized level names.
+- **D-RW-B1-3:** `effective_at` remains **informational only**. Eligibility is decided solely by the rowid marks.
+- **D-RW-B1-4:** reset is **not** represented as a recovery mechanism for an incoherent database.
+- **Info 2:** the recorded guest badge visibility is accepted, subject to all six V1 constraints (C1).
+- **Info 1:** a bounded follow-up is recorded for RW-B2 (§6). It is not authorization to modify the RW-B1 checkpoint.
+- **L-RW-8:** accepted as a **classroom-only runtime dependency**. The watermark regression tests are preserved on both operating systems (Linux and the hosted Windows unit job). No general SQLite rowid-preservation guarantee is claimed.
+
 ## 3. Watermark verification (mandatory; L-RW-8)
 
 **Result: the watermark holds under every supported procedure; no correction is needed.**
@@ -148,7 +157,10 @@ No source-table schema was changed. No payment, settlement, ledger, booking, vis
 | Build | **pass** |
 | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilities** |
 | Playwright (full, local; Chromium 1243 through `PW_CHROMIUM_PATH`, the B1-L1 precedent, not the exact pinned browser) | **476/476** (14.2 min) on the final code, after the review fix. An earlier run was stopped at about 150/476 because it started before the fix; it is not counted |
-| Hosted CI | Runs on the single push of this commit; its result is reported to the owner with this report and recorded at ACC-RW-B1 (no separate documentation-only CI cycle). A hosted Windows failure is preserved, classified and not rerun (`WINDOWS_CI_STABILIZATION_1.md` §6.5) |
+| Hosted CI, push | Run `47635474169` on `1fe6fdc`, attempt 1, **success**: Linux Vitest 2591/2591, build, audit 0, Playwright 476/476; Windows unit 2591/2591 and build; smoke skipped (push) |
+| Hosted CI, manual dispatch (AUTH-RW-B1-FINAL-VERIFICATION, exactly one) | Run `47639980052` on `1fe6fdc` (`head_sha` verified), attempt 1, **success**, all three jobs: Linux Vitest 2591/2591, audit 0, Playwright 476/476 (13.0 min); Windows unit 2591/2591 and build; **Windows smoke 42/42**. No rerun |
+
+**Hosted CI note (AUTH-RW-B1-FINAL-VERIFICATION).** The passing push and dispatch runs on `1fe6fdc` do **not** resolve N51, FC-B2-1 or the earlier Windows timing instability. All five earlier Windows failures and every unresolved finding stay in the record.
 
 No client file other than the four reset strings changed. The M09 notification-centre rewards chip stays as accepted; RW-B2 is not authorized.
 
@@ -178,7 +190,7 @@ One focused independent AI code and security review, performed by an AI agent an
 | Id | Finding | Disposition |
 |---|---|---|
 | Low 1 | The duplicate-text rule compared against the *current* revision of earned posts. An author could edit an earned post and then post its original text again for +10 (within the daily cap) | **Fixed:** the comparison includes every revision of each earned post. Regression test `review Low 1` (fails on the previous code, passes after) |
-| Info 1 | A comment keeps its award eligibility if its parent post is later deleted or removed, while the comment row stays `visible` | Recorded; matches §4.1, which sets no parent-post condition. Owner may add one later |
+| Info 1 | A comment keeps its award eligibility if its parent post is later deleted or removed, while the comment row stays `visible` | Recorded; matches §4.1, which sets no parent-post condition. **Owner disposition (AUTH-RW-B1-FINAL-VERIFICATION): a bounded RW-B2 follow-up.** An ungranted comment reward must require an eligible, visible parent post at grant time. Points already granted are not reversed. This is not authorization to modify the RW-B1 checkpoint, which stays unchanged |
 | Info 2 | `level_badge` is also projected to guests where M09 lets a guest read the post | Recorded; consistent with V1 "visible by default" (OD-RW-6); the owner's hide applies to every viewer |
 
 ## 7. Limitations
@@ -197,6 +209,6 @@ One focused independent AI code and security review, performed by an AI agent an
 - RW-B2 frontend; RW-B3 enrichment; visual integration;
 - checkout redemption; payment changes; functional referral registration;
 - deployment; a PR or merge; reruns;
-- owner Windows verification of the v10 → v11 migration (a separate owner step).
+- owner Windows verification of the v10 → v11 migration (a separate owner step): runbook `RW_B1_WINDOWS_RUNBOOK.md` (R1–R10), with the helper script `rw-b1-owner-check.mjs`. Neither changes the RW-B1 implementation.
 
 No owner Windows installation, database or backup was accessed. **STOP for ACC-RW-B1.**
