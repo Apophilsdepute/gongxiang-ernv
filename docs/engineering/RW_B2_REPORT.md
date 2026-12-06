@@ -331,6 +331,30 @@ The hypothesis in §2.3 is **not** a confirmed diagnosis. It will be tested only
 - **Diagnostic finding:** the authorized instrumentation covers only the M08 worker, so this failure produced no `diag`. The same diagnostic in `tests/support/race-worker.ts`, plus a message on that assertion, would need a separate authorization.
 - The pattern now spans two independent worker suites (M08 messaging and M05 proposals). This is consistent with general write-lock contention on the Windows runner. It remains a hypothesis, not a diagnosis.
 
+### 3.3c M05 worker instrumentation (AUTH-RW-B2-FINAL-EVIDENCE §B; local, **not pushed**)
+
+The eighth failure's underlying exception is **unknown**; it is not classified as `SQLITE_BUSY`.
+
+- `tests/support/race-diag.ts` (new): the shared `diagnose(error, elapsedMs)`, moved unchanged from the M08 worker, which now imports it.
+- `tests/support/race-worker.ts` (M05): records the time of the barrier release and, on an exception, adds `diag` (error type, code, primary code, stage, first application frame, elapsed time) beside the existing `error` and `message`.
+- `tests/integration/proposals-concurrency.test.ts`: an additive failure message on the four no-exception assertions, printing each worker's error, message and `diag`.
+- Unchanged: every assertion and expected outcome, the worker counts, the barrier, the budgets, the application code and the database configuration. No WAL, busy-timeout, retry or global concurrency change.
+
+Local verification (Linux container): typecheck 0; the M05 and M08 concurrency files 12/12; full Vitest 2615/2615. A disposable probe (reverted) showed the M05 path reports the acquisition stage at `BEGIN` (about 2 006–2 009 ms) and the commit stage at `COMMIT` (about 2 008–2 016 ms) with a lock forced; a forced non-lock error printed `errcode` 1 with stage `unknown`, so a non-BUSY cause is distinguishable. The control passed.
+
+### 3.3d The single manual dispatch on `788f6c7` (AUTH-RW-B2-FINAL-EVIDENCE §C)
+
+Run `47674624042`, attempt 1; head_sha verified `788f6c7aaa384c0067b1be657a84520b4bb32468`; no run was active before it. Results are recorded per job below. No rerun. A pass does not resolve L-M8-16, N51, FC-B2-1 or the eighth failure.
+
+| Job | Result |
+|---|---|
+| windows-e2e-smoke (`146161432394`) | **passed, 46/46** (42 accepted + 4 RW-B2; 1.5 min) |
+| linux (`146161432272`) | **passed**: Vitest 2615/2615, audit 0, Playwright 508/508 |
+| windows-unit (`146161431954`) | **failed, 2613/2615** (suite 615.38 s). Both failures are in the accepted `bookings-http-concurrency.test.ts` (FC-B2-1): (1) "create vs create ×10", run 0: statuses `[201, 500]` instead of `[201, 409]` (`:58:60`, 6 127 ms); (2) "double payment ×10, SAME key", run 1: HTTP 500 `{"error":"server_error"}` instead of 200 (`:91:67`, 20 015 ms). Assertion failures, not timeouts. The server-side exception is not logged; no `database is locked` text appears. The M05 and M08 concurrency tests passed |
+
+- This is the **ninth recorded Windows failure**: a recurrence of the FC-B2-1 HTTP 500 (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 9). Its cause is unconfirmed; the earlier lock-wait explanation stays a possibility, not a diagnosis. The concurrency findings are not resolved.
+- The run overall concluded **failure**. Not rerun. Log kept in the session scratchpad only.
+
 ### 3.4 Owner verification procedure
 
 `docs/engineering/RW_B2_OWNER_CHECKLIST.md` (V1–V10) checks the actual rewards screens in a browser, on a fresh fixture-v11 sandbox (`C:\gx-rwb2-sandbox`, port 8802).

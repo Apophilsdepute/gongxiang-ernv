@@ -4,7 +4,7 @@
 |---|---|
 | Who runs it | The project owner, personally |
 | Authorization | AUTH-RW-B2-FINAL-CORRECTIONS-AND-CONCURRENCY-DIAGNOSTICS §E (2026-12-06, Beijing time) |
-| Code under test | Branch `claude/lucid-ramanujan-fy4zfd` at the RW-B2 checkpoint reported with this procedure (record `git rev-parse HEAD`) |
+| Code under test | **`788f6c7aaa384c0067b1be657a84520b4bb32468`** (the RW-B2 implementation checkpoint; AUTH-RW-B2-FINAL-EVIDENCE) |
 | Sandbox | **`C:\gx-rwb2-sandbox`** (new), port **8802** (new) |
 | Database | A **fresh** fixture-v11 database created by this code. The v10 → v11 upgrade is **not** repeated: RW-B1's R1–R10 (83 assertions) already covered it |
 | Time | About 30–40 minutes, mostly in V3 |
@@ -27,14 +27,21 @@
 
 1. PowerShell: `Test-Path C:\gx-rwb2-sandbox` must print `False`.
 2. `git clone https://github.com/Apophilsdepute/gongxiang-ernv.git C:\gx-rwb2-sandbox`, then `cd C:\gx-rwb2-sandbox`.
-3. `git fetch origin claude/lucid-ramanujan-fy4zfd`, then `git checkout --detach FETCH_HEAD`, then `git rev-parse HEAD`. Record the hash; it must equal the reported RW-B2 checkpoint.
+3. `git fetch origin claude/lucid-ramanujan-fy4zfd`, then `git checkout --detach 788f6c7aaa384c0067b1be657a84520b4bb32468`, then `git rev-parse HEAD`, which must print exactly that hash.
 4. Create `.env.local` with a sandbox-only passcode (12+ characters, never a real password):
    ```bash
    $passcode = Read-Host "Choose a sandbox-only passcode (12+ characters)"
    if ($passcode.Length -lt 12) { throw "Passcode must be at least 12 characters" }
    @("DEMO_MODE=1", ("OPERATOR_PASSCODE" + "=" + $passcode), "PORT=8802") | Set-Content -Path .\.env.local -Encoding ascii
    ```
-5. `npm ci`, then `npm run build`, then `npm start`. It prints `http://127.0.0.1:8802`. Open that address in your browser.
+5. `npm ci`.
+6. **Automated checks on this machine (AUTH-RW-B2-FINAL-EVIDENCE §D):**
+   - `npm.cmd run typecheck`;
+   - `npm.cmd test -- --testTimeout=30000` (the full Vitest suite, with the unchanged Windows CI budget);
+   - `npm.cmd run build`.
+
+   Record each result line: the Vitest `Tests` and `Duration` lines, and any failing test **in full, with its message**. Run each command **once**: a failure is recorded, not repeated. This is additional evidence, not a waiver of the failed hosted CI.
+7. `npm start`. It prints `http://127.0.0.1:8802`. Open that address in your browser.
 
 **Switching people:** 我的 → 演示入口 → 操作员登录 (the passcode), then 切换虚构角色. The demo clock is under 演示控制台 → 到访与演示时间（模拟） → **+1 天**. The language button is at the top right.
 
@@ -79,12 +86,18 @@ Switch to **小周**. 我的 → **我的奖励**.
 - 优惠券建议 reads 「卡包建议：¥5 优惠券，满 ¥5 可用，… 到期。这只是卡包里的参考，不保证结账时的实际优惠。」, followed by the note that the demo never applies coupons at checkout.
 - Press **不再显示建议**: it says the suggestions are off. **Reload the page** (F5): the suggestion is shown again. The opt-out is held in memory only (D-RW-B2-2). This is expected.
 
-### V6 — notices and read state (as 小周)
-1. 消息 → 通知 (the notification centre). The 奖励 chip is still disabled (D-RW-B2-1). Below it, a link shows the rewards unread count, **21**.
-2. Follow the link: it opens 我的奖励 → 通知 with 21 entries marked unread.
-3. Press **全部已读**.
+### V6 — notices, pagination and read state (as 小周)
+*(Clarified under AUTH-RW-B2-FINAL-EVIDENCE §D.)* There are **21** unread rewards entries in total, but a page shows at most **20**. Do not expect all 21 rows on one screen.
 
-**Expected:** the markers disappear and the 通知 tab count disappears. Back in the notification centre, the rewards count is **0** or gone.
+1. 消息 → 通知 (the notification centre). The 奖励 chip is still disabled (D-RW-B2-1). Below it, a link shows the rewards unread count, **21**.
+2. Follow the link: it opens 我的奖励 → 通知. The tab shows **21**, and the page shows the **20 newest** entries, all marked unread.
+3. Press **更早的通知**: the remaining **1** entry (the oldest, from V2) is shown, marked unread. Press **回到最新**.
+4. Press **全部标为已读**.
+
+**Expected:**
+- In step 4, the markers disappear and the 通知 tab count disappears.
+- **更早的通知** now shows the oldest entry as read as well. 全部标为已读 marks everything up to the newest entry shown.
+- Back in the notification centre, the rewards count is **0** or gone.
 
 ### V7 — the social badge
 1. As **王阿姨**, open 社区: 小周's post shows the badge 「初遇助助」 next to his name. Open it (post detail): the badge is there too.
@@ -112,12 +125,15 @@ Make the browser window narrow (about phone width, or use the browser's device m
    **Expected:** points **0**, growth **0**, an empty wallet.
 2. Confirm that you did not open, start, copy, upgrade or reset any original installation, any earlier sandbox, their `data\` folders or any backup.
 
-**Clean-up (optional, after reporting):** stop the server (Ctrl+C) and delete `C:\gx-rwb2-sandbox`. It contains only fictional data.
+**Keep the sandbox** `C:\gx-rwb2-sandbox` until ACC-RW-B2 is decided (AUTH-RW-B2-FINAL-EVIDENCE §D). Stop the server with Ctrl+C. It contains only fictional data.
 
 ## 3. Evidence template (WIN-RW-B2-EVID)
 
 - Windows version, `node -v`, `git --version`: ………
-- `git rev-parse HEAD` (setup step 3): ………
+- `git rev-parse HEAD` (setup step 3): ……… (must be `788f6c7aaa384c0067b1be657a84520b4bb32468`)
+- typecheck: ………
+- `npm.cmd test -- --testTimeout=30000`: Tests ……… / Duration ……… (any failure in full: ………)
+- build: ………
 
 | Check | PASS / FAIL | Observations |
 |---|---|---|
@@ -126,7 +142,7 @@ Make the browser window narrow (about phone width, or use the browser's device m
 | V3 nine weeks: 257 / 257, 20 notices | | |
 | V4 coupon: 7 / 257, 21 notices | | |
 | V5 wallet, suggestion with minimum spend, opt-out resets on reload | | |
-| V6 notices, centre link, mark all read | | |
+| V6 notices: 21 unread in total, 20 per page, the older page, mark all read | | |
 | V7 badge shown, hidden, shown | | |
 | V8 identity change in a second tab | | |
 | V9 narrow screen, both languages | | |

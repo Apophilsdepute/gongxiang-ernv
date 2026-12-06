@@ -26,15 +26,21 @@
   - The **eighth Windows failure** is a different test: `proposals-concurrency.test.ts:148` (M05), an assertion that no worker threw. The error was not captured, because that worker is not instrumented.
   - The instrumented m08 test passed.
   - Not rerun; no dispatch; recorded in a local commit (`RW_B2_REPORT.md` §3.3b).
+- **The single manual dispatch on `788f6c7` (AUTH-RW-B2-FINAL-EVIDENCE §C):** run `47674624042`, attempt 1, head_sha verified; **failed** overall. Each job:
+  - **windows-e2e-smoke: passed, 46/46** (42 accepted + 4 RW-B2; the RW-B2 smoke tests ran on Windows for the first time);
+  - **linux: passed** (Vitest 2615/2615, audit 0, Playwright 508/508);
+  - **windows-unit: failed, 2613/2615** (the **ninth Windows failure**): both in the accepted `bookings-http-concurrency.test.ts` (FC-B2-1): create vs create, run 0, `[201, 500]` instead of `[201, 409]` (`:58:60`); same-key double payment, run 1, HTTP 500 `server_error` instead of 200 (`:91:67`). A recurrence of the FC-B2-1 payment/booking HTTP 500, not a timeout; the server error is not logged.
+  - No rerun. A passing job does not resolve any concurrency finding. Recorded locally (`RW_B2_REPORT.md` §3.3d); not pushed.
+- **Local, not pushed (AUTH-RW-B2-FINAL-EVIDENCE §B, §D):** the M05 worker instrumentation (`RW_B2_REPORT.md` §3.3c; Vitest 2615/2615 locally) and the owner checklist update (code under test `788f6c7`; the owner's full Windows Vitest, typecheck and build; the V6 pagination clarification; keep the sandbox until acceptance).
 - **Still binding:**
-  - FC-B2-1; N51; L-M8-16 (sixth and seventh failures open); L-M8-17 OPEN; L-B2-2; B1-L10; CR-012 open; CR-013 classroom-only;
+  - FC-B2-1; N51; L-M8-16 (sixth, seventh and eighth failures open; the ninth is an FC-B2-1 recurrence); L-M8-17 OPEN; L-B2-2; B1-L10; CR-012 open; CR-013 classroom-only;
   - L-RW-1…8; REWARD-001…013; I-21; OD-M9-42; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;
   - OD-R05, OD-R10 and the P1 review pending;
   - all inherited limitations; the 30 s Windows default.
 - **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
 - **NOT authorized:**
   - RW-B3; comprehensive visual integration; replacement mascot art; checkout redemption; functional referral registration;
-  - a manual dispatch or rerun; a merge; deployment; committing the source documents;
+  - a further manual dispatch or any rerun (the single authorized dispatch is used); pushing the local records; a merge; deployment; committing the source documents;
   - any access to the owner's Windows installations, databases or backups.
 - **Next:** ACC-RW-B2 (a separate owner decision), with the owner's V1–V10 and a disposition of L-M8-16.
 

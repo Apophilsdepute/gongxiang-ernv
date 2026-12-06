@@ -26,7 +26,9 @@ afterEach(() => {
 
 const NOW = new Date('2026-12-01T02:00:00Z');
 const WORKER = new URL('../support/race-worker.ts', import.meta.url);
-type R = { ok: boolean; error?: string; noop?: boolean; message?: string };
+type R = { ok: boolean; error?: string; noop?: boolean; message?: string; diag?: unknown };
+/** Failure-message detail only (AUTH-RW-B2-FINAL-EVIDENCE §B): every worker that threw, with its diagnostics. */
+const thrown = (rs: R[]) => `worker exceptions: ${JSON.stringify(rs.map((r, i) => (r.message === undefined ? null : { worker: i, error: r.error, message: r.message, diag: r.diag })))}`;
 
 async function race(jobs: { op: string; actorId: string; target: string; input: unknown }[]): Promise<R[]> {
   const barrier = new SharedArrayBuffer(8);
@@ -83,7 +85,7 @@ describe('concurrent negotiation (separate connections, BEGIN IMMEDIATE contenti
       { op: 'accept', actorId: 'p-li-daughter', target: z, input: { expectedRevision: 1 } },
       { op: 'accept', actorId: 'p-li-daughter', target: c, input: { expectedRevision: 1 } },
     ]);
-    expect(results.map((r) => r.message)).toEqual([undefined, undefined]);
+    expect(results.map((r) => r.message), thrown(results)).toEqual([undefined, undefined]);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(results.find((r) => !r.ok)).toMatchObject({ error: 'invalid_transition' });
     reread();
@@ -111,7 +113,7 @@ describe('concurrent negotiation (separate connections, BEGIN IMMEDIATE contenti
         { op: 'accept', actorId: 'p-wang', target: id, input: { expectedRevision: 1 } },
         { op: 'counter', actorId: 'p-zhou', target: id, input: { expectedRevision: 1, priceFen: 10000 } },
       ]);
-      expect(results.every((r) => r.message === undefined)).toBe(true);
+      expect(results.every((r) => r.message === undefined), thrown(results)).toBe(true);
       reread();
       const p = store.getProposal(id)!;
       // Either order: the final state is the counter's revision 2, open, awaiting the requester.
@@ -145,7 +147,7 @@ describe('concurrent negotiation (separate connections, BEGIN IMMEDIATE contenti
     const results = await race(
       Array.from({ length: 10 }, () => ({ op: 'create', actorId: 'p-zhou', target: FIXTURE_ORDER_REFS['o-wang-1']!, input })),
     );
-    expect(results.every((r) => r.message === undefined)).toBe(true);
+    expect(results.every((r) => r.message === undefined), thrown(results)).toBe(true);
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(results.filter((r) => !r.ok).every((r) => r.error === 'duplicate_proposal')).toBe(true);
     reread();
@@ -172,7 +174,7 @@ describe('concurrent negotiation (separate connections, BEGIN IMMEDIATE contenti
       { op: 'withdraw', actorId: 'p-zhou', target: id, input: { expectedRevision: 1 } },
       { op: 'accept', actorId: 'p-wang', target: id, input: { expectedRevision: 1 } },
     ]);
-    expect(results.every((r) => r.message === undefined)).toBe(true);
+    expect(results.every((r) => r.message === undefined), thrown(results)).toBe(true);
     expect(results[0]).toMatchObject({ ok: true }); // withdraw is valid before or after the agreement
     reread();
     expect(store.getProposal(id)).toMatchObject({ status: 'withdrawn', reserved: 0, agreed_revision: null });
