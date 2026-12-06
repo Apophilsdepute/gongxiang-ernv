@@ -1,5 +1,44 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — RW-B2 ACCEPTED (ACC-RW-B2, at `788f6c7`, with an explicit hosted-Windows exception); RW-B3 PRESENTATION DATASET IMPLEMENTED AND VERIFIED (AUTH-RW-B3, 2026-12-06, Beijing time); PRESENTED FOR ACC-RW-B3; NOT ACCEPTED.**
+
+- **ACC-RW-B2:** accepted at exactly `788f6c7` (`788f6c7aaa384c0067b1be657a84520b4bb32468`), for continued development of the fictional classroom prototype.
+  - **WIN-RW-B2-EVID** (owner-executed and owner-reported): Windows 11 Pro; Node v24.22.3; `C:\gx-rwb2-sandbox`; port 8802. `npm ci` 0 vulnerabilities; Vitest 2615/2615 (121.30 s); typecheck and build pass.
+  - V1–V10 all PASS. V3 had a procedural deviation; the observed values are recorded as observed: V3 260/260 with 21 unread; V4 10/260 with 22 unread and every purchase disabled; V6 22 → 0. They are not replaced by the expected 257/7/21.
+  - Recorded separately from the rehearsal: `RW_B2_OWNER_CHECKLIST.md` §4; `RW_B2_REPORT.md` §4.
+  - **Explicit, narrow exception:** the failed hosted Windows unit gate (dispatch `47674624042`) does not block ACC-RW-B2 or RW-B3 development.
+    - Basis: the owner's physical Windows suite, typecheck and build passed; hosted Linux passed; hosted smoke 46/46; owner V1–V10 passed.
+    - It is not green hosted CI, not a resolution of any concurrency defect and not a blanket exception. The final merge and deployment stay separately gated; no real public operation.
+- **Ninth hosted Windows failure** (two failed tests in `bookings-http-concurrency.test.ts`): renewed FC-B2-1 evidence, not a timeout; the exceptions are unknown.
+  - No proven connection to L-M8-16 or the M05 failure.
+  - The failed tests neither show that duplicate charges or corrupted data occurred nor prove their absence. Not rerun.
+- **Consolidated records:** the eighth and ninth failures, and the verified M05 diagnostic-only worker instrumentation (test support only).
+  - No busy-timeout, journal, transaction-policy, retry, budget, assertion, worker, isolation or CI change.
+  - Inventory: `docs/engineering/CONCURRENCY_INVENTORY.md`.
+- **RW-B3 (EXT-003 under OD-RW-22):** tested code `8017baa` (`8017baa891c126f12f5a46528b20b859a2bef752`). T0 `docs/engineering/RW_B3_T0.md` (recorded before implementation); report `docs/engineering/RW_B3_REPORT.md`.
+  - **Builder:** it uses the public HTTP API only and imports nothing from the store. It starts with the ordinary OPS reset. The dataset: ten completed visits with 小陈 (5 by 王阿姨, 5 by 李女士 for 李奶奶), 9 posts, 15 comments, 3 likes, the ordinary rewards sync, and purchases with earned points (two ¥5 coupons; 小陈's flower and goal; 小周's badge hidden).
+  - **Isolation:** `<project>/data-presentation` only (never `data/`); port 8803; loopback only. Foreign directories are refused; a two-phase marker is used.
+  - **Labels** (presentation mode only, via `GET /api/demo-info`): a banner on 演示入口 and 演示控制台; the S1-b referral journey as a labelled static panel, not a function.
+  - **Unchanged:** fixture-v11; the schema; migrations; the reset; all rules and guards; checkout, payment and referral registration; the mascot art. No accepted test edited.
+- **Evidence (local):** typecheck, build and audit 0; Vitest **2626/2626** (2615 + 11 new); Playwright **516/516** (508 + 8 new).
+  - The dataset is coherent (it reopens through every integrity and coherence check) and repeatable (identical summaries). The ordinary reset returns it to fixture-v11.
+  - A refused purchase changes nothing.
+  - The accepted i18n test caught Chinese text in an English string; the string was corrected.
+- **For owner decision (ACC-RW-B3):** OD-RW-B3-1 (M10 reviews and favourites), OD-RW-B3-2 (an expired coupon), OD-RW-B3-3 (an owner Windows run of the demonstration procedure, report §4). Limitations L-RW-B3-1…5.
+- **Still binding:**
+  - FC-B2-1; N51; L-M8-16; the eighth failure; L-M8-17 OPEN; L-B2-2; B1-L10; B1-L11; CR-012 open; CR-013 classroom-only;
+  - D-RW-B2-1…3; L-RW-1…8; REWARD-001…013; I-21; OD-M9-42; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;
+  - OD-R05, OD-R10 and the P1 review pending;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:**
+  - comprehensive visual integration; replacement mascot art; checkout redemption; functional referral registration; EXT-002; real money;
+  - reruns, further manual dispatches or new exceptions; a final merge; deployment; committing the source documents;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-RW-B3 (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — RW-B2 FINAL CORRECTIONS AND CONCURRENCY DIAGNOSTICS (AUTH-RW-B2-FINAL-CORRECTIONS-AND-CONCURRENCY-DIAGNOSTICS, 2026-12-06, Beijing time); ACC-RW-B2 PENDING.**
 
 - **Acknowledged:** the RW-B2 implementation at `20ff0ac` (`20ff0acf6f90b61ed104da64545c1d5174d1696a`). Report: `docs/engineering/RW_B2_REPORT.md` §3.
