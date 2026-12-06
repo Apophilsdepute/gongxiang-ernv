@@ -5,13 +5,13 @@
 // the app's own request handler (no listening socket); `serve` is the ordinary server on the presentation database,
 // with the presentation labels on. Loopback only, as always.
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../server/app.ts';
 import { presentationConfig, type Config } from '../server/config.ts';
 import { startServer } from '../server/main.ts';
 import { openStore } from '../store/db.ts';
-import { buildPresentationDataset, checkPresentationDir, markerPath, MARKER_KIND, presentationMarker, type DatasetSummary, type Send } from './dataset.ts';
+import { buildPresentationDataset, checkPresentationDir, markerPath, presentationMarker, type DatasetSummary, type Send } from './dataset.ts';
 
 /**
  * Builds into `config.dataDir` (a presentation directory). Exported for the dataset tests; `wall` and `wrap` (which
@@ -19,8 +19,9 @@ import { buildPresentationDataset, checkPresentationDir, markerPath, MARKER_KIND
  */
 export async function buildInto(config: Config, wall?: () => number, wrap: (send: Send) => Send = (send) => send): Promise<DatasetSummary> {
   if (config.presentation !== true) throw new Error('Refusing to build: not a presentation configuration.');
-  checkPresentationDir(config.dataDir);
+  checkPresentationDir(config.dataDir, 'build');
   mkdirSync(config.dataDir, { recursive: true });
+  checkPresentationDir(config.dataDir, 'build'); // again, now that it exists: a real directory inside the project
   // Claim the directory before anything is written, so a build that fails part-way can simply be run again;
   // `serve` refuses anything but a complete build.
   writeFileSync(markerPath(config.dataDir), `${JSON.stringify(presentationMarker(null, new Date().toISOString()), null, 2)}\n`);
@@ -52,10 +53,11 @@ if (import.meta.main) {
       process.exit(1);
     }
   } else if (cmd === 'serve') {
-    const marker = markerPath(config.dataDir);
-    const m = existsSync(marker) ? (JSON.parse(readFileSync(marker, 'utf8')) as { kind?: string; status?: string }) : null;
-    if (m?.kind !== MARKER_KIND || m.status !== 'complete') {
-      console.error('没有完整的演示数据集，请先运行 npm run presentation:build。/ No complete presentation dataset: run npm run presentation:build first.');
+    try {
+      checkPresentationDir(config.dataDir, 'serve'); // the same directory checks, plus a complete build
+    } catch (e) {
+      console.error('没有完整的演示数据集，请先运行 npm run presentation:build。/ No complete presentation dataset.');
+      console.error((e as Error).message);
       process.exit(1);
     }
     const store = openStore(config.dataDir);

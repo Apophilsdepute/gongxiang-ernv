@@ -9,8 +9,8 @@
 // Rewards are EARNED by the ordinary /api/rewards/sync reconciliation of real settlements, posts and comments, and
 // spent only through /api/rewards/shop. The S1-b referral journey is NOT data: it is a labelled static panel.
 import { randomUUID } from 'node:crypto';
-import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 
 /** Sends one request to the app (in-process `app.request`, or `fetch` against a loopback server). */
 export type Send = (url: string, init: RequestInit) => Promise<Response> | Response;
@@ -29,13 +29,68 @@ type Res = { status: number; body: Json };
 
 export class DatasetError extends Error {}
 
-/** Refuses any directory that is not empty and was not created by this builder (it is never `<project>/data`). */
-export function checkPresentationDir(dir: string): void {
-  if (!existsSync(dir)) return;
-  const entries = readdirSync(dir);
-  if (entries.length > 0 && !entries.includes(MARKER_FILE)) {
-    throw new DatasetError(`Refusing to build: ${dir} is not empty and has no ${MARKER_FILE}; nothing was changed.`);
+/** The only directory name a presentation dataset may live in (`<project>/data-presentation`, never `<project>/data`). */
+export const PRESENTATION_DIR_NAME = 'data-presentation';
+/** The only entries a presentation directory may hold: the marker and the SQLite database with its side files. */
+const ALLOWED_ENTRIES = new Set([MARKER_FILE, 'demo.sqlite', 'demo.sqlite-wal', 'demo.sqlite-shm', 'demo.sqlite-journal']);
+const MARKER_MAX_BYTES = 1 << 20;
+
+const refuse = (mode: 'build' | 'serve', why: string): never => {
+  throw new DatasetError(`Refusing to ${mode}: ${why}; nothing was changed.`);
+};
+
+/**
+ * The directory safety check, run before a build (and again once the directory exists) and before serving.
+ *
+ * - The directory must be named `data-presentation`, must not be a symbolic link or a Windows junction (both are
+ *   reported as links by `lstat`), and its canonical path must be exactly `<canonical parent>/data-presentation`, so
+ *   neither it nor the database can be redirected into another installation.
+ * - It may hold only the marker and `demo.sqlite` with its side files, each a regular file (no link, no folder).
+ * - A non-empty directory needs a marker that is a regular file of this builder: valid JSON, the builder's `kind`,
+ *   and status `building` (an interrupted build, which may be rebuilt) or `complete`. Anything malformed,
+ *   unrecognized or foreign is refused before any change. Serving needs a `complete` marker.
+ *
+ * These are checks at one moment: they do not protect against another process changing the filesystem between the
+ * check and the use (L-RW-B3-6).
+ */
+export function checkPresentationDir(dir: string, mode: 'build' | 'serve' = 'build'): void {
+  const abs = resolve(dir);
+  if (basename(abs) !== PRESENTATION_DIR_NAME) refuse(mode, `${abs} is not a ${PRESENTATION_DIR_NAME} directory`);
+  let st;
+  try {
+    st = lstatSync(abs);
+  } catch {
+    if (mode === 'serve') refuse(mode, `${abs} does not exist: run npm run presentation:build first`);
+    return; // build: the directory is created afterwards and checked again
   }
+  if (st.isSymbolicLink()) refuse(mode, `${abs} is a symbolic link or junction`);
+  if (!st.isDirectory()) refuse(mode, `${abs} is not a directory`);
+  const canonical = realpathSync.native(abs);
+  if (canonical !== join(realpathSync.native(dirname(abs)), PRESENTATION_DIR_NAME)) refuse(mode, `${abs} resolves outside its project (${canonical})`);
+
+  const entries = readdirSync(abs);
+  if (entries.length === 0) {
+    if (mode === 'serve') refuse(mode, `${abs} holds no presentation dataset: run npm run presentation:build first`);
+    return;
+  }
+  for (const e of entries) {
+    if (!ALLOWED_ENTRIES.has(e)) refuse(mode, `${abs} holds ${JSON.stringify(e)}, which a presentation dataset never contains`);
+    const es = lstatSync(join(abs, e));
+    if (es.isSymbolicLink() || !es.isFile()) refuse(mode, `${join(abs, e)} is not a regular file`);
+  }
+  if (!entries.includes(MARKER_FILE)) refuse(mode, `${abs} is not empty and has no ${MARKER_FILE}`);
+  const markerFile = join(abs, MARKER_FILE);
+  if (lstatSync(markerFile).size > MARKER_MAX_BYTES) refuse(mode, `${markerFile} is not a presentation marker`);
+  let m: unknown;
+  try {
+    m = JSON.parse(readFileSync(markerFile, 'utf8'));
+  } catch {
+    refuse(mode, `${markerFile} is not valid JSON`);
+  }
+  const marker = (typeof m === 'object' && m !== null ? m : {}) as { kind?: unknown; status?: unknown };
+  if (marker.kind !== MARKER_KIND) refuse(mode, `${markerFile} was not written by the presentation builder`);
+  if (marker.status !== 'building' && marker.status !== 'complete') refuse(mode, `${markerFile} has an unrecognized status`);
+  if (mode === 'serve' && marker.status !== 'complete') refuse(mode, `the presentation build in ${abs} did not complete: run npm run presentation:build again`);
 }
 
 function sessionFor(send: Send, origin: string) {
@@ -122,6 +177,15 @@ const COMMUNITY: { day: number; posts?: { by: Who; body: string }[]; comments?: 
 ];
 /** The visit day offsets from W1 Monday: W1 Mon–Fri, then W2 Mon–Fri. */
 const VISIT_DAYS = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11];
+/** S2b (OD-RW-B3-1 follow-up): one post by 小陈 on the Monday of a third Beijing week (an ordinary post plus that week's participation). */
+const W3_POST = '新的一周开始了，这周也会按时陪伴长辈们，大家一起加油！';
+/** S6 (OD-RW-B3-1): double-blind M10 reviews on the second-week visits (indices 5–9, all inside the 7-day window). */
+const REVIEWS: { visit: number; client: { stars: number; tags: string[]; text: string }; companion: { stars: number; tags: string[] } }[] = [
+  { visit: 5, client: { stars: 5, tags: ['patient', 'good_listener'], text: '聊天很愉快，老人家很喜欢。' }, companion: { stars: 5, tags: ['welcoming', 'clear_arrangements'] } },
+  { visit: 6, client: { stars: 5, tags: ['punctual', 'helpful'], text: '教得很耐心，一步一步讲清楚。' }, companion: { stars: 5, tags: ['welcoming', 'punctual'] } },
+  { visit: 7, client: { stars: 4, tags: ['friendly'], text: '准时到达，陪伴很用心。' }, companion: { stars: 5, tags: ['respectful'] } },
+  { visit: 8, client: { stars: 5, tags: ['patient', 'respectful'], text: '下次还想一起练习用手机。' }, companion: { stars: 5, tags: ['clear_arrangements'] } },
+];
 
 export type PersonaSummary = {
   balance: number;
@@ -138,6 +202,10 @@ export type DatasetSummary = {
   kind: string;
   fixture_version: string;
   visits_completed: number;
+  /** Released client → companion reviews in 晨光同学's public projection, and their stars (M10). */
+  public_reviews: number[];
+  /** Active favourites of 晨光同学's profile, by persona (M10). */
+  favorites: string[];
   posts: number;
   comments: number;
   likes: number;
@@ -169,6 +237,7 @@ export async function buildPresentationDataset(send: Send, opts: { origin: strin
   const w1 = firstMondayAfter(String(clock.demo_time));
 
   const posts: string[] = [];
+  const bookings: string[] = [];
   let comments = 0;
   let likes = 0;
 
@@ -194,6 +263,7 @@ export async function buildPresentationDataset(send: Send, opts: { origin: strin
     ok(await chen.post(`/api/proposals/${pid}/accept`, { expectedRevision: 1 }), `${step}: accept`);
     const booking = ok(await req.post(`/api/proposals/${pid}/booking`, { expectedRevision: 1, meetingPlaceId: v.by === 'wang' ? HAIDIAN : HOME_LI }), `${step}: booking`);
     const id = String(booking.booking_id);
+    bookings.push(id);
     ok(await chen.post(`/api/bookings/${id}/venue`, { expectedVersion: 1, decision: 'accept' }), `${step}: venue`);
     if (v.by === 'wang') ok(await req.post(`/api/bookings/${id}/consent`, { expectedVersion: 2, decision: 'grant' }), `${step}: consent`);
     else {
@@ -229,6 +299,28 @@ export async function buildPresentationDataset(send: Send, opts: { origin: strin
         likes++;
       }
     }
+  }
+
+  // S6 (M10): double-blind reviews by both sides (released once both are in), then the requesters' favourites.
+  for (const r of REVIEWS) {
+    const id = bookings[r.visit]!;
+    const by = p[VISITS[r.visit]!.by]!;
+    ok(await by.bound('POST', `/api/bookings/${id}/review`, { client_id: randomUUID(), ...r.client }), `review of visit ${r.visit + 1} by the requester`, [201]);
+    ok(await p.chen!.bound('POST', `/api/bookings/${id}/review`, { client_id: randomUUID(), ...r.companion }), `review of visit ${r.visit + 1} by 晨光同学`, [201]);
+  }
+  ok(await p.wang!.bound('PUT', `/api/favorites/${CHEN_PROFILE}`), 'wang favourites 晨光同学');
+  ok(await p.li!.bound('PUT', `/api/favorites/${CHEN_PROFILE}?recipient=r-li`), 'li favourites 晨光同学 for 李奶奶');
+
+  // S2b: the operator moves the demo clock forward into the third Beijing week (forward only, one day at a time);
+  // 小陈 posts once. The ordinary rules then grant a post and that week's participation (no special grant).
+  for (let d = 0; d < 3; d++) ok(await op.post('/api/ops/clock', { advance: '1d' }), 'clock +1 day');
+  const w3 = ok(await op.get('/api/ops/clock'), 'clock');
+  if (new Date(Date.parse(String(w3.demo_time)) + BJ_MS).toISOString().slice(0, 10) !== plusDays(w1, 14)) {
+    throw new DatasetError(`clock: expected the third week's Monday, got ${String(w3.demo_time)}`);
+  }
+  {
+    const r = ok(await p.chen!.bound('POST', '/api/community/posts', { client_id: randomUUID(), body: W3_POST, media: [] }), 'week 3: post', [201]);
+    posts.push(String((r.post as Json).id));
   }
 
   // S3: the ordinary reconciliation, once per persona.
@@ -271,10 +363,20 @@ export async function buildPresentationDataset(send: Send, opts: { origin: strin
     };
   }
 
+  const pub = ok(await p.wang!.get(`/api/companions/${CHEN_PROFILE}/reviews`), 'public reviews');
+  const public_reviews = (pub.items as { stars: number }[]).map((x) => x.stars).sort();
+  const favorites: string[] = [];
+  for (const [k, q] of [['wang', ''], ['li', '?recipient=r-li']] as const) {
+    const f = ok(await p[k]!.get(`/api/favorites${q}`), `favourites of ${k}`);
+    if ((f.favorites as { profile_id?: string; id?: string }[]).length > 0) favorites.push(PERSONAS[k]);
+  }
+
   return {
     kind: MARKER_KIND,
     fixture_version: String(state.fixtureVersion),
     visits_completed: VISITS.length,
+    public_reviews,
+    favorites,
     posts: posts.length,
     comments,
     likes,
@@ -282,6 +384,7 @@ export async function buildPresentationDataset(send: Send, opts: { origin: strin
     functional: [
       'bookings, visits and payout settlements (the accepted M06/M07 flows)',
       'community posts, comments and likes',
+      'double-blind reviews and favourites (the accepted M10 flows)',
       'points and growth earned by reconciliation; coupons and cosmetics bought with earned points',
     ],
     simulated: [
