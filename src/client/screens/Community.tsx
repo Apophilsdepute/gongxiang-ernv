@@ -9,6 +9,7 @@ import { useI18n } from '../i18n.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { beijingTime } from '../visit.ts';
+import { levelName } from '../rewards.ts';
 
 export const modeOf = (session: ScreenProps['session']) => (session.actingPersonaId ? ('member' as const) : ('guest' as const));
 
@@ -32,6 +33,19 @@ export function MediaView({ m, ctx }: { m: MediaItem; ctx: { post: string } | { 
   );
 }
 
+/** The localized level badge for a social author (D-RW-B1-2). Renders nothing for a hidden or unknown level. */
+/* RW-B2 */
+export function LevelBadge({ level }: { level: unknown }) {
+  const { locale } = useI18n();
+  const name = levelName(locale, level);
+  if (name === null) return null;
+  return (
+    <span class="badge ok rw-level-badge" data-testid="level-badge" data-level={String(level)}>
+      {name}
+    </span>
+  );
+}
+
 export function PostCardView({ p }: { p: PostCard }) {
   const { t } = useI18n();
   return (
@@ -40,6 +54,7 @@ export function PostCardView({ p }: { p: PostCard }) {
         <a href={hrefFor('member', p.author.handle)} data-testid="post-author">
           <strong>{p.author.display_name}</strong>
         </a>
+        <LevelBadge level={p.author.level_badge} />
         <small class="muted">
           {beijingTime(p.published_at)}
           {p.edited ? ` · ${t('m9.edited')}` : ''}

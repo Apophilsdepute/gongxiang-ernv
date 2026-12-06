@@ -319,6 +319,7 @@ function Profile({ refreshSession }: ScreenProps) {
       <M03Entries roles={me.roles ?? []} />
       <NegotiationsEntry />
       <M10Entries />
+      <RewardsEntry />
       <Verification me={me} />
       <Recipients refreshSession={refreshSession} />
     </>
@@ -349,6 +350,22 @@ function M10Entries() {
         {entry('#/policy', 'entry-policy', 'm10.title.policy', 'm10.me.policyHint')}
       </div>
     </>
+  );
+}
+
+/** RW-B2: 我的奖励 (the viewer's own points, growth, coupons, wardrobe and notices; server-scoped). */
+function RewardsEntry() {
+  const { t } = useI18n();
+  return (
+    <div class="card" data-testid="rw-entries">
+      <a class="list-item" href="#/rewards" data-testid="entry-rewards">
+        <span>
+          <strong>{t('rw.title')}</strong>
+          <small>{t('rw.entryHint')}</small>
+        </span>
+        <span class="chevron">›</span>
+      </a>
+    </div>
   );
 }
 

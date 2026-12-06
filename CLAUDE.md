@@ -1,5 +1,37 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — RW-B1 ACCEPTED (ACC-RW-B1, owner verification complete, at `1fe6fdc`); RW-B2 BILINGUAL REWARDS CLIENT IMPLEMENTED AND VERIFIED (AUTH-RW-B2, 2026-12-06, Beijing time); PRESENTED FOR ACC-RW-B2; NOT ACCEPTED.**
+
+- **ACC-RW-B1:** accepted at exactly `1fe6fdc2b671d4e5c0c40ea6403308831b019e02`, for the fictional classroom prototype.
+  - Evidence: push CI `47635474169`; dispatch `47639980052` (Vitest 2591/2591 on Linux and Windows, Playwright 476/476, Windows smoke 42/42); the owner's R1–R10.
+  - **WIN-RW-B1-EVID** (owner-executed and owner-reported; `C:\gx-rwb1-sandbox`, port 8801; Node v24.22.3): **83 helper assertions, 0 failures**, plus R1 and R10 PASS. Originals untouched (owner statement). Record: `docs/engineering/RW_B1_WINDOWS_RUNBOOK.md` §6.
+  - The earlier "99" aggregate was wrong; the correct total is 83. The Linux rehearsal is not owner evidence.
+  - Not production-security approval or deployment authorization.
+- **Sixth Windows failure (open):** run `47644313637`, job `146065608313`, on `a452e3e`. Windows 2590/2591; `m08-concurrency.test.ts:121:176`; six workers threw `database is locked` (an assertion failure, not a timeout).
+  - Recorded under **L-M8-16**, distinct from N51 and FC-B2-1. Not rerun.
+  - Bounded read-only investigation: `docs/engineering/RW_B2_REPORT.md` §2. Proposed: a diagnostic in the test worker first, then an owner choice. **Nothing was changed.**
+  - It needs a disposition before any final merge or deployment.
+- **RW-B2 (report `docs/engineering/RW_B2_REPORT.md`):**
+  - Delivered: the overview (points versus growth; localized level names and progress; goal; referral code; badge preference), the points shop, the coupon wallet with individual expiry and the informational suggestion with its opt-out, the wardrobe with neutral placeholders, social level badges, and the rewards notices and read state.
+  - Info 1 fixed in `src/store/rewards.ts`. Backend authority and identity-generation safeguards preserved. No checkout, payment, schema or mascot-art change.
+  - Decisions: D-RW-B2-1 (the accepted disabled 奖励 chip kept; a link is used instead); D-RW-B2-2 as amended (the opt-out is held in memory per identity); D-RW-B2-3 (a sync on open). The Info 1 interpretation (review F2) needs owner confirmation.
+  - Evidence (local): typecheck, build and audit 0; Vitest **2611/2611**; Playwright **508/508** (476 accepted + 32 new); Windows smoke subset 46 (hosted dispatch only).
+  - Review: one independent AI review, with no Critical, High or Medium findings. F1, F3, F4, F5, F7, F8, F9 and F11 were fixed; F2, F6, F10 and F12 are recorded.
+- **Still binding:**
+  - FC-B2-1; N51; L-M8-16 (sixth failure open); L-M8-17 OPEN; L-B2-2; B1-L10; CR-012 open; CR-013 classroom-only;
+  - L-RW-1…8; REWARD-001…013; I-21; OD-M9-42; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;
+  - OD-R05, OD-R10 and the P1 review pending;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:**
+  - RW-B3; comprehensive visual integration; functional referral registration; cash rewards; checkout redemption; payment changes;
+  - messaging, database-concurrency, test, timeout or worker changes for the sixth failure;
+  - a merge; deployment; reruns; committing the source documents;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-RW-B2 (a separate owner decision), and a disposition of the sixth Windows failure.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — RW-B1 DISPOSITIONS ACCEPTED WITH CONDITIONS; FINAL VERIFICATION (AUTH-RW-B1-FINAL-VERIFICATION, 2026-12-06, Beijing time): MANUAL DISPATCH PASSED; OWNER WINDOWS RUNBOOK PREPARED. FINAL ACC-RW-B1 PENDING.**
 
 - **Implementation unchanged:** `1fe6fdc` (`1fe6fdc2b671d4e5c0c40ea6403308831b019e02`). Report: `docs/engineering/RW_B1_IMPLEMENTATION_REPORT.md`. The commit that adds this paragraph is documentation only (it also adds the owner helper script, which the application never loads).

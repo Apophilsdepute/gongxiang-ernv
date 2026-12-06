@@ -20,7 +20,8 @@ import { newClientMsgId } from './messaging.ts';
 
 export type Title = { zh: string; en: string };
 export type MediaItem = { asset_id: string; kind: 'photo' | 'video'; title: Title; shown?: boolean };
-export type Author = { handle: string; display_name: string };
+/** RW-B2: `level_badge` is the RW-B1 V1 badge (a level number, or null when hidden); shown as a localized name. */
+export type Author = { handle: string; display_name: string; level_badge?: number | null };
 export type PostCard = {
   id: string;
   author: Author;

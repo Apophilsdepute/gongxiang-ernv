@@ -218,3 +218,45 @@ Environment:
 Original installations, earlier sandboxes, databases and backups untouched: ☐ yes ☐ no
 
 Attach or paste the full output of every step.
+
+## 6. Owner results (WIN-RW-B1-EVID, recorded under ACC-RW-B1, 2026-12-06, Beijing time)
+
+**Executed and reported by the owner.** The implementing agent did not execute, observe or independently verify this run, and claims no screenshots or logs from it.
+
+Environment (owner-reported):
+
+- Node.js v24.22.3; Git 2.56.1.windows.1;
+- sandbox `C:\gx-rwb1-sandbox`, tools `C:\gx-rwb1-tools`, port 8801;
+- helper script SHA-256 `239A55535BA22544B6B1382CA8B60B704B2EA38F8CE9D38836A21C9C4EE114E7` (matches §2);
+- baseline `f3c80e0deda21db22b3345293f39fdad4456bc0b`; code under test `1fe6fdc2b671d4e5c0c40ea6403308831b019e02`.
+
+| Check | RESULT (owner) |
+|---|---|
+| R1 — commits and runtime | PASS |
+| R2 — v10-seed | 5 PASS, 0 FAIL |
+| R2 — snapshot | 4 PASS, 0 FAIL |
+| R3 — after-upgrade | 15 PASS, 0 FAIL |
+| R4 — no-retro | 11 PASS, 0 FAIL |
+| R5 — earn | 12 PASS, 0 FAIL |
+| R6 — spend | 21 PASS, 0 FAIL |
+| R7 — restart-check | 4 PASS, 0 FAIL |
+| R8 — expiry | 2 PASS, 0 FAIL |
+| R9 — reset-check | 4 PASS, 0 FAIL |
+| R9 — db-reset | 5 PASS, 0 FAIL |
+| R10 — originals untouched; loopback | PASS |
+
+**Total: 83 helper assertions, 0 failures**, plus R1 and R10 PASS.
+
+Owner observations:
+
+- watermark 12/8/1; digests preserved; backup SHA-256 verified;
+- pre-activation activity earned nothing;
+- balances 125/180/235/290; a coupon purchase took the balance from 290 to 40 while growth stayed 290;
+- replay, isolation and authorization refusals passed;
+- badge hide and show, and the notice read state, passed; a restart preserved rewards; coupon expiry passed;
+- after reset the watermark was 9/5/0, and the first post plus the weekly bonus gave 50;
+- exactly one fixture-v10 upgrade backup remains.
+
+Owner statement: "R10 PASS. Original installations, earlier sandboxes, databases and backups untouched: yes."
+
+**Correction (aggregate count).** The individual helper assertions in R2–R9 total **83** (5 + 4 + 15 + 11 + 12 + 21 + 4 + 2 + 4 + 5), not 99. The figure of 99 given by the implementing agent in a status message was wrong. It did not appear in this document. The rehearsal (above, Linux, port 8812, the agent's own disposable clone) ran the same steps, and its per-step RESULT lines are those listed in §3. **The rehearsal is not owner evidence**; this §6 is the owner evidence.

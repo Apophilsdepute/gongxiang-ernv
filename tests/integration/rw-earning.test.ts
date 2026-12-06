@@ -2,7 +2,10 @@
 // Store-level, scratch fixture-v11 databases only.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { BookingRow } from '../../src/domain/booking.ts';
-import { decide, editPost } from '../../src/store/community.ts';
+import { randomUUID } from 'node:crypto';
+import { decide, deletePost, editPost, fileContentReport } from '../../src/store/community.ts';
+import { revoke } from '../../src/store/media-auth.ts';
+import { V9_SEED } from '../../src/domain/fixture.ts';
 import { reconcileAccountInTx, policyOf } from '../../src/store/rewards.ts';
 import { confirmVisit, disputeVisit, moderatorResolveVisit, sweepVisits } from '../../src/store/visits.ts';
 import { comment, journal, kinds, pointsOf, post, reconcile, sync, type Scratch, scratchStore } from '../support/rw.ts';
@@ -306,5 +309,103 @@ describe('Q8: activation by the rowid watermark, never by a timestamp', () => {
     sync(s.store, 'p-zhou');
     expect(earnOf(s, 'p-zhou')).toEqual(['first_post:30', 'comment:3', 'post:10']);
     expect(journal(s.store, 'p-zhou').filter((j) => j.source_kind !== 'week').map((j) => j.source_at)).toEqual([before, before, at]);
+  });
+});
+
+// RW-B2 (AUTH-RW-B2, Info 1): an ungranted comment reward requires an eligible, visible parent post at grant time;
+// points already granted are never reversed.
+describe('RW-B2 Info 1: the parent post at grant time', () => {
+  const mod = (s: Scratch) => ({ store: s.store, caller: 'p-moderator', now: new Date('2026-12-03T00:00:00.000Z') });
+  const ruleIdsOf = (s: Scratch, id: string) =>
+    JSON.parse((s.db.prepare('SELECT r.rule_ids FROM community_posts p JOIN post_revisions r ON r.post_id = p.id AND r.rev = p.current_rev WHERE p.id = ?').get(id) as { rule_ids: string }).rule_ids) as string[];
+  const removeParent = (s: Scratch, id: string) => {
+    // A visible post becomes a moderation target through a member's report (I-6), then a moderator removes it.
+    const rep = fileContentReport({ store: s.store, caller: 'p-chen', now: new Date('2026-12-02T23:00:00.000Z') }, { clientId: randomUUID(), kind: 'post', id, category: 'spam' }, true);
+    expect(rep.ok, JSON.stringify(rep)).toBe(true);
+    const r = decide(mod(s), 'post', id, { expectedVersion: 1, action: 'remove', reason: 'other', finding: null, ack: [] });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+  };
+
+  it('control: a comment on a visible post by someone else earns', () => {
+    const s = fresh();
+    const parent = post(s.db, 'p-wang', '2026-12-02T01:00:00.000Z');
+    comment(s.db, { post: parent, author: 'p-zhou', at: D1 });
+    sync(s.store, 'p-zhou');
+    expect(earnOf(s, 'p-zhou')).toEqual(['comment:3']);
+  });
+
+  it('the parent is removed by a moderator before the grant: the comment earns nothing, now or later', () => {
+    const s = fresh();
+    const parent = post(s.db, 'p-wang', '2026-12-02T01:00:00.000Z');
+    comment(s.db, { post: parent, author: 'p-zhou', at: D1 });
+    removeParent(s, parent);
+    expect(sync(s.store, 'p-zhou').granted).toBe(0);
+    expect(journal(s.store, 'p-zhou')).toEqual([]);
+    expect(sync(s.store, 'p-zhou', new Date('2026-12-05T00:00:00.000Z')).granted).toBe(0);
+  });
+
+  it('the parent is deleted by its author before the grant: the comment earns nothing', () => {
+    const s = fresh();
+    const parent = post(s.db, 'p-wang', '2026-12-02T01:00:00.000Z');
+    comment(s.db, { post: parent, author: 'p-zhou', at: D1 });
+    const r = deletePost({ store: s.store, caller: 'p-wang', now: new Date('2026-12-03T00:00:00.000Z') }, parent, 1);
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    sync(s.store, 'p-zhou');
+    expect(journal(s.store, 'p-zhou')).toEqual([]);
+  });
+
+  it('the parent is edited into review text (held) before the grant: nothing until its revision is approved; then once', () => {
+    const s = fresh();
+    const parent = post(s.db, 'p-wang', '2026-12-02T01:00:00.000Z');
+    comment(s.db, { post: parent, author: 'p-zhou', at: D1 });
+    const e = editPost({ store: s.store, caller: 'p-wang', now: new Date('2026-12-02T03:00:00.000Z') }, parent, { expectedVersion: 1, body: '加我微信聊（虚构）', media: [] }, true);
+    expect(e.ok, JSON.stringify(e)).toBe(true);
+    sync(s.store, 'p-zhou');
+    expect(journal(s.store, 'p-zhou')).toEqual([]);
+    const v = (s.db.prepare('SELECT version FROM community_posts WHERE id = ?').get(parent) as { version: number }).version;
+    const r = decide(mod(s), 'post', parent, { expectedVersion: v, action: 'approve', reason: null, finding: 'false_positive', ack: ruleIdsOf(s, parent) });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    sync(s.store, 'p-zhou', new Date('2026-12-04T00:00:00.000Z'));
+    expect(earnOf(s, 'p-zhou')).toEqual(['comment:3']);
+  });
+
+  it('review F1: the parent media is withdrawn before the grant: nothing; once the author clears it, the comment earns once', () => {
+    const s = fresh();
+    const parent = V9_SEED.posts.chenPark; // 小陈's seeded visible post showing 王阿姨's authorized photo
+    comment(s.db, { post: parent, author: 'p-zhou', at: D1 });
+    const r = revoke({ store: s.store, caller: 'p-wang', now: new Date('2026-12-02T02:00:00.000Z') }, V9_SEED.auths.wangToChen, 1);
+    expect(r.ok && !r.replay && r.withdrawn, JSON.stringify(r)).toBe(1);
+    sync(s.store, 'p-zhou');
+    expect(journal(s.store, 'p-zhou')).toEqual([]);
+    // The author removes the withdrawn photo, same text: the withdrawal clears and the post is readable again.
+    const cur = s.db.prepare('SELECT p.version, r.body FROM community_posts p JOIN post_revisions r ON r.post_id = p.id AND r.rev = p.current_rev WHERE p.id = ?').get(parent) as { version: number; body: string };
+    const e = editPost({ store: s.store, caller: 'p-chen', now: new Date('2026-12-02T03:00:00.000Z') }, parent, { expectedVersion: cur.version, body: cur.body, media: [] }, true);
+    expect(e.ok, JSON.stringify(e)).toBe(true);
+    expect((s.db.prepare('SELECT media_withdrawn_at AS w FROM community_posts WHERE id = ?').get(parent) as { w: string | null }).w).toBeNull();
+    sync(s.store, 'p-zhou', new Date('2026-12-04T00:00:00.000Z'));
+    expect(earnOf(s, 'p-zhou')).toEqual(['comment:3']);
+  });
+
+  it('review F1: a visible post whose current revision neither passed nor was approved cannot exist (the guards refuse it)', () => {
+    // The revision clause in the Info 1 query is defence in depth: the post guards admit no visible post with an
+    // unapproved held revision, and no direct visibility or withdrawal change outside a legal transition.
+    const s = fresh();
+    const held = newPost(s.db, { author: 'p-wang', outcome: 'hold_review', at: '2026-12-02T01:00:00.000Z' });
+    expect(() => s.db.prepare("UPDATE community_posts SET status = 'visible', version = version + 1 WHERE id = ?").run(held)).toThrow(/legal transition/);
+    const vis = post(s.db, 'p-wang', '2026-12-02T01:00:00.000Z');
+    expect(() => s.db.prepare('UPDATE community_posts SET media_withdrawn_at = NULL, version = version + 1 WHERE id = ?').run(vis)).toThrow(/legal transition/);
+  });
+
+  it('the parent is removed after the grant: the granted points stay unchanged (append-only, never reversed)', () => {
+    const s = fresh();
+    const parent = post(s.db, 'p-wang', '2026-12-02T01:00:00.000Z');
+    comment(s.db, { post: parent, author: 'p-zhou', at: D1 });
+    sync(s.store, 'p-zhou');
+    const before = journal(s.store, 'p-zhou');
+    expect(before.map((j) => `${j.source_kind}:${j.points}`)).toEqual(['comment:3', 'week:20']);
+    removeParent(s, parent);
+    expect(sync(s.store, 'p-zhou', new Date('2026-12-05T00:00:00.000Z')).granted).toBe(0);
+    expect(journal(s.store, 'p-zhou')).toEqual(before);
+    expect(pointsOf(s.store, 'p-zhou')).toBe(23);
   });
 });

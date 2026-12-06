@@ -58,7 +58,10 @@ export type Route =
   | 'mod-enforcement'
   | 'mod-reviews'
   | 'mod-appeals'
-  | 'policy';
+  | 'policy'
+  // RW-B2
+  | 'rewards'
+  | 'rewards-notices';
 
 export const TABS = [
   { route: 'community', key: 'tab.community' },
@@ -102,6 +105,9 @@ const SIMPLE_ROUTES: ReadonlySet<string> = new Set<Route>([
   'mod-reviews',
   'mod-appeals',
   'policy',
+  // RW-B2
+  'rewards',
+  'rewards-notices',
 ]);
 
 /** Routes with exactly one record id after them ("#/family/<id>", "#/order/<id>", "#/mod/<id>"). */

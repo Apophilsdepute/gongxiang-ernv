@@ -127,8 +127,14 @@ function postCandidates(store: Store, account: string, mark: number): PostCand[]
 function commentCandidates(store: Store, account: string, mark: number): CommentCand[] {
   const rows = store.db
     .prepare(
+      // RW-B2 (AUTH-RW-B2, Info 1): an ungranted comment also needs an eligible, visible parent post at grant time —
+      // visible, readable (media not withdrawn) and with an eligible current revision (the post rule above, D-RW-B1-1).
+      // Points already granted are never reversed: the journal is append-only and only ungranted sources reach here.
       `SELECT c.id, c.created_at AS at, c.post_id, c.body FROM post_comments c JOIN community_posts p ON p.id = c.post_id
-       WHERE c.rowid > ? AND c.author_account_id = ? AND c.status = 'visible' AND p.author_account_id <> c.author_account_id`,
+       JOIN post_revisions r ON r.post_id = p.id AND r.rev = p.current_rev
+       WHERE c.rowid > ? AND c.author_account_id = ? AND c.status = 'visible' AND p.author_account_id <> c.author_account_id
+         AND p.status = 'visible' AND p.media_withdrawn_at IS NULL
+         AND (r.outcome = 'pass' OR EXISTS (SELECT 1 FROM content_decisions d WHERE d.target_post_id = p.id AND d.action = 'approve' AND d.created_at >= r.created_at))`,
     )
     .all(mark, account) as { id: string; at: string; post_id: string; body: string }[];
   return rows.filter((r) => nonWhitespaceLength(r.body) >= COMMENT_MIN_CHARS).map((r) => ({ kind: 'comment' as const, id: r.id, at: r.at, postId: r.post_id }));

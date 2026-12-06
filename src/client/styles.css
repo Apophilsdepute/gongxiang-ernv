@@ -393,3 +393,26 @@ button.m9-queue-item { width: 100%; text-align: left; background: none; border: 
 a.seg-item { text-align: center; text-decoration: none; color: inherit; }
 /* M10 Batch 3: an M10 restriction shows the long English status badge on 我的; let it wrap inside its row at 375 px. */
 [data-testid='verification'] .row > .badge { white-space: normal; text-align: right; min-width: 0; }
+/* RW-B2: the rewards screen. Existing tokens only; neutral placeholders (no mascot or artist assets). */
+.rw-figures { display: flex; gap: var(--gap); flex-wrap: wrap; }
+.rw-figure { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rw-figure strong { font-size: 28px; color: var(--brand-dark); overflow-wrap: anywhere; }
+.rw-bar { height: 10px; border-radius: 5px; background: var(--brand-soft); overflow: hidden; margin: 8px 0; }
+.rw-bar > span { display: block; height: 100%; background: var(--brand); }
+.rw-list { list-style: none; margin: 0; padding: 0; }
+.rw-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.rw-list > li:last-child { border-bottom: 0; }
+.rw-list > li > span:first-child { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.rw-row-main { display: flex; flex-direction: column; min-width: 0; flex: 1 1 140px; overflow-wrap: anywhere; }
+.rw-row-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rw-plus { color: var(--brand-dark); }
+.rw-minus { color: var(--danger); }
+.rw-code { font-family: ui-monospace, monospace; font-size: 20px; letter-spacing: 2px; overflow-wrap: anywhere; }
+.rw-select { min-height: 40px; max-width: 100%; min-width: 0; flex: 1 1 160px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.rw-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.rw-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.rw-placeholder { width: 40px; height: 40px; min-width: 40px; border-radius: 50%; border: 1px dashed var(--muted); color: var(--muted); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+.rw-sync { align-items: center; flex-wrap: wrap; }
+.rw-tabs { margin-bottom: 0; }
+.rw-tabs > .seg-item { flex: 1 1 auto; overflow-wrap: normal; word-break: keep-all; }
+.rw-level-badge { margin-left: 6px; font-size: 12px; vertical-align: middle; }

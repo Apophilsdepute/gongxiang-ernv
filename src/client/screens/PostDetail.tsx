@@ -10,7 +10,7 @@ import { mutate } from '../messaging.ts';
 import { hrefFor, navigate } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { beijingTime } from '../visit.ts';
-import { Loading, MediaView, modeOf, reasonKey } from './Community.tsx';
+import { LevelBadge, Loading, MediaView, modeOf, reasonKey } from './Community.tsx';
 
 type Target = { kind: 'post' | 'comment'; id: string };
 
@@ -68,6 +68,7 @@ function CommentItem({ c, member, onReply, onChanged, setNote }: { c: CommentVie
         <a href={hrefFor('member', c.author.handle)}>
           <strong>{c.author.display_name}</strong>
         </a>{' '}
+        <LevelBadge level={c.author.level_badge} />{' '}
         <small class="muted">{beijingTime(c.at)}</small>
         {c.own_status && c.own_status !== 'visible' && (
           <span class="badge warn" data-testid="comment-status">
@@ -172,6 +173,7 @@ export function PostDetail({ session, postId }: ScreenProps & { postId: string }
           <a href={hrefFor('member', p.author.handle)} data-testid="post-author">
             <strong>{p.author.display_name}</strong>
           </a>
+          <LevelBadge level={p.author.level_badge} />
           <small class="muted">
             {beijingTime(p.published_at)}
             {p.edited ? ` · ${t('m9.edited')}` : ''}

@@ -171,6 +171,7 @@ The same four tests passed locally in 112–436 ms. A local Linux run says nothi
 3. `47620891166` attempt 2 (`25c1317`): the `m07-notifications` revocation test, a timeout at 30 s.
 4. `47625624188` (`7d34e97`): `m07-incidents:167`, a timeout at 30 s.
 5. `47628107150` (`f13c403`, `--maxWorkers=2`): `m07-revocation:133` case 7, a timeout at its explicit 20 s budget.
+6. `47644313637` (`a452e3e`, documentation checkpoint; job `146065608313`; recorded under AUTH-RW-B2 §C): `m08-concurrency.test.ts:121:176` "eight parallel sends…", an **assertion failure, not a timeout**. Workers 0, 2, 3, 4, 5 and 6 returned `{error: 'thrown', message: 'database is locked'}`; Windows 2590/2591, suite 639.00 s; Linux passed. Recorded under **L-M8-16**, distinct from N51 and FC-B2-1. Not rerun. Under §6.5 item 5 it needs investigation, not a timing exception: the bounded read-only investigation is `RW_B2_REPORT.md` §2. **Open**; a disposition is required before any final merge or deployment.
 
 ### 6.4 Workflow restoration
 

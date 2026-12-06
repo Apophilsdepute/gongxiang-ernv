@@ -45,6 +45,7 @@ import { ModAppeals } from './screens/ModAppeals.tsx';
 import { ModEnforcement } from './screens/ModEnforcement.tsx';
 import { ModReviews } from './screens/ModReviews.tsx';
 import { Policy } from './screens/Policy.tsx';
+import { Rewards } from './screens/Rewards.tsx';
 import { PlanDetail, Plans } from './screens/RecurringPlan.tsx';
 import { Review } from './screens/Review.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
@@ -104,6 +105,9 @@ const TITLES: Record<Route, MessageKey> = {
   'mod-reviews': 'm10.title.modReviews',
   'mod-appeals': 'm10.title.modAppeals',
   policy: 'm10.title.policy',
+  // RW-B2
+  rewards: 'rw.title',
+  'rewards-notices': 'rw.title',
 };
 
 /** Back-button target for screens that are not tabs. */
@@ -153,6 +157,9 @@ const BACK: Partial<Record<Route, Route>> = {
   'mod-reviews': 'mod',
   'mod-appeals': 'mod',
   policy: 'me',
+  // RW-B2
+  rewards: 'me',
+  'rewards-notices': 'me',
 };
 
 /** M08 screens whose private state is discarded on every identity change (IC-M8-4). */
@@ -168,7 +175,9 @@ const M09_IDENTITY_ROUTES: ReadonlySet<Route> = new Set<Route>(['community', 'po
  * (their private state — reviews, appeals, plans, moderator evidence — never survives an identity change).
  */
 const M10_IDENTITY_ROUTES: ReadonlySet<Route> = new Set<Route>(['favorites', 'plans', 'plan', 'review', 'enforcement', 'appeal', 'appeals', 'mod-enforcement', 'mod-reviews', 'mod-appeals']);
-const identityRoute = (r: Route) => MESSAGING_ROUTES.has(r) || M09_IDENTITY_ROUTES.has(r) || M10_IDENTITY_ROUTES.has(r);
+/** RW-B2: the rewards screens hold the viewer's own balance, coupons and code; the same identity behaviours apply. */
+const RW_IDENTITY_ROUTES: ReadonlySet<Route> = new Set<Route>(['rewards', 'rewards-notices']);
+const identityRoute = (r: Route) => MESSAGING_ROUTES.has(r) || M09_IDENTITY_ROUTES.has(r) || M10_IDENTITY_ROUTES.has(r) || RW_IDENTITY_ROUTES.has(r);
 
 function Screen({ route, param, ...props }: ScreenProps & { route: Route; param: string }) {
   switch (route) {
@@ -215,6 +224,11 @@ function Screen({ route, param, ...props }: ScreenProps & { route: Route; param:
       return <ModAppeals {...props} />;
     case 'policy':
       return <Policy {...props} />;
+    // RW-B2
+    case 'rewards':
+      return <Rewards {...props} />;
+    case 'rewards-notices':
+      return <Rewards {...props} initial="notices" />;
     case 'discover':
       return <Discover {...props} />;
     case 'messages':

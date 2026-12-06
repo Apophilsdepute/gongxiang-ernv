@@ -1,0 +1,243 @@
+# RW-B2 — bilingual rewards client (AUTH-RW-B2)
+
+Status: **implemented and verified; presented for ACC-RW-B2; NOT accepted.**
+Baseline: `a452e3e` (RW-B1 implementation `1fe6fdc`, accepted at ACC-RW-B1).
+Branch: `claude/lucid-ramanujan-fy4zfd`. Fictional classroom prototype only (CR-013).
+
+This file holds:
+
+- §0, the T0 record written **before** implementation (allowlist and requirement → test map);
+- §1, the implementation, evidence and review;
+- §2, the separate read-only investigation of the sixth Windows failure.
+
+---
+
+## 0. T0 (recorded before implementation)
+
+### 0.1 Scope (AUTH-RW-B2 §D)
+
+The client for the accepted RW-B1 API. The backend stays authoritative for every balance, price, eligibility, ownership and read-state decision. The client never computes a grant, a level for another person, or a price it then sends.
+
+### 0.2 File allowlist
+
+**Application (backend, Info 1 only):**
+
+- `src/store/rewards.ts`: the comment-candidate query also requires an eligible, visible parent post at grant time. Nothing else in this file changes. Granted journal rows are never touched (append-only).
+
+**Client:**
+
+- `src/client/rewards.ts` (new): types, identity-bound reads and writes (the accepted `useM9Live` member mode, `mutate` and the M10 `write` for PUT), and pure presentation helpers.
+- `src/client/screens/Rewards.tsx` (new): the rewards screen (`#/rewards`).
+- `src/client/router.ts`: one simple route, `rewards`.
+- `src/client/App.tsx`: the route case, and membership in the identity-bound route set.
+- `src/client/screens/Me.tsx`: one new entry card (`rw-entries`). The existing cards are unchanged.
+- `src/client/screens/NotificationCenter.tsx`: the rewards unread count and a link to the rewards notices. The accepted disabled 奖励 chip is kept (see D-RW-B2-1).
+- `src/client/community.ts`: `Author.level_badge` (an optional field on the type only).
+- `src/client/screens/Community.tsx`, `src/client/screens/PostDetail.tsx`: the localized level badge next to the author link (a sibling element; the link text is unchanged).
+- `src/client/i18n.ts`: new `rw.*` strings in both languages; the two `m9.n.rewardsSoon` values are reworded (keys unchanged).
+- `src/client/styles.css`: scoped `rw-*` classes using the existing tokens and components.
+
+**Tests (new files or appended tests only; no accepted line edited):**
+
+- `tests/integration/rw-earning.test.ts`: appended Info 1 regression tests.
+- `tests/unit/rw-client.test.ts` (new): client helpers.
+- `tests/e2e/rw.spec.ts`, `tests/e2e/rw-support.ts` (new): zh/en × 375/1280, with `@smoke` additions for Windows.
+
+**Documentation:**
+
+- this report;
+- the RW-B1 runbook (owner results);
+- the RW-B1 report;
+- the status and decision documents (`CLAUDE.md`, `START_HERE.md`, `docs/master/08_ROADMAP_OPEN_ITEMS.md`, `docs/master/09_DECISION_LOG.md`).
+
+**Not touched:**
+
+- schema, fixture, migration, payment, settlement, ledger, checkout, booking, messaging and the database concurrency policy;
+- every accepted test, budget and worker setting; CI configuration;
+- mascot or artist assets (preserved for visual integration).
+
+### 0.3 Requirement → test map
+
+| # | Requirement (AUTH-RW-B2 §D) | Test |
+|---|---|---|
+| R1 | Overview: spendable points and lifetime growth shown separately | e2e B1, B2 (zh/en × 375/1280) |
+| R2 | Seven localized level names; progress to the next level; Lv7 has no next | unit (level-name map, progress); e2e B1 |
+| R3 | Points shop: buy with an idempotent `client_id`; insufficient points refused with no write | e2e B2 (purchase), B3 (insufficient); unit (affordability) |
+| R4 | Coupon wallet: individual available or expired states; expired never suggested | e2e B4 (expiry on the demo clock); unit (suggestion) |
+| R5 | Informational coupon suggestion and opt-out; no checkout effect | e2e B4; unit; no booking file changed (diff check) |
+| R6 | Wardrobe: owned cosmetics, equip and unequip per slot, neutral placeholders; level exclusives locked | e2e B5 |
+| R7 | Optional reward goal: set and clear, stale revision handled | e2e B2 (goal); unit (stale message key) |
+| R8 | Personal referral code (presentation only; no registration) | e2e B1 |
+| R9 | Social badge: localized level name on posts and comments; hide and show preference | e2e B6 |
+| R10 | Rewards notification category and read state (journal `seq` cursor) | e2e B7 |
+| R11 | Loading, empty, error, insufficient-points and stale-session states | e2e B3, B8 (identity change discards the old screen); unit (error keys) |
+| R12 | Backend authority and identity-generation safeguards preserved | e2e B8; review |
+| I1 | Info 1: an ungranted comment reward requires an eligible, visible parent post at grant time; granted points unchanged | integration (removal before grant; removal after grant; deletion before grant; held parent) |
+
+### 0.4 Decisions recorded at T0
+
+- **D-RW-B2-1:** the accepted M09 assertion `center-cat-rewards` **disabled** (`tests/e2e/m09.spec.ts`) is preserved.
+  - The rewards category and its read state are therefore presented on the rewards screen (通知 section).
+  - The notification centre shows the server's `rewards_unread` count and a link to it.
+  - This is not an accepted-test edit.
+- **D-RW-B2-2:** the coupon-suggestion opt-out is a **device-local display preference**, stored per viewer in the browser. *(Amended at implementation; see §1.1: it is held in memory only.)*
+  - RW-B1 has no server field for it; adding one would be a schema change, which is not authorized.
+  - The suggestion is read-only and has no checkout effect either way.
+- **D-RW-B2-3:** opening the rewards screen runs one generation-bound `POST /api/rewards/sync` for the current identity, so earned rewards appear; GET stays pure. A manual refresh button repeats it.
+
+---
+
+## 1. Implementation and evidence
+
+### 1.1 Amendments to the T0 record (§0 is kept as written)
+
+- **D-RW-B2-2, amended.** The suggestion opt-out is held **in memory only**, bound to the current identity generation and viewer (`src/client/rewards.ts`).
+  - It is never stored in the browser, because the accepted client tests forbid browser storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies). It is never sent to the server.
+  - It is forgotten on reload and on any identity change (persona switch, logout, reset), so it never carries over to another person.
+  - It remains a display preference with no checkout effect.
+- **Allowlist, amended:**
+  - `src/client/router.ts` adds **two** simple routes, `rewards` and `rewards-notices`. The second opens the rewards screen on its notices section and is the target of the notification-centre link (D-RW-B2-1). Both are in the identity-bound route set in `App.tsx`.
+  - `tests/e2e/rw-support.ts` (new) holds the browser-test helpers.
+  - The rewards screen exposes a `data-synced` attribute (`rw-sync`), so tests wait for the opening sync instead of sleeping.
+- **Requirement map, corrected (review F11):**
+  - R3 affordability is shown in e2e B3, which asserts every buy button (the count is asserted) is disabled at 0 points and that the server refuses with no write. No separate unit test exists.
+  - R7's stale revision is covered by the error-key mapping (unit) and the server's accepted RW-B1 tests. No end-to-end stale case was added.
+
+### 1.2 What was delivered
+
+- **Overview** (`#/rewards`, from 我的 → 我的奖励):
+  - spendable points and lifetime growth shown separately;
+  - the localized level name with progress to the next level (no level number on screen; review F4);
+  - the optional reward goal (set and clear, revision-checked by the server);
+  - the personal referral code (presentation only); the badge card with hide and show; the recent history.
+- **Points shop:**
+  - four coupons and four provisional wardrobe items;
+  - unaffordable items are disabled, and the server stays the authority.
+  - Each purchase attempt has one `client_id`. It is reused only while that attempt's outcome is unknown, and it is held per identity outside the component (review F3). An unknown outcome refreshes the balance from the server.
+- **Coupon wallet:**
+  - every coupon with its own available or expired state and expiry date;
+  - the informational suggestion (available coupons only: earliest expiry, then larger face, then id) and its opt-out. Neither has any checkout or payment effect.
+- **Wardrobe:**
+  - four slots with neutral dashed placeholders; equip and unequip owned items;
+  - the level exclusives are shown locked or unlocked as the server reports them.
+  - No mascot art is used or replaced; the artist assets are preserved for visual integration.
+- **Social badge:** the localized level name beside the author link on community posts, post detail and comments. Nothing is rendered when the server returns no badge (hidden).
+- **Rewards notices:**
+  - the rewards category from `/api/me/notification-center?category=rewards`, with unread markers announced to screen readers (review F8);
+  - 全部已读 sends the highest `seq` shown (C8) and has a pending guard (review F7);
+  - the notification centre keeps the accepted disabled 奖励 chip and links to these notices with the server's unread count.
+- **States:** loading, empty (every section), error with retry, insufficient points, offline or unknown outcome, and a stale session. Answers for a previous identity are discarded, and the screen remounts on any identity change.
+- **Identity:**
+  - reads use `useM9Live` (member mode); POST uses the M08 `mutate`; PUT uses the M10 `write`;
+  - every write carries `X-Expected-Generation` and `expected_viewer`;
+  - opening the screen runs one generation-bound `POST /api/rewards/sync` (D-RW-B2-3; every mount writes, review F12).
+- **Info 1** (`src/store/rewards.ts`): an ungranted comment reward needs a parent post that, at grant time:
+  - is visible;
+  - has no withdrawn media;
+  - has a current revision that passed screening or was approved at or after that revision (the D-RW-B1-1 criterion);
+  - belongs to someone else.
+  - Granted points are never reversed.
+  - **Interpretation (review F2):** "eligible" means readable by members, as in the feed. The post rule's content minimum is not required of the parent, because the comment, not the parent, is what earns.
+
+### 1.3 Evidence (local, Linux container)
+
+| Check | Result |
+|---|---|
+| Typecheck, build | passed |
+| `npm audit` | 0 vulnerabilities |
+| Vitest | **2611/2611** (2591 accepted + 7 integration (Info 1 and review F1) + 13 unit) |
+| Playwright | see §1.5 |
+| Windows smoke subset (`--grep @smoke --project=mobile`) | 46 tests listed (42 accepted + 4 new: B1 and B2 × zh/en); runs only in the hosted manual dispatch |
+| Mutation checks | without the Info 1 change, 3 of the new tests fail; without `media_withdrawn_at IS NULL`, the review-F1 test fails |
+
+No accepted test, assertion, execution budget, worker setting or CI file was changed. The screens were checked at 375 and 1280 px in both languages. One defect found in that check was fixed: the English section tabs broke words mid-word at 375 px. A scoped `.rw-tabs` rule fixes it; the shared `.seg` style is unchanged.
+
+### 1.4 Independent AI code and security review
+
+One focused review (an AI agent; not a human review): **no Critical, High or Medium.**
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| F1 | Low | The media-withdrawal and revision clauses of Info 1 were untested | **Fixed:** a withdrawal test through the real revoke and cleanup path (mutation-checked), and a test that the guards refuse a visible post with an unapproved revision (that clause is defence in depth) |
+| F2 | Low | "Eligible parent" excludes the post content minimum; media handling differs from the post rule | **Recorded** as the interpretation in §1.2, for owner confirmation |
+| F3 | Low | Purchase retry memory was lost on a section switch, so a lost answer plus a new click could buy twice | **Fixed:** attempts held per identity in `rewards.ts`; refresh on an unknown outcome; unit test |
+| F4 | Low | "Lv{n}" put the internal level number on screen (D-RW-B1-2) | **Fixed:** removed; only the localized name is shown |
+| F5 | Low | B3 and B8 assertions could pass vacuously; B3's "no write" was unchecked | **Fixed:** counts and visibility asserted; balance, coupons and journal checked after the 409 |
+| F6 | Info | The goal draft does not follow later server changes | Recorded (display only; the server checks the revision) |
+| F7 | Info | 全部已读 had no pending guard | **Fixed** |
+| F8 | Info | The unread dot's label was not announced | **Fixed:** visually hidden text |
+| F9 | Info | Hard-coded 90 days | **Fixed:** `COUPON_VALIDITY_DAYS` |
+| F10 | Info | Level progress floor derived from the client's copy of the thresholds | Recorded (display only; the level itself comes from the server) |
+| F11 | Info | Report allowlist and map inaccuracies | **Fixed** in §1.1 |
+| F12 | Info | Each mount performs one sync write | Recorded (D-RW-B2-3, as designed) |
+
+**INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+
+### 1.5 Browser evidence
+
+- Before the review fixes: full Playwright **508/508** (476 accepted + 32 new), 15.2 min.
+- After the review fixes: the rewards spec 32/32, and the full run **508/508** (15.1 min) on the final code.
+- Local runs use the preinstalled Chromium (`PW_CHROMIUM_PATH`), a build that differs from the pinned one, so they are not exact pinned-browser verification. Hosted CI supplies that.
+
+### 1.6 Not done (not authorized)
+
+- RW-B3 enrichment; comprehensive visual integration; replacement mascot art;
+- functional referral registration; real cash rewards; checkout redemption; payment changes; new reward mechanisms;
+- a merge or a deployment.
+
+---
+
+## 2. Sixth Windows failure — bounded read-only investigation (AUTH-RW-B2 §C)
+
+### 2.1 The record
+
+| Field | Value |
+|---|---|
+| Run | `47644313637` (documentation checkpoint `a452e3e`; push) |
+| Job | `146065608313` (windows-unit) |
+| Linux | passed |
+| Windows | Vitest 2590/2591; suite 639.00 s; file `tests/integration/m08-concurrency.test.ts` 18 911 ms for 6 tests |
+| Failing test | `m08-concurrency.test.ts:121:176` "eight parallel sends to one thread get contiguous, unique sequence numbers" |
+| Outcome | an assertion failure (not a timeout): workers 0, 2, 3, 4, 5 and 6 returned `{error: 'thrown', message: 'database is locked'}`; workers 1 and 7 succeeded |
+| Classification | additional evidence under **L-M8-16**; kept distinct from N51 and FC-B2-1 (no causal link established) |
+| Rerun | none |
+
+This is the sixth recorded Windows failure. It does not invalidate the verification of `1fe6fdc`, whose push and dispatch runs passed. The finding stays **open** and needs a separate disposition before any final merge or deployment.
+
+### 2.2 What the code does (read-only)
+
+- **Harness** (`tests/support/m08-race-worker.ts`):
+  - each worker opens its **own** connection with `openStore` before the barrier, waits, then runs one `sendMessage`;
+  - any exception becomes `{ok: false, error: 'thrown', message}`: the message only, with **no stack and no SQLite extended code**.
+  - `openStore` is outside the `try`, so a failure while opening would reject the worker promise instead. These six failures therefore came from inside `sendMessage`.
+- **Connection** (`src/store/db.ts` `openStore`):
+  - `new DatabaseSync(path, { timeout: 2000 })`, a 2 s busy handler;
+  - the default **rollback journal** (no WAL is set anywhere in `src/store`).
+- **Transaction** (`transactionStrict`):
+  - `BEGIN IMMEDIATE`, the reads, one `INSERT`, then `COMMIT`; on a throw, `ROLLBACK` when a transaction is open.
+- **Where `SQLITE_BUSY` can arise in that path:**
+  1. **`BEGIN IMMEDIATE`:** the RESERVED lock is not obtained within the 2 s busy budget, because the other writers are serialized ahead of it.
+  2. **`COMMIT`:** the EXCLUSIVE lock needed to write the rollback-journal transaction is not obtained within 2 s, because another connection holds SHARED (for instance, a waiter briefly holding SHARED between busy retries).
+  - Statements between them run under RESERVED and do not return BUSY in this path.
+
+### 2.3 Which operation throws
+
+A scratch probe (outside the repository) shows that **both** sources produce the identical error under `node:sqlite`: message `database is locked`, `errcode` 5, `code` `ERR_SQLITE_ERROR`. The recorded evidence keeps only the message, so it **does not permit determining** whether `BEGIN IMMEDIATE` or `COMMIT` threw.
+
+- **Hypothesis only (not a diagnosis):** eight serialized write transactions on one file, each ending in a rollback-journal fsync, on a heavily loaded Windows runner (a 639 s suite), can exceed the cumulative 2 s busy budget of the later waiters.
+  - SQLite's busy handler is not fair. A sleeping waiter can miss the release, so six of eight failing is consistent with starvation as much as with slow commits.
+  - This is the same class of event as the B1-L10 and L-M8-16 history. It was not reproduced here.
+
+### 2.4 Proposed smallest correction (NOT applied; needs separate authorization)
+
+1. **Diagnostic first (test support only, no behaviour change):**
+   - in `tests/support/m08-race-worker.ts`, report `errcode`, `errstr`, the first application stack frame (which shows `BEGIN IMMEDIATE` or `COMMIT` in `transactionStrict`), and the elapsed milliseconds from release to the throw;
+   - this changes no assertion, timeout, worker count or application code.
+   - The next recurrence would then identify the operation and whether the 2 s budget was exhausted.
+2. **Only if the diagnostic confirms busy-budget exhaustion,** an owner decision between:
+   - (a) a larger store busy timeout (a database concurrency-policy change);
+   - (b) WAL journal mode (a larger change, with backup and restore implications under L-RW-8);
+   - (c) accepting it as a test-environment limitation.
+   - No change to the test's eight writers or its assertion is proposed.
+
+Nothing in §2 modified messaging, the database concurrency policy, any test, timeout or worker configuration.

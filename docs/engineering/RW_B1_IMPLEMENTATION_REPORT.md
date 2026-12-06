@@ -2,7 +2,17 @@
 
 2026-12-06 (Beijing time).
 
-**Status: implemented and verified; presented for ACC-RW-B1; NOT ACCEPTED.**
+**Status: ACCEPTED (ACC-RW-B1, 2026-12-06, Beijing time)** at exactly `1fe6fdc2b671d4e5c0c40ea6403308831b019e02`, for the fictional classroom prototype only. The earlier status line, "implemented and verified; presented for ACC-RW-B1; NOT ACCEPTED", is superseded.
+- **Evidence:**
+  - push CI `47635474169`;
+  - the manual dispatch `47639980052`, all three jobs on attempt 1: Vitest 2591/2591 on Linux and Windows, Playwright 476/476, Windows smoke 42/42;
+  - the owner's R1–R10, **83 helper assertions, 0 failures**, plus R1 and R10 PASS (WIN-RW-B1-EVID; `RW_B1_WINDOWS_RUNBOOK.md` §6).
+- **Preserved:**
+  - CR-012 (open) and CR-013 (classroom-only); L-RW-1…8; every inherited limitation;
+  - the accepted D-RW-B1-1…4 dispositions, Info 1 (RW-B2 follow-up) and Info 2 (§2).
+- **Not** production-security approval or deployment authorization.
+- **After acceptance:** the documentation checkpoint `a452e3e` (push run `47644313637`) failed in windows-unit. This is the sixth Windows failure, recorded under L-M8-16 (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 6; `RW_B2_REPORT.md` §2). It is open and was not rerun. The run changed no application code.
+
 - Branch: `claude/lucid-ramanujan-fy4zfd`. The stabilization disposition is the separate local commit `864ad64`; the RW-B1 implementation follows it.
 - Design: `docs/engineering/RW_B1_T0.md` (finalized; ACC-RW-B1-T0).
 - **Development-start exception:** RW-B1 started despite the failed pre-implementation checkpoints. This report does not declare any failed run successful, does not call the Windows instability harmless, and waives no regression requirement.

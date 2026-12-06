@@ -1,6 +1,6 @@
 // M09 Batch 3 (M09_PLAN.md §F, §F.3; OD-M9-30…33): 消息 → 通知 (#/notifications). Categories: 社交 (social
 // notices), 服务 (the M07 service notices with read state), 消息 (M08 counts only, linking to the
-// conversations; never per-message items) and 奖励 (reserved, 即将推出). Items come from the server's single
+// conversations; never per-message items) and 奖励 (RW-B2: a link to the rewards notices; the chip stays disabled). Items come from the server's single
 // live projection; opening an item marks it read; "mark all read" covers the items up to the newest shown.
 // Every read and write is identity-bound; the accepted 消息 tab badge is unchanged (DR-M9-4).
 import { useState } from 'preact/hooks';
@@ -121,9 +121,20 @@ export function NotificationCenter({ session }: ScreenProps) {
         </div>
       )}
       {(cat === 'social' || cat === 'services') && <List key={cat} category={cat} onRead={summary.reload} />}
-      <p class="muted">
-        <small>{t('m9.n.rewardsSoon')}</small>
-      </p>
+      {/* RW-B2 (D-RW-B2-1): the accepted 奖励 chip stays disabled; the rewards notices and their read state are on the
+          rewards screen, linked here with the server's own unread count. */}
+      <a class="list-item" href="#/rewards-notices" data-testid="rw-center-link">
+        <span>
+          <strong>{t('m9.n.cat.rewards')}</strong>
+          <small>{t('m9.n.rewardsSoon')}</small>
+        </span>
+        {s && s.rewards_unread > 0 && (
+          <span class="m9-count" data-testid="rw-center-count">
+            {s.rewards_unread > 99 ? '99+' : s.rewards_unread}
+          </span>
+        )}
+        <span class="chevron">›</span>
+      </a>
     </>
   );
 }
