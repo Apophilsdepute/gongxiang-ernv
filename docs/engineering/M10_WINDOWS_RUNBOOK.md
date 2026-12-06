@@ -41,7 +41,7 @@
    ```
 6. `Get-Content .\.env.local` shows `DEMO_MODE=1`, your passcode and `PORT=8800`.
 
-**App address:** `http://127.0.0.1:8800/`. **Stop the server** with Ctrl+C. **Acting as someone:** 我的 → 演示入口 → 操作员登录 → 切换虚构角色. **Fictional people:** 王阿姨 (own account), 李女士 (manager of 李奶奶, who has no account), 小陈 (companion), 小周 (restricted in the fixture), 小林, 审核员 赵老师 and **复核员 孙老师** (the second moderator, new in M10).
+**App address:** `http://127.0.0.1:8800/`. **Stop the server** with Ctrl+C. **Acting as someone:** 我的 → 演示入口 → 操作员登录 → 切换虚构角色. **Fictional people:** 王阿姨 (own account), 李女士 (manager of 李奶奶, who has no account), 小陈 (companion), 小周 (restricted by the operator in W1 step 1), 小林, 审核员 赵老师 and **复核员 孙老师** (the second moderator, new in M10).
 
 **Switching people (L-M10-B3-5):** after 切换虚构角色, re-open the screen you need (for example, go back to 我的 and open the booking again). Some read-only panels inside existing screens stay blank after a switch until the screen is re-entered. This is deliberate fail-closed behaviour, not a failure.
 
@@ -53,7 +53,7 @@
 ## 3. Checks
 
 ### W1 — v9 → v10 upgrade with a verified backup; data preserved; inherited restriction converted
-1. `git checkout 5c97471d4ea3a1b4796a8ca95f7c413a187dcac2`, `npm ci`, `npm run build`, `npm start`. The OPS console shows **fixture-v9**. Note that 小周 is restricted (OPS console account status). As 王阿姨, send one message in the seeded conversation with 小林. Stop the server.
+1. `git checkout 5c97471d4ea3a1b4796a8ca95f7c413a187dcac2`, `npm ci`, `npm run build`, `npm start`. The OPS console shows **fixture-v9**. As the operator: OPS console → 模拟核验与风险限制 → under 小周, 施加模拟风险限制; confirm that 小周 shows as restricted. (This inherited OPS restriction is what W1 step 3 checks is converted.) As 王阿姨, send one message in the seeded conversation with 小林. Stop the server.
 2. `git fetch origin claude/clever-wozniak-xqrc94`, `git checkout 28e3fc1867faed592d798536d0ec489a496c50f0`, `npm ci`, `npm run build`, `npm start`.
 3. **Expected:** the OPS console shows **fixture-v10**; `data\backups` contains a new `demo-fixture-v9-…` file; 王阿姨's message is still there; 社区 shows the seeded posts; 切换虚构角色 now offers 复核员 孙老师; 小周 is **still restricted** (as 小周: 我的 shows 「你的账户目前受到限制。」 → 查看详情 → 账户状态 shows the restriction).
 
@@ -152,7 +152,7 @@ Report any outcome other than PASS as it is; do not retry or work around it.
 ### W10 — policy, notices in both languages; reset; loopback; layout
 1. **Policy:** 我的 → 平台规则, and the 平台规则 link on the order form and on a request: five sections (booking, reviews, restrictions, appeals, complaints), each labelled simulated/illustrative.
 2. **Notices:** in 中文 and English, 消息 → 通知 → 服务 shows the M10 notices from W3–W9 with readable labels.
-3. **Reset:** OPS → 重置为初始测试数据 → fixture-v10; no M10 records remain (no favorites, plans, reviews, restrictions other than 小周's, or appeals).
+3. **Reset:** OPS → 重置为初始测试数据 → fixture-v10; no M10 records remain (no favorites, plans, reviews, restrictions — reset returns every account, including 小周, to active — or appeals).
 4. **Offline:** disconnect the network; everything keeps working on 127.0.0.1.
 5. **Layout:** in both languages at ≈375 px: 我的收藏, 定期陪伴, a plan, 评价, 账户状态, 我的申诉, 平台规则 and the three moderator screens have no sideways scrolling.
 
@@ -181,4 +181,11 @@ Notes, as reported by the owner:
 - W10 rests on the owner's explicit PASS confirmation and completed main checklist, not on separately recorded individual layout checkbox results.
 - Service notifications were checked during the relevant earlier scenarios, before their intervening resets.
 
-The procedure in §0–§4 is unchanged.
+The procedure in §0–§4 is unchanged, except for the dated wording correction below.
+
+**Correction (2026-12-06, RW-B1 T0 Q13, approved under ACC-RW-B1-T0):** the W1 and W10 wording is aligned with the fixture, which seeds no restricted account (`M10_IMPLEMENTATION_REPORT.md` §8.2). Three places changed:
+- the fictional-people list;
+- W1 step 1, where the operator now applies the 小周 restriction;
+- W10 step 3, where reset returns every account to active.
+
+The owner's recorded results above (WIN-M10-EVID) are unchanged. This correction does not imply that the corrected procedure was executed or independently observed.

@@ -1,12 +1,17 @@
-# Rewards Batch RW-B1 — T0 proposal (REWARDS-RW-B1-T0)
+# Rewards Batch RW-B1 — T0 (REWARDS-RW-B1-T0) — FINAL
 
-**Status:** RW-B1 T0 proposal, 2026-12-06 (Beijing time), following the owner's **conditional plan acceptance of REWARDS-T0-REV1**.
+**Status:** **FINAL — T0 dispositions accepted (ACC-RW-B1-T0, 2026-12-06, Beijing time); documentation checkpoint AUTH-RW-B1-T0-CHECKPOINT.** History:
+- the T0 proposal, after the conditional acceptance of REWARDS-T0-REV1;
+- RW-B1-T0-COND, the conditional acceptance with ten clarifications;
+- ACC-RW-B1-T0, the final dispositions recorded in §0.1.
 
 - **Planning plus explicitly isolated, disposable experiments only.**
-  - No tracked application code, test, schema, fixture or payment path is changed by this proposal.
-  - The fixture-v11 dry run (§2) ran in a detached, disposable git worktree outside the repository working tree. It was discarded and is not committed.
+  - No tracked application code, test, schema, fixture or payment path is changed by this document.
+  - Two disposable runs, each in a detached git worktree outside the repository working tree, discarded and not committed:
+    - the 10-table dry run (§2);
+    - the 8-table verification (§2.5).
 - **Not begun:** RW-B1 implementation, visual integration, deployment.
-- **Stop at the authorization gate:** AUTH-RW-B1 is a separate owner decision (OD-RW-14).
+- **Stop at the authorization gate:** AUTH-RW-B1 is a separate owner decision (OD-RW-14). This checkpoint authorizes documentation only.
 - **Authoritative concepts:** DESIGN-015A v0.7 (REWARD-001…013) and DESIGN-015B v0.8. The source documents stay outside this public repository (OD-RW-23).
 - **Scope:** the classroom subset approved in the conditional acceptance (OD-R15). No real money, withdrawals, real identity collection, partner commerce or public operation.
 
@@ -30,13 +35,13 @@ The plan of record is `docs/engineering/REWARDS_PLAN.md` (REWARDS-T0-REV1). The 
 | OD-R09 | Deterministic suggestion and opt-out approved; zero-pay and checkout gated | Suggestion is a read-only quote (§6) |
 | OD-R10 | Pending | Not used (no redemption) |
 | OD-R11 | Verified fictional parties; legitimate payout settlement; positive customer-funded consideration | §4.2 |
-| OD-R12 | Coupons and digital cosmetics only; cosmetic prices and inventory pending | §5.2 proposes them |
+| OD-R12 | Coupons and digital cosmetics only | Cosmetic prices approved under Q7 (§5.2) |
 | OD-RW-6 | V1 with all six social visibility constraints | §6 |
-| OD-RW-8 | Referral codes confirmed; S1-a only if EXT-002 is safe within the schedule, otherwise labelled S1-b | Recommended **S1-b** (§5.4) |
+| OD-RW-8 | Referral codes confirmed; S1-a only if EXT-002 is safe within the schedule, otherwise labelled S1-b | **S1-b decided** (Q2, §5.4) |
 | OD-RW-9 | Rewards category enabled with genuine read state | §6 |
 | OD-RW-10 | EXT-003 immediately after core rewards; EXT-002 separate; EXT-005 deferred | Batch RW-B3 (§8) |
 | OD-RW-11 | I-21 confirmed | §7 item 6 |
-| OD-RW-12 | Propose a separate classroom-only review CR; CR-012 binding | Draft CR-013 in §9 (Q10) |
+| OD-RW-12 | Propose a separate classroom-only review CR; CR-012 binding | **CR-013 approved** (§0.2) |
 | OD-RW-13 | Full owner Windows verification including migration | §8 |
 | OD-RW-15 | No retroactive awards | §3.1 (`rw_policy`), §4.3 |
 | OD-RW-17 | Entitlements with neutral placeholders; art waits | §5.2 |
@@ -44,6 +49,44 @@ The plan of record is `docs/engineering/REWARDS_PLAN.md` (REWARDS-T0-REV1). The 
 | OD-RW-19 | No automatic reversal of granted community points; content already ineligible or removed before the grant never earns; fraud limitation recorded | §4.3, L-RW-1 |
 | OD-RW-20 | Scope-cut policy protects visual integration and the presentation dataset | §8 |
 | OD-RW-24 | Exact accepted-test adaptation approval at this T0 | §2.4 |
+
+### 0.1 Final decisions (RW-B1-T0-COND and ACC-RW-B1-T0)
+
+| ID | Final decision | Where |
+|---|---|---|
+| Q1 / C9 | **Exactly 8 tables**; no attribution or simulated-cash tables. **71 managed fixture tables, 75 database tables** | §3.1, §2.5 |
+| Q2 | **S1-b.** Real opaque, owner-controlled referral codes are functional; the two-stage journey is presentation-only; no fabricated backend grants, balances or referral verification. S1-a and EXT-002 are future work | §5.4 |
+| Q3 | Objective criteria approved, with the corrections C2, C4 and C5 | §4 |
+| Q4 | Weekly participation included if straightforward; **first to defer** | §4.1, §8 |
+| Q5 / C6 | Reconciliation approved through **explicit, generation-bound `POST /api/rewards/sync`**; GET endpoints are pure reads; OPS reconcile-all behind the operator-generation guard | §4.3, §6 |
+| Q6 / C1 | Additive `level_badge` in authorized M09 social author projections only. **V1 = visible by default, immediate hide**, all six constraints | §6 |
+| Q7 | Catalogue: coupons ¥5/10/20/50 at 250/500/1000/2500 points; flower 200, scarf 300, cap 400, shell 600; Lv5 medal and Lv7 hat as automatic level exclusives. Art and visual equipment deferred | §5 |
+| Q8 | **Data-derived effective time** (§3.2), with an activation watermark so that **no valid post-activation event is excluded** by timestamp equality or clock mismatch; explicit tests at and before the seed watermark | §3.2, §7.1 |
+| Q9 | Idempotency approved | §6, §7 |
+| Q10 | **CR-013 approved** (classroom-only boundary below) | §0.2 |
+| Q11 | Only the Appendix A lines (**count 71**), the support helpers and the four reset strings. No weakened assertion, removed test, timeout change or unrelated change | §2.4 |
+| Q12 | F2 predicate additions approved, narrowly scoped (exactly four predicates) | §2.3 |
+| Q13 | M10 runbook W1/W10 correction with a dated note **approved and applied** in this checkpoint; the owner's evidence is unchanged | §10 |
+| Q14 | Allowlist accepted as corrected (§11), subject to a final separate **AUTH-RW-B1** | §11 |
+| C2 | First-post bonus depends only on an earlier **first-post grant**, not on any community award | §4.1 |
+| C3 | Coupon validity projected per coupon (expired = never available or suggested); points inactivity expiry deferred | §5.1, L-RW-2 |
+| C4 | **L-RW-7 accepted** for the classroom prototype | §4.3, §13 |
+| C5 | **Visit-start eligibility proof**: a guarded check-in establishes both participants' eligibility; a later eligible payout settlement then rewards both, under all three payout bases. **L-RW-6** | §4.2, §13 |
+| C7 | Atomic single-debit / single-item issuance with cross-table protection | §3.1, §6 |
+| C8 | Monotonic journal-sequence read cursor; it advances only through entries the viewer acknowledged | §3.1, §6 |
+| C10 | Outside RW-B1: coupon checkout, payment paths, functional referral registration, the points inactivity sweep, advanced fraud recovery, all official art | §8 |
+| CI | All three Windows failures recorded (§12). The authorized rerun is **closed as FAILED**; no further reruns of those runs | §12 |
+
+**Still pending:** OD-R05, OD-R10, the OD-R12 prices of the campaign (cosmetic prices are now approved under Q7) and the P1 review. None blocks RW-B1 under S1-b.
+
+### 0.2 CR-013 (approved, Q10)
+
+- **Scope:** the isolated, fictional **classroom rewards prototype** (RW-B1…RW-B3 and their acceptance) only.
+- **Optional:** independent human security and privacy review is optional for classroom acceptance.
+- **Mandatory, unchanged:** every automated, AI-review, adversarial, migration, regression, CI, owner-Windows and acceptance gate.
+- **Before real public operation:** a qualified independent human review is **mandatory** before real public operation, real users, real payments or genuine sensitive data.
+- **Not extended:** CR-013 does not extend to multi-device deployment, public operation or later work.
+- **CR-012 is unchanged** and stays open.
 
 **Schedule (planning targets, not gate waivers):**
 
@@ -81,14 +124,14 @@ The plan of record is `docs/engineering/REWARDS_PLAN.md` (REWARDS-T0-REV1). The 
 |---|---|
 | Fault injected after the new tables were seeded (`afterSeedNewTables` throws) | Open refused with the injected error. **The v10 file is byte-identical** (SHA-256 before = after). The verified fixture-v10 backup was kept |
 | Upgrade | `fixture_version` = fixture-v11; 67 → 77 tables; a verified `backups/demo-fixture-v10-…sqlite` and meta keys `upgrade_v11_backup_file` / `_sha256` |
-| Policy row | `rw_policy` = one row, `effective_at` = **the migration time** (no retroactive awards) |
+| Policy row | `rw_policy` = one row, `effective_at` = **the migration time** (no retroactive awards). *Superseded by §3.2: data-derived time plus an activation watermark* |
 | Earlier data | Preserved: 小周's restriction and its enforcement action, and the changed 小陈 verification. Every earlier table was checksum-compared inside the upgrade |
 | Guards | Spending below zero refused; delete outside the reset lock refused; a recipient profile as a reward account refused; journal update refused (append-only); a duplicate effect key refused (UNIQUE) |
-| Reset | Reset epoch 1; rewards rows cleared; the policy row restored to the fixture constant; M11 checksum and coherence verified; reopen = fixture-v11 |
+| Reset | Reset epoch 1; rewards rows cleared; the policy row restored to the fixture value; M11 checksum and coherence verified; reopen = fixture-v11 |
 
 **Accepted suite results:** see §2.4.
 
-### 2.3 Findings the dry run exposed (now part of the proposal)
+### 2.3 Findings the dry run exposed (now part of the design)
 
 - **F1 — trigger-name collision.**
   - The first skeleton named two rewards triggers `rs_insert_guard` and `rp_update_guard`. Triggers with those names **already exist** on earlier tables.
@@ -96,7 +139,7 @@ The plan of record is `docs/engineering/REWARDS_PLAN.md` (REWARDS-T0-REV1). The 
   - **Rule:** every rewards object is prefixed `rw_` (tables) or `rwg_` / `rw_` (triggers), and a new unit test asserts that no rewards object name exists before v11.
 - **F2 — earlier closed-world checks must skip rewards objects.**
   - The rewards delete guards mention `maintenance_lock`, so the unchanged v7 closed-world check reported them as unexpected v7 triggers.
-  - Exactly as M10 did for its tables (`M10_OWNED`), the `v7Relevant`, `v8Relevant`, `v9Relevant` and `v10Relevant` predicates in `src/store/upgrade.ts` must exclude the rewards-owned tables. These are one-line additive predicate edits. They need the allowlist (§11) and explicit approval, because they are inside accepted migration code. The v7–v10 checks keep their meaning for every non-rewards object.
+  - Exactly as M10 did for its tables (`M10_OWNED`), the `v7Relevant`, `v8Relevant`, `v9Relevant` and `v10Relevant` predicates in `src/store/upgrade.ts` must exclude the rewards-owned tables. These are one-line additive predicate edits inside accepted migration code, **approved under Q12** (exactly four predicates; §11). The v7–v10 checks keep their meaning for every non-rewards object.
 
 ### 2.4 Accepted-test impact
 
@@ -114,7 +157,7 @@ The plan of record is `docs/engineering/REWARDS_PLAN.md` (REWARDS-T0-REV1). The 
 | Category | Lines | What changes | Meaning preserved |
 |---|---:|---|---|
 | (a) current-fixture label | 54 | `'fixture-v10'` → `'fixture-v11'` where the test asserts the **current** fixture: `meta('fixture_version')` after a chain, reset results, `/api/health`, OPS state, `FIXTURE_VERSION`, the two reset-notice strings (`m04-client.test.ts:83–84`); `domain.test.ts:32` compares `fixtureV11()` keys with `FIXTURE_TABLES` (+1 import line) | Every assertion still checks that the chain ends at, and reset restores, the current fixture |
-| (b) managed-table count | 3 | `toHaveLength(63)` → `73` (`store-v3:31`, `store-v4:61`, `m09-domain:27`) | Exact count kept. **With the recommended 8-table set (§3), the value is `71`** |
+| (b) managed-table count | 3 | `toHaveLength(63)` → **`71`** (`store-v3:31`, `store-v4:61`, `m09-domain:27`). The 10-table dry run used 73; the authorized value for the final 8 tables is 71, verified in §2.5 | Exact count kept |
 | (c) one more upgrade step | 39 | audit-event lengths +1 (6); `.at(-N)` → `.at(-N-1)` for earlier upgrade events (16); chain arrays gain `'fixture-v11'` (6); backup filters also skip `demo-fixture-v10-` backups (5); backup counts +1 (3); `migration.test.ts:86` operations list +1 (1); `m08-migration.test.ts:147` sorted backup prefixes with `demo-fixture-v10` first, which is lexical order (1); `migration.test.ts:102` audit count 9 → 10 (1). Exact tally: 6 + 16 + 6 + 5 + 3 + 1 + 1 + 1 = 39 | Each assertion still pins the exact step it was written for (its own from/to, backup file and SHA-256) |
 | (g) earlier-table snapshots | 6 | the `earlierTables` filters in `m08-/m09-/m10-migration.test.ts` also exclude `V11_TABLES` (3), plus the import line (3) | The same pattern M09/M10 used for their own tables. Every earlier row is still compared |
 | (h) future-version sentinel | 2 | `'fixture-v11'` → `'fixture-v12'` in the "unknown or future fixture version is refused" lists (`m09-migration:230`, `m10-migration:340`) | fixture-v11 is no longer "future". The refusal is still tested with a future label |
@@ -135,71 +178,173 @@ The plan of record is `docs/engineering/REWARDS_PLAN.md` (REWARDS-T0-REV1). The 
 
 ---
 
+### 2.5 Final 8-table verification (disposable, RW-B1-T0-COND item 9)
+
+- **Method:**
+  - a new detached worktree of `25c1317` under the session scratchpad, outside the repository; `npm ci`; Node.js 24.22.3;
+  - a skeleton of the exact 8 tables of §3.1, including journal `seq`, the read cursor, the single-debit links and the coherence rules;
+  - `fixtureV11()`, the verified `upgradeFixtureV10ToV11`, `v11SchemaProblems`, the open chain, the fresh seed and the reset V11 set;
+  - the F2 exclusions in exactly the four predicates.
+- **Accepted tests:** Appendix A applied verbatim with the count **71** (104 lines in 23 files), plus the 10 support-helper lines and `tests/support/m11-fixture-v10.ts`, plus the four i18n reset strings.
+- **Discarded** after the run. Nothing tracked changed.
+
+| Check | Result |
+|---|---|
+| Typecheck (`tsc --noEmit`) | **pass** |
+| Vitest | **2512/2512** |
+| Playwright | **not run** in the disposable experiment. RW-B1 must run the full Playwright suite |
+| Structure | 8 rewards tables; 24 named rewards indexes and triggers; 71 managed fixture tables; 75 database tables |
+| Probes | **39/39 pass**: <ul><li>fresh fixture-v11 and closed world;</li><li>journal guards (sequence, recipient-only persona, duplicate effect key, second first-post grant, update, delete);</li><li>C7: one debit authorizes exactly one item, including the cross-table case; a second debit for the same target; a face-value mismatch; overdraw; rollback leaves no debit; a committed orphan debit is flagged and open is refused;</li><li>concurrency: two connections, balance for one, so exactly one purchase and one coupon;</li><li>C8 cursor: a late older entry with an equal timestamp stays unread; no backwards move; no passing the journal;</li><li>settings revision, the referral-code alphabet and uniqueness, and the equip guards;</li><li>reset;</li><li>v10 → v11 upgrade: injected fault, **byte-identical rollback**, verified backup, effective time = demo-clock now</li></ul> |
+
+The activation watermark of §3.2 (added after this run, in response to the host-clock requirement) is a policy-row column and an eligibility predicate. It was **not** part of the disposable skeleton; RW-B1 must prove it with the §7.1 tests.
+
 ## 3. Minimal schema and the fixture-v11 migration plan
 
-### 3.1 Tables
+### 3.1 Tables (final, 8; RW-B1-Q1 and C9)
 
-**Recommended: 8 tables (S1-b).** Referral attribution and simulated cash (`rw_attributions`, `rw_cash_entries`) are created only if S1-a is chosen (RW-B1-Q2). The dry run used all 10 tables; dropping two changes only the (b) count from 73 to 71.
+Exactly 8 tables, verified in §2.5: **71 managed fixture tables, 75 database tables.** There are no attribution, simulated-cash, rejection or pending tables.
 
-| Table | Purpose | Key constraints |
+| Table | Columns | Constraints and guards |
 |---|---|---|
-| `rw_policy` | The policy version and its **effective time** | One row per version. Fresh install and reset: the constant `2026-11-30T00:00:00.000Z`, which is later than every seeded M09 post (2026-11-20/21) and the fixture time. Upgrade: the migration time. Effective time is update-guarded |
-| `rw_journal` | Append-only points journal (REWARD-008) | `effect_key` UNIQUE (idempotency). `entry_type` earn / spend. Earn: points = growth > 0. Spend: points < 0, growth = 0. Account must be a login account. **A spend that would make the balance negative is refused by a trigger.** No update; delete only under the reset lock |
-| `rw_coupons` | Coupons (REWARD-011) | `face_fen` a multiple of 100; `min_spend_fen ≥ face_fen`; `source` = `points` (plus `welcome` / `referral` only with S1-a); a points coupon must reference a spend journal row of exactly `face_fen / 2` points (50 points = ¥1). Append-only. No redemption or reservation columns (OD-RW-2 B) |
-| `rw_entitlements` | Owned cosmetics (REWARD-012) | `UNIQUE(owner, item)`; references the spend row; append-only |
-| `rw_equipped` | One item per wardrobe slot | PK (account, slot); the item must be owned or a level exclusive the account has reached |
-| `rw_settings` | Badge visibility (OD-RW-6 V1) and the goal item | `revision` +1 per change |
-| `rw_reads` | Rewards-category read state (OD-RW-9) | Moves forward only |
-| `rw_referral_codes` | Random opaque codes (OD-RW-18) | 10 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ`; UNIQUE; one per account; created lazily on first view |
+| `rw_policy` | `version` PK (≥ 1); `effective_at`; `post_rowid_mark`, `comment_rowid_mark`, `settlement_rowid_mark` (§3.2); `created_at` | Immutable (update refused); deleted only under the reset lock |
+| `rw_journal` | **`seq` INTEGER PK**; `id` UNIQUE (`rj-` + 16 hex); `account_id` → personas; `entry_type` (earn, spend); `source_kind` (first_post, post, comment, week, first_settled, settled, milestone, shop_coupon, shop_cosmetic); `source_ref`; `effect_key` UNIQUE; `points`; `growth`; `policy_version` → rw_policy; `source_at`; `created_at` | <ul><li>**Rows:** earn means points = growth > 0 and a non-shop kind; spend means points < 0, growth = 0 and a shop kind.</li><li>**Insert trigger:** a login account only (never a recipient profile); `seq` = max + 1 (contiguous); an existing policy version; a spend may not make the balance negative.</li><li>**Partial UNIQUE indexes:**<ul><li>one `first_post` per account;</li><li>one `first_settled` per account;</li><li>**one spend per target** (`source_ref`, spend only).</li></ul></li><li>Append-only; deleted only under the reset lock.</li></ul> |
+| `rw_coupons` | `id` (`rc-`); `owner_account_id`; `source` = `points`; `face_fen` ∈ {500, 1000, 2000, 5000}; `min_spend_fen` ≥ `face_fen`; **`journal_seq` UNIQUE** → rw_journal; `issued_at`; `expires_at` > `issued_at` | The insert trigger requires **its own** debit: spend, `shop_coupon`, `source_ref` = `NEW.id`, same owner, points = −`face_fen`/2. Append-only; reset-only delete |
+| `rw_entitlements` | `id` (`re-`); `owner_account_id`; `item_id` ∈ {flower, scarf, cap, shell}; **`journal_seq` UNIQUE**; `acquired_at`; UNIQUE(owner, item) | The insert trigger requires its own debit: `shop_cosmetic`, `source_ref` = `NEW.id`, same owner, points = −price (200/300/400/600). Append-only; reset-only delete |
+| `rw_equipped` | PK(`account_id`, `slot`); `slot` ∈ {head, neck, hand, shell}; `item_id`, including `lv5_medal` and `lv7_hat`; `updated_at` | The slot must match the item. Insert and update require an owned entitlement or the reached level (growth ≥ 7500 for Lv5, ≥ 30000 for Lv7). Unequip = delete |
+| `rw_settings` | `account_id` PK; `badge_visible` (0/1); `goal_item_id` (nullable); `revision`; `updated_at` | Revision +1 per change. **No row means the badge is visible (V1 default)**. Reset-only delete |
+| `rw_reads` | `account_id` PK; **`read_through_seq`**; `updated_at` | Forward-only; never past the journal's max `seq`. Reset-only delete |
+| `rw_referral_codes` | `account_id` PK; `code` UNIQUE (10 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ`); `created_at` | Login account only; immutable; reset-only delete |
 
-- **Not tables:** the earning policy, catalogue and levels are code constants (`src/domain/rewards.ts`), versioned by `rw_policy.version`.
-- **Balances and growth** are derived from the journal. They are never stored.
-- **Naming (finding F1):** every object uses the `rw_` / `rwg_` prefix. A unit test asserts that no such name existed before v11.
+- **Coherence (on open, migration and reset):**
+  - `policy_missing`;
+  - `negative_points`;
+  - `sequence_gap` (max `seq` ≠ count);
+  - `spend_without_issue` (a committed debit with no coupon or entitlement);
+  - `issue_debit_mismatch`;
+  - `read_past_journal`;
+  - plus, in RW-B1, `policy_mark_mismatch` on fresh install and reset (the stored marks equal the seeded maxima).
+- **Not tables:** the earning policy, caps, catalogue and levels are code constants (`src/domain/rewards.ts`), versioned by `rw_policy.version`. Balances and growth are derived from the journal and never stored.
+- **Naming (F1):** every object uses the `rw_` / `rwg_` prefix. A unit test asserts that no such name exists before v11.
 
-### 3.2 Migration (v10 → v11)
+### 3.2 Activation, effective time and migration (Q8, corrected)
 
-- **Pattern:** the accepted pattern, unchanged: verified backup and fingerprint, `BEGIN IMMEDIATE`, create, early closed-world check, seed `rw_policy`, verify, row checksums of every earlier table, coherence, meta and audit. Fault-injection hooks: `beforeLock`, `afterCreateTables`, `afterSeedNewTables`.
-- **Earlier predicates (F2):** `v7Relevant`…`v10Relevant` in `src/store/upgrade.ts` exclude the rewards-owned tables. This is one additive predicate change.
-- **Reset:** a V11 set with checksum and coherence (`negative_points`, `policy_missing`). Reset clears every rewards row and restores the policy constant.
-- **Proven in the dry run (§2.2):** rollback is byte-identical, every earlier row is preserved, the guards refuse invalid writes, and reset works.
+**Time domain (verified).** Every source is stamped by the same authoritative demo clock. Nothing uses an independent wall-clock constant.
+- Posts and comments use `services.now()` = `readDemoNow`: wall time plus the forward-only offset, never below the persisted high-water.
+- Settlements use `effectiveTimeInTx`, which is at least that.
+
+**Effective time (data-derived).**
+- **Fresh install and reset:** `effective_at` = the latest seeded source timestamp = **`2026-11-20T17:00:00.000Z`** (a seeded comment; seeded posts end at 09:00Z; the fixture has no settlements).
+- **Upgrade:** `effective_at` = max(the latest pre-existing source timestamp, the demo-clock now at migration).
+- The superseded 2026-11-30 constant could have excluded valid actions on a host clock between 11-20 and 11-30.
+
+**Activation watermark (the eligibility rule; owner requirement "no valid new event silently ineligible").**
+- **Rule:** a source is **post-activation iff its SQLite `rowid` > the policy mark** for its table.
+- **Marks** (`post_rowid_mark`, `comment_rowid_mark`, `settlement_rowid_mark`) are the maximum rowids of `community_posts`, `post_comments` and `visit_settlements` at activation:
+  - fresh install and reset: the seeded maxima (deterministic: 9, 5, 0);
+  - upgrade: the live maxima at migration.
+- **Why it is sound** (verified against the code):
+  - the three tables are ordinary rowid tables (no `WITHOUT ROWID`);
+  - their rows are deleted only under the reset lock (`cp_delete_guard`, `pc_delete_guard`, `vst_delete_guard`);
+  - the application never runs an in-place `VACUUM` (only `VACUUM INTO` for backups);
+  - so every row inserted after activation gets a larger rowid.
+- **Timestamps** (`source_at`) decide **only** the Beijing cap and week windows and the display. They never decide whether a source is pre- or post-activation.
+- **Consequence:** an event created with a host clock at or before the seed watermark, or with a timestamp equal to `effective_at`, is still eligible. Tests in §7.1.
+
+**Migration (v10 → v11).**
+- **Pattern:** the accepted pattern, unchanged:
+  - verified backup and fingerprint;
+  - `BEGIN IMMEDIATE`;
+  - create the 8 tables, then an early closed-world check;
+  - insert the single policy row (effective time and marks);
+  - verify the schema, foreign keys, row checksums of every earlier table and coherence (M07–M11);
+  - meta, backup keys and audit (`rewards_effective_at`).
+- **Fault-injection hooks:** `beforeLock`, `afterCreateTables`, `afterSeedNewTables`.
+- **Earlier predicates (F2):** exactly `v7Relevant`, `v8Relevant`, `v9Relevant` and `v10Relevant` exclude the rewards-owned tables.
+- **Reset:** a V11 set with checksum and coherence. Reset clears every rewards row and restores the policy row.
+- **Proven in §2.5:**
+  - byte-identical rollback;
+  - preserved earlier rows;
+  - guards;
+  - reset;
+  - backup;
+  - effective time = demo-clock now on upgrade.
 
 ---
 
 ## 4. Objective earning criteria and deterministic reconciliation
 
+**Pre/post-activation** is always decided by the rowid watermark (§3.2), never by a timestamp.
+
 ### 4.1 Community sources (REWARD-010; OD-R04 objective criteria)
 
 | Source | Points | Eligible when (all objective) | Limit |
 |---|---:|---|---|
-| First post | 30 (replaces the ordinary 10; OD-R02) | As an ordinary post, and the author has no earlier community grant | Once per account; counts toward the daily 2 |
-| Ordinary post | 10 | `status = visible`; screening outcome `pass`; `published_at` strictly after the policy effective time; ≥ 10 non-whitespace characters **or** ≥ 1 media item; its text is not identical (after whitespace normalization) to a post of the same author that already earned | 2 per Beijing day of `published_at` |
-| Meaningful comment | 3 | `status = visible`; not on the author's own post; ≥ 6 non-whitespace characters; created after the effective time; only the first eligible comment per (author, post) | 5 per Beijing day |
-| Weekly participation (optional, RW-B1-Q4) | 20 | At least one community grant in a Beijing week (Monday 00:00) | Once per week |
+| First post | 30 (replaces the ordinary 10; OD-R02) | As an ordinary post, and the account has **no earlier `first_post` grant** (C2). Earlier comment awards, or any other community award, do not matter. Enforced by the partial UNIQUE index | Once per account; counts toward the daily 2 |
+| Ordinary post | 10 | `status = visible`; screening outcome `pass`; post-activation; ≥ 10 non-whitespace characters **or** ≥ 1 media item; its text not identical (after whitespace normalization) to a post of the same author that already earned | 2 per Beijing day of `published_at` |
+| Meaningful comment | 3 | `status = visible`; not on the author's own post; ≥ 6 non-whitespace characters; post-activation; only the first eligible comment per (author, post) | 5 per Beijing day of `created_at` |
+| Weekly participation (Q4; first to defer) | 20 | At least one first-post, post or comment **grant** whose `source_at` falls in the Beijing week | Once per week |
 
+- **Weekly:**
+  - the week is Monday 00:00 to next Monday 00:00, Beijing time (+08:00); the effect key is `week:<acct>:<Monday date>`;
+  - `source_at` = the earliest qualifying grant's `source_at`;
+  - it is granted at the reconciliation that first sees a qualifying grant, even later, for that grant's own week;
+  - it is outside the daily caps.
 - **Deferred (OD-R04):** engagement, quality, exceptional and event bonuses.
 - **Reviews, consent, complaints and private disclosures never earn** (REWARD-010, I-21).
 
-### 4.2 Economic sources (OD-R11)
+### 4.2 Economic sources (OD-R11; C5 = visit-start eligibility proof)
 
-| Source | Points | Eligible when |
+| Source | Points | Each participant earns independently |
 |---|---:|---|
-| First settled booking | 50 (replaces 20) | The booking has a `visit_settlements` row with `outcome = 'payout'` (a legitimate payout settlement, positive customer-funded consideration: `amount_fen > 0`), settled after the effective time; both parties are verified login accounts at settlement time |
-| Ordinary settled booking | 20 | Same |
-| Milestones 5 / 10 / 25 / 50 | 50 / 100 / 250 / 500 (additive) | The participant's count of eligible settlements reaches the threshold |
+| First settled booking | 50 (replaces 20) | `first_settled:<acct>` (one per account) |
+| Ordinary settled booking | 20 | `settled:<booking>:requester`, `settled:<booking>:companion` |
+| Milestones 5 / 10 / 25 / 50 | 50 / 100 / 250 / 500 (additive) | `milestone:<acct>:<n>`, when the account's count of eligible settlements reaches n |
 
-- **Who earns:** the requester account and the companion each earn independently (`settled:<booking>:requester` and `settled:<booking>:companion`).
-- **Not an account:** a recipient without an account earns nothing.
-- **Releases** (`outcome = 'release'`) earn nothing.
+**A booking is eligible only if all of these hold.** Otherwise it is excluded, the reason is recorded in the OPS reconciliation summary, and **no evidence is ever invented**.
+1. **Final payout settlement.**
+   - `visit_settlements.outcome = 'payout'`, with basis `requester_confirmed`, `auto_window` or `moderator_payout`. **All three bases follow the same rule.**
+   - The settlement row is post-activation (rowid > `settlement_rowid_mark`).
+2. **Positive customer-funded consideration:** a `mock_payouts` row for the booking with `amount_fen > 0`.
+3. **Visit-start eligibility proof (accepted M07 check-in evidence).**
+   - **Visit row:** `visits.checked_in_at IS NOT NULL`. This is write-once (`vs_update_guard`) and can be set only on the `arrival_confirmed → in_progress` transition.
+   - **Audit event:** an append-only audit event `visit_checked_in` with `detail.booking_id` = the booking and `actor` = `bookings.companion_account_id`.
+   - **What it proves:** that event is written only by `checkInVisit` after its guards passed (`src/store/visits.ts` ~385–408):
+     - REL;
+     - `companionCapable` for `bookings.companion_account_id`;
+     - `requesterCapable` for `bookings.requester_account_id`;
+     - the time gate.
+     - The capabilities are computed from those exact accounts in `loadVisitCtx`.
+     - This establishes **both participants' eligibility at visit start**.
+   - **Why both:** the SQL trigger alone does not check capabilities, so the visit row is required together with the audit event.
+4. **Participants:** the requester = `bookings.requester_account_id` and the companion = `bookings.companion_account_id`, each a login account. A recipient profile without an account never earns.
 
-### 4.3 Reconciliation
+**Never inputs:**
+- check-in alone;
+- a release, cancellation, void or unsettled visit;
+- **current** verification or restriction status (a later verification change does not add or remove an award);
+- enforcement, signal or appeal events, as either reward or penalty (I-21).
 
-- **Where:** per account inside one `BEGIN IMMEDIATE` transaction. It runs on reads of the rewards summary and the notification centre (the M10 recompute-on-read precedent), plus an OPS "reconcile all" action. It writes only when something is new.
-- **Effect keys:** `post:<id>`, `comment:<id>`, `week:<acct>:<yyyy-ww>`, `settled:<booking>:<role>`, `milestone:<acct>:<n>`, `shop:<acct>:<client_id>`. The UNIQUE key makes every grant idempotent.
-- **Order:** candidates sorted by (`source_at`, id); caps are applied in that order.
-- **Late events:** a source counts against **its own** Beijing day, even if reconciled later. A candidate refused because its cap was full stays refused, so a later re-read cannot reorder it.
-- **Demo clock:** "Beijing day" uses source timestamps, which come from the authoritative demo clock. The clock is monotonic (high-water), so there is no backwards case. Reset wipes all rewards and restores the policy.
-- **No reversal (OD-RW-19):** content that is removed or ineligible **before** its grant never earns. A grant already made is not reversed automatically. This is recorded as limitation L-RW-1.
-- **No pending state in RW-B1:** no rule produces a pending claim (OD-RW-21).
+A legitimate dispute ending in `moderator_payout` earns under the same rule.
+
+### 4.3 Reconciliation (C4, C6; L-RW-7)
+
+- **Where:** `POST /api/rewards/sync` for the acting account (§6), and the OPS reconcile-all. **GET endpoints never write.** Each run is one `BEGIN IMMEDIATE` transaction that writes only new grants.
+- **Effect keys:** `first_post` / `post:<id>`, `comment:<id>`, `week:<acct>:<monday>`, `first_settled:<acct>`, `settled:<booking>:<role>`, `milestone:<acct>:<n>`, `shop:<acct>:<client_id>`. UNIQUE keys make every grant idempotent.
+- **Stable order:** within one reconciliation, the account's **currently eligible** candidates are sorted by (`source_at`, kind rank, id).
+- **Caps:**
+  - counted from existing grants per (account, kind, Beijing day of `source_at`);
+  - grants are immutable, so the counts only grow, and **previously granted points are never displaced**.
+- **No rejection records:**
+  - The architecture stores no rejected candidates, so **permanent rejection records are not claimed**.
+  - A candidate refused because its day is full is simply re-evaluated at each later reconciliation, and refused again because that day stays full.
+  - A candidate ineligible for a non-cap reason (for example, held) can earn later if it becomes eligible.
+- **Late-visible content** competes for the **remaining** capacity of its **original** source window.
+  - Outcomes therefore depend on when sources become eligible and are reconciled. They are deterministic given that sequence, but they are **not** a pure function of the final source state.
+  - **L-RW-7**, accepted for the classroom prototype; revisit fairness before real operation.
+- **No retroactive change:** caps and values are constants of the policy version. A new version applies only to later sources, and existing grants are never re-evaluated.
+- **No reversal (OD-RW-19):** content removed or ineligible **before** its grant never earns. A grant already made is not reversed (L-RW-1).
+- **No pending state** in RW-B1 (OD-RW-21).
+- **Reset** wipes all rewards and restores the policy row.
 
 ---
 
@@ -214,25 +359,31 @@ The plan of record is `docs/engineering/REWARDS_PLAN.md` (REWARDS-T0-REV1). The 
 | ¥20 | 1000 | ¥20 | 90 days |
 | ¥50 | 2500 | ¥50 | 90 days |
 
-- **Validity:** measured on the demo clock. Expiry is shown but **not swept** (OD-R06 deferred).
+- **Validity (C3):**
+  - each coupon stores `expires_at` = `issued_at` + 90 days on the demo clock;
+  - the projection marks it **expired** when demo-now ≥ `expires_at`;
+  - an expired coupon is listed as expired, is **never** counted as available, and is **never suggested**.
+  - There is no sweep and no row change (append-only).
+- **Points inactivity expiry** (REWARD-007, 12 months) is a different rule. It stays **deferred** (L-RW-2): balances do not expire in RW-B1.
 - **No checkout effect:** coupons are never applied at checkout in RW-B1 (OD-RW-7 P0). The wallet's "best coupon" is an informational quote with opt-out. **A gross ledger charge is never labelled a discounted payment.**
 - **Welcome and referral coupons:** only with S1-a.
 
-### 5.2 Placeholder cosmetics (OD-R12 prices proposed)
+### 5.2 Placeholder cosmetics (prices approved under Q7)
 
 | Item | Slot | Price |
 |---|---|---:|
-| `cos-flower-01` 小花 | hand | 200 |
-| `cos-scarf-01` 围巾 | neck | 300 |
-| `cos-cap-01` 小帽 | head | 400 |
-| `cos-shell-01` 壳纹 | shell | 600 |
-| `lvl-medal-5` (Lv5 exclusive) | neck | not purchasable |
-| `lvl-hat-7` (Lv7 exclusive) | head | not purchasable |
+| `flower` 小花 | hand | 200 |
+| `scarf` 围巾 | neck | 300 |
+| `cap` 小帽 | head | 400 |
+| `shell` 壳纹 | shell | 600 |
+| `lv5_medal` (Lv5 exclusive, growth ≥ 7500) | neck | not purchasable |
+| `lv7_hat` (Lv7 exclusive, growth ≥ 30000) | head | not purchasable |
 
 - **Presentation:** neutral text or shape placeholders labelled "临时占位 / provisional". No AI mascot art; art waits for visual integration (OD-RW-17, AUTH-PUBLIC-ARTWORK).
-- **Level exclusives** are derived from growth, never purchased.
+- **Level exclusives** are automatic: derived from growth, never purchased and never an entitlement row.
+- **Deferred:** official art and visual equipment wait for visual integration.
 
-### 5.3 Campaign (OD-R05 remains pending; these values apply only with S1-a)
+### 5.3 Campaign (OD-R05 remains pending; these values apply only with S1-a, which is future work)
 
 | Parameter | Proposed value |
 |---|---|
@@ -245,39 +396,103 @@ The plan of record is `docs/engineering/REWARDS_PLAN.md` (REWARDS-T0-REV1). The 
 | Budget exhaustion | Stops new attributions only; existing ones complete |
 | Single level | No multi-level referrals |
 
-### 5.4 Referral recommendation: S1-b
+### 5.4 Referral: S1-b (decided, Q2)
 
-- EXT-002 (instant fictional accounts) has no approved design, and OD-RW-20 places functional referral registration in the cut order.
-- **Recommendation:** each account sees its real random code. The two-stage referral journey appears only in the presentation dataset, labelled "演示 / demonstration".
-- S1-a remains possible later as a separate increment.
+- **Functional:** each account has a real, random, opaque, owner-controlled code, created by the generation-bound sync (§6).
+- **Presentation-only:** the two-stage referral journey appears only in the presentation dataset, labelled "演示 / demonstration". There are **no fabricated backend grants, balances or referral verification**.
+- **Future work:** S1-a and EXT-002 (functional referral registration).
 
 ---
 
-## 6. API and client surface (for RW-B1/RW-B2 scope; illustrative)
+## 6. API and client surface (RW-B1 server; RW-B2 client)
 
-- **Server (RW-B1):**
-  - `GET /api/rewards/me`: balance, growth, level, next threshold, goal, the coupon wallet, owned items, equipped slots, own code, recent journal with source labels.
-  - `POST /api/rewards/shop`: `{ client_id, item }`. Replay returns the earlier result; a different payload with the same id → 409. A balance shortfall → 409 `insufficient_points`, with no write.
-  - `POST /api/rewards/equip`.
-  - `PUT /api/rewards/settings`: badge visibility and goal, with `expected_revision`.
-  - `POST /api/ops/rewards/reconcile`.
-  - The notification-centre rewards category gains genuine read state.
-- **Every write** carries the M08 generation header and `expected_viewer`, as M10 writes do.
-- **Badge (OD-RW-6 V1, six constraints):** the level name only, never points or history; shown only when the owner has made it visible; default hidden; no ranking; not shown to a blocked viewer; never an input to discovery, booking, moderation or enforcement (I-21). The delivery route is RW-B1-Q6.
+- **Pure reads (no write of any kind, `total_changes` unchanged):**
+  - `GET /api/rewards/me`: balance, growth, level, next threshold, goal, the coupon wallet (with its expired projection), owned items, equipped slots, own code (null until the first sync), and the recent journal with source labels.
+  - The notification-centre rewards category, which lists the caller's journal entries with their `seq`.
+- **`POST /api/rewards/sync` (C6):**
+  - **Identity:** it goes through the accepted `liveIdentity`:
+    - the `X-Expected-Generation` header and `expected_viewer` are mandatory (400 before any lookup);
+    - the session, account, reset epoch and generation are re-resolved after the body read; a change gives 409 `viewer_changed` and nothing is written.
+  - **Inside the `BEGIN IMMEDIATE` transaction,** it **revalidates again** that:
+    - the session object is still the current one for its id;
+    - `meta.reset_epoch` equals the epoch seen at the start of the request;
+    - the fresh account is unchanged.
+  - It then reconciles that account and lazily creates its referral code. There is no `await` between the check and the transaction.
+- **`POST /api/rewards/shop`:**
+  - **Body:** `{ client_id, item }`; the identity binding is the same as for sync.
+  - **Single-debit issue (C7):** one transaction inserts the debit (`source_ref` = the new coupon or entitlement id), then that row. Any failure rolls back both, leaving **no debit and no partial item**.
+  - **Idempotency (Q9):** a replay returns the earlier result; a different payload with the same `client_id` gives 409.
+  - **Shortfall:** an insufficient balance gives 409 `insufficient_points` with no write.
+- **`POST /api/rewards/equip`, `PUT /api/rewards/settings`:** the same identity binding. Settings changes carry `expected_revision`.
+- **`POST /api/rewards/read` (C8):**
+  - **Body:** `{ through_seq }`, the highest `seq` the viewer actually received in the list it displayed.
+  - **Bound:** the server never moves the cursor past `through_seq`, nor past the caller's own highest entry, and never backwards. An entry created concurrently (a higher `seq`) **stays unread**.
+  - **Unread** = the caller's entries with `seq` > `read_through_seq`. Because `seq` is assigned in serialized transactions, a late-reconciled older source, or one with an equal timestamp, gets a higher `seq` and is unread.
+- **`POST /api/ops/rewards/reconcile`:** reconcile-all behind the accepted `operatorGeneration` guard (an operator session with no acting persona).
+- **Badge (OD-RW-6 V1, C1):**
+  - **Default:** **visible by default** in authorized M09 social author projections (no settings row, or `badge_visible = 1`); hidden immediately when the owner sets `badge_visible = 0`, effective on the next read with no caching.
+  - **The six constraints:**
+    - the level name only, never points or history;
+    - no ranking;
+    - not shown to a viewer the owner blocked, or blocked by;
+    - authorized social projections only;
+    - immediate hide;
+    - never an input to discovery, booking, moderation or enforcement (I-21).
 - **Field names:** no field name contains the substring `age` (the M09 privacy scan): for example `stage` and `page` are avoided.
 
 ## 7. Invariants (RW-I, binding for RW-B1)
 
 1. **Idempotency:** every grant and purchase has a UNIQUE effect key; replays are no-ops.
-2. **Concurrency:** reconciliation and purchases run in `BEGIN IMMEDIATE`; the balance check is a trigger inside the same transaction, so two concurrent purchases cannot overdraw.
-3. **Append-only:** journal, coupons and entitlements are never updated, and deleted only by reset under the maintenance lock.
-4. **No retroactive awards:** nothing at or before the policy effective time earns (OD-RW-15).
-5. **Privacy:** rewards responses contain only the caller's own data. The badge exposes a level name under V1 only. No points, history, codes or coupons of others are ever exposed.
-6. **I-21:** rewards are never an input to enforcement, matching, discovery or moderation.
-7. **No payment change:** no file in the payment, settlement or ledger path changes. The mock ledger stays gross.
-8. **Reset:** reset restores the V11 set exactly, verified by checksum.
-9. **Verified parties:** only verified login accounts earn from settlements; a recipient profile never holds rewards.
-10. **Labelled demonstration:** anything presentation-only is visibly labelled.
+2. **Concurrency:** sync, reconciliation and purchases run in `BEGIN IMMEDIATE`. The balance check is a trigger inside the same transaction, so two concurrent purchases cannot overdraw.
+3. **Append-only:** the journal, coupons and entitlements are never updated, and are deleted only by reset under the maintenance lock.
+4. **One debit, one item:** a debit authorizes exactly one coupon or entitlement, in one table. This is enforced by the spend-target index, `journal_seq` UNIQUE and the insert triggers. Coherence refuses an orphan debit.
+5. **No retroactive awards and no silent exclusion:** activation is decided by the rowid watermark (§3.2). Nothing existing at activation earns, and every later source is eligible whatever its timestamp.
+6. **Privacy:** rewards responses contain only the caller's own data. The badge exposes a level name under V1 only. No points, history, codes or coupons of others are ever exposed.
+7. **I-21:** rewards are never an input to enforcement, matching, discovery or moderation. Enforcement, signal and appeal events are never reward or penalty inputs.
+8. **No payment change:** no file in the payment, settlement or ledger path changes. The mock ledger stays gross.
+9. **Reset:** reset restores the V11 set exactly, verified by checksum.
+10. **Eligible parties:** only the booking's requester and companion login accounts earn from settlements, under §4.2. A recipient profile never holds rewards.
+11. **GET writes nothing;** every rewards write is generation-bound.
+12. **Labelled demonstration:** anything presentation-only is visibly labelled.
+
+### 7.1 Tests required in RW-B1 (in addition to the §2.5 probes as permanent tests)
+
+- **C5:**
+  - for each of `requester_confirmed`, `auto_window` and `moderator_payout`: both participants earn independently;
+  - the first-settled replacement and the milestones;
+  - a later verification or restriction change of either party does not change the award;
+  - a legitimate dispute resolved as `moderator_payout` earns;
+  - no award for check-in alone, release, cancellation, void or an unsettled visit;
+  - a booking without the check-in audit evidence is excluded, and its reason recorded;
+  - an accountless recipient earns nothing;
+  - no enforcement, signal or appeal event affects rewards.
+- **C2:** a comment (+3), then the first post (+30, `first_post`), then a second post (+10); a second `first_post` is refused.
+- **C3:** coupon expiry on the demo clock. Once expired, it is not available and not suggested; the points balance is unaffected.
+- **C4:**
+  - the daily caps at Beijing day boundaries;
+  - stable ordering;
+  - an earlier post approved late competes only for the remaining capacity of its own day, and no granted points are displaced;
+  - weekly once per week, including late reconciliation for an earlier week.
+- **C6:**
+  - a persona switch, logout, reset or session replacement during the body read, and a reset epoch change detected inside the transaction: 409 and no row;
+  - a missing or malformed header: 400;
+  - every GET leaves `total_changes` unchanged;
+  - OPS reconcile-all refused without the operator generation.
+- **C7:**
+  - two concurrent purchases with balance for one: exactly one succeeds;
+  - fault injection after the debit and after the issue: no debit and no partial item;
+  - cross-table reuse refused;
+  - an orphan debit refuses open and reset.
+- **C8:**
+  - equal timestamps;
+  - a late-reconciled older entry stays unread;
+  - an entry created between the list and the acknowledgement stays unread;
+  - the cursor never moves backwards or past `through_seq`.
+- **Q8 (clock):**
+  - with the host wall clock **before** and **exactly at** the seed watermark (`2026-11-20T17:00:00.000Z`) after a reset, a newly created post and comment are eligible (rowid > mark) and fall into their own `source_at` Beijing day;
+  - a seeded row is never eligible;
+  - after an upgrade, rows existing at migration never earn and new rows always do.
+- **Migration:** v10 → v11 with live M01–M10 data, byte-identical rollback at each hook, backup, reset; F1 name uniqueness; F2 predicates.
 
 ## 8. Batches, schedule and the stopping point
 
@@ -296,91 +511,101 @@ The plan of record is `docs/engineering/REWARDS_PLAN.md` (REWARDS-T0-REV1). The 
 
 The presentation dataset is never cut.
 
-## 9. Decisions requiring explicit approval (RW-B1-Q1…Q14)
+## 9. Decisions (final)
 
-| ID | Decision | Recommendation |
+RW-B1-Q1…Q14 and the clarifications C1…C10 are **decided**. The record is §0.1, and `docs/master/09_DECISION_LOG.md` (ACC-RW-B1-T0).
+- **Still pending:** OD-R05, OD-R10 and the P1 review. None blocks RW-B1 under S1-b.
+
+## 10. Historical M10 runbook correction (Q13, applied)
+
+- **Finding:** `M10_IMPLEMENTATION_REPORT.md` §8.2. A fresh fixture-v9 (and fixture-v10) seeds no restricted account: every `account_status` row is `active`.
+- **Applied in this checkpoint** to `docs/engineering/M10_WINDOWS_RUNBOOK.md`, with a dated note under §5.
+- **The owner's recorded evidence WIN-M10-EVID is not changed.** The note does not imply that the corrected procedure was itself executed or independently observed.
+
+| Place | Previous text | Corrected text |
 |---|---|---|
-| Q1 | Table set | 8 tables (§3.1) |
-| Q2 | Referral stage 1 | **S1-b** (labelled demonstration); S1-a later and separately |
-| Q3 | Objective criteria and thresholds (§4.1–4.2) | As proposed |
-| Q4 | Weekly participation (objective form) | Include, first in the cut order |
-| Q5 | Reconcile on read plus an OPS action (§4.3) | Approve |
-| Q6 | Badge delivery | An additive `level_badge` field in the M09 author projection, shown only under V1; alternative: a separate endpoint the client calls |
-| Q7 | Catalogue prices and placeholders (§5.1–5.2) | As proposed |
-| Q8 | Policy effective-time constant `2026-11-30T00:00:00.000Z` for fresh install and reset | Approve |
-| Q9 | Idempotency (`client_id`; replay → same result; different payload → 409) | Approve |
-| Q10 | **Draft CR-013:** a classroom-only review basis for rewards like CR-012. Independent human review optional for the isolated, fictional classroom prototype only; mandatory before real public operation; every automated, AI-review, migration, regression, CI, owner-Windows and acceptance gate mandatory. **CR-012 stays binding** | Owner decision; not adopted by this proposal |
-| Q11 | The exact adaptation list (§2.4.1, Appendix A), the support helpers (§2.4.2) and the i18n strings (§2.4.3) | Approve as listed |
-| Q12 | The upgrade predicate edits (F2) in accepted migration code | Approve |
-| Q13 | The M10 W1 runbook correction (§10) | Approve the text |
-| Q14 | RW-B1 file allowlist (§11) and AUTH-RW-B1 | A separate owner authorization |
+| Fictional people | 小周 (restricted in the fixture) | 小周 (restricted by the operator in W1 step 1) |
+| W1 step 1 | Note that 小周 is restricted (OPS console account status). | As the operator: OPS console → 模拟核验与风险限制 → under 小周, 施加模拟风险限制; confirm that 小周 shows as restricted. (This inherited OPS restriction is what W1 step 3 checks is converted.) |
+| W10 step 3 | (no favorites, plans, reviews, restrictions other than 小周's, or appeals) | (no favorites, plans, reviews, restrictions — reset returns every account, including 小周, to active — or appeals) |
 
-**OD-R05, OD-R10 and the P1 review remain pending.** They do not block RW-B1 under S1-b.
-
-## 10. Proposed correction to the historical M10 W1 runbook wording
-
-- **Finding:** `M10_IMPLEMENTATION_REPORT.md` §8.2. A fresh fixture-v9 has no restricted account. The same is true of fixture-v10: every `account_status` row is `active`, verified in the dry run.
-- **The recorded owner evidence WIN-M10-EVID (W1–W10 PASS) is not changed.** The correction adds a dated note. It does not rewrite history.
-
-| Place in `M10_WINDOWS_RUNBOOK.md` | Current text | Proposed text |
-|---|---|---|
-| Fictional people (line 44) | 小周 (restricted in the fixture) | 小周 (restricted by the operator in W1 step 1) |
-| W1 step 1 (line 56) | Note that 小周 is restricted (OPS console account status). | As the operator: OPS console → 模拟核验与风险限制 → under 小周, 施加模拟风险限制; confirm that 小周 shows as restricted. (This inherited OPS restriction is what W1 step 3 checks is converted.) |
-| W10 step 3 (line 155) | no restrictions other than 小周's | no restrictions (reset returns every account, including 小周, to active) |
-| New note under §5 | — | "Correction (2026-12-06, RW-B1 T0 Q13): W1 and W10 wording aligned with the fixture, which seeds no restricted account. The owner's recorded results above are unchanged." |
-
-Not applied in this commit; it awaits approval (Q13).
-
-## 11. Proposed RW-B1 file allowlist
+## 11. RW-B1 file allowlist (corrected; subject to AUTH-RW-B1)
 
 - **Modify:**
-  - `src/domain/fixture.ts` (v11 additions only); `src/store/schema.ts` (V11 schema only);
-  - `src/store/db.ts` (V11 chain, seed, structure and coherence); `src/store/upgrade.ts` (v10 → v11 and the F2 predicate edits); `src/store/reset.ts` (V11 set);
-  - `src/server/app.ts` (mount only); `src/server/routes/ops.ts` (reconcile action only);
-  - `src/store/notification-center.ts` and its route (rewards category read state only);
-  - `src/store/community.ts` (the badge field only, if Q6 = projection);
-  - `src/client/i18n.ts` (the four reset strings in RW-B1; the RW-B2 strings later).
-- **New:** `src/domain/rewards.ts`, `src/store/rewards.ts`, `src/server/routes/rewards.ts`, new tests, `tests/support/m11-fixture-v10.ts`.
-- **Tests:** the 23 accepted test files of Appendix A (listed lines only) and the 5 support helpers (2 lines each).
-- **Never:** payment, settlement, ledger, booking or enforcement files; workflows; dependencies; timeouts.
+  - **Fixture and store:**
+    - `src/domain/fixture.ts` (v11 additions only);
+    - `src/store/schema.ts` (V11 schema, coherence, insert and delete order only);
+    - `src/store/db.ts` (V11 chain, seed, structure, coherence, dump);
+    - `src/store/upgrade.ts` (v10 → v11 and **exactly the four F2 predicate exclusions**);
+    - `src/store/reset.ts` (V11 set).
+  - **Server:**
+    - `src/server/app.ts` (mount only);
+    - `src/server/routes/ops.ts` (the reconcile action only, using `src/server/operator-generation.ts` **unchanged**, by import);
+    - `src/server/routes/messages.ts`: **unchanged**; `liveIdentity` is imported only.
+  - **Notification centre:** `src/store/notification-center.ts` and `src/server/routes/notification-center.ts` (the rewards category, `seq` cursor and read acknowledgement only).
+  - **Badge:** the M09 author-projection builder(s) in `src/store/community.ts` (the `level_badge` field only, Q6).
+  - **Client:** `src/client/i18n.ts` (the four reset strings in RW-B1; the RW-B2 strings later).
+- **New:**
+  - `src/domain/rewards.ts`, `src/store/rewards.ts`, `src/server/routes/rewards.ts` (including `POST /api/rewards/sync` and `/read`);
+  - new test files;
+  - `tests/support/m11-fixture-v10.ts`.
+- **Accepted tests:** only the 104 Appendix A lines in 23 files (count **71**), and the 5 support helpers (2 lines each).
+- **Never:**
+  - payment, settlement, ledger, booking, visit or enforcement files;
+  - the `visits` and `audit_events` schema (read only);
+  - workflows, dependencies and timeouts.
 
-## 12. Documentation CI for `b8edd1f` (REWARDS-T0-REV1)
+## 12. Windows CI record (all failures preserved)
 
-Run `47618932775` (push, documentation only):
+| Run / job | Commit (documentation only) | Result |
+|---|---|---|
+| `47618932775` windows-unit | `b8edd1f` | **Failed**, 2511/2512. `m08-concurrency.test.ts:58` N51, "reciprocal requests between the same pair…": `expected 'thrown' to be 'incoming_request_pending'`. **Unresolved concurrency finding**: not fixed, not harmless, not diagnosed |
+| `47620891166` windows-unit, attempt 1 (job `145991482319`) | `25c1317` | **Failed**, 2511/2512. `m08-migration.test.ts:232` "an incoherent fixture-v7 database is refused before any backup (OD-M7-26 unchanged)": timed out at its 20 000 ms budget (ran 24 426 ms) |
+| `47620891166` windows-unit, **attempt 2** (job `145998500141`; the single rerun under AUTH-RW-T0-WINDOWS-RERUN) | `25c1317` | **Failed**, 2511/2512. `m07-notifications.test.ts` › "original-binding restriction…" › "after revocation the manager's notices for that booking disappear; a re-authorization (generation B) does not bring them back": **test timed out in 30000ms** (reported 37 002 ms) |
 
-| Job | Result |
-|---|---|
-| linux | **passed** (Vitest and Playwright) |
-| windows-unit | **failed:** 2511/2512 |
-| windows-e2e-smoke | skipped (push) |
+- **Attempt 2's other results:** the attempt-1 test passed (3 428 ms), and so did N51.
+- **Linux:** passed in both runs. It was not re-executed in attempt 2; the attempt-2 entry carries attempt 1's timestamps.
+- **Windows smoke:** skipped (push).
+- **Status:**
+  - the authorized rerun is **closed as FAILED**, and no further reruns of these runs are authorized;
+  - the three failures are distinct, and their cause is **unconfirmed**; they are recorded with the existing Windows class (L-M8-16, B1-L10, L-B2-2, FC-B2-1);
+  - normal implementation CI, regression, Windows verification and acceptance requirements stay binding.
 
-- **Failing test:** `tests/integration/m08-concurrency.test.ts` › N51 "reciprocal requests between the same pair: exactly one thread; the loser is told about the incoming request" (`:58`): `expected 'thrown' to be 'incoming_request_pending'`. The racing worker threw instead of returning the typed refusal.
-- **The commit changes no code.** The application code is identical to the accepted `f3c80e0`, so this is a recurrence of the existing Windows concurrency class (L-M8-16, B1-L10, L-B2-2). **Cause unconfirmed.** It is consistent with the documented lock-wait hypothesis (FC-B2-1), which is not a diagnosis.
-- **No rerun was performed.** None is authorized under the normal CI procedure, and none is requested here. The failure stays in the record.
-
-## 13. Limitations proposed for RW-B1
+## 13. Limitations for RW-B1
 
 - **L-RW-1:** no automatic reversal of granted community points; fraud recovery deferred (OD-RW-19, OD-R07).
-- **L-RW-2:** no expiry sweep; validity is shown only (OD-R06).
+- **L-RW-2:** no points inactivity expiry and no sweep (REWARD-007 deferred). Coupon validity is projected (C3).
 - **L-RW-3:** no checkout redemption (OD-RW-2 C gated; OD-RW-7 P1 pending).
-- **L-RW-4:** referral journey presentation-only under S1-b.
+- **L-RW-4:** the referral journey is presentation-only under S1-b.
 - **L-RW-5:** placeholder cosmetics until visual integration.
-- **Inherited:** all limitations stay binding: FC-B2-1, L-M8-16, L-B2-2, L-M9-5, L-M8-17, O-05/O-06, O-07, M01 AC8 PENDING, CR-012 open, and the rest.
+- **L-RW-6 (classroom):** settlement awards rest on eligibility proven **at visit start** (the guarded check-in). Continuous verification, or verification at settlement time, cannot be proven from the current historical model (`mock_verifications` holds the current state only). A booking without the check-in evidence is excluded, never inferred.
+- **L-RW-7 (classroom):** award outcomes under the daily caps may depend on when sources become eligible and are reconciled. Late-visible content competes only for remaining capacity, and no rejection records exist. Revisit fairness before real operation.
+- **L-RW-8:** the activation watermark relies on SQLite rowid order. The application never vacuums in place. A manual in-place `VACUUM` of a fixture-v11 file by an operator is outside the supported procedure.
+- **Inherited:** all limitations stay binding:
+  - FC-B2-1; L-M8-16; L-B2-2; B1-L10/B1-L11; L-M9-5; L-M8-17;
+  - O-05/O-06; O-07; M01 AC8 PENDING; OD-M9-42;
+  - D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred;
+  - CR-012 open; the 30 s Windows default; and the rest.
 
-## 14. Stop
+## 14. Stop and readiness
 
-**STOPPED AT THE AUTHORIZATION GATE.**
-- No RW-B1 implementation, visual integration or deployment.
-- No tracked application code, test, schema, fixture or payment path was changed. The disposable worktree, skeleton and probes were discarded after this report.
+**STOPPED AT THE AUTHORIZATION GATE (AUTH-RW-B1).**
+- **Done:**
+  - every T0 decision is final;
+  - the schema, rules, allowlist, test adaptations and required tests are specified;
+  - the 8-table design is verified in a disposable run (typecheck, Vitest 2512/2512, 39/39 probes; Playwright not run).
+- **Not done:** no RW-B1 implementation, visual integration or deployment. No tracked application code, test, schema, fixture or payment path changed.
+- **Open for implementation (not decisions):**
+  - the activation watermark and the visit-start rule are to be proven by the §7.1 tests;
+  - the full Playwright suite and Windows verification are required in RW-B1.
 - REWARD-001…013 are preserved.
-- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; REQUIRED BEFORE REAL PUBLIC OPERATION.**
-- **Next:** the owner's RW-B1-Q1…Q14, then a separate AUTH-RW-B1.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; CR-013 MAKES IT OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE ONLY; REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **Next:** a separate AUTH-RW-B1.
 
 ---
 
-## Appendix A — exact accepted-test line edits (dry run, `git diff -U0`, context lines omitted)
+## Appendix A — exact accepted-test line edits (`git diff -U0`, context lines omitted; the three counts are the authorized **71**, verified in §2.5)
 
-Generated from the disposable worktree after the full suite passed. Values shown use the 10-table dry run; with the recommended 8 tables, the three `toHaveLength(73)` lines read `toHaveLength(71)`.
+Generated from the 10-table dry-run worktree after the full suite passed, with the three table-count lines set to the authorized `71`. Applied verbatim in the final 8-table verification (§2.5): 23 files, +104 / −104, Vitest 2512/2512.
 
 ```diff
 ### tests/integration/m07-migration.test.ts
@@ -659,7 +884,7 @@ Generated from the disposable worktree after the full suite passed. Values shown
 ### tests/integration/store-v3.test.ts
 @@ -31 +31 @@ describe('fixture-v3 seed', () => {
 -    expect(FIXTURE_TABLES).toHaveLength(63); // M04 baseline (OD-M4-2/OD-M4-13): 9 M03 tables + 2 M04 tables; // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
-+    expect(FIXTURE_TABLES).toHaveLength(73); // M04 baseline (OD-M4-2/OD-M4-13): 9 M03 tables + 2 M04 tables; // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
++    expect(FIXTURE_TABLES).toHaveLength(71); // M04 baseline (OD-M4-2/OD-M4-13): 9 M03 tables + 2 M04 tables; // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
 @@ -33 +33 @@ describe('fixture-v3 seed', () => {
 -    expect(store.meta('fixture_version')).toBe('fixture-v10'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
 +    expect(store.meta('fixture_version')).toBe('fixture-v11'); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
@@ -669,7 +894,7 @@ Generated from the disposable worktree after the full suite passed. Values shown
 ### tests/integration/store-v4.test.ts
 @@ -61 +61 @@ describe('fixture-v4 seed', () => {
 -    expect(FIXTURE_TABLES).toHaveLength(63); // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
-+    expect(FIXTURE_TABLES).toHaveLength(73); // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
++    expect(FIXTURE_TABLES).toHaveLength(71); // M05 baseline (OD-M5-13): + 3 M05 tables // M06 baseline (OD-M6-12): + 4 M06 tables // M07 baseline (DV-5)
 @@ -63 +63 @@ describe('fixture-v4 seed', () => {
 -    expect(store.meta('fixture_version')).toBe('fixture-v10'); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
 +    expect(store.meta('fixture_version')).toBe('fixture-v11'); // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
@@ -702,5 +927,5 @@ Generated from the disposable worktree after the full suite passed. Values shown
 +    expect(FIXTURE_VERSION).toBe('fixture-v11');
 @@ -27 +27 @@ describe('fixture-v9 constants', () => {
 -    expect(FIXTURE_TABLES).toHaveLength(63);
-+    expect(FIXTURE_TABLES).toHaveLength(73);
++    expect(FIXTURE_TABLES).toHaveLength(71);
 ```

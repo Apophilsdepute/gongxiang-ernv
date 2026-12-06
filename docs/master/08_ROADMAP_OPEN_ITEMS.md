@@ -1,5 +1,36 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — RW-B1 T0 FINAL DISPOSITIONS ACCEPTED (ACC-RW-B1-T0); DOCUMENTATION CHECKPOINT AUTH-RW-B1-T0-CHECKPOINT (2026-12-06, Beijing time) — STOPPED AT THE AUTHORIZATION GATE. NO REWARDS IMPLEMENTATION.**
+
+- **Accepted as preliminary engineering evidence:** the 8-table disposable verification and the ten clarification responses. Record: `docs/engineering/RW_B1_T0.md` (FINAL).
+- **Final decisions** (RW-B1-Q1…Q14, C1…C10):
+  - **Schema:** exactly 8 tables (71 managed fixture tables, 75 database tables); S1-b.
+  - **Reconciliation:** pure GET endpoints, plus a generation-bound `POST /api/rewards/sync` that revalidates the session and reset epoch inside the transaction; OPS reconcile-all behind the operator-generation guard.
+  - **Purchases:** atomic single-debit / single-item issuance.
+  - **Notifications:** a journal-sequence read cursor.
+  - **Badge:** the V1 level badge is visible by default, with immediate hide.
+  - **Effective time:** data-derived, plus a rowid activation watermark, so no valid new event is excluded by clock or timestamp equality.
+  - **C5 (visit-start proof):** a guarded check-in plus a final positive payout settlement rewards both participants, under all three payout bases.
+  - **Accepted-test edits:** the 104 adaptations with the count 71.
+- **CR-013 approved:** independent human review is optional for the isolated classroom rewards prototype only; required before real public operation. CR-012 is unchanged and open.
+- **New limitations:** L-RW-6 (visit-start eligibility only); L-RW-7 (cap outcomes depend on the reconciliation sequence); L-RW-8 (rowid watermark).
+- **Runbook:** the M10 runbook W1/W10 wording is corrected with a dated note; WIN-M10-EVID is unchanged.
+- **Disposable evidence:** typecheck pass; Vitest 2512/2512; 39/39 probes. **Playwright was not run.**
+- **Windows CI** (three distinct failures on documentation-only commits; all preserved; cause unconfirmed):
+  - `47618932775`: N51 concurrency exception, an unresolved finding;
+  - `47620891166` attempt 1: migration-test timeout;
+  - `47620891166` attempt 2: M07 notification-test timeout.
+  - The authorized rerun is **closed as FAILED**. No further reruns.
+- **Still binding:**
+  - I-21; CR-012 open; OD-M9-42; **FC-B2-1 unresolved**; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5, L-M8-17 and L-B2-2 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;
+  - OD-R05, OD-R10 and the P1 review pending;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** RW-B1 implementation; application, test, schema, fixture or payment changes; visual integration; deployment; a PR or merge; reruns or manual dispatches; committing the source documents; any access to the owner's Windows installations, databases or backups.
+- **Next:** a separate AUTH-RW-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — REWARDS PLAN CONDITIONALLY ACCEPTED (ACC-REWARDS-T0-REV1-COND); RW-B1 T0 PROPOSAL COMPLETE (2026-12-06, Beijing time) — STOPPED AT THE AUTHORIZATION GATE. NO REWARDS IMPLEMENTATION.**
 
 - **Accepted (conditional, classroom scope only):**
