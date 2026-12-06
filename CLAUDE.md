@@ -22,7 +22,10 @@
   - No database policy, busy-timeout, journal, messaging, racer, barrier, budget, worker, retry, dependency or workflow change. The hypothesis is **not** a confirmed diagnosis.
 - **Evidence (local):** typecheck, build and audit 0; Vitest **2615/2615**; Playwright **508/508** (476 accepted + 32 RW-B2).
 - **Owner procedure:** `docs/engineering/RW_B2_OWNER_CHECKLIST.md` (V1–V10; `C:\gx-rwb2-sandbox`, port 8802; the rewards screens on a fresh fixture-v11). WIN-RW-B2-EVID is pending.
-- **Hosted CI:** one consolidated push checkpoint, reported separately. **No manual dispatch** without a separate decision. A successful run does not resolve L-M8-16.
+- **Hosted CI on `788f6c7`:** push run `47672528493`, attempt 1, **failed** in windows-unit only (2614/2615); Linux passed; smoke skipped.
+  - The **eighth Windows failure** is a different test: `proposals-concurrency.test.ts:148` (M05), an assertion that no worker threw. The error was not captured, because that worker is not instrumented.
+  - The instrumented m08 test passed.
+  - Not rerun; no dispatch; recorded in a local commit (`RW_B2_REPORT.md` §3.3b).
 - **Still binding:**
   - FC-B2-1; N51; L-M8-16 (sixth and seventh failures open); L-M8-17 OPEN; L-B2-2; B1-L10; CR-012 open; CR-013 classroom-only;
   - L-RW-1…8; REWARD-001…013; I-21; OD-M9-42; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;

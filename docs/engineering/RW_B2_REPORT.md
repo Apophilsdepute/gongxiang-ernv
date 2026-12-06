@@ -318,6 +318,19 @@ The hypothesis in §2.3 is **not** a confirmed diagnosis. It will be tested only
 - Playwright **508/508** (476 accepted + 32 RW-B2; 15.3 min), including the B4 minimum-spend checks.
 - Windows smoke subset: 46 listed; it runs only in a hosted manual dispatch, which is **not** authorized for this checkpoint.
 
+### 3.3b Hosted CI on `788f6c7` (push run `47672528493`, attempt 1): **failed**
+
+| Job | Result |
+|---|---|
+| Linux (Vitest, audit, Playwright) | passed |
+| Windows unit | **2614/2615**. The failure is `proposals-concurrency.test.ts:148:59`, "ten parallel creates…", an assertion that **no worker threw**, so at least one worker threw. The error itself is not in the log. The instrumented `m08-concurrency` passed (8 684 ms) |
+| Windows smoke | skipped on push. The four new smoke tests have still not run on Windows |
+
+- This is the eighth recorded Windows failure (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 8). It is an assertion failure in an accepted M05 concurrency test that RW-B2 does not touch.
+- Preserved and stopped: no rerun, no manual dispatch, no further push. This record is a **local commit**.
+- **Diagnostic finding:** the authorized instrumentation covers only the M08 worker, so this failure produced no `diag`. The same diagnostic in `tests/support/race-worker.ts`, plus a message on that assertion, would need a separate authorization.
+- The pattern now spans two independent worker suites (M08 messaging and M05 proposals). This is consistent with general write-lock contention on the Windows runner. It remains a hypothesis, not a diagnosis.
+
 ### 3.4 Owner verification procedure
 
 `docs/engineering/RW_B2_OWNER_CHECKLIST.md` (V1–V10) checks the actual rewards screens in a browser, on a fresh fixture-v11 sandbox (`C:\gx-rwb2-sandbox`, port 8802).
