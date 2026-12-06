@@ -1,0 +1,299 @@
+// RW-B3 (AUTH-RW-B3; EXT-003 under OD-RW-22; docs/engineering/RW_B3_T0.md): the presentation-dataset builder.
+//
+// It drives the application ONLY through its public HTTP API, exactly as the people in the demo would: one session
+// per persona (the OPS login and persona switch), the ordinary generation and viewer binding on bound writes, and
+// the OPS demo clock (forward only). It imports nothing from the store and holds no database handle, so it cannot
+// write rows directly, fabricate journal grants, change a balance or bypass a guard. Every step's status is checked;
+// any refusal stops the build.
+//
+// Rewards are EARNED by the ordinary /api/rewards/sync reconciliation of real settlements, posts and comments, and
+// spent only through /api/rewards/shop. The S1-b referral journey is NOT data: it is a labelled static panel.
+import { randomUUID } from 'node:crypto';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** Sends one request to the app (in-process `app.request`, or `fetch` against a loopback server). */
+export type Send = (url: string, init: RequestInit) => Promise<Response> | Response;
+
+export const MARKER_FILE = 'PRESENTATION_DATASET.json';
+export const MARKER_KIND = 'gongxiang-ernv presentation dataset (fictional; built through the public API)';
+
+const CHEN_PROFILE = 'cp-7e2b9c4f1a08d653';
+const HAIDIAN = 'mp-6a1f0c3d9b2e4811';
+const HOME_LI = 'mp-6a1f0c3d9b2e4802';
+const DAY_MS = 86_400_000;
+const BJ_MS = 8 * 3_600_000;
+
+type Json = Record<string, unknown>;
+type Res = { status: number; body: Json };
+
+export class DatasetError extends Error {}
+
+/** Refuses any directory that is not empty and was not created by this builder (it is never `<project>/data`). */
+export function checkPresentationDir(dir: string): void {
+  if (!existsSync(dir)) return;
+  const entries = readdirSync(dir);
+  if (entries.length > 0 && !entries.includes(MARKER_FILE)) {
+    throw new DatasetError(`Refusing to build: ${dir} is not empty and has no ${MARKER_FILE}; nothing was changed.`);
+  }
+}
+
+function sessionFor(send: Send, origin: string) {
+  let sid: string | undefined;
+  const raw = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const h: Record<string, string> = { ...headers };
+    if (method !== 'GET') {
+      h['content-type'] = 'application/json';
+      h.origin = origin;
+    }
+    if (sid) h.cookie = `gx_sid=${sid}`;
+    const res = await send(origin + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+    for (const s of res.headers.getSetCookie()) {
+      const m = s.match(/^gx_sid=([^;]*)/);
+      if (m) sid = m[1] || undefined;
+    }
+    return res;
+  };
+  const json = async (r: Response): Promise<Res> => ({ status: r.status, body: (await r.json()) as Json });
+  return {
+    get: async (path: string) => json(await raw('GET', path)),
+    post: async (path: string, body: unknown = {}) => json(await raw('POST', path, body)),
+    /** A write bound to the session generation and the caller's own viewer handle (M08 Option B; RW-B1). */
+    bound: async (method: 'POST' | 'PUT', path: string, body: Json = {}) => {
+      const generation = (await raw('GET', '/api/session')).headers.get('x-session-generation') ?? '';
+      const viewer = ((await (await raw('GET', '/api/messages/summary')).json()) as { viewer: string }).viewer;
+      return json(await raw(method, path, { ...body, expected_viewer: viewer }, { 'x-expected-generation': generation }));
+    },
+  };
+}
+type Session = ReturnType<typeof sessionFor>;
+
+function ok(r: Res, step: string, expected: number[] = [200, 201]): Json {
+  if (!expected.includes(r.status)) throw new DatasetError(`${step}: HTTP ${r.status} ${JSON.stringify(r.body).slice(0, 300)}`);
+  return r.body;
+}
+
+async function login(send: Send, origin: string, passcode: string, personaId: string | null): Promise<Session> {
+  const s = sessionFor(send, origin);
+  ok(await s.post('/api/ops/login', { passcode }), 'operator login');
+  if (personaId) ok(await s.post('/api/ops/switch', { personaId }), `switch to ${personaId}`);
+  return s;
+}
+
+/** The Beijing calendar date (YYYY-MM-DD) of the first Monday strictly after the demo time `iso`. */
+export function firstMondayAfter(iso: string): string {
+  const bj = new Date(Date.parse(iso) + BJ_MS);
+  let d = Date.UTC(bj.getUTCFullYear(), bj.getUTCMonth(), bj.getUTCDate());
+  do d += DAY_MS;
+  while (new Date(d).getUTCDay() !== 1);
+  return new Date(d).toISOString().slice(0, 10);
+}
+const plusDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+
+// ---- The scenario script (fictional content only) ----------------------------------------------------------------
+
+type Requester = 'wang' | 'li';
+/** S1: ten weekday visits with 晨光同学, alternating requesters; categories within the profile's activities. */
+const VISITS: { by: Requester; category: string }[] = [
+  { by: 'wang', category: 'smartphone' },
+  { by: 'li', category: 'chat' },
+  { by: 'wang', category: 'chat' },
+  { by: 'li', category: 'reading' },
+  { by: 'wang', category: 'reading' },
+  { by: 'li', category: 'chat' },
+  { by: 'wang', category: 'smartphone' },
+  { by: 'li', category: 'reading' },
+  { by: 'wang', category: 'chat' },
+  { by: 'li', category: 'chat' },
+];
+
+type Who = 'wang' | 'li' | 'chen' | 'zhou' | 'lin';
+/** S2: community activity after the visit of the same day (posts by index; comments refer to a post index). */
+const COMMUNITY: { day: number; posts?: { by: Who; body: string }[]; comments?: { by: Who; post: number; body: string }[]; likes?: { by: Who; post: number }[] }[] = [
+  { day: 0, posts: [{ by: 'wang', body: '今天和晨光同学在公园里练习用手机视频通话，学会了，很开心。' }], comments: [{ by: 'chen', post: 0, body: '王阿姨学得很快，下次我们练习发语音消息吧！' }], likes: [{ by: 'lin', post: 0 }] },
+  { day: 1, posts: [{ by: 'li', body: '感谢晨光同学陪我母亲聊天，老人家今天心情特别好。' }], comments: [{ by: 'wang', post: 1, body: '真好，晨光同学很有耐心。' }, { by: 'chen', post: 1, body: '李奶奶讲的老故事特别有意思。' }] },
+  { day: 2, posts: [{ by: 'chen', body: '这周的陪伴心得：耐心倾听，比说很多话更重要。' }], comments: [{ by: 'zhou', post: 2, body: '说得对，我也有同样的体会。' }, { by: 'lin', post: 2, body: '欢迎更多同学分享陪伴心得。' }] },
+  { day: 3, posts: [{ by: 'zhou', body: '周末在公园陪长辈散步打太极，欢迎同学们一起交流经验。' }], comments: [{ by: 'chen', post: 3, body: '周末有空我也想去学一学太极。' }], likes: [{ by: 'wang', post: 3 }] },
+  { day: 4, posts: [{ by: 'lin', body: '社区小提示：天气转凉，出门散步请注意保暖。' }], comments: [{ by: 'wang', post: 4, body: '谢谢提醒，出门会多穿一件。' }, { by: 'li', post: 4, body: '已经转告家里老人了，谢谢。' }] },
+  { day: 7, posts: [{ by: 'wang', body: '第二周了，现在我自己会用手机看新闻和天气了。' }], comments: [{ by: 'chen', post: 5, body: '太棒了，王阿姨进步真大！' }, { by: 'li', post: 5, body: '王阿姨真厉害，向您学习。' }] },
+  { day: 8, posts: [{ by: 'li', body: '家人在外地工作，有同学陪伴老人，我们放心很多。' }], comments: [{ by: 'zhou', post: 6, body: '能帮上忙我们也很高兴。' }], likes: [{ by: 'chen', post: 6 }] },
+  { day: 9, posts: [{ by: 'chen', body: '第十次陪伴快到了，谢谢各位长辈和家人的信任。' }], comments: [{ by: 'wang', post: 7, body: '也谢谢你，下周见。' }, { by: 'li', post: 7, body: '辛苦了，晨光同学。' }] },
+  { day: 10, posts: [{ by: 'zhou', body: '分享一个小经验：陪长辈散步时，走慢一点，多停下来聊聊天。' }], comments: [{ by: 'lin', post: 8, body: '很实用的经验，谢谢分享。' }, { by: 'wang', post: 8, body: '这个建议好，我们老人走不快。' }] },
+];
+/** The visit day offsets from W1 Monday: W1 Mon–Fri, then W2 Mon–Fri. */
+const VISIT_DAYS = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11];
+
+export type PersonaSummary = {
+  balance: number;
+  growth: number;
+  level: number;
+  journal: Record<string, number>;
+  coupons: string[];
+  owned: string[];
+  equipped: Record<string, string>;
+  goal: string | null;
+  badge_visible: boolean;
+};
+export type DatasetSummary = {
+  kind: string;
+  fixture_version: string;
+  visits_completed: number;
+  posts: number;
+  comments: number;
+  likes: number;
+  personas: Record<string, PersonaSummary>;
+  /** What is a working function and what is simulated in this dataset (shown in the report and the labels). */
+  functional: string[];
+  simulated: string[];
+};
+
+const PERSONAS: Record<Who | 'zhou', string> = { wang: 'p-wang', li: 'p-li-daughter', chen: 'p-chen', zhou: 'p-zhou', lin: 'p-community' };
+
+/**
+ * Builds the dataset. It FIRST performs the ordinary OPS reset (back to the fixture, removing any earlier dataset),
+ * then runs S1–S4, and returns a summary of the outcomes (calendar dates and opaque ids are not part of it).
+ */
+export async function buildPresentationDataset(send: Send, opts: { origin: string; passcode: string }): Promise<DatasetSummary> {
+  const { origin, passcode } = opts;
+  const op = await login(send, origin, passcode, null);
+
+  // Reset to the fixture through the legitimate two-step OPS reset.
+  const intent = ok(await op.post('/api/ops/reset-intent', {}), 'reset intent');
+  ok(await op.post('/api/ops/reset', { token: intent.token, confirmText: '重置' }), 'reset');
+  const state = ok(await op.get('/api/ops/state'), 'ops state');
+
+  const p: Record<string, Session> = {};
+  for (const [k, id] of Object.entries(PERSONAS)) p[k] = await login(send, origin, passcode, id);
+
+  const clock = ok(await op.get('/api/ops/clock'), 'clock');
+  const w1 = firstMondayAfter(String(clock.demo_time));
+
+  const posts: string[] = [];
+  let comments = 0;
+  let likes = 0;
+
+  for (let i = 0; i < VISITS.length; i++) {
+    const v = VISITS[i]!;
+    const day = plusDays(w1, VISIT_DAYS[i]!);
+    const req = p[v.by]!;
+    const chen = p.chen!;
+    const step = `visit ${i + 1} (${day})`;
+    const proposal = ok(
+      await req.post(`/api/companions/${CHEN_PROFILE}/proposals`, {
+        recipientId: v.by === 'wang' ? 'r-wang' : 'r-li',
+        category: v.category,
+        placeType: v.by === 'wang' ? 'public' : 'home',
+        areaCode: v.by === 'wang' ? 'bj-haidian' : 'bj-xicheng',
+        startLocal: `${day}T15:00`,
+        durationMin: 90,
+        priceFen: 9000,
+      }),
+      `${step}: proposal`,
+    );
+    const pid = String(proposal.proposal_id);
+    ok(await chen.post(`/api/proposals/${pid}/accept`, { expectedRevision: 1 }), `${step}: accept`);
+    const booking = ok(await req.post(`/api/proposals/${pid}/booking`, { expectedRevision: 1, meetingPlaceId: v.by === 'wang' ? HAIDIAN : HOME_LI }), `${step}: booking`);
+    const id = String(booking.booking_id);
+    ok(await chen.post(`/api/bookings/${id}/venue`, { expectedVersion: 1, decision: 'accept' }), `${step}: venue`);
+    if (v.by === 'wang') ok(await req.post(`/api/bookings/${id}/consent`, { expectedVersion: 2, decision: 'grant' }), `${step}: consent`);
+    else {
+      // 李奶奶 has no account: the OPS simulated recipient channel records her consent (M06).
+      ok(await op.post('/api/ops/visit-consent/open', {}), `${step}: consent channel`);
+      ok(await op.post('/api/ops/visit-consent', { bookingId: id, expectedVersion: 2, decision: 'grant' }), `${step}: simulated consent`);
+    }
+    ok(await req.post(`/api/bookings/${id}/pay`, { expectedVersion: 3, idempotencyKey: randomUUID() }), `${step}: mock payment`);
+    ok(await op.post('/api/ops/clock', { bookingId: id, to: 'A' }), `${step}: clock to arrival`);
+    ok(await chen.post(`/api/bookings/${id}/visit/arrive`, { expectedVersion: 0 }), `${step}: arrive`);
+    if (v.by === 'wang') ok(await req.post(`/api/bookings/${id}/visit/arrival-decision`, { expectedVersion: 1, decision: 'grant' }), `${step}: arrival consent`);
+    else {
+      ok(await op.post('/api/ops/arrival-consent/open', {}), `${step}: arrival channel`);
+      ok(await op.post('/api/ops/arrival-consent/decision', { bookingId: id, expectedVersion: 1, decision: 'grant' }), `${step}: simulated arrival consent`);
+    }
+    ok(await chen.post(`/api/bookings/${id}/visit/check-in`, { expectedVersion: 2 }), `${step}: check-in`);
+    ok(await chen.post(`/api/bookings/${id}/visit/check-out`, { expectedVersion: 3 }), `${step}: check-out`);
+    ok(await req.post(`/api/bookings/${id}/visit/confirm`, { expectedVersion: 4 }), `${step}: requester confirmation`);
+    ok(await op.post('/api/ops/clock', { bookingId: id, to: 'E' }), `${step}: clock to slot end`);
+
+    // S2: the community activity of the same day (published at the current demo time).
+    for (const c of COMMUNITY.filter((x) => x.day === VISIT_DAYS[i])) {
+      for (const post of c.posts ?? []) {
+        const r = ok(await p[post.by]!.bound('POST', '/api/community/posts', { client_id: randomUUID(), body: post.body, media: [] }), `${step}: post`, [201]);
+        posts.push(String((r.post as Json).id));
+      }
+      for (const cm of c.comments ?? []) {
+        ok(await p[cm.by]!.bound('POST', `/api/community/posts/${posts[cm.post]}/comments`, { client_id: randomUUID(), body: cm.body }), `${step}: comment`, [201]);
+        comments++;
+      }
+      for (const l of c.likes ?? []) {
+        ok(await p[l.by]!.bound('POST', `/api/community/posts/${posts[l.post]}/like`, {}), `${step}: like`);
+        likes++;
+      }
+    }
+  }
+
+  // S3: the ordinary reconciliation, once per persona.
+  for (const k of Object.keys(PERSONAS)) ok(await p[k]!.bound('POST', '/api/rewards/sync'), `sync ${k}`);
+
+  // S4: spending and preferences through the ordinary rewards API.
+  ok(await p.wang!.bound('POST', '/api/rewards/shop', { client_id: randomUUID(), item: 'coupon_500' }), 'wang buys a ¥5 coupon', [201]);
+  ok(await p.li!.bound('POST', '/api/rewards/shop', { client_id: randomUUID(), item: 'coupon_500' }), 'li buys a ¥5 coupon', [201]);
+  ok(await p.chen!.bound('POST', '/api/rewards/shop', { client_id: randomUUID(), item: 'flower' }), 'chen buys the flower', [201]);
+  ok(await p.chen!.bound('POST', '/api/rewards/equip', { slot: 'hand', item: 'flower' }), 'chen equips the flower');
+  ok(await p.chen!.bound('PUT', '/api/rewards/settings', { expected_revision: 0, goal_item: 'shell' }), 'chen sets a goal');
+  ok(await p.zhou!.bound('PUT', '/api/rewards/settings', { expected_revision: 0, badge_visible: false }), 'zhou hides the badge');
+
+  const personas: Record<string, PersonaSummary> = {};
+  for (const [k, id] of Object.entries(PERSONAS)) {
+    const me = ok(await p[k]!.get('/api/rewards/me'), `rewards of ${k}`);
+    // The full journal, paged through the notification centre (GET /api/rewards/me shows only the recent window).
+    const journal: Record<string, number> = {};
+    let sum = 0;
+    let cursor: string | null = null;
+    do {
+      const page = ok(await p[k]!.get(`/api/me/notification-center?category=rewards${cursor ? `&cursor=${cursor}` : ''}`), `journal of ${k}`);
+      for (const j of page.items as { kind: string; points: number }[]) {
+        journal[j.kind] = (journal[j.kind] ?? 0) + 1;
+        sum += j.points;
+      }
+      cursor = page.next_cursor as string | null;
+    } while (cursor);
+    if (sum !== Number(me.balance)) throw new DatasetError(`rewards of ${k}: balance ${String(me.balance)} is not the journal sum ${sum}`);
+    personas[id] = {
+      balance: Number(me.balance),
+      growth: Number(me.growth),
+      level: Number(me.level),
+      journal,
+      coupons: (me.coupons as { face_fen: number; status: string }[]).map((c) => `${c.face_fen}:${c.status}`).sort(),
+      owned: [...(me.owned as string[])].sort(),
+      equipped: me.equipped as Record<string, string>,
+      goal: (me.settings as { goal_item: string | null }).goal_item,
+      badge_visible: (me.settings as { badge_visible: boolean }).badge_visible,
+    };
+  }
+
+  return {
+    kind: MARKER_KIND,
+    fixture_version: String(state.fixtureVersion),
+    visits_completed: VISITS.length,
+    posts: posts.length,
+    comments,
+    likes,
+    personas,
+    functional: [
+      'bookings, visits and payout settlements (the accepted M06/M07 flows)',
+      'community posts, comments and likes',
+      'points and growth earned by reconciliation; coupons and cosmetics bought with earned points',
+    ],
+    simulated: [
+      'payments (mock ledger, no real money)',
+      '李奶奶’s consents (OPS simulated recipient channel)',
+      'the demo clock (moved forward by the operator)',
+      'the referral journey (a labelled static panel; referral registration is not a function)',
+    ],
+  };
+}
+
+/** The marker: written as `building` before the first change (so a failed build can be rebuilt), `complete` at the end. */
+export const presentationMarker = (summary: DatasetSummary | null, at: string) =>
+  summary ? { kind: MARKER_KIND, status: 'complete' as const, built_at: at, summary } : { kind: MARKER_KIND, status: 'building' as const, started_at: at };
+export const markerPath = (dir: string) => join(dir, MARKER_FILE);

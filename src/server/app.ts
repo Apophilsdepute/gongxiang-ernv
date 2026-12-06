@@ -110,6 +110,9 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
     }),
   );
 
+  // RW-B3 (EXT-003): whether this server is serving the presentation dataset (labels only; changes no rule).
+  app.get('/api/demo-info', (c) => c.json({ presentation_dataset: config.presentation === true }));
+
   app.get('/api/session', (c) => {
     const s = c.get('session');
     // M08 Batch 3 (AUTH-M08-B3-T0-DECISIONS, Option B): the authoritative generation synchronization point.

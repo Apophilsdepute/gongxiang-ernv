@@ -2,6 +2,7 @@
 // Persona names and role labels are fixture content and are shown as stored.
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import { usePresentationDataset } from '../demoInfo.ts';
 import { announceIdentityChange } from '../identity.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { loginErrorKey } from '../messages.ts';
@@ -119,8 +120,15 @@ function PersonaPicker({ session, refreshSession }: ScreenProps) {
 
 export function D00(props: ScreenProps) {
   const { t } = useI18n();
+  const presentation = usePresentationDataset();
   return (
     <>
+      {presentation && (
+        <div class="card rw-presentation" role="note" data-testid="presentation-banner">
+          <strong>{t('rwb3.banner.title')}</strong>
+          <p class="muted">{t('rwb3.banner.body')}</p>
+        </div>
+      )}
       <div class="card">
         <h2>{t('d00.heading')}</h2>
         <p class="muted">{t('d00.subtitle')}</p>

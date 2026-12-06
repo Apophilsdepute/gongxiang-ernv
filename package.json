@@ -13,7 +13,9 @@
     "start": "node --env-file-if-exists=.env.local src/server/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "presentation:build": "node src/presentation/cli.ts build",
+    "presentation:serve": "node --env-file-if-exists=.env.local src/presentation/cli.ts serve"
   },
   "dependencies": {
     "@hono/node-server": "2.1.9",

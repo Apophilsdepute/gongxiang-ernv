@@ -408,6 +408,9 @@ a.seg-item { text-align: center; text-decoration: none; color: inherit; }
 .rw-plus { color: var(--brand-dark); }
 .rw-minus { color: var(--danger); }
 .rw-code { font-family: ui-monospace, monospace; font-size: 20px; letter-spacing: 2px; overflow-wrap: anywhere; }
+/* RW-B3 (EXT-003): presentation-dataset labels (shown only on the presentation server). */
+.rw-presentation { border-left: 4px solid #b45309; background: #fffbeb; padding: 8px 12px; overflow-wrap: anywhere; }
+.rw-presentation ol { margin: 6px 0; padding-left: 20px; }
 .rw-select { min-height: 40px; max-width: 100%; min-width: 0; flex: 1 1 160px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .rw-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .rw-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }

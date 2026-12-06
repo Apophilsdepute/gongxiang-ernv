@@ -10,6 +10,8 @@ export type Config = {
   dataDir: string;
   /** Fixed: <project>/dist/client, the Vite build served in classroom mode. */
   clientDir: string;
+  /** RW-B3 (EXT-003): set only by `presentationConfig`; adds labels, changes no rule. */
+  presentation?: true;
 };
 
 export function loadConfig(env: Record<string, string | undefined>, projectRoot: string): Config {
@@ -26,3 +28,13 @@ export function loadConfig(env: Record<string, string | undefined>, projectRoot:
     clientDir: join(projectRoot, 'dist', 'client'),
   };
 }
+
+/**
+ * RW-B3 (EXT-003, OD-RW-22): the presentation dataset's configuration. Same rules as `loadConfig`, but a fixed,
+ * separate directory `<project>/data-presentation` (never `<project>/data`) and a separate default port (8803).
+ */
+export function presentationConfig(env: Record<string, string | undefined>, projectRoot: string): Config {
+  const base = loadConfig({ ...env, PORT: env.PORT ?? '8803' }, projectRoot);
+  return { ...base, dataDir: join(projectRoot, PRESENTATION_DIR), presentation: true };
+}
+export const PRESENTATION_DIR = 'data-presentation';

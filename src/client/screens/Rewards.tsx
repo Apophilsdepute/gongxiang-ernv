@@ -8,6 +8,7 @@
 // - Placeholders only: no mascot or artist assets (they wait for visual integration).
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useM9Live } from '../community.ts';
+import { usePresentationDataset } from '../demoInfo.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { mutate, newClientMsgId } from '../messaging.ts';
 import { beijingDate, write } from '../m10.ts';
@@ -67,6 +68,7 @@ function useNote() {
 
 function Overview({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
   const { t, locale } = useI18n();
+  const presentation = usePresentationDataset();
   const note = useNote();
   const [pending, setPending] = useState(false);
   const [goalDraft, setGoalDraft] = useState<string>(me.settings.goal_item ?? COUPONS[0].item);
@@ -167,6 +169,20 @@ function Overview({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
         <p class="muted">
           <small>{t('rw.code.demo')}</small>
         </p>
+        {presentation && (
+          // S1-b (RW_B1_T0.md §5.4): the referral JOURNEY is presentation-only. A static illustration, not a function.
+          <div class="rw-presentation" role="note" data-testid="rw-referral-journey">
+            <strong>{t('rwb3.journey.title')}</strong>
+            <ol>
+              <li>{t('rwb3.journey.s1')}</li>
+              <li>{t('rwb3.journey.s2')}</li>
+              <li>{t('rwb3.journey.s3')}</li>
+            </ol>
+            <p class="muted">
+              <small>{t('rwb3.journey.note')}</small>
+            </p>
+          </div>
+        )}
       </div>
 
       <div class="card" data-testid="rw-badge" data-visible={String(me.settings.badge_visible)}>

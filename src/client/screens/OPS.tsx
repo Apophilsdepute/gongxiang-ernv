@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { RESET_CONFIRM_WORDS } from '../../domain/access.ts';
 import { api } from '../api.ts';
+import { usePresentationDataset } from '../demoInfo.ts';
 import { announceIdentityChange } from '../identity.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { type MessageKey, useI18n } from '../i18n.ts';
@@ -33,6 +34,7 @@ function Console({ refreshSession }: ScreenProps) {
   const { t, locale } = useI18n();
   const [state, setState] = useState<OpsState | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const presentation = usePresentationDataset();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const inFlight = useRef(false); // blocks a second submission before re-render
@@ -76,6 +78,12 @@ function Console({ refreshSession }: ScreenProps) {
   const acting = state?.personas.find((p) => p.id === state.actingPersonaId);
   return (
     <>
+      {presentation && (
+        <div class="card rw-presentation" role="note" data-testid="presentation-banner">
+          <strong>{t('rwb3.banner.title')}</strong>
+          <p class="muted">{t('rwb3.banner.body')}</p>
+        </div>
+      )}
       <div class="card">
         <h2>{t('ops.heading')}</h2>
         <p class="muted">{t('ops.subtitle')}</p>
