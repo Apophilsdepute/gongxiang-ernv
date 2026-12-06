@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { V8_TABLES, V9_TABLES, V10_TABLES, v8MessagingSeeds } from '../../src/domain/fixture.ts';
+import { V8_TABLES, V9_TABLES, V10_TABLES, V11_TABLES, v8MessagingSeeds } from '../../src/domain/fixture.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { coherenceProblems, foreignKeyViolations, m08CoherenceProblems } from '../../src/store/schema.ts';
 import { databaseFingerprint, type UpgradeHooks, V8_BACKUP_META, v8SchemaProblems } from '../../src/store/upgrade.ts';
@@ -58,7 +58,7 @@ const earlierTables = (file: string) =>
   withRaw(file, (db) => {
     const names = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('meta', 'sqlite_sequence', 'audit_events')").all() as { name: string }[])
       .map((r) => r.name)
-      .filter((n) => ![...V8_TABLES, ...V9_TABLES, ...V10_TABLES].includes(n as never));
+      .filter((n) => ![...V8_TABLES, ...V9_TABLES, ...V10_TABLES, ...V11_TABLES].includes(n as never));
     return Object.fromEntries(names.map((t) => [t, db.prepare(`SELECT * FROM "${t}" ORDER BY rowid`).all().map((r) => ({ ...(r as object) }))]));
   });
 const openV8 = (hooks?: UpgradeHooks) => (open = openStore(dir, { upgradeV8Hooks: hooks }));
@@ -89,7 +89,7 @@ describe('fixture-v7 → fixture-v8 upgrade', () => {
     const earlier = earlierTables(dbFile());
     const auditBefore = withRaw(dbFile(), (db) => (db.prepare('SELECT count(*) AS n FROM audit_events').get() as { n: number }).n);
     const s = openV8();
-    expect(s.meta('fixture_version')).toBe('fixture-v10');
+    expect(s.meta('fixture_version')).toBe('fixture-v11');
     // Every earlier row is unchanged, including the live bookings, visit and edited bio.
     expect(exceptV10Additions(earlierTables(dbFile()))).toEqual(earlier);
     // The M08 tables hold exactly the seeds.
@@ -107,9 +107,9 @@ describe('fixture-v7 → fixture-v8 upgrade', () => {
     expect(s.meta(V8_BACKUP_META.sha256)).toBe(sha256(file));
     // Exactly one new audit event, ids and hashes only.
     const events = s.auditEvents();
-    expect(events).toHaveLength(auditBefore + 3);
-    expect(events.at(-3)!.operation).toBe('fixture_upgrade');
-    expect(JSON.parse(events.at(-3)!.detail)).toEqual({ from: 'fixture-v7', to: 'fixture-v8', backup_file: `backups/${v7Backups()[0]}`, backup_sha256: sha256(file) });
+    expect(events).toHaveLength(auditBefore + 4);
+    expect(events.at(-4)!.operation).toBe('fixture_upgrade');
+    expect(JSON.parse(events.at(-4)!.detail)).toEqual({ from: 'fixture-v7', to: 'fixture-v8', backup_file: `backups/${v7Backups()[0]}`, backup_sha256: sha256(file) });
   }, BUDGET);
 
   it('is a no-op on the next open: no new backup, no new audit event, unchanged', () => {
@@ -121,12 +121,12 @@ describe('fixture-v7 → fixture-v8 upgrade', () => {
     const s = openV8();
     expect(backups()).toEqual(files);
     expect(fingerprintOf(dbFile())).toBe(fp);
-    expect(s.meta('fixture_version')).toBe('fixture-v10');
+    expect(s.meta('fixture_version')).toBe('fixture-v11');
   }, BUDGET);
 
   it('a fresh database is seeded directly at fixture-v8 with no backup', () => {
     const s = openV8();
-    expect(s.meta('fixture_version')).toBe('fixture-v10');
+    expect(s.meta('fixture_version')).toBe('fixture-v11');
     expect(backups()).toEqual([]);
     expect(checksum(exceptV10Additions(s.dumpM08Tables()))).toBe(checksum(v8MessagingSeeds()));
     expect(m08CoherenceProblems(s.db)).toEqual([]);
@@ -138,21 +138,21 @@ describe('fixture-v7 → fixture-v8 upgrade', () => {
     s.close();
     stripToFixtureV6(dbFile());
     const t = openV8();
-    expect(t.meta('fixture_version')).toBe('fixture-v10');
+    expect(t.meta('fixture_version')).toBe('fixture-v11');
     // AUTH-M08-B1-ADAPT-2 complement to m07-migration:105: the EXACT backup inventory of a v6 → v8 chain is
     // one fixture-v6 backup and one fixture-v7 backup, nothing else; the new v7 backup and its v7 → v8 audit
     // event are verified completely (version, recorded file and SHA-256, exact audit detail and order).
     const all = backups();
-    expect(all).toHaveLength(4);
-    expect(all.map((f) => f.split('-').slice(0, 3).join('-'))).toEqual(['demo-fixture-v6', 'demo-fixture-v7', 'demo-fixture-v8', 'demo-fixture-v9']);
+    expect(all).toHaveLength(5);
+    expect(all.map((f) => f.split('-').slice(0, 3).join('-'))).toEqual(['demo-fixture-v10', 'demo-fixture-v6', 'demo-fixture-v7', 'demo-fixture-v8', 'demo-fixture-v9']);
     const v7file = join(backupsDir(), v7Backups()[0]!);
     expect(versionOf(v7file)).toBe('fixture-v7');
     expect(t.meta(V8_BACKUP_META.file)).toBe(`backups/${v7Backups()[0]}`);
     expect(t.meta(V8_BACKUP_META.sha256)).toBe(sha256(v7file));
     const ups = t.auditEvents().filter((e) => e.operation === 'fixture_upgrade');
-    expect(ups.map((e) => JSON.parse(e.detail).to)).toEqual(['fixture-v7', 'fixture-v8', 'fixture-v9', 'fixture-v10']);
+    expect(ups.map((e) => JSON.parse(e.detail).to)).toEqual(['fixture-v7', 'fixture-v8', 'fixture-v9', 'fixture-v10', 'fixture-v11']);
     expect(t.auditEvents().at(-1)!.operation).toBe('fixture_upgrade');
-    expect(JSON.parse(ups.at(-3)!.detail)).toEqual({ from: 'fixture-v7', to: 'fixture-v8', backup_file: `backups/${v7Backups()[0]}`, backup_sha256: sha256(v7file) });
+    expect(JSON.parse(ups.at(-4)!.detail)).toEqual({ from: 'fixture-v7', to: 'fixture-v8', backup_file: `backups/${v7Backups()[0]}`, backup_sha256: sha256(v7file) });
     expect(m08CoherenceProblems(t.db)).toEqual([]);
   }, BUDGET);
 });
@@ -167,7 +167,7 @@ describe('faults and refusals leave fixture-v7 untouched (rollback and restart r
       expect(fingerprintOf(dbFile())).toBe(before);
       expect(versionOf(dbFile())).toBe('fixture-v7');
       expect(v7Backups()).toHaveLength(1);
-      expect(openV8().meta('fixture_version')).toBe('fixture-v10');
+      expect(openV8().meta('fixture_version')).toBe('fixture-v11');
       expect(v7Backups()).toHaveLength(2);
     }, BUDGET);
   }

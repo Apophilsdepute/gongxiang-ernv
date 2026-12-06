@@ -240,6 +240,7 @@ All entries below reflect user-confirmed direction as of the baseline. PR-037 an
 
 ## 9.4 Current decision-gate summary
 
+- **RW-B1 IMPLEMENTED AND VERIFIED (AUTH-RW-B1); PRESENTED FOR ACC-RW-B1; NOT ACCEPTED.** fixture-v11 (8 tables; 71 managed, 75 database tables); the watermark verified under `VACUUM INTO` backup, restoration, migration, reopen and reset (no correction needed; L-RW-8 residual runtime dependency recorded); Vitest 2591/2591; Playwright **476/476**; deviations D-RW-B1-1…4 for owner decision. Report: `docs/engineering/RW_B1_IMPLEMENTATION_REPORT.md`. **Next:** ACC-RW-B1.
 - **WINDOWS CI EXPERIMENT CLOSED, UNSUCCESSFUL (ACC-WINDOWS-CI-STABILIZATION-1); RW-B1 AUTHORIZED (AUTH-RW-B1) — IN PROGRESS.** Five Windows failures preserved; workflow restored to the default workers; development-start exception (no failure waived). RW-B1 scope per the finalized `RW_B1_T0.md`; the watermark is verified under backup, restore, migration, reopen and reset. **Next:** ACC-RW-B1.
 - **RW-B1 DESIGN FINALLY ACCEPTED (ACC-RW-B1-T0, at `7d34e97`); WINDOWS CI STABILIZATION EXPERIMENT (AUTH-WINDOWS-CI-STABILIZATION-1).**
   - **Design:** C5 historical check-in evidence approved. The activation watermark is approved in principle and **not yet verified**: RW-B1 must verify it under backup (`VACUUM INTO`), restoration, migration, reopen and reset. L-RW-6/7/8 preserved.

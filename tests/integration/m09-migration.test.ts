@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { V9_TABLES, V10_TABLES, v9CommunitySeeds } from '../../src/domain/fixture.ts';
+import { V9_TABLES, V10_TABLES, V11_TABLES, v9CommunitySeeds } from '../../src/domain/fixture.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { coherenceProblems, foreignKeyViolations, m08CoherenceProblems, m09CoherenceProblems } from '../../src/store/schema.ts';
 import { databaseFingerprint, type UpgradeHooks, V9_BACKUP_META, v7SchemaProblems, v8SchemaProblems, v9SchemaProblems } from '../../src/store/upgrade.ts';
@@ -57,7 +57,7 @@ const earlierTables = (file: string, v10 = false) =>
   withRaw(file, (db) => {
     const names = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('meta', 'sqlite_sequence', 'audit_events')").all() as { name: string }[])
       .map((r) => r.name)
-      .filter((n) => !([...V9_TABLES, ...V10_TABLES] as readonly string[]).includes(n));
+      .filter((n) => !([...V9_TABLES, ...V10_TABLES, ...V11_TABLES] as readonly string[]).includes(n));
     return Object.fromEntries(names.map((n) => [n, checksum({ [n]: (v10 ? exceptV10Additions({ [n]: db.prepare(`SELECT * FROM "${n}"`).all() })[n] : db.prepare(`SELECT * FROM "${n}"`).all()) as never })]));
   });
 
@@ -90,7 +90,7 @@ describe('fixture-v8 → fixture-v9 upgrade', () => {
       const fpBefore = fingerprintOf(dbFile());
 
       open = openStore(dir);
-      expect(open.meta('fixture_version')).toBe('fixture-v10');
+      expect(open.meta('fixture_version')).toBe('fixture-v11');
       expect(earlierTables(dbFile(), true)).toEqual(before);
       const c = (tbl: string) => (open!.db.prepare(`SELECT count(*) AS n FROM ${tbl}`).get() as { n: number }).n;
       expect(c('messages')).toBe(live.messages);
@@ -99,7 +99,7 @@ describe('fixture-v8 → fixture-v9 upgrade', () => {
       for (const t of V9_TABLES) expect(c(t), t).toBe(seeds[t].length);
       expect(checksum(open.dumpM09Tables())).toBe(checksum(seeds));
 
-      const files = backups();
+      const files = backups().filter((f) => !f.startsWith('demo-fixture-v10-'));
       expect(files).toHaveLength(2);
       expect(files[0]).toMatch(/^demo-fixture-v8-/);
       const backupFile = join(dir, 'backups', files[0]!);
@@ -110,7 +110,7 @@ describe('fixture-v8 → fixture-v9 upgrade', () => {
       withRaw(backupFile, (b) => expect([...v7SchemaProblems(b), ...v8SchemaProblems(b)]).toEqual([]));
 
       const audits = open.db.prepare("SELECT detail FROM audit_events WHERE operation = 'fixture_upgrade' ORDER BY seq").all() as { detail: string }[];
-      const last = JSON.parse(audits.at(-2)!.detail);
+      const last = JSON.parse(audits.at(-3)!.detail);
       expect(last).toMatchObject({ from: 'fixture-v8', to: 'fixture-v9', backup_file: `backups/${files[0]}` });
       expect(audits.filter((a) => JSON.parse(a.detail).to === 'fixture-v9')).toHaveLength(1);
       expect([...v7SchemaProblems(open.db), ...v8SchemaProblems(open.db), ...v9SchemaProblems(open.db)]).toEqual([]);
@@ -119,7 +119,7 @@ describe('fixture-v8 → fixture-v9 upgrade', () => {
       // The next open is a no-op: no new backup, no new audit event.
       open.close();
       open = openStore(dir);
-      expect(backups()).toHaveLength(2);
+      expect(backups()).toHaveLength(3);
       expect((open.db.prepare("SELECT count(*) AS n FROM audit_events WHERE operation = 'fixture_upgrade'").get() as { n: number }).n).toBe(audits.length);
     },
     BUDGET,
@@ -142,7 +142,7 @@ describe('fixture-v8 → fixture-v9 upgrade', () => {
         expect(versionOf(dbFile())).toBe('fixture-v8');
         expect(backups()).toHaveLength(1);
         open = openStore(dir);
-        expect(open.meta('fixture_version')).toBe('fixture-v10');
+        expect(open.meta('fixture_version')).toBe('fixture-v11');
       },
       BUDGET,
     );
@@ -185,14 +185,14 @@ describe('fixture-v8 → fixture-v9 upgrade', () => {
       stripToFixtureV7(dbFile());
       expect(versionOf(dbFile())).toBe('fixture-v7');
       open = openStore(dir);
-      expect(open.meta('fixture_version')).toBe('fixture-v10');
+      expect(open.meta('fixture_version')).toBe('fixture-v11');
       const files = backups();
       expect(files.filter((f) => f.startsWith('demo-fixture-v7-'))).toHaveLength(1);
       expect(files.filter((f) => f.startsWith('demo-fixture-v8-'))).toHaveLength(1);
       const tos = (open.db.prepare("SELECT detail FROM audit_events WHERE operation = 'fixture_upgrade' ORDER BY seq").all() as { detail: string }[]).map(
         (a) => JSON.parse(a.detail).to,
       );
-      expect(tos).toEqual(['fixture-v8', 'fixture-v9', 'fixture-v10']);
+      expect(tos).toEqual(['fixture-v8', 'fixture-v9', 'fixture-v10', 'fixture-v11']);
     },
     BUDGET,
   );
@@ -201,7 +201,7 @@ describe('fixture-v8 → fixture-v9 upgrade', () => {
 describe('fresh fixture-v9 and refusals', () => {
   it('a fresh database is seeded directly at fixture-v9 with no backup and passes every check', () => {
     open = openStore(dir);
-    expect(open.meta('fixture_version')).toBe('fixture-v10');
+    expect(open.meta('fixture_version')).toBe('fixture-v11');
     expect(backups()).toEqual([]);
     expect(checksum(open.dumpM09Tables())).toBe(checksum(v9CommunitySeeds()));
     expect([...v7SchemaProblems(open.db), ...v8SchemaProblems(open.db), ...v9SchemaProblems(open.db), ...m09CoherenceProblems(open.db)]).toEqual([]);
@@ -227,7 +227,7 @@ describe('fresh fixture-v9 and refusals', () => {
 
   it('an unknown or future fixture version is refused with no backup and no change', () => {
     openStore(dir).close();
-    for (const v of ['fixture-v11', 'fixture-v99', 'fixture-v9 ']) {
+    for (const v of ['fixture-v12', 'fixture-v99', 'fixture-v9 ']) {
       withRaw(dbFile(), (db) => db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(v), false);
       const fp = fingerprintOf(dbFile());
       expect(() => openStore(dir)).toThrow(/unknown fixture version/);

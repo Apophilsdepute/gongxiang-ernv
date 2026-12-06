@@ -36,6 +36,7 @@ import { modEnforcementRoutes } from './routes/mod-enforcement.ts';
 import { modReviewRoutes } from './routes/mod-reviews.ts';
 import { recurringRoutes } from './routes/recurring.ts';
 import { bookingReviewRoutes, publicReviewRoutes, reviewReportRoutes } from './routes/reviews.ts';
+import { rewardsRoutes } from './routes/rewards.ts';
 
 /** `now` is the WALL clock source (tests inject a fixed or movable one); the demo clock is derived from it. */
 export type AppDeps = { config: Config; store: Store; now?: () => number };
@@ -133,6 +134,8 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   app.route('/api/bookings', bookingReviewRoutes(services));
   app.route('/api/bookings', rebookRoutes(services));
   app.route('/api/companions', publicReviewRoutes(services));
+  // RW-B1 (AUTH-RW-B1): the rewards API; no path overlaps an accepted route.
+  app.route('/api/rewards', rewardsRoutes(services));
   app.route('/api/mod/community', modCommunityRoutes(services));
   app.route('/api/community', communityRoutes(services));
   app.route('/api/media', mediaRoutes(services));

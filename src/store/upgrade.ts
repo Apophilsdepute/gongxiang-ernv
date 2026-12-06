@@ -39,6 +39,8 @@ import {
   V9_TABLES,
   V10_EXTENDED_TABLES,
   V10_TABLES,
+  V11_TABLES,
+  FIXTURE_V11_VERSION,
   v10Seeds,
   v8MessagingSeeds,
   v9CommunitySeeds,
@@ -53,6 +55,10 @@ import {
   applyV8Schema,
   applyV9Schema,
   applyV10Schema,
+  applyV11Schema,
+  m11CoherenceProblems,
+  m11PolicyMarkProblems,
+  V11_SCHEMA,
   BINDING_COLUMNS,
   coherenceProblems,
   deleteFixtureRows,
@@ -686,10 +692,13 @@ const M09_OWNED = new Set<string>(V9_TABLES);
  * unchanged earlier treatment.
  */
 const M10_OWNED = new Set<string>(V10_TABLES);
+/** RW-B1 F2: rewards objects (rw_/rwg_) are owned by v11SchemaProblems; the earlier checks skip exactly those. */
+const M11_OWNED = new Set<string>(V11_TABLES);
 const v7Relevant = (owned: Set<string>) => (o: SchemaObj) =>
   !M08_OWNED.has(o.tbl_name.toLowerCase()) &&
   !M09_OWNED.has(o.tbl_name.toLowerCase()) &&
   !M10_OWNED.has(o.tbl_name.toLowerCase()) &&
+  !M11_OWNED.has(o.tbl_name.toLowerCase()) &&
   (owned.has(o.tbl_name.toLowerCase()) ||
     (o.type === 'trigger' && (V7_RELEVANT_SQL.test(o.sql ?? '') || V7_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase()))));
 
@@ -872,6 +881,7 @@ const v8ExpectedCache = new Map<string, Map<string, SchemaObj>>();
 const v8Relevant = (o: SchemaObj) =>
   !M09_OWNED.has(o.tbl_name.toLowerCase()) &&
   !M10_OWNED.has(o.tbl_name.toLowerCase()) &&
+  !M11_OWNED.has(o.tbl_name.toLowerCase()) &&
   (M08_OWNED.has(o.tbl_name.toLowerCase()) ||
     (o.type === 'view' && V8_RELEVANT_SQL.test(o.sql ?? '')) ||
     (o.type === 'trigger' && (V8_RELEVANT_SQL.test(o.sql ?? '') || V8_WATCHED_TRIGGER_TABLES.has(o.tbl_name.toLowerCase()))));
@@ -1015,6 +1025,7 @@ const v9ExpectedCache = new Map<string, Map<string, SchemaObj>>();
  */
 const v9Relevant = (o: SchemaObj) =>
   !M10_OWNED.has(o.tbl_name.toLowerCase()) &&
+  !M11_OWNED.has(o.tbl_name.toLowerCase()) &&
   (M09_OWNED.has(o.tbl_name.toLowerCase()) || ((o.type === 'view' || o.type === 'trigger') && V9_RELEVANT_SQL.test(o.sql ?? '')));
 
 /**
@@ -1157,7 +1168,7 @@ const v10ExpectedCache = new Map<string, Map<string, SchemaObj>>();
  * elsewhere whose SQL names an M10 table (the reference has none, so such an object is unexpected).
  */
 const v10Relevant = (o: SchemaObj) =>
-  M10_OWNED.has(o.tbl_name.toLowerCase()) || ((o.type === 'view' || o.type === 'trigger') && V10_RELEVANT_SQL.test(o.sql ?? ''));
+  !M11_OWNED.has(o.tbl_name.toLowerCase()) && (M10_OWNED.has(o.tbl_name.toLowerCase()) || ((o.type === 'view' || o.type === 'trigger') && V10_RELEVANT_SQL.test(o.sql ?? '')));
 
 /**
  * M10: the M10 objects must be EXACTLY those of V10_SCHEMA (closed world). Runs after the unchanged v7, v8 and
@@ -1319,3 +1330,105 @@ export function upgradeFixtureV9ToV10(db: DatabaseSync, dataDir: string, hooks: 
 /** A seeded fixture row in its stored SQLite form (personas store `switchable` as 0/1). */
 const dbRow = (table: string) => (r: Record<string, unknown>): Record<string, unknown> =>
   table === 'personas' ? { ...r, switchable: r.switchable ? 1 : 0 } : r;
+
+// ---- RW-B1: fixture-v10 → fixture-v11 (AUTH-RW-B1) ------------------------------------------------
+export const V11_BACKUP_META = { file: 'upgrade_v11_backup_file', sha256: 'upgrade_v11_backup_sha256' } as const;
+const V11_RELEVANT_SQL = new RegExp(`\\b(${V11_TABLES.join('|')})\\b`, 'i');
+const v11Relevant = (o: SchemaObj) =>
+  M11_OWNED.has(o.tbl_name.toLowerCase()) || ((o.type === 'view' || o.type === 'trigger') && V11_RELEVANT_SQL.test(o.sql ?? ''));
+const v11ExpectedCache = new Map<string, Map<string, SchemaObj>>();
+export function v11SchemaProblems(db: DatabaseSync): string[] {
+  const deps = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name IN ('personas', 'maintenance_lock') ORDER BY name").all() as { sql: string }[];
+  const key = deps.map((d) => d.sql).join('\u0000');
+  let expected = v11ExpectedCache.get(key);
+  if (!expected) {
+    const ref = new DatabaseSync(':memory:');
+    try {
+      for (const d of deps) ref.exec(d.sql);
+      ref.exec(V11_SCHEMA);
+      expected = new Map((ref.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[]).filter(v11Relevant).map((o) => [o.name.toLowerCase(), { ...o }]));
+    } finally {
+      ref.close();
+    }
+    v11ExpectedCache.set(key, expected);
+  }
+  const live = (db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all() as SchemaObj[]).filter(v11Relevant);
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const o of live) {
+    const k = o.name.toLowerCase();
+    const want = expected.get(k);
+    if (!want) problems.push(`unexpected ${o.type} ${o.name}`);
+    else if (want.name !== o.name || want.type !== o.type || want.sql !== o.sql) problems.push(`${o.type} ${o.name} differs`);
+    seen.add(k);
+  }
+  for (const k of expected.keys()) if (!seen.has(k)) problems.push(`missing ${k}`);
+  return problems;
+}
+
+/** Q8: effective time on upgrade = max(latest pre-existing source timestamp, demo-clock now). */
+function v11UpgradeEffectiveAt(db: DatabaseSync, wallMs: number): string {
+  const c = db.prepare('SELECT offset_ms, high_water_ms FROM demo_clock WHERE id = 1').get() as { offset_ms: number; high_water_ms: number } | undefined;
+  const demo = new Date(c ? Math.max(wallMs + Number(c.offset_ms), Number(c.high_water_ms)) : wallMs).toISOString();
+  const src = (db.prepare(`SELECT max(t) AS t FROM (SELECT max(published_at) AS t FROM community_posts UNION ALL SELECT max(created_at) FROM post_comments
+    UNION ALL SELECT max(at) FROM visit_settlements)`).get() as { t: string | null }).t;
+  return src && src > demo ? src : demo;
+}
+
+export function upgradeFixtureV10ToV11(db: DatabaseSync, dataDir: string, hooks: UpgradeHooks = {}): UpgradeResult {
+  const from = FIXTURE_V10_VERSION;
+  const before10 = [...v7SchemaProblems(db), ...v8SchemaProblems(db), ...v9SchemaProblems(db), ...v10SchemaProblems(db)];
+  if (before10.length > 0) abort(`fixture-v10 schema mismatch (${before10.join('; ')})`, from);
+  const fingerprint = databaseFingerprint(db);
+  const backup = writeVerifiedBackup(db, dataDir, fingerprint, hooks, from);
+  hooks.beforeLock?.(db);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const version = (db.prepare("SELECT value FROM meta WHERE key = 'fixture_version'").get() as { value: string } | undefined)?.value;
+    if (version !== from) abort('fixture version changed after the backup', from);
+    if (databaseFingerprint(db) !== fingerprint) abort('database changed after the backup', from);
+    const present = new Set(allTables(db).map((t) => t.toLowerCase()));
+    for (const t of V11_TABLES) {
+      if (present.has(t) && (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n > 0) abort(`unexpected rows in leftover table ${t}`, from);
+    }
+    const existing = allTables(db).filter((t) => !M11_OWNED.has(t.toLowerCase()) && t !== 'meta' && t !== 'sqlite_sequence');
+    const before = Object.fromEntries(existing.map((t) => [t, db.prepare(`SELECT * FROM "${t}"`).all()]));
+    try {
+      applyV11Schema(db);
+    } catch (err) {
+      abort(`fixture-v11 schema mismatch (leftover object: ${(err as Error).message})`, from);
+    }
+    hooks.afterCreateTables?.(db);
+    const early = [...v7SchemaProblems(db), ...v8SchemaProblems(db), ...v9SchemaProblems(db), ...v10SchemaProblems(db), ...v11SchemaProblems(db)];
+    if (early.length > 0) abort(`fixture-v11 schema mismatch (${early.join('; ')})`, from);
+    const nowDate = hooks.now?.() ?? new Date();
+    const nowIso = nowDate.toISOString();
+    const effectiveAt = v11UpgradeEffectiveAt(db, nowDate.getTime());
+    // §3.2: the activation marks are the live maximum rowids at migration; every row inserted later has a larger rowid.
+    const mark = (t: string) => (db.prepare(`SELECT coalesce(max(rowid), 0) AS m FROM "${t}"`).get() as { m: number }).m;
+    db.prepare('INSERT INTO rw_policy (version, effective_at, post_rowid_mark, comment_rowid_mark, settlement_rowid_mark, created_at) VALUES (1, ?, ?, ?, ?, ?)')
+      .run(effectiveAt, mark('community_posts'), mark('post_comments'), mark('visit_settlements'), effectiveAt);
+    hooks.afterSeedNewTables?.(db);
+    const problems = [...v7SchemaProblems(db), ...v8SchemaProblems(db), ...v9SchemaProblems(db), ...v10SchemaProblems(db), ...v11SchemaProblems(db)];
+    if (problems.length > 0) abort(`fixture-v11 schema mismatch (${problems.join('; ')})`, from);
+    if (foreignKeyViolations(db).length > 0) abort('foreign key check failed', from);
+    for (const t of existing) {
+      if (checksum({ [t]: db.prepare(`SELECT * FROM "${t}"`).all() }) !== checksum({ [t]: before[t]! })) abort(`existing ${t} rows changed`, from);
+    }
+    const count = (t: string) => (db.prepare(`SELECT count(*) AS n FROM "${t}"`).get() as { n: number }).n;
+    for (const t of V11_TABLES) if (count(t) !== (t === 'rw_policy' ? 1 : 0)) abort(`new table ${t} has an unexpected row count`, from);
+    const incoherent = [...coherenceProblems(db), ...m08CoherenceProblems(db), ...m09CoherenceProblems(db), ...m10CoherenceProblems(db), ...m11CoherenceProblems(db), ...m11PolicyMarkProblems(db)];
+    if (incoherent.length > 0) abort(`coherence check failed (${incoherent.join('; ')})`, from);
+    db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V11_VERSION);
+    const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
+    setMeta.run(V11_BACKUP_META.file, backup.backupFile);
+    setMeta.run(V11_BACKUP_META.sha256, backup.backupSha256);
+    appendAudit(db, { actor: 'system', operation: 'fixture_upgrade', at: nowIso,
+      detail: JSON.stringify({ from, to: FIXTURE_V11_VERSION, backup_file: backup.backupFile, backup_sha256: backup.backupSha256, rewards_effective_at: effectiveAt }) });
+    db.exec('COMMIT');
+    return backup;
+  } catch (e) {
+    if (db.isTransaction) db.exec('ROLLBACK');
+    throw e;
+  }
+}

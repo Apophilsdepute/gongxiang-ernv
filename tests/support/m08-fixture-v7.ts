@@ -4,6 +4,7 @@
 // v7 closed-world check must then pass. Scratch databases only.
 import { DatabaseSync } from 'node:sqlite';
 import { stripV10Additions } from './m10-fixture-v9.ts';
+import { stripV11Additions } from './m11-fixture-v10.ts';
 import { FIXTURE_V7_VERSION, V8_TABLES, V9_TABLES } from '../../src/domain/fixture.ts';
 import { v7SchemaProblems } from '../../src/store/upgrade.ts';
 
@@ -11,6 +12,7 @@ export function stripToFixtureV7(file: string): void {
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: true });
   try {
     db.exec('BEGIN');
+    stripV11Additions(db);
     stripV10Additions(db);
     for (const t of [...V8_TABLES, ...V9_TABLES].reverse()) db.exec(`DROP TABLE IF EXISTS "${t}"`);
     db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V7_VERSION);

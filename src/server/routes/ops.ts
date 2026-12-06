@@ -4,6 +4,8 @@ import { Hono } from 'hono';
 import { canOperate, canSwitchTo, isResetConfirmWord } from '../../domain/access.ts';
 import { PERSONAS } from '../../domain/personas.ts';
 import { resetToFixture } from '../../store/reset.ts';
+import { reconcileAll } from '../../store/rewards.ts';
+import { operatorGeneration } from '../operator-generation.ts';
 import type { AppEnv, AppServices } from '../app.ts';
 import { LoginLimiter, MIN_PASSCODE_LENGTH, passcodeMatches } from '../guards.ts';
 import { opsM02Routes } from './ops-m02.ts';
@@ -115,6 +117,26 @@ export function opsRoutes(services: AppServices) {
     sessions.clearActingPersonas();
     resetTokens.clear();
     return c.json({ ...result, start: 'ops' });
+  });
+
+  // RW-B1 (§4.3, §6): reconcile-all behind the accepted operator-generation guard (an operator session with no
+  // acting persona; X-Expected-Generation and expected_context). One BEGIN IMMEDIATE transaction that revalidates
+  // the session, reset epoch and generation first. The C5 exclusion summary is returned, never stored.
+  const opsGen = operatorGeneration(services);
+  ops.post('/rewards/reconcile', async (c) => {
+    const s = opsGen.start(c);
+    if ('ok' in s) return s.res;
+    const r = await opsGen.opsWriteBody(c, s);
+    if (!r.ok) return r.res;
+    if (Object.keys(r.body).some((k) => k !== 'expected_context')) return c.json({ error: 'invalid_body', field: 'body' }, 400);
+    const session = c.get('session');
+    const res = reconcileAll(store, {
+      now: new Date(services.now()),
+      revalidate: () =>
+        sessions.get(c.get('sid')) === session && (store.meta('reset_epoch') ?? '0') === s.epoch && sessions.generationToken(session) === s.generation && session.actingPersonaId == null,
+    });
+    if (!res.ok) return c.json({ error: res.error }, 409);
+    return c.json({ accounts: res.accounts, granted: res.granted, excluded: res.excluded });
   });
 
   // M02: simulated verification, restriction, manager requests and recipient confirmation.

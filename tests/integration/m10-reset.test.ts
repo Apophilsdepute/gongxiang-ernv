@@ -41,7 +41,7 @@ describe('fixture reset with the M10 tables', () => {
     expect(m10.enforcement_actions).toHaveLength(2);
     expect(m10.enforcement_lifts).toHaveLength(1);
 
-    expect(resetToFixture(s, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v10', resetEpoch: 1 });
+    expect(resetToFixture(s, { actor: 'operator' })).toEqual({ fixtureVersion: 'fixture-v11', resetEpoch: 1 });
     expect(checksum(s.dumpM10Tables())).toBe(checksum(v10EmptyTables()));
     expect(checksum(s.dumpFixtureTables())).toBe(checksum(fixtureV10Core()));
     expect(s.getAccountState('p-chen')?.status).toBe('active');
@@ -49,7 +49,7 @@ describe('fixture reset with the M10 tables', () => {
     expect(s.dumpM08Tables().member_handles).toEqual(fixtureV10().member_handles.slice().sort((a, b) => a.account_id.localeCompare(b.account_id)));
     expect(m10CoherenceProblems(s.db)).toEqual([]);
     const detail = JSON.parse((s.db.prepare("SELECT detail FROM audit_events WHERE operation = 'demo_reset'").get() as { detail: string }).detail);
-    expect(detail.fixture_version).toBe('fixture-v10');
+    expect(detail.fixture_version).toBe('fixture-v11');
   });
 
   it('a row left in an M10 table after the restore aborts the reset, unchanged', () => {

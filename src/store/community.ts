@@ -12,6 +12,7 @@
 //   describes (deferred Batch 1 review item): content_held only for a held target, post_liked only for an
 //   active like, post_commented / comment_replied only for a visible comment.
 // - The moderator conflict of interest is historical (§C.3) and checked before existence.
+import { levelBadgeOf } from './rewards.ts';
 import {
   COMMENT_BODY_MAX,
   type CommentStatus,
@@ -69,7 +70,8 @@ export function actorVisible(store: Store, viewer: string | null, account: strin
   if (!isAccount(store, account) || handleOf(store, account) === undefined) return false;
   return viewer === null || !blockedEither(store, viewer, account);
 }
-const authorOf = (store: Store, account: string) => ({ handle: handleOf(store, account)!, display_name: store.getPersona(account)?.display_name ?? '' });
+// RW-B1 (OD-RW-6 V1, C1, Q6): the level badge in authorized author projections only; read live (immediate hide).
+const authorOf = (store: Store, account: string) => ({ handle: handleOf(store, account)!, display_name: store.getPersona(account)?.display_name ?? '', level_badge: levelBadgeOf(store, account) });
 
 export const postRow = (store: Store, id: string) =>
   POST_ID_RE.test(id) ? (store.db.prepare('SELECT * FROM community_posts WHERE id = ?').get(id) as CommunityPostRow | undefined) : undefined;
@@ -272,7 +274,7 @@ export function memberProfile(store: Store, viewer: string | null, handle: strin
 
 type CommentView =
   | { id: string; placeholder: true; replies: CommentView[] }
-  | { id: string; author: { handle: string; display_name: string }; body: string; at: string; mine: boolean; own_status?: CommentStatus; version?: number; replies: CommentView[] };
+  | { id: string; author: { handle: string; display_name: string; level_badge: number | null }; body: string; at: string; mine: boolean; own_status?: CommentStatus; version?: number; replies: CommentView[] };
 function commentView(store: Store, viewer: string | null, c: PostCommentRow, post: CommunityPostRow): CommentView | null {
   const own = viewer !== null && c.author_account_id === viewer && c.status !== 'deleted';
   if (!own && !readableComment(store, viewer, c, post)) return null;

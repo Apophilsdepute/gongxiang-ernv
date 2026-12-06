@@ -32,13 +32,13 @@ describe('resetToFixture', () => {
     const result = resetToFixture(store, { actor: 'operator' });
 
     expect(current()).toBe(fixtureSum);
-    expect(result).toEqual({ fixtureVersion: 'fixture-v10', resetEpoch: 1 }); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+    expect(result).toEqual({ fixtureVersion: 'fixture-v11', resetEpoch: 1 }); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
     expect(store.meta('reset_epoch')).toBe('1');
     const events = store.auditEvents();
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ actor: 'operator', operation: 'demo_reset' });
     expect(JSON.parse(events[0]!.detail)).toEqual({
-      fixture_version: 'fixture-v10', // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+      fixture_version: 'fixture-v11', // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
       checksum_before: before,
       checksum_after: fixtureSum,
       reset_epoch: 1,

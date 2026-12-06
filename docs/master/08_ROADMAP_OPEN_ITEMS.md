@@ -1,5 +1,32 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — RW-B1 IMPLEMENTED AND VERIFIED (AUTH-RW-B1, 2026-12-06, Beijing time); PRESENTED FOR ACC-RW-B1; NOT ACCEPTED.**
+
+- **Implementation:** the RW-B1 commit on `claude/lucid-ramanujan-fy4zfd`, after the separate stabilization-disposition commit `864ad64` (both pushed together). Report: `docs/engineering/RW_B1_IMPLEMENTATION_REPORT.md`.
+- **Delivered (finalized `RW_B1_T0.md`):**
+  - fixture-v11: 8 tables (71 managed, 75 database tables); the verified v10 → v11 migration, backup, rollback and reset; the append-only journal; separate points and growth; the earning schedule and seven levels;
+  - the objective community caps; C5 visit-start eligibility plus an eligible payout settlement; atomic spending and issuance; individual coupon validity; opaque referral codes (journey presentation-only);
+  - generation-bound sync and writes; the badge with immediate hide; the `seq` read cursor; OPS reconcile-all behind the operator generation.
+- **Watermark verified** under `VACUUM INTO` backup, restoration, migration (including re-upgrade from the restored pre-upgrade backup), reopen and reset, with gaps and post-activation rows. No correction needed. Residual runtime dependency recorded under L-RW-8.
+- **Evidence:** local typecheck and build pass; Vitest **2591/2591** (2512 accepted + 79 new); audit 0; Playwright ****476/476**** (local Chromium 1243 via `PW_CHROMIUM_PATH`). Hosted CI on the push: reported separately (no rerun on failure; `WINDOWS_CI_STABILIZATION_1.md` §6.5).
+- **Accepted tests:** exactly the 104 Appendix A lines in 23 files, the 10 support-helper lines and the four reset strings (identical to the T0 dry run).
+- **Review:** one focused AI code and security review: no Critical, High or Medium; Low 1 (duplicate text after an edit) fixed with a regression test; Info 1 and Info 2 recorded.
+- **For owner decision (ACC-RW-B1):** D-RW-B1-1…4 (report §2).
+- **Still binding:**
+  - FC-B2-1; N51; L-M8-16; B1-L10; L-B2-2; CR-012 open; CR-013 classroom-only;
+  - L-RW-1…8; REWARD-001…013; I-21; OD-M9-42; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5 and L-M8-17 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;
+  - OD-R05, OD-R10 and the P1 review pending;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:**
+  - RW-B2 frontend; RW-B3 enrichment; visual integration; checkout redemption; payment changes; functional referral registration;
+  - deployment; a PR or merge; reruns;
+  - committing the source documents;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-RW-B1 (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — WINDOWS CI STABILIZATION EXPERIMENT CLOSED AS UNSUCCESSFUL (ACC-WINDOWS-CI-STABILIZATION-1); RW-B1 IMPLEMENTATION AUTHORIZED (AUTH-RW-B1, 2026-12-06, Beijing time) — IN PROGRESS, NOT ACCEPTED.**
 
 - **Experiment closed, unsuccessful:**

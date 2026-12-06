@@ -25,6 +25,7 @@ import {
   FIXTURE_V7_VERSION,
   FIXTURE_V8_VERSION,
   FIXTURE_V9_VERSION,
+  FIXTURE_V10_VERSION,
   FIXTURE_VERSION,
   type FixtureData,
   type FixtureV6Data,
@@ -32,6 +33,7 @@ import {
   type FixtureV8Data,
   type FixtureV9Data,
   fixtureV10,
+  fixtureV11,
   type OrderRefRow,
   type ManagerAuthorizationRow,
   type MockVerificationRow,
@@ -49,6 +51,7 @@ import {
   V8_TABLES,
   V9_TABLES,
   V10_TABLES,
+  V11_TABLES,
 } from '../domain/fixture.ts';
 import { type AccountNoticeRow, type AppealRow, deriveAccountStatus, type EnforcementActionRow, type EnforcementLiftRow,
   type EnforcementReviewRow, type RiskSignalRow } from '../domain/enforcement.ts';
@@ -99,6 +102,10 @@ import {
   applyV8Schema,
   applyV9Schema,
   applyV10Schema,
+  applyV11Schema,
+  m11CoherenceProblems,
+  m11PolicyMarkProblems,
+  V11_OBJECTS,
   BASE_SCHEMA,
   coherenceProblems,
   foreignKeyViolations,
@@ -131,6 +138,8 @@ import {
   upgradeFixtureV7ToV8,
   upgradeFixtureV8ToV9,
   upgradeFixtureV9ToV10,
+  upgradeFixtureV10ToV11,
+  v11SchemaProblems,
   v5SchemaProblems,
   v6SchemaProblems,
   v7SchemaProblems,
@@ -172,6 +181,7 @@ export type OpenOptions = {
   upgradeV9Hooks?: UpgradeHooks;
   /** M10: v9→v10. */
   upgradeV10Hooks?: UpgradeHooks;
+  upgradeV11Hooks?: UpgradeHooks;
 };
 
 /** The fixture versions this build can open, oldest first (an index is a position in the upgrade chain). */
@@ -185,6 +195,7 @@ const VERSION_ORDER = [
   FIXTURE_V7_VERSION,
   FIXTURE_V8_VERSION,
   FIXTURE_V9_VERSION,
+  FIXTURE_V10_VERSION,
   FIXTURE_VERSION,
 ];
 
@@ -263,7 +274,7 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         assertCoherent(db, true);
         upgradeFixtureV8ToV9(db, dataDir, opts.upgradeV9Hooks);
       }
-      if (rank < VERSION_ORDER.indexOf(FIXTURE_VERSION)) {
+      if (rank < VERSION_ORDER.indexOf(FIXTURE_V10_VERSION)) {
         assertV2Structure(db);
         assertV3Structure(db);
         assertV4Structure(db);
@@ -275,15 +286,26 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         assertCoherent(db, true, true);
         upgradeFixtureV9ToV10(db, dataDir, opts.upgradeV10Hooks);
       }
+      if (rank < VERSION_ORDER.indexOf(FIXTURE_VERSION)) {
+        assertV2Structure(db);
+        assertV3Structure(db);
+        assertV4Structure(db);
+        assertV8Structure(db);
+        assertV9Structure(db);
+        assertV10Structure(db);
+        assertCoherent(db, true, true, true);
+        upgradeFixtureV10ToV11(db, dataDir, opts.upgradeV11Hooks);
+      }
       assertV2Structure(db);
       assertV3Structure(db);
       assertV4Structure(db);
       assertV8Structure(db);
       assertV9Structure(db);
       assertV10Structure(db);
+      assertV11Structure(db);
     }
     assertNoMaintenanceLock(db);
-    assertCoherent(db, true, true, true);
+    assertCoherent(db, true, true, true, true);
   } catch (e) {
     db.close();
     throw e;
@@ -690,6 +712,20 @@ export function openStore(dataDir: string, opts: OpenOptions = {}) {
         account_notices: all('SELECT * FROM account_notices ORDER BY id') as AccountNoticeRow[],
       };
     },
+    /** The eight rewards (fixture-v11) tables, dumped separately like M07–M10. */
+    dumpM11Tables(): Record<string, Record<string, unknown>[]> {
+      const all = (sql: string) => db.prepare(sql).all().map(plain) as Record<string, unknown>[];
+      return {
+        rw_policy: all('SELECT * FROM rw_policy ORDER BY version'),
+        rw_journal: all('SELECT * FROM rw_journal ORDER BY seq'),
+        rw_coupons: all('SELECT * FROM rw_coupons ORDER BY id'),
+        rw_entitlements: all('SELECT * FROM rw_entitlements ORDER BY id'),
+        rw_equipped: all('SELECT * FROM rw_equipped ORDER BY account_id, slot'),
+        rw_settings: all('SELECT * FROM rw_settings ORDER BY account_id'),
+        rw_reads: all('SELECT * FROM rw_reads ORDER BY account_id'),
+        rw_referral_codes: all('SELECT * FROM rw_referral_codes ORDER BY account_id'),
+      };
+    },
 
     tableNames(): string[] {
       return (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map(
@@ -922,7 +958,15 @@ function assertV10Structure(db: DatabaseSync): void {
  * money without a settlement, a booking without its binding, …). A violation refuses to open,
  * shows the reason and changes nothing (never auto-repaired).
  */
-function assertCoherent(db: DatabaseSync, withM08: boolean, withM09 = false, withM10 = false): void {
+function assertV11Structure(db: DatabaseSync): void {
+  const names = new Set((db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')").all() as { name: string }[]).map((r) => r.name));
+  const missing = [...V11_TABLES, ...V11_OBJECTS].filter((n) => !names.has(n));
+  if (missing.length > 0) throw new Error(`Refusing to open: fixture-v11 database is missing ${missing.join(', ')}`);
+  const problems = v11SchemaProblems(db);
+  if (problems.length > 0) throw new Error(`Refusing to open: fixture-v11 schema mismatch (${problems.join('; ')})`);
+}
+
+function assertCoherent(db: DatabaseSync, withM08: boolean, withM09 = false, withM10 = false, withM11 = false): void {
   // PRAGMA integrity_check also verifies every CHECK constraint, so rows committed by a connection that
   // bypassed them (PRAGMA ignore_check_constraints) are refused here, not trusted (M07 adversarial review).
   const integrity = (db.prepare('PRAGMA integrity_check').all() as { integrity_check: string }[]).map((r) => r.integrity_check);
@@ -938,6 +982,8 @@ function assertCoherent(db: DatabaseSync, withM08: boolean, withM09 = false, wit
   // M10: checked on every fixture-v10 open (never on a fixture-v9 database before its upgrade).
   const m10 = withM10 ? m10CoherenceProblems(db) : [];
   if (m10.length > 0) throw new Error(`Refusing to open: M10 coherence check failed (${m10.join('; ')})`);
+  const m11 = withM11 ? m11CoherenceProblems(db) : [];
+  if (m11.length > 0) throw new Error(`Refusing to open: rewards coherence check failed (${m11.join('; ')})`);
 }
 
 /**
@@ -986,12 +1032,14 @@ function seedFresh(db: DatabaseSync): void {
     applyV8Schema(db);
     applyV9Schema(db);
     applyV10Schema(db);
+    applyV11Schema(db);
     const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
     setMeta.run('environment', 'isolated-demo');
     setMeta.run('fixture_version', FIXTURE_VERSION);
     setMeta.run('reset_epoch', '0');
-    insertFixture(db, fixtureV10());
+    insertFixture(db, fixtureV11());
     if (foreignKeyViolations(db).length > 0) throw new Error('Seed aborted: foreign key check failed');
+    if (m11PolicyMarkProblems(db).length > 0) throw new Error('Seed aborted: rewards activation marks do not match the seeded rows');
     db.exec('COMMIT');
   } catch (e) {
     db.exec('ROLLBACK');

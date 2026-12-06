@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checksum } from '../../src/domain/checksum.ts';
-import { fixtureV9, fixtureV10, V10_TABLES, v10EmptyTables, v10Seeds } from '../../src/domain/fixture.ts';
+import { fixtureV9, fixtureV10, V10_TABLES, V11_TABLES, v10EmptyTables, v10Seeds } from '../../src/domain/fixture.ts';
 import { openStore, type Store } from '../../src/store/db.ts';
 import { coherenceProblems, foreignKeyViolations, m08CoherenceProblems, m09CoherenceProblems, m10CoherenceProblems } from '../../src/store/schema.ts';
 import {
@@ -64,7 +64,7 @@ const earlierTables = (file: string) =>
   withRaw(file, (db) => {
     const names = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('meta', 'sqlite_sequence', 'audit_events')").all() as { name: string }[])
       .map((r) => r.name)
-      .filter((n) => !(V10_TABLES as readonly string[]).includes(n));
+      .filter((n) => !([...V10_TABLES, ...V11_TABLES] as readonly string[]).includes(n));
     return Object.fromEntries(names.map((n) => [n, db.prepare(`SELECT * FROM "${n}"`).all()]));
   });
 const sums = (t: Record<string, unknown[]>) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, checksum({ [k]: v as never })]));
@@ -96,7 +96,7 @@ describe('fixture-v9 → fixture-v10 upgrade', () => {
       const fpBefore = fingerprintOf(dbFile());
 
       open = openStore(dir, { upgradeV10Hooks: { now: () => new Date('2026-12-04T01:00:00.000Z') } });
-      expect(open.meta('fixture_version')).toBe('fixture-v10');
+      expect(open.meta('fixture_version')).toBe('fixture-v11');
       const after = earlierTables(dbFile());
       // Every earlier row is unchanged; the five extended tables differ by exactly the checked seeded rows.
       expect(sums(exceptV10Additions(after))).toEqual(sums(before));
@@ -117,7 +117,7 @@ describe('fixture-v9 → fixture-v10 upgrade', () => {
       expect(open.getAccountState('p-zhou')?.status).toBe('restricted');
       expect(open.getAccountState('p-community')?.status).toBe('restricted');
 
-      const files = backups();
+      const files = backups().filter((f) => !f.startsWith('demo-fixture-v10-'));
       expect(files).toHaveLength(1);
       expect(files[0]).toMatch(/^demo-fixture-v9-/);
       const backupFile = join(dir, 'backups', files[0]!);
@@ -150,7 +150,7 @@ describe('fixture-v9 → fixture-v10 upgrade', () => {
       // The next open is a no-op: no new backup, no new audit event.
       open.close();
       open = openStore(dir);
-      expect(backups()).toHaveLength(1);
+      expect(backups()).toHaveLength(2);
       expect((open.db.prepare("SELECT count(*) AS n FROM audit_events WHERE operation = 'fixture_upgrade'").get() as { n: number }).n).toBe(audits.length);
     },
     BUDGET,
@@ -172,7 +172,7 @@ describe('fixture-v9 → fixture-v10 upgrade', () => {
         expect(versionOf(dbFile())).toBe('fixture-v9');
         expect(backups()).toHaveLength(1);
         open = openStore(dir);
-        expect(open.meta('fixture_version')).toBe('fixture-v10');
+        expect(open.meta('fixture_version')).toBe('fixture-v11');
         expect(open.dumpM10Tables().enforcement_actions).toHaveLength(2);
       },
       BUDGET,
@@ -283,14 +283,14 @@ describe('fixture-v9 → fixture-v10 upgrade', () => {
       stripToFixtureV8(dbFile());
       expect(versionOf(dbFile())).toBe('fixture-v8');
       open = openStore(dir);
-      expect(open.meta('fixture_version')).toBe('fixture-v10');
+      expect(open.meta('fixture_version')).toBe('fixture-v11');
       const files = backups();
       expect(files.filter((f) => f.startsWith('demo-fixture-v8-'))).toHaveLength(1);
       expect(files.filter((f) => f.startsWith('demo-fixture-v9-'))).toHaveLength(1);
       const tos = (open.db.prepare("SELECT detail FROM audit_events WHERE operation = 'fixture_upgrade' ORDER BY seq").all() as { detail: string }[]).map(
         (a) => JSON.parse(a.detail).to,
       );
-      expect(tos).toEqual(['fixture-v9', 'fixture-v10']);
+      expect(tos).toEqual(['fixture-v9', 'fixture-v10', 'fixture-v11']);
       expect(open.getAccountState('p-moderator-2')?.status).toBe('active');
     },
     BUDGET,
@@ -300,7 +300,7 @@ describe('fixture-v9 → fixture-v10 upgrade', () => {
 describe('fresh fixture-v10 and refusals', () => {
   it('a fresh database is seeded directly at fixture-v10 with no backup and passes every check', () => {
     open = openStore(dir);
-    expect(open.meta('fixture_version')).toBe('fixture-v10');
+    expect(open.meta('fixture_version')).toBe('fixture-v11');
     expect(backups()).toEqual([]);
     expect(checksum(open.dumpM10Tables())).toBe(checksum(v10EmptyTables()));
     expect(open.getAccountState('p-moderator-2')?.status).toBe('active');
@@ -337,7 +337,7 @@ describe('fresh fixture-v10 and refusals', () => {
 
   it('an unknown or future fixture version is refused with no backup and no change', () => {
     openStore(dir).close();
-    for (const v of ['fixture-v11', 'fixture-v99', 'fixture-v10 ', 'Fixture-v10']) {
+    for (const v of ['fixture-v12', 'fixture-v99', 'fixture-v10 ', 'Fixture-v10']) {
       withRaw(dbFile(), (db) => db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(v), false);
       const fp = fingerprintOf(dbFile());
       expect(() => openStore(dir)).toThrow(/unknown fixture version/);

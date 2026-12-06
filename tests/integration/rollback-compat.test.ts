@@ -113,7 +113,7 @@ describe('M01 code on a fixture-v2 database', () => {
 
     const s = openStore(dir);
     try {
-      expect(s.meta('fixture_version')).toBe('fixture-v10'); // OD-14: reopening now upgrades v2→v3; // M04 baseline (OD-M4-2/OD-M4-13): →v4 // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
+      expect(s.meta('fixture_version')).toBe('fixture-v11'); // OD-14: reopening now upgrades v2→v3; // M04 baseline (OD-M4-2/OD-M4-13): →v4 // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12) // M07 baseline (DV-5)
       expect(s.getAccountState('p-chen')?.checks.orientation).toBe('passed');
       resetToFixture(s, { actor: 'operator' });
       expect(canonical(s.dumpFixtureTables())).toEqual(canonical(fixtureV10Core())); // M04 baseline (OD-M4-2/OD-M4-13) // M05 baseline (OD-M5-13) // M06 baseline (OD-M6-12)

@@ -82,8 +82,9 @@ export const FIXTURE_V7_VERSION = 'fixture-v7';
 export const FIXTURE_V8_VERSION = 'fixture-v8';
 export const FIXTURE_V9_VERSION = 'fixture-v9';
 export const FIXTURE_V10_VERSION = 'fixture-v10';
+export const FIXTURE_V11_VERSION = 'fixture-v11';
 /** The current baseline that seeding and reset restore. */
-export const FIXTURE_VERSION = FIXTURE_V10_VERSION;
+export const FIXTURE_VERSION = FIXTURE_V11_VERSION;
 
 /**
  * Every table restored by reset, in insertion order (parents first).
@@ -154,6 +155,14 @@ export const FIXTURE_TABLES = [
   'appeals',
   'enforcement_lifts',
   'account_notices',
+  'rw_policy',
+  'rw_journal',
+  'rw_coupons',
+  'rw_entitlements',
+  'rw_equipped',
+  'rw_settings',
+  'rw_reads',
+  'rw_referral_codes',
 ] as const;
 export type FixtureTable = (typeof FIXTURE_TABLES)[number];
 
@@ -231,6 +240,26 @@ export const V10_TABLES = [
   'enforcement_lifts',
   'account_notices',
 ] as const;
+/** RW-B1 (fixture-v11): the eight rewards tables, parents first. Every rewards object is defined on one of them. */
+export const V11_TABLES = [
+  'rw_policy',
+  'rw_journal',
+  'rw_coupons',
+  'rw_entitlements',
+  'rw_equipped',
+  'rw_settings',
+  'rw_reads',
+  'rw_referral_codes',
+] as const;
+export type RwPolicyRow = {
+  version: number;
+  effective_at: string;
+  /** Activation watermark (RW_B1_T0.md §3.2): a source row is post-activation iff its rowid exceeds the mark. */
+  post_rowid_mark: number;
+  comment_rowid_mark: number;
+  settlement_rowid_mark: number;
+  created_at: string;
+};
 /** Earlier tables that fixture-v10 extends with counted rows (the second moderator; §E.3 step 6). */
 export const V10_EXTENDED_TABLES = ['personas', 'account_status', 'mock_verifications', 'role_grants', 'member_handles'] as const;
 
@@ -1168,4 +1197,32 @@ export function fixtureV10(): FixtureData {
 export function fixtureV10Core(): FixtureV6Data {
   const later = new Set<string>([...V7_TABLES, ...V8_TABLES, ...V9_TABLES, ...V10_TABLES]);
   return Object.fromEntries(Object.entries(fixtureV10()).filter(([k]) => !later.has(k))) as FixtureV6Data;
+}
+
+/**
+ * RW-B1 (Q8 corrected): the policy effective time is data-derived, never a wall-clock constant: the latest
+ * timestamp of any pre-existing earning source (posts, comments, settlements). It is informational only:
+ * eligibility is decided by the rowid activation watermark (§3.2), never by a timestamp.
+ */
+export function v11EffectiveAt(base: FixtureData): string {
+  const ts = [
+    ...base.community_posts.map((p) => p.published_at),
+    ...base.post_comments.map((c) => c.created_at),
+    ...base.visit_settlements.map((v) => v.at),
+  ].filter((x): x is string => typeof x === 'string');
+  return ts.reduce((m, t) => (t > m ? t : m), FIXTURE_TIME);
+}
+export type FixtureV11Data = FixtureData & { rw_policy: RwPolicyRow[] } & Record<Exclude<(typeof V11_TABLES)[number], 'rw_policy'>, never[]>;
+/** fixture-v11 baseline (RW-B1): fixture-v10 unchanged, one policy row, every other rewards table empty. */
+export function fixtureV11(): FixtureV11Data {
+  const base = fixtureV10();
+  const at = v11EffectiveAt(base);
+  return {
+    ...base,
+    // Seeded rows are inserted in array order into empty tables, so their maximum rowid is the row count
+    // (deterministic: 9, 5, 0). Verified against the database by policy_mark_mismatch on seed and reset.
+    rw_policy: [{ version: 1, effective_at: at, post_rowid_mark: base.community_posts.length,
+      comment_rowid_mark: base.post_comments.length, settlement_rowid_mark: base.visit_settlements.length, created_at: at }],
+    rw_journal: [], rw_coupons: [], rw_entitlements: [], rw_equipped: [], rw_settings: [], rw_reads: [], rw_referral_codes: [],
+  };
 }

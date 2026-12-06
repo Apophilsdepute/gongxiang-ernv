@@ -30,12 +30,12 @@ describe('reset with the M09 tables', () => {
     expect(count(s.db, 'community_posts')).toBe(10);
     const audits = count(s.db, 'audit_events');
     const r = resetToFixture(s.store, { actor: 'operator' });
-    expect(r.fixtureVersion).toBe('fixture-v10');
+    expect(r.fixtureVersion).toBe('fixture-v11');
     expect(checksum(s.store.dumpM09Tables())).toBe(checksum(v9CommunitySeeds()));
     expect(m09CoherenceProblems(s.db)).toEqual([]);
     expect(count(s.db, 'audit_events')).toBe(audits + 1);
     const detail = JSON.parse((s.db.prepare("SELECT detail FROM audit_events WHERE operation = 'demo_reset' ORDER BY seq DESC").get() as { detail: string }).detail);
-    expect(detail.fixture_version).toBe('fixture-v10');
+    expect(detail.fixture_version).toBe('fixture-v11');
     // Reset is repeatable and idempotent in content.
     const after = checksum(s.store.dumpM09Tables());
     resetToFixture(s.store, { actor: 'operator' });

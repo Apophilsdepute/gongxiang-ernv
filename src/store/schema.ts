@@ -6,7 +6,7 @@
 // a reset that does not know these tables fails as a whole instead of half-succeeding
 // (M02 plan §4.3, §9.1).
 import type { DatabaseSync } from 'node:sqlite';
-import { type FixtureData, type OrderRow, V10_TABLES } from '../domain/fixture.ts';
+import { type FixtureData, type FixtureV11Data, type OrderRow, V10_TABLES, V11_TABLES } from '../domain/fixture.ts';
 import { APPROVE_REASONS, CASE_STATUSES, MOD_DECISIONS, ORDER_STATUSES, REJECT_REASONS, ROLES } from '../domain/order-rules.ts';
 import {
   AREA_CODES,
@@ -843,6 +843,15 @@ export const V6_OBJECTS = [
 
 /** Rows of these tables are deleted children-first; insertion is the reverse. */
 const DELETE_ORDER = [
+  // RW-B1 (fixture-v11): children first.
+  'rw_referral_codes',
+  'rw_reads',
+  'rw_settings',
+  'rw_equipped',
+  'rw_entitlements',
+  'rw_coupons',
+  'rw_journal',
+  'rw_policy',
   // M10 (fixture-v10): children first.
   'account_notices',
   'enforcement_lifts',
@@ -1051,6 +1060,7 @@ export function insertFixture(db: DatabaseSync, data: Partial<FixtureData>): voi
   insertMessagingRows(db, data);
   insertCommunityRows(db, data);
   insertM10Rows(db, data);
+  insertM11Rows(db, data as Partial<FixtureV11Data>);
 }
 
 /**
@@ -3560,4 +3570,192 @@ export function m10CoherenceProblems(db: DatabaseSync): string[] {
     for (const r of db.prepare(sql).all() as { id: string }[]) out.push(`${rule}:${r.id}`);
   }
   return out;
+}
+
+// ---- RW-B1 fixture-v11 (RW_B1_T0.md §3; AUTH-RW-B1) ---------------------------------------------------
+const RW_ISO = (c: string) => `${c} GLOB ${ISO_MS}`;
+/** Catalogue prices (Q7): cosmetic item → points; coupon face → points is face_fen / 2 (50 points = ¥1). */
+const RW_ITEM_PRICE = `CASE NEW.item_id WHEN 'flower' THEN 200 WHEN 'scarf' THEN 300 WHEN 'cap' THEN 400 WHEN 'shell' THEN 600 END`;
+const RW_GROWTH = (acct: string) => `(SELECT coalesce(sum(growth), 0) FROM rw_journal WHERE account_id = ${acct})`;
+export const V11_SCHEMA = `
+CREATE TABLE IF NOT EXISTS rw_policy (
+  version      INTEGER NOT NULL PRIMARY KEY CHECK (version >= 1),
+  effective_at TEXT NOT NULL CHECK (${RW_ISO('effective_at')}),
+  post_rowid_mark       INTEGER NOT NULL CHECK (post_rowid_mark >= 0),
+  comment_rowid_mark    INTEGER NOT NULL CHECK (comment_rowid_mark >= 0),
+  settlement_rowid_mark INTEGER NOT NULL CHECK (settlement_rowid_mark >= 0),
+  created_at   TEXT NOT NULL CHECK (${RW_ISO('created_at')})
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS rwg_policy_no_update BEFORE UPDATE ON rw_policy
+  BEGIN SELECT RAISE(ABORT, 'rw_policy is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_policy_delete_guard BEFORE DELETE ON rw_policy WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'rw_policy is deleted only by the fixture reset'); END;
+
+CREATE TABLE IF NOT EXISTS rw_journal (
+  seq            INTEGER NOT NULL PRIMARY KEY CHECK (seq >= 1),
+  id             TEXT NOT NULL UNIQUE CHECK (id GLOB 'rj-${HEX16}'),
+  account_id     TEXT NOT NULL REFERENCES personas(id),
+  entry_type     TEXT NOT NULL CHECK (entry_type IN ('earn', 'spend')),
+  source_kind    TEXT NOT NULL CHECK (source_kind IN ('first_post', 'post', 'comment', 'week', 'first_settled', 'settled', 'milestone', 'shop_coupon', 'shop_cosmetic')),
+  source_ref     TEXT NOT NULL CHECK (length(source_ref) BETWEEN 1 AND 80),
+  effect_key     TEXT NOT NULL UNIQUE CHECK (length(effect_key) BETWEEN 1 AND 120),
+  points         INTEGER NOT NULL,
+  growth         INTEGER NOT NULL,
+  policy_version INTEGER NOT NULL REFERENCES rw_policy(version),
+  source_at      TEXT NOT NULL CHECK (${RW_ISO('source_at')}),
+  created_at     TEXT NOT NULL CHECK (${RW_ISO('created_at')}),
+  CHECK (coalesce(CASE entry_type
+    WHEN 'earn' THEN points > 0 AND growth = points AND source_kind NOT IN ('shop_coupon', 'shop_cosmetic')
+    ELSE points < 0 AND growth = 0 AND source_kind IN ('shop_coupon', 'shop_cosmetic') END, 0))
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS rw_journal_one_first_post ON rw_journal (account_id) WHERE source_kind = 'first_post';
+CREATE UNIQUE INDEX IF NOT EXISTS rw_journal_one_first_settled ON rw_journal (account_id) WHERE source_kind = 'first_settled';
+CREATE UNIQUE INDEX IF NOT EXISTS rw_journal_one_spend_per_target ON rw_journal (source_ref) WHERE entry_type = 'spend';
+CREATE TRIGGER IF NOT EXISTS rwg_journal_insert_guard BEFORE INSERT ON rw_journal
+  WHEN NOT coalesce((SELECT kind FROM personas WHERE id = NEW.account_id) = 'account'
+    AND NEW.seq = coalesce((SELECT max(seq) FROM rw_journal), 0) + 1
+    AND EXISTS (SELECT 1 FROM rw_policy WHERE version = NEW.policy_version)
+    AND (NEW.entry_type = 'earn' OR (SELECT coalesce(sum(points), 0) FROM rw_journal WHERE account_id = NEW.account_id) + NEW.points >= 0), 0)
+  BEGIN SELECT RAISE(ABORT, 'rw_journal insert refused (account, sequence, policy or balance)'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_journal_no_update BEFORE UPDATE ON rw_journal
+  BEGIN SELECT RAISE(ABORT, 'rw_journal is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_journal_delete_guard BEFORE DELETE ON rw_journal WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'rw_journal is deleted only by the fixture reset'); END;
+
+CREATE TABLE IF NOT EXISTS rw_coupons (
+  id               TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 'rc-${HEX16}'),
+  owner_account_id TEXT NOT NULL REFERENCES personas(id),
+  source           TEXT NOT NULL CHECK (source = 'points'),
+  face_fen         INTEGER NOT NULL CHECK (face_fen IN (500, 1000, 2000, 5000)),
+  min_spend_fen    INTEGER NOT NULL CHECK (min_spend_fen >= face_fen),
+  journal_seq      INTEGER NOT NULL UNIQUE REFERENCES rw_journal(seq),
+  issued_at        TEXT NOT NULL CHECK (${RW_ISO('issued_at')}),
+  expires_at       TEXT NOT NULL CHECK (${RW_ISO('expires_at')}),
+  CHECK (coalesce(expires_at > issued_at, 0))
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS rwg_coupon_insert_guard BEFORE INSERT ON rw_coupons
+  WHEN NOT EXISTS (SELECT 1 FROM rw_journal j WHERE j.seq = NEW.journal_seq AND j.entry_type = 'spend' AND j.source_kind = 'shop_coupon'
+    AND j.source_ref = NEW.id AND j.account_id = NEW.owner_account_id AND j.points = -(NEW.face_fen / 2))
+  BEGIN SELECT RAISE(ABORT, 'a coupon needs its own exact points debit'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_coupon_no_update BEFORE UPDATE ON rw_coupons
+  BEGIN SELECT RAISE(ABORT, 'rw_coupons is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_coupon_delete_guard BEFORE DELETE ON rw_coupons WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'rw_coupons is deleted only by the fixture reset'); END;
+
+CREATE TABLE IF NOT EXISTS rw_entitlements (
+  id               TEXT NOT NULL PRIMARY KEY CHECK (id GLOB 're-${HEX16}'),
+  owner_account_id TEXT NOT NULL REFERENCES personas(id),
+  item_id          TEXT NOT NULL CHECK (item_id IN ('flower', 'scarf', 'cap', 'shell')),
+  journal_seq      INTEGER NOT NULL UNIQUE REFERENCES rw_journal(seq),
+  acquired_at      TEXT NOT NULL CHECK (${RW_ISO('acquired_at')}),
+  UNIQUE (owner_account_id, item_id)
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS rwg_entitlement_insert_guard BEFORE INSERT ON rw_entitlements
+  WHEN NOT EXISTS (SELECT 1 FROM rw_journal j WHERE j.seq = NEW.journal_seq AND j.entry_type = 'spend' AND j.source_kind = 'shop_cosmetic'
+    AND j.source_ref = NEW.id AND j.account_id = NEW.owner_account_id AND j.points = -(${RW_ITEM_PRICE}))
+  BEGIN SELECT RAISE(ABORT, 'an entitlement needs its own exact points debit'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_entitlement_no_update BEFORE UPDATE ON rw_entitlements
+  BEGIN SELECT RAISE(ABORT, 'rw_entitlements is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_entitlement_delete_guard BEFORE DELETE ON rw_entitlements WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'rw_entitlements is deleted only by the fixture reset'); END;
+
+CREATE TABLE IF NOT EXISTS rw_equipped (
+  account_id TEXT NOT NULL REFERENCES personas(id),
+  slot       TEXT NOT NULL CHECK (slot IN ('head', 'neck', 'hand', 'shell')),
+  item_id    TEXT NOT NULL CHECK (item_id IN ('flower', 'scarf', 'cap', 'shell', 'lv5_medal', 'lv7_hat')),
+  updated_at TEXT NOT NULL CHECK (${RW_ISO('updated_at')}),
+  PRIMARY KEY (account_id, slot),
+  CHECK (coalesce(slot = CASE item_id WHEN 'flower' THEN 'hand' WHEN 'scarf' THEN 'neck' WHEN 'cap' THEN 'head' WHEN 'shell' THEN 'shell'
+                                       WHEN 'lv5_medal' THEN 'neck' WHEN 'lv7_hat' THEN 'head' END, 0))
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS rwg_equipped_insert_guard BEFORE INSERT ON rw_equipped
+  WHEN NOT coalesce(CASE NEW.item_id WHEN 'lv5_medal' THEN ${RW_GROWTH('NEW.account_id')} >= 7500 WHEN 'lv7_hat' THEN ${RW_GROWTH('NEW.account_id')} >= 30000
+    ELSE EXISTS (SELECT 1 FROM rw_entitlements e WHERE e.owner_account_id = NEW.account_id AND e.item_id = NEW.item_id) END, 0)
+  BEGIN SELECT RAISE(ABORT, 'only an owned item or a reached level exclusive can be equipped'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_equipped_update_guard BEFORE UPDATE ON rw_equipped
+  WHEN NOT coalesce(NEW.account_id = OLD.account_id AND NEW.slot = OLD.slot AND CASE NEW.item_id
+    WHEN 'lv5_medal' THEN ${RW_GROWTH('NEW.account_id')} >= 7500 WHEN 'lv7_hat' THEN ${RW_GROWTH('NEW.account_id')} >= 30000
+    ELSE EXISTS (SELECT 1 FROM rw_entitlements e WHERE e.owner_account_id = NEW.account_id AND e.item_id = NEW.item_id) END, 0)
+  BEGIN SELECT RAISE(ABORT, 'only an owned item or a reached level exclusive can be equipped'); END;
+
+CREATE TABLE IF NOT EXISTS rw_settings (
+  account_id    TEXT NOT NULL PRIMARY KEY REFERENCES personas(id),
+  badge_visible INTEGER NOT NULL CHECK (badge_visible IN (0, 1)),
+  goal_item_id  TEXT CHECK (goal_item_id IS NULL OR goal_item_id IN ('flower', 'scarf', 'cap', 'shell', 'coupon_500', 'coupon_1000', 'coupon_2000', 'coupon_5000')),
+  revision      INTEGER NOT NULL CHECK (revision >= 1),
+  updated_at    TEXT NOT NULL CHECK (${RW_ISO('updated_at')})
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS rwg_settings_update_guard BEFORE UPDATE ON rw_settings
+  WHEN NOT coalesce(NEW.account_id = OLD.account_id AND NEW.revision = OLD.revision + 1 AND NEW.updated_at >= OLD.updated_at, 0)
+  BEGIN SELECT RAISE(ABORT, 'rw_settings changes by exactly one revision'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_settings_delete_guard BEFORE DELETE ON rw_settings WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'rw_settings is deleted only by the fixture reset'); END;
+
+CREATE TABLE IF NOT EXISTS rw_reads (
+  account_id       TEXT NOT NULL PRIMARY KEY REFERENCES personas(id),
+  read_through_seq INTEGER NOT NULL CHECK (read_through_seq >= 0),
+  updated_at       TEXT NOT NULL CHECK (${RW_ISO('updated_at')})
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS rwg_reads_insert_guard BEFORE INSERT ON rw_reads
+  WHEN NOT coalesce(NEW.read_through_seq <= coalesce((SELECT max(seq) FROM rw_journal), 0), 0)
+  BEGIN SELECT RAISE(ABORT, 'a read cursor cannot pass the journal'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_reads_update_guard BEFORE UPDATE ON rw_reads
+  WHEN NOT coalesce(NEW.account_id = OLD.account_id AND NEW.read_through_seq >= OLD.read_through_seq
+    AND NEW.read_through_seq <= coalesce((SELECT max(seq) FROM rw_journal), 0), 0)
+  BEGIN SELECT RAISE(ABORT, 'a read cursor only moves forward, up to the journal'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_reads_delete_guard BEFORE DELETE ON rw_reads WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'rw_reads is deleted only by the fixture reset'); END;
+
+CREATE TABLE IF NOT EXISTS rw_referral_codes (
+  account_id TEXT NOT NULL PRIMARY KEY REFERENCES personas(id),
+  code       TEXT NOT NULL UNIQUE CHECK (length(code) = 10 AND code NOT GLOB '*[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]*'),
+  created_at TEXT NOT NULL CHECK (${RW_ISO('created_at')})
+) STRICT;
+CREATE TRIGGER IF NOT EXISTS rwg_referral_insert_guard BEFORE INSERT ON rw_referral_codes
+  WHEN NOT coalesce((SELECT kind FROM personas WHERE id = NEW.account_id) = 'account', 0)
+  BEGIN SELECT RAISE(ABORT, 'a referral code belongs to a login account'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_referral_no_update BEFORE UPDATE ON rw_referral_codes
+  BEGIN SELECT RAISE(ABORT, 'rw_referral_codes is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS rwg_referral_delete_guard BEFORE DELETE ON rw_referral_codes WHEN NOT ${RESET_LOCK_HELD}
+  BEGIN SELECT RAISE(ABORT, 'rw_referral_codes is deleted only by the fixture reset'); END;
+`;
+export const V11_OBJECTS: readonly string[] = [...V11_SCHEMA.matchAll(/CREATE (?:UNIQUE INDEX|TRIGGER) IF NOT EXISTS (\w+)/g)].map((m) => m[1]!);
+export function applyV11Schema(db: DatabaseSync): void {
+  db.exec(V11_SCHEMA);
+}
+export const M11_COHERENCE_SQL: Readonly<Record<string, string>> = {
+  policy_missing: "SELECT 'rw_policy' AS id WHERE NOT EXISTS (SELECT 1 FROM rw_policy)",
+  negative_points: 'SELECT account_id AS id FROM rw_journal GROUP BY account_id HAVING sum(points) < 0',
+  sequence_gap: "SELECT 'rw_journal' AS id WHERE (SELECT coalesce(max(seq), 0) FROM rw_journal) <> (SELECT count(*) FROM rw_journal)",
+  spend_without_issue: `SELECT j.id FROM rw_journal j WHERE j.entry_type = 'spend' AND NOT EXISTS (SELECT 1 FROM rw_coupons c WHERE c.journal_seq = j.seq AND c.id = j.source_ref)
+    AND NOT EXISTS (SELECT 1 FROM rw_entitlements e WHERE e.journal_seq = j.seq AND e.id = j.source_ref)`,
+  issue_debit_mismatch: `SELECT c.id FROM rw_coupons c LEFT JOIN rw_journal j ON j.seq = c.journal_seq WHERE j.source_ref IS NOT c.id OR j.source_kind IS NOT 'shop_coupon'
+    UNION ALL SELECT e.id FROM rw_entitlements e LEFT JOIN rw_journal j ON j.seq = e.journal_seq WHERE j.source_ref IS NOT e.id OR j.source_kind IS NOT 'shop_cosmetic'`,
+  read_past_journal: 'SELECT account_id AS id FROM rw_reads WHERE read_through_seq > (SELECT coalesce(max(seq), 0) FROM rw_journal)',
+};
+/**
+ * RW-B1 §3.1 policy_mark_mismatch: at activation (fresh install, reset, upgrade) the stored marks equal the current
+ * maximum rowids of the three source tables. Checked only at those moments: later inserts legitimately pass the marks.
+ */
+export const M11_POLICY_MARK_SQL = `SELECT 'rw_policy:' || p.version AS id FROM rw_policy p
+  WHERE p.post_rowid_mark <> (SELECT coalesce(max(rowid), 0) FROM community_posts)
+     OR p.comment_rowid_mark <> (SELECT coalesce(max(rowid), 0) FROM post_comments)
+     OR p.settlement_rowid_mark <> (SELECT coalesce(max(rowid), 0) FROM visit_settlements)`;
+export function m11PolicyMarkProblems(db: DatabaseSync): string[] {
+  return (db.prepare(M11_POLICY_MARK_SQL).all() as { id: string }[]).map((r) => `policy_mark_mismatch:${r.id}`);
+}
+export function m11CoherenceProblems(db: DatabaseSync): string[] {
+  const out: string[] = [];
+  for (const [rule, sql] of Object.entries(M11_COHERENCE_SQL)) for (const r of db.prepare(sql).all() as { id: string }[]) out.push(`${rule}:${r.id}`);
+  return out;
+}
+/** fixture-v11 seeds only the policy row; any other stored rewards row has no replayable path. */
+export function insertM11Rows(db: DatabaseSync, data: Partial<FixtureV11Data>): void {
+  if (data.rw_policy) {
+    for (const r of data.rw_policy) {
+      db.prepare('INSERT INTO rw_policy (version, effective_at, post_rowid_mark, comment_rowid_mark, settlement_rowid_mark, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(r.version, r.effective_at, r.post_rowid_mark, r.comment_rowid_mark, r.settlement_rowid_mark, r.created_at);
+    }
+  }
+  for (const t of V11_TABLES) if (t !== 'rw_policy' && ((data as Record<string, unknown[]>)[t] ?? []).length > 0) throw new Error(`insertM11Rows: stored ${t} rows have no replayable path`);
 }

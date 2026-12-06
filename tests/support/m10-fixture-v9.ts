@@ -15,6 +15,7 @@ import { DatabaseSync as Db } from 'node:sqlite';
 import { FIXTURE_V9_VERSION, V10_EXTENDED_TABLES, V10_TABLES, v10Seeds } from '../../src/domain/fixture.ts';
 import { V10_PERSONAS } from '../../src/domain/personas.ts';
 import { v7SchemaProblems, v8SchemaProblems, v9SchemaProblems } from '../../src/store/upgrade.ts';
+import { stripV11Additions } from './m11-fixture-v10.ts';
 
 const ADDED_IDS = new Set(V10_PERSONAS.map((p) => p.id));
 /** The column that names the account a row of an extended table belongs to. */
@@ -87,6 +88,7 @@ export function stripToFixtureV9(file: string): void {
   const db = new Db(file, { enableForeignKeyConstraints: true });
   try {
     db.exec('BEGIN');
+    stripV11Additions(db);
     stripV10Additions(db);
     db.prepare("UPDATE meta SET value = ? WHERE key = 'fixture_version'").run(FIXTURE_V9_VERSION);
     const problems = [...v7SchemaProblems(db), ...v8SchemaProblems(db), ...v9SchemaProblems(db)];

@@ -23,7 +23,7 @@
 // rows (§Q.7) belong to the fixture-v6 set and the M08 handles. Their checksum is verified separately and
 // the M10 coherence rules must hold.
 import { checksum } from '../domain/checksum.ts';
-import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV10, V7_TABLES, V8_TABLES, V9_TABLES, V10_TABLES } from '../domain/fixture.ts';
+import { FIXTURE_TABLES, FIXTURE_VERSION, fixtureV11, V7_TABLES, V8_TABLES, V9_TABLES, V10_TABLES, V11_TABLES } from '../domain/fixture.ts';
 import type { Store } from './db.ts';
 import {
   appendAudit,
@@ -34,6 +34,8 @@ import {
   m08CoherenceProblems,
   m09CoherenceProblems,
   m10CoherenceProblems,
+  m11CoherenceProblems,
+  m11PolicyMarkProblems,
 } from './schema.ts';
 
 export type ResetOptions = {
@@ -46,7 +48,7 @@ export type ResetResult = { fixtureVersion: string; resetEpoch: number };
 
 export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
   const { db } = store;
-  const fixture = fixtureV10();
+  const fixture = fixtureV11();
   // The audited checksums keep their accepted meaning (the fixture-v6 table set of dumpFixtureTables);
   // the eleven M07 tables (AUTH-M07-B1), the six M08 tables (AUTH-M08-B1) and the fifteen M09 tables
   // (AUTH-M09-B1) and the thirteen M10 tables (AUTH-M10-B1) are verified separately.
@@ -54,12 +56,14 @@ export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
   const m08Keys = new Set<string>(V8_TABLES);
   const m09Keys = new Set<string>(V9_TABLES);
   const m10Keys = new Set<string>(V10_TABLES);
+  const m11Keys = new Set<string>(V11_TABLES);
   const pick = (f: (k: string) => boolean) => Object.fromEntries(Object.entries(fixture).filter(([k]) => f(k)));
-  const expected = checksum(pick((k) => !m07Keys.has(k) && !m08Keys.has(k) && !m09Keys.has(k) && !m10Keys.has(k)));
+  const expected = checksum(pick((k) => !m07Keys.has(k) && !m08Keys.has(k) && !m09Keys.has(k) && !m10Keys.has(k) && !m11Keys.has(k)));
   const expectedM07 = checksum(pick((k) => m07Keys.has(k)));
   const expectedM08 = checksum(pick((k) => m08Keys.has(k)));
   const expectedM09 = checksum(pick((k) => m09Keys.has(k)));
   const expectedM10 = checksum(pick((k) => m10Keys.has(k)));
+  const expectedM11 = checksum(pick((k) => m11Keys.has(k)));
 
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -88,6 +92,8 @@ export function resetToFixture(store: Store, opts: ResetOptions): ResetResult {
     if (checksum(store.dumpM09Tables()) !== expectedM09) throw new Error('Reset aborted: M09 checksum mismatch after restore');
     if (m10CoherenceProblems(db).length > 0) throw new Error('Reset aborted: M10 coherence check failed');
     if (checksum(store.dumpM10Tables()) !== expectedM10) throw new Error('Reset aborted: M10 checksum mismatch after restore');
+    if (m11CoherenceProblems(db).length > 0 || m11PolicyMarkProblems(db).length > 0) throw new Error('Reset aborted: rewards coherence check failed');
+    if (checksum(store.dumpM11Tables()) !== expectedM11) throw new Error('Reset aborted: rewards checksum mismatch after restore');
 
     const resetEpoch = Number(store.meta('reset_epoch') ?? '0') + 1;
     db.prepare("UPDATE meta SET value = ? WHERE key = 'reset_epoch'").run(String(resetEpoch));

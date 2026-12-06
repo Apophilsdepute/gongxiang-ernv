@@ -19,6 +19,7 @@ import { isoOf } from './media-auth.ts';
 import { handleOf, summary as messagingSummary } from './messaging.ts';
 import { listOwnNotifications, type NotificationItem } from './notifications.ts';
 import { type AccountNoticeItem, markAccountNoticesReadInTx, visibleAccountNotices } from './account-notices.ts';
+import { unreadCount as rewardsUnreadCount } from './rewards.ts';
 
 type Target = { route: 'post'; id: string } | { route: 'member'; handle: string } | { route: 'booking'; id: string };
 export type SocialItem = {
@@ -172,7 +173,7 @@ export function centerSummary(store: Store, viewer: string, now: Date) {
   const s = listOwnNotifications(store, viewer, now);
   const m = messagingSummary(store, viewer, now);
   const accountUnread = visibleAccountNotices(store, viewer, now).filter((x) => !x.item.read).length;
-  return { social_unread: social, services_unread: servicesUnread(s, readServiceIds(store, viewer)) + accountUnread, messaging: { unread_total: m.unread_total, requests_incoming: m.requests_incoming }, rewards_unread: 0 };
+  return { social_unread: social, services_unread: servicesUnread(s, readServiceIds(store, viewer)) + accountUnread, messaging: { unread_total: m.unread_total, requests_incoming: m.requests_incoming }, rewards_unread: rewardsUnreadCount(store, viewer) };
 }
 
 export type ReadInput = { category: Extract<NotificationCategory, 'social' | 'services'>; ids?: string[]; through?: string };
