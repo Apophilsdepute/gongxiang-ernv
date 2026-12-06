@@ -57,24 +57,54 @@ describe('levels (D-RW-B1-2)', () => {
   });
 });
 
-describe('coupon suggestion (OD-R09; C3)', () => {
-  it('suggests the available coupon expiring first, then the larger face, then the id', () => {
-    const a = coupon('rc-b', 500, '2027-03-01T00:00:00.000Z');
-    const b = coupon('rc-a', 1000, '2027-03-01T00:00:00.000Z');
-    const c = coupon('rc-c', 5000, '2027-04-01T00:00:00.000Z');
-    expect(suggestCoupon([c, a, b])!.id).toBe('rc-a');
-    expect(suggestCoupon([c, a])!.id).toBe('rc-b');
-    const tie = [coupon('rc-z', 500, '2027-03-01T00:00:00.000Z'), coupon('rc-y', 500, '2027-03-01T00:00:00.000Z')];
-    expect(suggestCoupon(tie)!.id).toBe('rc-y');
+describe('coupon suggestion (OD-R09; C3; corrected order, AUTH-RW-B2-FINAL-CORRECTIONS §B)', () => {
+  it('rule 2: the largest face value wins, even when it expires later than a smaller coupon', () => {
+    const small = coupon('rc-a', 500, '2027-01-01T00:00:00.000Z'); // expires first
+    const large = coupon('rc-b', 2000, '2027-06-01T00:00:00.000Z'); // expires later
+    expect(suggestCoupon([small, large])!.id).toBe('rc-b');
+    expect(suggestCoupon([large, small])!.id).toBe('rc-b');
   });
 
-  it('never suggests an expired coupon, and does not change its input', () => {
+  it('rule 3: equal face values: the earliest expiry wins', () => {
+    const later = coupon('rc-a', 1000, '2027-04-01T00:00:00.000Z');
+    const sooner = coupon('rc-z', 1000, '2027-03-01T00:00:00.000Z');
+    expect(suggestCoupon([later, sooner])!.id).toBe('rc-z');
+  });
+
+  it('rule 4: equal face value and expiry: the coupon id decides, whatever the input order', () => {
+    const y = coupon('rc-y', 500, '2027-03-01T00:00:00.000Z');
+    const z = coupon('rc-z', 500, '2027-03-01T00:00:00.000Z');
+    expect(suggestCoupon([z, y])!.id).toBe('rc-y');
+    expect(suggestCoupon([y, z])!.id).toBe('rc-y');
+  });
+
+  it('all rules together on a mixed wallet', () => {
+    const list = [
+      coupon('rc-1', 500, '2027-01-01T00:00:00.000Z'),
+      coupon('rc-2', 5000, '2027-02-01T00:00:00.000Z', 'expired'),
+      coupon('rc-3', 2000, '2027-05-01T00:00:00.000Z'),
+      coupon('rc-4', 2000, '2027-04-01T00:00:00.000Z'),
+      coupon('rc-5', 1000, '2027-03-01T00:00:00.000Z'),
+    ];
+    expect(suggestCoupon(list)!.id).toBe('rc-4');
+  });
+
+  it('rule 1: an expired coupon is never suggested, however large; nor one past its own expiry at `now`', () => {
     const list = [coupon('rc-1', 5000, '2026-12-01T00:00:00.000Z', 'expired'), coupon('rc-2', 500, '2027-06-01T00:00:00.000Z')];
-    const copy = JSON.parse(JSON.stringify(list));
     expect(suggestCoupon(list)!.id).toBe('rc-2');
-    expect(list).toEqual(copy);
     expect(suggestCoupon([list[0]!])).toBeNull();
     expect(suggestCoupon([])).toBeNull();
+    const big = coupon('rc-big', 5000, '2027-01-01T00:00:00.000Z');
+    const small = coupon('rc-small', 500, '2027-06-01T00:00:00.000Z');
+    expect(suggestCoupon([big, small], '2026-12-31T00:00:00.000Z')!.id).toBe('rc-big');
+    expect(suggestCoupon([big, small], '2027-01-01T00:00:00.000Z')!.id).toBe('rc-small'); // at its expiry instant
+  });
+
+  it('it changes nothing (a read-only quote)', () => {
+    const list = [coupon('rc-1', 500, '2027-01-01T00:00:00.000Z'), coupon('rc-2', 2000, '2027-06-01T00:00:00.000Z')];
+    const copy = JSON.parse(JSON.stringify(list));
+    suggestCoupon(list);
+    expect(list).toEqual(copy);
   });
 
   it('the opt-out is per identity, in memory, and cleared by any identity change', () => {

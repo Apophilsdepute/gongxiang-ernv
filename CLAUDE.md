@@ -1,5 +1,42 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — RW-B2 FINAL CORRECTIONS AND CONCURRENCY DIAGNOSTICS (AUTH-RW-B2-FINAL-CORRECTIONS-AND-CONCURRENCY-DIAGNOSTICS, 2026-12-06, Beijing time); ACC-RW-B2 PENDING.**
+
+- **Acknowledged:** the RW-B2 implementation at `20ff0ac` (`20ff0acf6f90b61ed104da64545c1d5174d1696a`). Report: `docs/engineering/RW_B2_REPORT.md` §3.
+- **Owner dispositions:**
+  - D-RW-B2-1 accepted: the notification-centre link is acceptable for the classroom prototype; revisit the disabled rewards category in visual integration; the M09 assertion is unchanged.
+  - D-RW-B2-2 accepted as amended: the opt-out is in memory only and identity-bound, and resets on reload or identity change. It is not a saved preference.
+  - D-RW-B2-3 accepted: one generation-bound sync on opening; GET stays read-only; no sync loop.
+  - The Info 1 interpretation is accepted. F6 and F10 are accepted as display-only limitations. Every fixed finding and its tests are preserved.
+- **Coupon suggestion corrected:**
+  - the order is: available and unexpired only, then the largest face value, then the earliest expiry, then the coupon id;
+  - it is shown as an informational wallet suggestion with its minimum spend, not a guaranteed checkout discount;
+  - no checkout, payment, settlement, ledger, schema or redemption change.
+- **Seventh Windows failure** (push run `47667800998` on `20ff0ac`, job `146139676136`; Windows 2610/2611; `m08-concurrency.test.ts:121:176`; workers 0, 1, 2, 3, 6 and 7 threw `database is locked`; Linux passed; smoke skipped):
+  - a recurrent assertion failure under **L-M8-16**, not a timeout; N51 and FC-B2-1 stay distinct;
+  - not rerun; the local record `c11ee0e` is preserved.
+- **Diagnostics (test support only):**
+  - `tests/support/m08-race-worker.ts` reports the error code, type, stage (acquisition at `BEGIN IMMEDIATE`, or commit), the first application frame and the elapsed time from the barrier release;
+  - the eight-sender failure message prints them; the assertion is unchanged.
+  - Verified by a disposable probe: acquisition at 2009 ms; commit at 2016 ms; the control passed.
+  - No database policy, busy-timeout, journal, messaging, racer, barrier, budget, worker, retry, dependency or workflow change. The hypothesis is **not** a confirmed diagnosis.
+- **Evidence (local):** typecheck, build and audit 0; Vitest **2615/2615**; Playwright **508/508** (476 accepted + 32 RW-B2).
+- **Owner procedure:** `docs/engineering/RW_B2_OWNER_CHECKLIST.md` (V1–V10; `C:\gx-rwb2-sandbox`, port 8802; the rewards screens on a fresh fixture-v11). WIN-RW-B2-EVID is pending.
+- **Hosted CI:** one consolidated push checkpoint, reported separately. **No manual dispatch** without a separate decision. A successful run does not resolve L-M8-16.
+- **Still binding:**
+  - FC-B2-1; N51; L-M8-16 (sixth and seventh failures open); L-M8-17 OPEN; L-B2-2; B1-L10; CR-012 open; CR-013 classroom-only;
+  - L-RW-1…8; REWARD-001…013; I-21; OD-M9-42; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;
+  - OD-R05, OD-R10 and the P1 review pending;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:**
+  - RW-B3; comprehensive visual integration; replacement mascot art; checkout redemption; functional referral registration;
+  - a manual dispatch or rerun; a merge; deployment; committing the source documents;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** ACC-RW-B2 (a separate owner decision), with the owner's V1–V10 and a disposition of L-M8-16.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — RW-B1 ACCEPTED (ACC-RW-B1, owner verification complete, at `1fe6fdc`); RW-B2 BILINGUAL REWARDS CLIENT IMPLEMENTED AND VERIFIED (AUTH-RW-B2, 2026-12-06, Beijing time); PRESENTED FOR ACC-RW-B2; NOT ACCEPTED.**
 
 - **ACC-RW-B1:** accepted at exactly `1fe6fdc2b671d4e5c0c40ea6403308831b019e02`, for the fictional classroom prototype.

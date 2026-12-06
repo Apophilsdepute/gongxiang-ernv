@@ -72,12 +72,18 @@ export const priceOfItem = (item: string): number | null =>
 // ---- Coupon suggestion (OD-R09: informational; no checkout effect) ---------------------------------------------
 
 /**
- * The deterministic, informational suggestion: among AVAILABLE coupons, the one that expires first; then the larger
- * face value; then the id. An expired coupon is never suggested (C3). It is a read-only quote: it changes nothing.
+ * The deterministic, informational wallet suggestion (AUTH-RW-B2-FINAL-CORRECTIONS-AND-CONCURRENCY-DIAGNOSTICS §B):
+ * 1. available, unexpired coupons only (the server decides the status on the demo clock; an expired coupon or one
+ *    past its own expiry at `now` is never suggested, C3);
+ * 2. the largest face value;
+ * 3. the earliest expiry;
+ * 4. the coupon id (stable).
+ * The wallet has no booking amount, so this is not a guaranteed checkout discount; the minimum spend is shown with
+ * it. It is a read-only quote: it changes nothing and has no checkout, payment or redemption effect.
  */
-export function suggestCoupon(coupons: readonly Coupon[]): Coupon | null {
-  const ok = coupons.filter((c) => c.status === 'available');
-  ok.sort((a, b) => (a.expires_at < b.expires_at ? -1 : a.expires_at > b.expires_at ? 1 : b.face_fen - a.face_fen || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+export function suggestCoupon(coupons: readonly Coupon[], now?: string): Coupon | null {
+  const ok = coupons.filter((c) => c.status === 'available' && (now === undefined || c.expires_at > now));
+  ok.sort((a, b) => b.face_fen - a.face_fen || (a.expires_at < b.expires_at ? -1 : a.expires_at > b.expires_at ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return ok[0] ?? null;
 }
 

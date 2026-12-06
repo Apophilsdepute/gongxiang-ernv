@@ -305,7 +305,7 @@ function Wallet({ me }: { me: RewardsMe }) {
           </p>
         ) : suggestion ? (
           <p data-testid="rw-suggest-coupon" data-id={suggestion.id}>
-            {t('rw.suggest.body', { coupon: label(suggestion), date: beijingDate(suggestion.expires_at) })}
+            {t('rw.suggest.body', { coupon: label(suggestion), min: yuan(suggestion.min_spend_fen), date: beijingDate(suggestion.expires_at) })}
           </p>
         ) : (
           <p class="muted" data-testid="rw-suggest-none">

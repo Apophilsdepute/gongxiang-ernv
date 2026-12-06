@@ -116,7 +116,7 @@ The client for the accepted RW-B1 API. The backend stays authoritative for every
   - Each purchase attempt has one `client_id`. It is reused only while that attempt's outcome is unknown, and it is held per identity outside the component (review F3). An unknown outcome refreshes the balance from the server.
 - **Coupon wallet:**
   - every coupon with its own available or expired state and expiry date;
-  - the informational suggestion (available coupons only: earliest expiry, then larger face, then id) and its opt-out. Neither has any checkout or payment effect.
+  - the informational suggestion and its opt-out. Neither has any checkout or payment effect. *(The original order, earliest expiry first, is superseded by the corrected order in §3.2.)*
 - **Wardrobe:**
   - four slots with neutral dashed placeholders; equip and unequip owned items;
   - the level exclusives are shown locked or unlocked as the server reports them.
@@ -185,7 +185,7 @@ One focused review (an AI agent; not a human review): **no Critical, High or Med
 - **Windows unit:** **2610/2611**. The failing test is the sixth failure's test, `m08-concurrency.test.ts:121:176`; six of eight workers threw `database is locked` (the seventh recorded Windows failure; `WINDOWS_CI_STABILIZATION_1.md` §6.3 item 7).
 - **Windows smoke:** skipped on push. The four new smoke tests have therefore **not** run on Windows.
 - Classification: an assertion failure in an accepted M08 messaging concurrency test, under L-M8-16. No RW-B2 file is involved: RW-B2 changes no messaging, store-concurrency or test-support code.
-- Under `WINDOWS_CI_STABILIZATION_1.md` §6.5: preserved and stopped at the verification gate. No rerun and no manual dispatch. This record is a **local commit, not pushed**, so that no documentation-only CI cycle is started.
+- Under `WINDOWS_CI_STABILIZATION_1.md` §6.5: preserved and stopped at the verification gate. No rerun and no manual dispatch. This record is a **local commit, not pushed**, so that no documentation-only CI cycle is started. *(It was later pushed unchanged, with the consolidated checkpoint authorized in §3.)*
 - The recurrence strengthens the case for the §2.4 diagnostic. It still needs a separate owner decision.
 
 ### 1.6 Not done (not authorized)
@@ -250,3 +250,76 @@ A scratch probe (outside the repository) shows that **both** sources produce the
    - No change to the test's eight writers or its assertion is proposed.
 
 Nothing in §2 modified messaging, the database concurrency policy, any test, timeout or worker configuration.
+
+**Step 1 was later authorized and applied; see §3.3.** Step 2 still needs a separate owner decision.
+
+---
+
+## 3. Final corrections and concurrency diagnostics (AUTH-RW-B2-FINAL-CORRECTIONS-AND-CONCURRENCY-DIAGNOSTICS, 2026-12-06, Beijing time)
+
+The RW-B2 implementation at `20ff0ac` was acknowledged. Final ACC-RW-B2 remains pending.
+
+### 3.1 Owner dispositions
+
+- **D-RW-B2-1 accepted.** The notification-centre link to the rewards notices is acceptable for the classroom prototype.
+  - Revisit the disabled rewards category during comprehensive visual integration.
+  - The accepted M09 assertion is not modified.
+- **D-RW-B2-2 accepted as amended.** The opt-out is identity-bound and in memory only. It resets on reload or identity change. It is **not** a permanently saved preference.
+- **D-RW-B2-3 accepted.** One generation-bound sync when the rewards screen opens. GET stays strictly read-only, and there is no repeated sync loop.
+- **Info 1 interpretation accepted.** An ungranted comment reward requires a visible parent with no withdrawn media and a passed or approved current revision. The parent's own content minimum is not required. Points already awarded stay unchanged.
+- **F6 and F10 accepted** as documented display-only limitations.
+- Every fixed review finding and its regression tests are preserved.
+
+### 3.2 Coupon suggestion: corrected order
+
+`suggestCoupon` (`src/client/rewards.ts`) now orders deterministically:
+
+1. available, unexpired coupons only (the server's status on the demo clock; plus, where a time is given, nothing at or past its own expiry);
+2. the largest face value;
+3. the earliest expiry;
+4. the coupon id (stable).
+
+The wallet has no booking amount, so this is shown as an **informational wallet suggestion, not a guaranteed checkout discount**, together with the coupon's minimum-spend condition. Only the reworded `rw.suggest.body` string changed; the key is the same.
+
+No checkout, payment, settlement, ledger, schema or redemption change.
+
+Tests:
+- `tests/unit/rw-client.test.ts`: every rule, including a larger coupon that expires later than a smaller one, ties on face value and on expiry, a mixed wallet, expiry at the exact instant, and the absence of side effects;
+- `tests/e2e/rw.spec.ts` B4: the minimum spend, the "not guaranteed" wording, and that the suggested coupon is the wallet's own.
+
+### 3.3 Diagnostic instrumentation for L-M8-16 (test support only)
+
+- **`tests/support/m08-race-worker.ts`:** when an operation throws, the result keeps its existing fields (`ok`, `error: 'thrown'`, `message`) and adds `diag`:
+  - `type`, `code`, `errcode` (as node:sqlite reports it), `primary` (`errcode & 0xff`) and `errstr`;
+  - `stage` (`begin`, `commit`, `rollback`, `other` or `unknown`) and `phase` (`acquisition`, `commit` or `other`). These are read from the top `src/store/db.ts` stack frame, matched against the lines of that file that execute `BEGIN IMMEDIATE`, `COMMIT` or `ROLLBACK`, located when the worker starts rather than hard-coded;
+  - `frame` (the first application frame) and `dbFrame`;
+  - `elapsedMs`, measured from this worker's release from the barrier.
+- **`tests/integration/m08-concurrency.test.ts`:** the existing failure message of the eight-sender test also prints `diag`. This is message formatting only; the assertion and the expected outcomes are unchanged.
+- **Unchanged:**
+  - application code, database policy, busy timeout and journal mode;
+  - messaging logic, the number of racers and the barrier semantics;
+  - execution budgets, Vitest workers, retries, dependencies and workflows.
+- **Controlled disposable probe** (outside the repository; scratch databases): the real worker against a second connection.
+
+| Case | Result |
+|---|---|
+| A: the other connection holds the write lock (`BEGIN IMMEDIATE`) | `database is locked`, errcode 5, **stage `begin`, phase `acquisition`**, frame `db.ts:765` (`transactionStrict`), **2009 ms** |
+| B: the other connection holds a read transaction | `database is locked`, errcode 5, **stage `commit`, phase `commit`**, frame `db.ts:768`, **2016 ms** |
+| C: no contention (control) | the send succeeded; no `diag` |
+
+The instrumentation therefore distinguishes the two sources that §2.3 showed cannot be told apart by the message alone. It also shows whether the 2 s busy budget was used up.
+
+The hypothesis in §2.3 is **not** a confirmed diagnosis. It will be tested only by the next hosted Windows recurrence, if there is one.
+
+### 3.3a Verification on the final code (local, Linux container)
+
+- Typecheck and build passed; `npm audit`: 0 vulnerabilities.
+- Vitest **2615/2615**: the 2611 earlier tests plus 4 more suggestion-order unit tests. The m08 concurrency file passes unchanged.
+- Playwright **508/508** (476 accepted + 32 RW-B2; 15.3 min), including the B4 minimum-spend checks.
+- Windows smoke subset: 46 listed; it runs only in a hosted manual dispatch, which is **not** authorized for this checkpoint.
+
+### 3.4 Owner verification procedure
+
+`docs/engineering/RW_B2_OWNER_CHECKLIST.md` (V1–V10) checks the actual rewards screens in a browser, on a fresh fixture-v11 sandbox (`C:\gx-rwb2-sandbox`, port 8802).
+- It does not repeat RW-B1's 83-assertion migration run.
+- The earning path (50 → 257 → 7 points; 2 → 20 → 21 notices) was rehearsed by the implementing agent through the API on a disposable Linux server. The rehearsal is not owner evidence.

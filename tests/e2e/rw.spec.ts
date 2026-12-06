@@ -127,6 +127,10 @@ for (const lang of LANGS) {
       await expect(page.getByTestId('rw-note')).toHaveAttribute('data-kind', 'ok');
       await page.getByTestId('rw-sec-wallet').click();
       await expect(page.getByTestId('rw-suggest-coupon')).toBeVisible();
+      // A wallet suggestion with its minimum-spend condition, never presented as a guaranteed checkout discount (§B).
+      await expect(page.getByTestId('rw-suggest-coupon')).toContainText(lang === 'en' ? 'minimum spend of ¥5' : '满 ¥5 可用');
+      await expect(page.getByTestId('rw-suggest-coupon')).toContainText(lang === 'en' ? 'not a guaranteed checkout discount' : '不保证结账时的实际优惠');
+      await expect(page.getByTestId('rw-suggest-coupon')).toHaveAttribute('data-id', (await page.getByTestId('rw-coupon').getAttribute('data-id'))!);
       await expect(page.getByTestId('rw-suggest')).toContainText(T(lang, 'rw.suggest.info'));
       await page.getByTestId('rw-suggest-toggle').click();
       await expect(page.getByTestId('rw-suggest-off')).toBeVisible();
