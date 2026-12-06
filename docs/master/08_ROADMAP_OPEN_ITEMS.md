@@ -1,5 +1,30 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — RW-B3 CHECKPOINT REVIEW: BOUNDED FINAL CORRECTIONS IMPLEMENTED AND VERIFIED (2026-12-06, Beijing time); PRESENTED FOR ACC-RW-B3; NOT ACCEPTED. ACC-RW-B2 remains valid.**
+
+- **Corrected tested code:** `7c05659` (`7c05659f2aa5388c0e74ad09c6702abec7b90e20`). The earlier RW-B3 code `8017baa` and the checkpoint `232fd4f` stay in the record. Report: `docs/engineering/RW_B3_REPORT.md` §7.
+- **Tenth hosted Windows failure** (push CI `47682222928` on `232fd4f`, job `146185678056`): Windows 2624/2626, 145/147 files, 804.77 s. Linux passed (Vitest 2626, Playwright 516).
+  - Two failed tests, **both timeouts; no functional assertion failure:**
+    - the accepted `m08-migration.test.ts:213`: 21 870 ms against 20 s (L-B2-2 class);
+    - the new RW-B3 part-way-failure test: 63 948 ms against 60 s (a partial plus a full build).
+  - Recorded: `WINDOWS_CI_STABILIZATION_1.md` §6.3 item 10; `CONCURRENCY_INVENTORY.md`. Every earlier finding stays separate.
+  - No rerun; no timeout, worker or database-policy change. The new test's design was corrected (one full build); its budget is unchanged.
+- **Directory safety:** checked before a build, again once the folder exists, and before serving.
+  - The folder must be the fixed `data-presentation`, not a link or junction, at its canonical path.
+  - Only the marker and `demo.sqlite` files are allowed, as regular files.
+  - The marker must be valid, with the builder's kind and status `building` or `complete`; `serve` needs `complete`.
+  - Interrupted builds can still be rebuilt. Races and concurrent processes are not covered (L-RW-B3-6).
+- **Owner decisions applied:** OD-RW-B3-1 (M10 reviews and favourites through the existing APIs: 8 reviews released, 4 public, 2 favourites); OD-RW-B3-2 (no expired coupon); OD-RW-B3-3 (proportionate physical Windows verification, report §4).
+  - 小陈 reaches **level 2**: one ordinary post in a third Beijing week. **302 points, 502 growth.** No grant, threshold or cap change.
+- **Evidence (local):** typecheck, build and audit 0; Vitest **2635/2635** (2615 + 20); Playwright **516/516** (508 + 8).
+- **Unchanged:** the ordinary configuration, fixture-v11, schema, migrations, reset, rules and guards, the client, and every accepted test.
+- **Still binding:** everything in the paragraph below, plus L-RW-B3-1…7 and the tenth failure.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** comprehensive visual integration; a final merge; deployment; reruns or new exceptions; committing the source documents; any access to the owner's Windows installations, databases or backups.
+- **Next:** the owner's physical Windows verification (report §4) and ACC-RW-B3.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — RW-B2 ACCEPTED (ACC-RW-B2, at `788f6c7`, with an explicit hosted-Windows exception); RW-B3 PRESENTATION DATASET IMPLEMENTED AND VERIFIED (AUTH-RW-B3, 2026-12-06, Beijing time); PRESENTED FOR ACC-RW-B3; NOT ACCEPTED.**
 
 - **ACC-RW-B2:** accepted at exactly `788f6c7` (`788f6c7aaa384c0067b1be657a84520b4bb32468`), for continued development of the fictional classroom prototype.

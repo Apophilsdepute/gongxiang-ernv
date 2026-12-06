@@ -10,7 +10,7 @@ Prepared under ACC-RW-B2 §D (2026-12-06, Beijing time). **This is a record, not
 | **N51** | A wrong outcome (`'thrown'` instead of `'incoming_request_pending'`) in an M08 concurrency test on Windows | **Open**, distinct from FC-B2-1 | §6.3 item 1 |
 | **L-M8-16** | The M08 "eight parallel sends" test: several workers throw `database is locked` on Windows | **Open.** Recurred in the sixth and seventh failures. Diagnostics added (`RW_B2_REPORT.md` §3.3) | M08 Batch 1 report §11.5; §6.3 items 6–7 |
 | **Eighth failure** | M05 `proposals-concurrency.test.ts:148`: at least one of ten parallel creates threw; the exception was **not captured** | **Open; underlying exception unknown.** Not classified as `SQLITE_BUSY`. M05 worker instrumentation prepared (`RW_B2_REPORT.md` §3.3c) | §6.3 item 8 |
-| **L-B2-2** | Windows timing variance: accepted tests exceed their budgets intermittently | **Open**; cause not established | M07 Batch 2 report; §6.3 items 2–5 |
+| **L-B2-2** | Windows timing variance: accepted tests exceed their budgets intermittently | **Open**; cause not established. Recurred in the tenth failure (an accepted M08 migration test) | M07 Batch 2 report; §6.3 items 2–5 and 10 |
 | **B1-L10 (M07)** | An unresolved reliability finding from M07 Batch 1; lock contention a hypothesis only | **Open** | ACC-M07-B1 |
 | **B1-L11** | After an automatic rollback (SQLITE_FULL, IOERR, NOMEM), the explicit `ROLLBACK` can mask the original error | Pre-existing; open | M05 Batch 1 report |
 
@@ -32,6 +32,7 @@ Prepared under ACC-RW-B2 §D (2026-12-06, Beijing time). **This is a record, not
 | 7 | `47667800998` | `20ff0ac` | `m08-concurrency.test.ts:121:176` | assertion, `database is locked` |
 | 8 | `47672528493` | `788f6c7` | `proposals-concurrency.test.ts:148:59` | assertion, exception unknown |
 | 9 | `47674624042` (manual dispatch) | `788f6c7` | `bookings-http-concurrency.test.ts` ×2 | HTTP 500 (FC-B2-1); exceptions unknown |
+| 10 | `47682222928` | `232fd4f` (code `8017baa`) | `m08-migration.test.ts:213` (accepted, 21.9 s / 20 s) and `rw-b3-presentation.test.ts:156` (new, 63.9 s / 60 s) | two timeouts (L-B2-2 class); no functional assertion failure |
 
 The numbered rows are the list in `WINDOWS_CI_STABILIZATION_1.md` §6.3. "Earlier" rows come from the milestone records cited in the status paragraphs.
 
