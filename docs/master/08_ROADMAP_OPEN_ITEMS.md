@@ -1,5 +1,29 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — REWARDS-T0 REVISED (REWARDS-T0-REV1, 2026-12-06, Beijing time) — STOPPED AT THE APPROVAL GATE. NO REWARDS IMPLEMENTATION.**
+
+- **Revision basis:** the owner did not accept the first T0 plan or its OD-RW-1…14; the T0 investigation is kept as baseline evidence. The owner supplied DESIGN-015A v0.7 (approved conceptual register **REWARD-001…013**, 2026-11-30), DESIGN-015B v0.8 (proposed engineering design), OD-R01…15 (pending) and RA-001…060 (proposed tests). **These source documents are held outside this public repository** and are cited by identifier only.
+- **Correction:** the first T0 wrongly said rewards had no approved conceptual design. Its R-A recommendation and illustrative values (10 points per visit; levels 0/30/100) are withdrawn. The approved values apply: 50 points = ¥1 coupon face value, never cash; levels 0/500/1500/3500/7500/15000/30000; the REWARD-010 earning schedule; ¥25/¥75 single-level referral.
+- **Revised report:** `docs/engineering/REWARDS_PLAN.md`. Contents:
+  - the six-category reconciliation;
+  - escalated conflicts X1–X10, including X1: the coupon versus the accepted ledger guards — **payment invariants not weakened**;
+  - options A/B/C compared on every factor. **Proposed:** B (a persisted rewards subsystem fed by reconciliation, no payment change), plus C's simulated redemption as a separate increment (P1 adjacent subsidy: the mock ledger stays gross; a labelled subsidy record);
+  - the REWARD-009 badge reconciled with OD-M10-12 and O-07: social projections only, never an input;
+  - referral stage 1 needs EXT-002, because every seeded account is verified and no registration flow exists;
+  - the classroom subset (functional vs presentation-only); presentation-dataset isolation; the RA mapping; batches RW-B1…B4.
+- **Consolidated register (nothing closed):**
+  - REWARD-001…013 APPROVED (conceptual, preserved);
+  - OD-R01…15 PENDING;
+  - OD-RW-1…14 revised and OD-RW-15…24 new, all open; they include the architecture, the payment approach, the badge default, the referral mechanism, the independent-human-review basis, the owner Windows check and the RW-B1 authorization.
+- **Still binding:**
+  - I-21; CR-012 open; OD-M9-42; **FC-B2-1 unresolved**; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5, L-M8-17 and L-B2-2 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;
+  - OD-M10-27/32 open; the runbook W1 finding; the screenshot inspection limitation; all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; REQUIRED BEFORE REAL PUBLIC OPERATION.** Public visibility is not deployment authorization.
+- **NOT authorized:** rewards implementation; application, schema, migration, fixture, test or payment changes; visual integration; deployment; a PR or merge; committing the source documents; any access to the owner's Windows installations, databases or backups.
+- **Next:** the owner's decisions on Parts B and C of the register, then a separate AUTH-RW-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — PUBLIC VERIFICATION ACCEPTED (ACC-PUBLIC-VERIFICATION); REWARDS FOUNDATIONS T0 COMPLETE (AUTH-REWARDS-T0, 2026-12-06, Beijing time) — STOPPED AT THE APPROVAL GATE. NO REWARDS IMPLEMENTATION.**
 
 - **ACC-PUBLIC-VERIFICATION:**
