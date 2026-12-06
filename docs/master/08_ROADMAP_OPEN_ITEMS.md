@@ -1,5 +1,29 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — REWARDS PLAN CONDITIONALLY ACCEPTED (ACC-REWARDS-T0-REV1-COND); RW-B1 T0 PROPOSAL COMPLETE (2026-12-06, Beijing time) — STOPPED AT THE AUTHORIZATION GATE. NO REWARDS IMPLEMENTATION.**
+
+- **Accepted (conditional, classroom scope only):**
+  - The revised reconciliation is accepted. DESIGN-015A v0.7 and DESIGN-015B v0.8 stay authoritative for the approved register REWARD-001…013.
+  - The owner's dispositions of OD-R01…15 and OD-RW-1…24 are in `docs/master/09_DECISION_LOG.md`. **Still pending:** OD-R05, OD-R10, OD-R12 prices and the P1 review.
+  - This is not implementation authorization or production approval.
+- **Schedule (planning targets, not gate waivers):**
+  - rewards by 12-10; visual integration 12-11–12-14; controlled deployment 12-15; M11 verification 12-16; **presentation 12-17 (hard)**;
+  - the cut order protects visual integration, final verification and the presentation dataset.
+- **RW-B1 T0:** `docs/engineering/RW_B1_T0.md`.
+  - **Schema:** the 8-table schema recommended (S1-b).
+  - **Disposable fixture-v11 dry run** (detached worktree, discarded): rollback byte-identical, data preserved, guards and reset verified. Findings F1 (trigger-name collision) and F2 (the earlier closed-world predicates must skip rewards objects).
+  - **Accepted tests:** exactly 104 single-line edits in 23 files, plus 10 support-helper lines in 5 files and 4 reset strings; Vitest 2512/2512 in the dry run.
+  - **Rules and structure:** objective criteria and deterministic reconciliation; catalogue and campaign proposals; invariants; batches RW-B1…B3 with RW-B2 as the viable stopping point; RW-B1-Q1…Q14 (including draft CR-013, not adopted); the proposed M10 W1 runbook correction (not applied; WIN-M10-EVID unchanged).
+- **Documentation CI `47618932775` on `b8edd1f`:** linux passed; **windows-unit failed** 2511/2512 (`m08-concurrency.test.ts` N51, `'thrown'` instead of `'incoming_request_pending'`) on code identical to `f3c80e0`. This is a recurrence under L-M8-16 / B1-L10 / L-B2-2, cause unconfirmed. **No rerun.**
+- **Still binding:**
+  - I-21; CR-012 open; OD-M9-42; **FC-B2-1 unresolved**; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5, L-M8-17 and L-B2-2 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** RW-B1 implementation; application, test, schema, fixture or payment changes; the runbook correction; visual integration; deployment; a PR or merge; committing the source documents; any access to the owner's Windows installations, databases or backups.
+- **Next:** the owner's RW-B1-Q1…Q14, then a separate AUTH-RW-B1.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — REWARDS-T0 REVISED (REWARDS-T0-REV1, 2026-12-06, Beijing time) — STOPPED AT THE APPROVAL GATE. NO REWARDS IMPLEMENTATION.**
 
 - **Revision basis:** the owner did not accept the first T0 plan or its OD-RW-1…14; the T0 investigation is kept as baseline evidence. The owner supplied DESIGN-015A v0.7 (approved conceptual register **REWARD-001…013**, 2026-11-30), DESIGN-015B v0.8 (proposed engineering design), OD-R01…15 (pending) and RA-001…060 (proposed tests). **These source documents are held outside this public repository** and are cited by identifier only.
