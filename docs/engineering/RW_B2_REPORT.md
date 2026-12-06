@@ -179,6 +179,15 @@ One focused review (an AI agent; not a human review): **no Critical, High or Med
 - After the review fixes: the rewards spec 32/32, and the full run **508/508** (15.1 min) on the final code.
 - Local runs use the preinstalled Chromium (`PW_CHROMIUM_PATH`), a build that differs from the pinned one, so they are not exact pinned-browser verification. Hosted CI supplies that.
 
+### 1.5a Hosted CI on `20ff0ac` (push run `47667800998`, attempt 1): **failed**
+
+- **Linux** (Vitest, audit, Playwright): passed.
+- **Windows unit:** **2610/2611**. The failing test is the sixth failure's test, `m08-concurrency.test.ts:121:176`; six of eight workers threw `database is locked` (the seventh recorded Windows failure; `WINDOWS_CI_STABILIZATION_1.md` §6.3 item 7).
+- **Windows smoke:** skipped on push. The four new smoke tests have therefore **not** run on Windows.
+- Classification: an assertion failure in an accepted M08 messaging concurrency test, under L-M8-16. No RW-B2 file is involved: RW-B2 changes no messaging, store-concurrency or test-support code.
+- Under `WINDOWS_CI_STABILIZATION_1.md` §6.5: preserved and stopped at the verification gate. No rerun and no manual dispatch. This record is a **local commit, not pushed**, so that no documentation-only CI cycle is started.
+- The recurrence strengthens the case for the §2.4 diagnostic. It still needs a separate owner decision.
+
 ### 1.6 Not done (not authorized)
 
 - RW-B3 enrichment; comprehensive visual integration; replacement mascot art;

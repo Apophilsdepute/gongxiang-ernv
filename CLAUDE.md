@@ -11,6 +11,9 @@
   - Recorded under **L-M8-16**, distinct from N51 and FC-B2-1. Not rerun.
   - Bounded read-only investigation: `docs/engineering/RW_B2_REPORT.md` §2. Proposed: a diagnostic in the test worker first, then an owner choice. **Nothing was changed.**
   - It needs a disposition before any final merge or deployment.
+- **Seventh Windows failure (open):** the push run `47667800998` on the RW-B2 commit `20ff0ac` failed only in windows-unit (2610/2611). It was the **same** test, and six workers threw `database is locked`.
+  - Linux passed; smoke was skipped on push, so the four new smoke tests have not run on Windows.
+  - L-M8-16; not rerun; no manual dispatch. This record is a local commit, not pushed.
 - **RW-B2 (report `docs/engineering/RW_B2_REPORT.md`):**
   - Delivered: the overview (points versus growth; localized level names and progress; goal; referral code; badge preference), the points shop, the coupon wallet with individual expiry and the informational suggestion with its opt-out, the wardrobe with neutral placeholders, social level badges, and the rewards notices and read state.
   - Info 1 fixed in `src/store/rewards.ts`. Backend authority and identity-generation safeguards preserved. No checkout, payment, schema or mascot-art change.
