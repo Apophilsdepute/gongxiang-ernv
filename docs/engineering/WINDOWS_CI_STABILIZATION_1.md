@@ -121,3 +121,76 @@ The same four tests passed locally in 112–436 ms. A local Linux run says nothi
 - **What is recorded:** the run's results, the runner resources, the effective worker count, the total suite duration and the four tests' timings. They are reported to the owner against §2.1.
 - **What a pass would support:** at most a narrowly scoped classroom CI policy change, which is a separate owner decision. It would not establish a root cause, would not resolve N51, and would not show the intermittent failures permanently resolved.
 - **Binding throughout:** FC-B2-1, N51, L-M8-16, B1-L10, L-B2-2, CR-012, CR-013's classroom-only boundary and all inherited limitations.
+
+## 6. Result and disposition (ACC-WINDOWS-CI-STABILIZATION-1: experiment CLOSED, UNSUCCESSFUL)
+
+**Owner disposition (2026-12-06, Beijing time):**
+- The experiment is recorded as **unsuccessful**.
+- The two-worker configuration has not shown sufficient effectiveness. Its failure neither establishes nor excludes any particular root cause.
+- N51 stays a distinct, unresolved concurrency finding. FC-B2-1 and every inherited limitation stay open.
+
+### 6.1 Evidence (preserved exactly)
+
+- **Checkpoint:** `f13c403` (`f13c403b08145c42c728e7191f98a72cbba6ddfe`).
+- **Run:** push CI `47628107150`, attempt 1.
+
+| Job | Result |
+|---|---|
+| Linux (`146014133016`) | **Passed**: typecheck; Vitest **2512/2512** (109.71 s); build; audit 0 vulnerabilities; Playwright **476/476** |
+| Windows unit (`146014133156`) | **Failed**: typecheck passed; Vitest **2511/2512** (760.29 s); **build not executed** (skipped after the failed test step) |
+| Windows smoke | Skipped (push), as expected |
+
+**The failure:**
+- `tests/integration/m07-revocation.test.ts:133`, "the eight required composed-revocation cases (AUTH-M07-B2 §9) › 7: revoking generation B leaves a historical generation-A booking untouched (generation-specific binding)".
+- "Test timed out in 20000ms" at the test's **explicit 20 s budget**. The reported duration was **25 651 ms**.
+- This is a timeout, not an assertion failure.
+- In the same file, case 6 passed in 17 019 ms. The file took 56 202 ms (18.8–30.7 s in the four earlier runs).
+
+**Runner resources (diagnostic step):**
+- `win32 10.0.26100`, x64, Windows Server 2025 (image `windows-2025-vs2026`);
+- AMD EPYC 9V74, **4 logical CPUs** (`availableParallelism` 4; Vitest run-mode default 3);
+- **effective workers: 2** (explicit);
+- 16 379 MiB total and 13 476 MiB free memory; Node v24.22.3.
+
+### 6.2 Complete timing comparison (Windows; ms unless marked; × = failed)
+
+| | `47618932775` | `47620891166` a1 | `47620891166` a2 | `47625624188` | `47628107150` (2 workers) |
+|---|---|---|---|---|---|
+| Suite | 629.33 s | 758.45 s | 643.80 s | 801.81 s | 760.29 s |
+| N51 (`m08-concurrency`) | × 6 221 | 800 | 656 | 776 | 672 |
+| `m08-migration:232` | 4 764 | × 24 426 | 3 428 | 4 629 | 2 542 |
+| `m07-notifications` revocation | 3 156 | 3 966 | × 37 002 | 3 905 | 3 052 |
+| `m07-incidents:167` | 3 301 | 3 673 | 3 330 | × 40 431 | 2 163 |
+| `m07-revocation` case 7 | 2 355 | 2 929 | 2 623 | 3 107 | × 25 651 |
+| `m07-revocation` file | 19.3 s | 30.7 s | 18.8 s | 24.2 s | 56.2 s |
+
+### 6.3 The five historical Windows failures (all preserved; none waived)
+
+1. `47618932775` (`b8edd1f`): N51, a wrong outcome (`'thrown'`), an unresolved concurrency finding.
+2. `47620891166` attempt 1 (`25c1317`): `m08-migration:232`, a timeout at its explicit 20 s budget.
+3. `47620891166` attempt 2 (`25c1317`): the `m07-notifications` revocation test, a timeout at 30 s.
+4. `47625624188` (`7d34e97`): `m07-incidents:167`, a timeout at 30 s.
+5. `47628107150` (`f13c403`, `--maxWorkers=2`): `m07-revocation:133` case 7, a timeout at its explicit 20 s budget.
+
+### 6.4 Workflow restoration
+
+- The Windows unit command is restored to `npm test -- --testTimeout=30000`, with the Vitest default worker count.
+- The non-sensitive runner-resource step is retained. It now reports the effective worker count as the Vitest run-mode default (`availableParallelism − 1`).
+- No other workflow, timeout, assertion, exclusion, retry or dependency change. No further standalone CI experiment.
+- The restoration and this disposition are a **local commit**, pushed with the next authorized RW-B1 push and not run through a standalone documentation-only CI cycle (AUTH-RW-B1 §B).
+
+### 6.5 Hosted Windows failure procedure under AUTH-RW-B1 (binding)
+
+1. Preserve the exact failure and stop at the verification gate. Do not rerun automatically.
+2. Classify the failure as one of:
+   - an execution timeout;
+   - an assertion failure;
+   - an unexpected exception;
+   - a database error;
+   - a security failure.
+3. **Timeout only:**
+   - prepare a reproducible owner-run Windows procedure in a new isolated sandbox at the exact implementation SHA;
+   - it runs typecheck, the complete Vitest suite with the same execution budgets, and build, and specifically reproduces the affected test;
+   - the full result and environment are recorded.
+4. **Never represent local Windows evidence as a hosted CI pass.** Substituting acceptance evidence needs a separate explicit owner decision.
+5. **Any other failure class** (assertion, exception, functional regression) requires investigation, not a timing exception.

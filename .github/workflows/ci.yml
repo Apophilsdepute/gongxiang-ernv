@@ -54,25 +54,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      # AUTH-WINDOWS-CI-STABILIZATION-1 (diagnostic experiment): non-sensitive runner resources only
-      # (CPU count and model, memory, Node version, the Vitest default and the explicit worker limit).
-      # No environment variables, secrets, paths or user data are printed.
+      # Non-sensitive runner resources only (CPU count and model, memory, Node version and the Vitest
+      # run-mode default worker count, which applies because no worker limit is set). Retained after
+      # ACC-WINDOWS-CI-STABILIZATION-1. No environment variables, secrets, paths or user data are printed.
       - name: Runner resources (diagnostic)
         run: >-
           node -e "const os = require('node:os');
           const n = os.availableParallelism();
           console.log(JSON.stringify({ os: os.platform() + ' ' + os.release(), arch: os.arch(),
           cpuModel: (os.cpus()[0] || {}).model, logicalCpus: os.cpus().length, availableParallelism: n,
-          vitestDefaultMaxWorkersRunMode: Math.max(n - 1, 1), effectiveMaxWorkers: 2,
+          effectiveMaxWorkers: Math.max(n - 1, 1), workerSource: 'vitest run-mode default (availableParallelism - 1)',
           totalMemMiB: Math.round(os.totalmem() / 1048576), freeMemMiB: Math.round(os.freemem() / 1048576),
           node: process.version }, null, 2));"
       # AUTH-M07-B2-CI-3 (approved deviation): a 30 s default per-test execution budget on the hosted
       # Windows runner only. Explicit per-test timeouts still take precedence; Linux and local runs keep
       # the 5 s default. This is not an application timing change.
-      # AUTH-WINDOWS-CI-STABILIZATION-1 (diagnostic experiment): at most 2 test files run at once on this
-      # runner, to reduce competition between simultaneously executed files. Timeouts, assertions, the
-      # test set and every in-test concurrency (worker threads released from a barrier) are unchanged.
-      - run: npm test -- --testTimeout=30000 --maxWorkers=2
+      - run: npm test -- --testTimeout=30000
       - run: npm run build
 
   windows-e2e-smoke:
