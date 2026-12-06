@@ -1,5 +1,45 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — RW-B1 DESIGN FINALLY ACCEPTED (ACC-RW-B1-T0, design at `7d34e97`); WINDOWS CI STABILIZATION EXPERIMENT AUTHORIZED (AUTH-WINDOWS-CI-STABILIZATION-1, 2026-12-06, Beijing time) — DIAGNOSTIC CHECKPOINT. NO RW-B1 IMPLEMENTATION.**
+
+- **Design accepted**, subject to the RW-B1 verification requirements. The `7d34e97` checkpoint itself stays **CI-failed**; no failure is waived. No further general rewards planning is required.
+  - **C5 approved:** the historical check-in evidence:
+    - the protected `checked_in_at`;
+    - the matching append-only `visit_checked_in` audit;
+    - the correct booking and companion identity;
+    - a final eligible payout settlement.
+    Both participants earn independently.
+  - **Activation watermark: approved in principle, NOT YET VERIFIED.**
+    - RW-B1 must verify it under every supported backup, restoration, migration, reopen and reset procedure, including `VACUUM INTO`.
+    - The three source tables have implicit rowids, so the in-place `VACUUM` prohibition alone does not establish backup or restore safety.
+    - If a supported operation breaks it: stop and propose the smallest robust correction. No silent source-schema change.
+  - L-RW-6, L-RW-7 and L-RW-8 preserved. Record: `docs/engineering/RW_B1_T0.md` §3.2, §7.1, §12, §13.
+- **Windows CI: four failures preserved, no reruns:**
+  - `47618932775`: N51, a wrong outcome; an unresolved concurrency finding;
+  - `47620891166` attempt 1: migration-test timeout;
+  - `47620891166` attempt 2: M07 notifications-test timeout;
+  - `47625624188` on `7d34e97`: `m07-incidents.test.ts:167` timed out (40 431 ms against 30 000 ms); Linux passed; smoke skipped.
+- **Experiment (not a diagnosis; N51 remains distinct):**
+  - the windows-unit job only now runs `npm test -- --testTimeout=30000 --maxWorkers=2`, plus a non-sensitive runner-resource step;
+  - in-test concurrency (worker threads released from a barrier) is verified as unaffected;
+  - no application, schema, fixture, test, timeout, assertion, Linux or smoke change.
+  - Record: `docs/engineering/WINDOWS_CI_STABILIZATION_1.md`.
+  - On any failure: preserve the evidence and stop; no other worker count, no rerun.
+- **Still binding:**
+  - FC-B2-1; N51; L-M8-16; B1-L10; L-B2-2; CR-012 open; CR-013 classroom-only;
+  - I-21; OD-M9-42; D-M10-B2-2, L-M10-B3-3 and L-M10-B3-4 conditional; N131–N134 deferred; L-M9-5, L-M8-17 OPEN; O-05/O-06 OPEN; O-07; M01 AC8 PENDING;
+  - OD-R05, OD-R10 and the P1 review pending;
+  - all inherited limitations; the 30 s Windows default.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:**
+  - RW-B1 application implementation; visual integration; deployment; a PR or merge;
+  - reruns or manual dispatches;
+  - committing the source documents;
+  - any access to the owner's Windows installations, databases or backups.
+- **Next:** AUTH-RW-B1, if the experiment succeeds.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — RW-B1 T0 FINAL DISPOSITIONS ACCEPTED (ACC-RW-B1-T0); DOCUMENTATION CHECKPOINT AUTH-RW-B1-T0-CHECKPOINT (2026-12-06, Beijing time) — STOPPED AT THE AUTHORIZATION GATE. NO REWARDS IMPLEMENTATION.**
 
 - **Accepted as preliminary engineering evidence:** the 8-table disposable verification and the ten clarification responses. Record: `docs/engineering/RW_B1_T0.md` (FINAL).

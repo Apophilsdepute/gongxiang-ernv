@@ -1,0 +1,123 @@
+# Windows CI stabilization experiment 1 (AUTH-WINDOWS-CI-STABILIZATION-1)
+
+2026-12-06 (Beijing time). **A controlled diagnostic experiment, not a fix.** The recurring Windows timing failures justify the experiment. They do **not** establish a root cause. **N51 stays a distinct, unresolved concurrency finding.**
+
+## 1. Authorization and limits
+
+- **Allowed tracked changes:**
+  - `.github/workflows/ci.yml`, **windows-unit job only**:
+    - the worker limit;
+    - a non-sensitive runner-resource diagnostic step;
+  - this documentation.
+- **Prohibited:**
+  - application, schema, fixture and test changes;
+  - timeout increases or other timeout changes;
+  - assertion changes, test exclusions, automatic test retries;
+  - dependency updates; Linux or Windows smoke workflow changes;
+  - disabling intentional concurrency inside tests;
+  - logging credentials, environment secrets or private data.
+- **One consolidated diagnostic checkpoint, then normal push CI.**
+  - If any job fails, the evidence is preserved and work stops.
+  - There is no automatic retry with another worker count, and no rerun or manual dispatch.
+  - No further reruns of the four failed workflows are authorized.
+- **What a pass can and cannot show:** one successful run does not show that the intermittent failures are permanently resolved.
+
+## 2. The four Windows failures (all preserved; none waived)
+
+All four are on documentation-only commits. Application code is identical to the accepted `f3c80e0`.
+
+| # | Run / attempt (job) | Commit | Failing test | Result |
+|---|---|---|---|---|
+| 1 | `47618932775` attempt 1 | `b8edd1f` | `m08-concurrency.test.ts:58` N51, "reciprocal requests between the same pair…" | `expected 'thrown' to be 'incoming_request_pending'` (6 221 ms). **Unresolved concurrency finding**: not a timeout, not fixed, not diagnosed |
+| 2 | `47620891166` attempt 1 (`145991482319`) | `25c1317` | `m08-migration.test.ts:232`, "an incoherent fixture-v7 database is refused before any backup" | timed out at its explicit 20 000 ms budget (ran 24 426 ms) |
+| 3 | `47620891166` attempt 2 (`145998500141`) | `25c1317` | `m07-notifications.test.ts`, "after revocation the manager's notices for that booking disappear…" | timed out in 30 000 ms (37 002 ms) |
+| 4 | `47625624188` attempt 1 (`146006323493`) | `7d34e97` | `m07-incidents.test.ts:167`, "awaiting_review: an urgent safety_concern incident that blocks; disputed: likewise; closed: post-settlement and inert" | timed out in 30 000 ms (40 431 ms) |
+
+- **Every failing run:** Windows unit 2511/2512, and Linux passed.
+- **Failure 3:** Linux was not re-executed.
+- **Failure 4:** Windows smoke was skipped (push), as expected.
+
+### 2.1 Timing evidence from the four Windows logs (default worker count; 30 s default budget)
+
+Per-test timings for the four tests that have failed (× = failed in that run):
+
+| Test | `47618932775` | `47620891166` a1 | `47620891166` a2 | `47625624188` |
+|---|---|---|---|---|
+| N51 (`m08-concurrency`) | **× 6 221 ms** | 800 ms | 656 ms | 776 ms |
+| `m08-migration:232` | 4 764 ms | **× 24 426 ms** | 3 428 ms | 4 629 ms |
+| `m07-notifications` revocation | 3 156 ms | 3 966 ms | **× 37 002 ms** | 3 905 ms |
+| `m07-incidents:167` | 3 301 ms | 3 673 ms | 3 330 ms | **× 40 431 ms** |
+| **Suite duration** | 629.33 s | 758.45 s | 643.80 s | 801.81 s |
+
+File durations:
+
+| File | `47618932775` | `47620891166` a1 | `47620891166` a2 | `47625624188` |
+|---|---|---|---|---|
+| `m08-migration` | 37.1 s | 73.8 s | 37.1 s | 65.1 s |
+| `m07-incidents` | 21.5 s | 61.6 s | 18.8 s | 63.3 s |
+| `m08-concurrency` | 16.5 s | 8.3 s | 6.8 s | 7.6 s |
+| `m07-notifications` | 15.4 s | 18.3 s | 50.6 s | 17.8 s |
+
+**Pattern (observation, not a diagnosis):**
+- Each timeout is a test that normally takes about 3–5 s, running roughly 7–12 times longer in one run. No test fails twice.
+- The slowest suites (758 s and 802 s) are also the runs with the longest `m08-migration` and `m07-incidents` files.
+- This fits competition for the runner's CPU or disk between test files that run at the same time. It does not prove it.
+- N51 failed with a wrong outcome, not a timeout, so it is not explained by this pattern.
+- The earlier runs did not record the runner's CPU count or the effective worker count. The Vitest default (below) would give 3 workers on a 4-CPU runner; that value is **inferred, not recorded**.
+
+## 3. Pre-change verification
+
+### 3.1 Worker control in the pinned Vitest
+
+- **Version:** `vitest` 5.1.0 (exact pin in `package.json` and `package-lock.json`); the default pool is `forks`.
+- **`vitest --help`** lists `--maxWorkers <workers>`: "Maximum number or percentage of workers to run tests in".
+- **Run-mode default** (`getDefaultMaxWorkers`): `max(availableParallelism() − 1, 1)`. An explicit number is used as given.
+- **What it limits:** how many test **files** run at once. Inside a file, tests still run sequentially; nothing about any single test changes.
+- `vitest.config.ts` sets no pool or worker options, so the CLI flag is the only worker setting.
+
+### 3.2 Intentional concurrency inside tests is unaffected
+
+Every concurrency suite creates its racers **inside the test**:
+- they are `node:worker_threads` `Worker`s;
+- each opens its own SQLite connection;
+- they are released together from a `SharedArrayBuffer` / `Atomics` barrier.
+
+The suites are `m08-concurrency` (N51–N53, N55), `bookings-concurrency`, `bookings-http-concurrency` (FC-B2-1), `proposals-concurrency`, `m07-concurrency`, `m07-b2-concurrency`, `m07-moderator-concurrency`, `m08-booking-concurrency`, `m09-race` and `m10-b2-race`.
+
+These worker threads are spawned by the test itself, inside its Vitest fork. They are not Vitest workers, so `--maxWorkers` neither limits nor serializes them. The number of racers, the barrier, `BEGIN IMMEDIATE` and every assertion are unchanged. No file outside `ci.yml` changes.
+
+### 3.3 Local check (Linux container; not Windows evidence)
+
+Run on a disposable worktree of `7d34e97`: 4 logical CPUs (`availableParallelism` 4, Vitest default 3), 16 GiB.
+
+| Command | Result | Duration |
+|---|---|---|
+| `npm test -- --testTimeout=30000` (Vitest default, 3 workers here) | 2512/2512, 139 files | 105.71 s |
+| `npm test -- --testTimeout=30000 --maxWorkers=2` | 2512/2512, 139 files | 143.57 s |
+
+Fewer workers means fewer files at once, so the total wall-clock time is expected to **rise** on Windows too (here about 1.36×). That is the accepted cost of the experiment. Per-test budgets are unchanged and apply to each test, not to the suite.
+
+The same four tests passed locally in 112–436 ms. A local Linux run says nothing about Windows timing; it only shows that the flag is accepted and that the suite is complete and green with it.
+
+## 4. The change (windows-unit only)
+
+- **Before:** `npm test -- --testTimeout=30000`
+- **After:** `npm test -- --testTimeout=30000 --maxWorkers=2`
+- **Diagnostic step:** "Runner resources (diagnostic)", before the test step. It prints only:
+  - the OS release and architecture;
+  - the CPU model and logical CPU count, and `availableParallelism`;
+  - the Vitest run-mode default derived from it, and the explicit `effectiveMaxWorkers` (2);
+  - total and free memory, and the Node version.
+- **Unchanged:**
+  - the 30 s default (AUTH-M07-B2-CI-3) and every explicit per-test budget, including the 60 s race budgets and the 20 s budget of `m08-migration:232`;
+  - the Linux job; the Windows smoke job; the build step.
+
+## 5. Expected outcome and how the result is recorded
+
+- **Expected:**
+  - Linux: typecheck, Vitest 2512/2512, build, audit and Playwright 476/476;
+  - Windows unit: typecheck, Vitest 2512/2512 and build;
+  - Windows smoke: skipped (push).
+- **What is recorded:** the run's results, the runner resources, the effective worker count, the total suite duration and the four tests' timings. They are reported to the owner against §2.1.
+- **What a pass would support:** at most a narrowly scoped classroom CI policy change, which is a separate owner decision. It would not establish a root cause, would not resolve N51, and would not show the intermittent failures permanently resolved.
+- **Binding throughout:** FC-B2-1, N51, L-M8-16, B1-L10, L-B2-2, CR-012, CR-013's classroom-only boundary and all inherited limitations.

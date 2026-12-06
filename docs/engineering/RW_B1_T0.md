@@ -4,6 +4,7 @@
 - the T0 proposal, after the conditional acceptance of REWARDS-T0-REV1;
 - RW-B1-T0-COND, the conditional acceptance with ten clarifications;
 - ACC-RW-B1-T0, the final dispositions recorded in §0.1.
+- ACC-RW-B1-T0 final design acceptance (with AUTH-WINDOWS-CI-STABILIZATION-1): the design at `7d34e97` is accepted, subject to the RW-B1 verification requirements. The C5 historical check-in evidence is approved, and the activation watermark is approved in principle and not yet verified (§3.2). The `7d34e97` checkpoint itself stays CI-failed (§12); no failure is waived. No further general rewards planning is required.
 
 - **Planning plus explicitly isolated, disposable experiments only.**
   - No tracked application code, test, schema, fixture or payment path is changed by this document.
@@ -250,6 +251,20 @@ Exactly 8 tables, verified in §2.5: **71 managed fixture tables, 75 database ta
 - **Timestamps** (`source_at`) decide **only** the Beijing cap and week windows and the display. They never decide whether a source is pre- or post-activation.
 - **Consequence:** an event created with a host clock at or before the seed watermark, or with a timestamp equal to `effective_at`, is still eligible. Tests in §7.1.
 
+**ACC-RW-B1-T0 final design acceptance (2026-12-06): approved in principle, NOT YET VERIFIED.**
+- The row-order activation watermark is approved in principle, within the 8 tables. The final watermark design was **not** exercised in the disposable skeleton (§2.5), and is not described as verified.
+- **Mandatory in RW-B1:** verify watermark correctness under every supported procedure:
+  - database backup, including `VACUUM INTO` (`src/store/upgrade.ts`);
+  - restoration from such a backup;
+  - every migration path into fixture-v11;
+  - reopen;
+  - reset.
+- **Why this is a real risk (code observation, not a test result):**
+  - `community_posts`, `post_comments` and `visit_settlements` all have TEXT primary keys, so their rowids are implicit.
+  - SQLite documents that `VACUUM` may change the rowids of tables without an explicit `INTEGER PRIMARY KEY`.
+  - The prohibition on in-place `VACUUM` alone therefore does **not** establish backup or restore safety.
+- **If a supported operation invalidates the watermark semantics:** stop, and propose the smallest robust correction for an owner decision. Accepted source-table schemas are never altered silently.
+
 **Migration (v10 → v11).**
 - **Pattern:** the accepted pattern, unchanged:
   - verified backup and fingerprint;
@@ -492,6 +507,14 @@ A legitimate dispute ending in `moderator_payout` earns under the same rule.
   - with the host wall clock **before** and **exactly at** the seed watermark (`2026-11-20T17:00:00.000Z`) after a reset, a newly created post and comment are eligible (rowid > mark) and fall into their own `source_at` Beijing day;
   - a seeded row is never eligible;
   - after an upgrade, rows existing at migration never earn and new rows always do.
+- **Watermark persistence (ACC-RW-B1-T0 final design acceptance; mandatory):** the pre/post-activation classification of every source row is identical before and after each supported procedure, including source rows created after activation, rows that follow a reset's deletions, and a gap left by deleted seed rows. The procedures are:
+  - the `VACUUM INTO` backup, examined in the backup file itself;
+  - restoration from that backup;
+  - each migration path into fixture-v11;
+  - close and reopen;
+  - reset.
+
+  A failure stops RW-B1 and leads to a proposed correction (§3.2). Accepted source-table schemas are not altered silently.
 - **Migration:** v10 → v11 with live M01–M10 data, byte-identical rollback at each hook, backup, reset; F1 name uniqueness; F2 predicates.
 
 ## 8. Batches, schedule and the stopping point
@@ -561,13 +584,15 @@ RW-B1-Q1…Q14 and the clarifications C1…C10 are **decided**. The record is §
 | `47618932775` windows-unit | `b8edd1f` | **Failed**, 2511/2512. `m08-concurrency.test.ts:58` N51, "reciprocal requests between the same pair…": `expected 'thrown' to be 'incoming_request_pending'`. **Unresolved concurrency finding**: not fixed, not harmless, not diagnosed |
 | `47620891166` windows-unit, attempt 1 (job `145991482319`) | `25c1317` | **Failed**, 2511/2512. `m08-migration.test.ts:232` "an incoherent fixture-v7 database is refused before any backup (OD-M7-26 unchanged)": timed out at its 20 000 ms budget (ran 24 426 ms) |
 | `47620891166` windows-unit, **attempt 2** (job `145998500141`; the single rerun under AUTH-RW-T0-WINDOWS-RERUN) | `25c1317` | **Failed**, 2511/2512. `m07-notifications.test.ts` › "original-binding restriction…" › "after revocation the manager's notices for that booking disappear; a re-authorization (generation B) does not bring them back": **test timed out in 30000ms** (reported 37 002 ms) |
+| `47625624188` windows-unit, attempt 1 (job `146006323493`; normal push CI of the ACC-RW-B1-T0 checkpoint) | `7d34e97` | **Failed**, 2511/2512. `m07-incidents.test.ts:167` "awaiting_review: an urgent safety_concern incident that blocks; disputed: likewise; closed: post-settlement and inert": **test timed out in 30000ms** (40 431 ms). Linux passed; Windows smoke skipped as expected |
 
 - **Attempt 2's other results:** the attempt-1 test passed (3 428 ms), and so did N51.
 - **Linux:** passed in both runs. It was not re-executed in attempt 2; the attempt-2 entry carries attempt 1's timestamps.
 - **Windows smoke:** skipped (push).
 - **Status:**
   - the authorized rerun is **closed as FAILED**, and no further reruns of these runs are authorized;
-  - the three failures are distinct, and their cause is **unconfirmed**; they are recorded with the existing Windows class (L-M8-16, B1-L10, L-B2-2, FC-B2-1);
+  - the four failures are distinct, and their cause is **unconfirmed**; no further reruns of any of the four failed workflows are authorized;
+  - the controlled experiment AUTH-WINDOWS-CI-STABILIZATION-1 (`docs/engineering/WINDOWS_CI_STABILIZATION_1.md`) limits the Windows unit run to 2 workers. It is not a diagnosis, and N51 stays a distinct unresolved concurrency finding; they are recorded with the existing Windows class (L-M8-16, B1-L10, L-B2-2, FC-B2-1);
   - normal implementation CI, regression, Windows verification and acceptance requirements stay binding.
 
 ## 13. Limitations for RW-B1
@@ -579,7 +604,7 @@ RW-B1-Q1…Q14 and the clarifications C1…C10 are **decided**. The record is §
 - **L-RW-5:** placeholder cosmetics until visual integration.
 - **L-RW-6 (classroom):** settlement awards rest on eligibility proven **at visit start** (the guarded check-in). Continuous verification, or verification at settlement time, cannot be proven from the current historical model (`mock_verifications` holds the current state only). A booking without the check-in evidence is excluded, never inferred.
 - **L-RW-7 (classroom):** award outcomes under the daily caps may depend on when sources become eligible and are reconciled. Late-visible content competes only for remaining capacity, and no rejection records exist. Revisit fairness before real operation.
-- **L-RW-8:** the activation watermark relies on SQLite rowid order. The application never vacuums in place. A manual in-place `VACUUM` of a fixture-v11 file by an operator is outside the supported procedure.
+- **L-RW-8:** the activation watermark relies on SQLite rowid order. The application never vacuums in place, and a manual in-place `VACUUM` of a fixture-v11 file by an operator is outside the supported procedure. That prohibition alone does **not** establish backup or restore safety. The three source tables have implicit rowids, and backups use `VACUUM INTO`. RW-B1 must verify the watermark under backup (`VACUUM INTO`), restoration, migration, reopen and reset (§3.2), and stop with a proposed correction if any supported procedure breaks it. **Not yet verified.**
 - **Inherited:** all limitations stay binding:
   - FC-B2-1; L-M8-16; L-B2-2; B1-L10/B1-L11; L-M9-5; L-M8-17;
   - O-05/O-06; O-07; M01 AC8 PENDING; OD-M9-42;
@@ -595,7 +620,7 @@ RW-B1-Q1…Q14 and the clarifications C1…C10 are **decided**. The record is §
   - the 8-table design is verified in a disposable run (typecheck, Vitest 2512/2512, 39/39 probes; Playwright not run).
 - **Not done:** no RW-B1 implementation, visual integration or deployment. No tracked application code, test, schema, fixture or payment path changed.
 - **Open for implementation (not decisions):**
-  - the activation watermark and the visit-start rule are to be proven by the §7.1 tests;
+  - the activation watermark (approved in principle, **not yet verified**; including backup with `VACUUM INTO`, restoration, migration, reopen and reset, §3.2) and the visit-start rule are to be proven by the §7.1 tests;
   - the full Playwright suite and Windows verification are required in RW-B1.
 - REWARD-001…013 are preserved.
 - **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; CR-013 MAKES IT OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE ONLY; REQUIRED BEFORE REAL PUBLIC OPERATION.**
