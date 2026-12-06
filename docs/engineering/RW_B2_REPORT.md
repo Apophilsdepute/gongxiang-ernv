@@ -352,7 +352,7 @@ Run `47674624042`, attempt 1; head_sha verified `788f6c7aaa384c0067b1be657a84520
 | linux (`146161432272`) | **passed**: Vitest 2615/2615, audit 0, Playwright 508/508 |
 | windows-unit (`146161431954`) | **failed, 2613/2615** (suite 615.38 s). Both failures are in the accepted `bookings-http-concurrency.test.ts` (FC-B2-1): (1) "create vs create ×10", run 0: statuses `[201, 500]` instead of `[201, 409]` (`:58:60`, 6 127 ms); (2) "double payment ×10, SAME key", run 1: HTTP 500 `{"error":"server_error"}` instead of 200 (`:91:67`, 20 015 ms). Assertion failures, not timeouts. The server-side exception is not logged; no `database is locked` text appears. The M05 and M08 concurrency tests passed |
 
-- This is the **ninth recorded Windows failure**: a recurrence of the FC-B2-1 HTTP 500 (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 9). Its cause is unconfirmed; the earlier lock-wait explanation stays a possibility, not a diagnosis. The concurrency findings are not resolved.
+- This is the **ninth hosted Windows failure, containing two failed tests**: renewed evidence under FC-B2-1 (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 9). Not a timeout; the underlying exceptions are unknown. No proven connection to L-M8-16 or to the eighth (M05) failure is claimed, and nothing is inferred about duplicate charges or corrupted data in either direction. The concurrency findings are not resolved.
 - The run overall concluded **failure**. Not rerun. Log kept in the session scratchpad only.
 
 ### 3.4 Owner verification procedure
@@ -360,3 +360,58 @@ Run `47674624042`, attempt 1; head_sha verified `788f6c7aaa384c0067b1be657a84520
 `docs/engineering/RW_B2_OWNER_CHECKLIST.md` (V1–V10) checks the actual rewards screens in a browser, on a fresh fixture-v11 sandbox (`C:\gx-rwb2-sandbox`, port 8802).
 - It does not repeat RW-B1's 83-assertion migration run.
 - The earning path (50 → 257 → 7 points; 2 → 20 → 21 notices) was rehearsed by the implementing agent through the API on a disposable Linux server. The rehearsal is not owner evidence.
+
+## 4. ACC-RW-B2 (owner acceptance, 2026-12-06, Beijing time)
+
+**RW-B2 is accepted at exactly `788f6c7aaa384c0067b1be657a84520b4bb32468`, for continued development of the fictional classroom prototype.**
+
+### 4.1 WIN-RW-B2-EVID (owner-executed and owner-reported)
+
+Executed by the owner. The implementing agent did not execute, observe or independently verify it. The full record is `RW_B2_OWNER_CHECKLIST.md` §4.
+- **Environment:** Windows 11 Pro; Node.js v24.22.3; Git 2.56.1.windows.1; a fresh sandbox `C:\gx-rwb2-sandbox`; loopback port 8802; `npm ci` installed 113 packages with 0 reported vulnerabilities.
+- **Setup note:** the intermediate `git fetch` failed with a network error. The clone already contained the commit, and the detached checkout and SHA check succeeded.
+- **Automated checks on the owner's machine:**
+  - Vitest 146/146 files, **2615/2615** tests, 121.30 s (`npm.cmd test -- --testTimeout=30000`);
+  - typecheck PASS;
+  - production build PASS.
+- **V1–V10: all PASS.** V3 has a documented procedural deviation: the observed values differ from the procedure's expectations, and the observed values stand.
+
+| Check | Procedure expected | Owner observed |
+|---|---|---|
+| V3 | 257 / 257, 20 notices | **260 / 260, 21 notices**. One extra comment was posted before the first clock advance (+3, legitimate), and an extra post by 小林 gave the ninth weekly comment a distinct parent |
+| V4 | 7 / 257, 21 notices | **10 / 260, 22 notices**; every remaining purchase button disabled |
+| V6 | 21 unread → 0 | **22 unread → 0**; balance 10 and growth 260 unchanged |
+
+These values are consistent with the accepted earning rules. They are recorded as observed and do not replace the procedure's expectations. The agent's Linux rehearsal (257/7/21) is separate and is not owner evidence.
+- **Owner statement:** "V10 PASS. All five reset and isolation checks passed. Original installations, earlier sandboxes, databases and backups untouched: yes."
+
+### 4.2 Hosted manual dispatch `47674624042` (independently verified by the owner)
+
+All three jobs checked out `788f6c7`.
+
+| Job | Result |
+|---|---|
+| Linux `146161432272` | PASS: Vitest 2615/2615, Playwright 508/508, audit 0 |
+| Windows smoke `146161432394` | PASS, 46/46 |
+| Windows unit `146161431954` | **FAIL, 2613/2615** (145/146 files, 615.38 s): the ninth hosted Windows failure, with two failed tests (§3.3d) |
+
+### 4.3 The acceptance exception (explicit and narrowly scoped)
+
+- **Scope:** the failed hosted Windows unit gate does not prevent RW-B2 functional acceptance or RW-B3 development.
+- **Supporting evidence:**
+  - the full physical Windows suite passed, as did the physical typecheck and build;
+  - hosted Linux passed;
+  - hosted Windows smoke passed 46/46;
+  - the owner's V1–V10 passed.
+- **What it is not:**
+  - not a green hosted CI result;
+  - not a resolution of the concurrency defects;
+  - not a blanket exception for future checkpoints.
+- **Still gated:** the final merge and controlled deployment remain separately gated. No real public operation is authorized.
+- **Preserved:**
+  - every D-RW-B2 disposition;
+  - CR-012 and CR-013;
+  - L-RW-1…8;
+  - FC-B2-1, N51, L-M8-16 and every other inherited limitation.
+
+The unresolved concurrency findings are consolidated for the eventual merge and deployment decision in `docs/engineering/CONCURRENCY_INVENTORY.md`.

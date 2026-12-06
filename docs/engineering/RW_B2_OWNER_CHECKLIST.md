@@ -151,3 +151,34 @@ Make the browser window narrow (about phone width, or use the browser's device m
 Original installations, earlier sandboxes, databases and backups untouched: ☐ yes ☐ no
 
 **Rehearsal (not owner evidence):** the implementing agent ran the V2–V4 earning path through the same API on a disposable Linux server. Results: 50 and 2 notices; 257, level 1, 20 notices; then 7 and 257 with 21 notices, the coupon available for 90 days. The browser steps are covered by the automated Playwright tests B1–B8. Neither replaces this run.
+
+## 4. Recorded owner evidence (WIN-RW-B2-EVID, 2026-12-06, Beijing time)
+
+Executed and reported by the owner (ACC-RW-B2). It is recorded as observed and kept separate from the rehearsal above.
+
+- **Environment:**
+  - Windows 11 Pro; Node.js v24.22.3; Git 2.56.1.windows.1;
+  - a fresh `C:\gx-rwb2-sandbox`; port 8802;
+  - `npm ci`: 113 packages, 0 reported vulnerabilities.
+- **Commit:** `git rev-parse HEAD` = `788f6c7aaa384c0067b1be657a84520b4bb32468`. The intermediate `git fetch` failed with a network error; the clone already contained the commit, and the detached checkout and SHA check succeeded.
+- **Automated checks:**
+  - typecheck: PASS (`tsc --noEmit`, no errors);
+  - `npm.cmd test -- --testTimeout=30000`: 146/146 files, **2615/2615** tests, Duration 121.30 s;
+  - build: PASS.
+
+| Check | Result | Observations (owner) |
+|---|---|---|
+| V1 | PASS | Initial empty states; both languages |
+| V2 | PASS | 50 points and 50 growth (first post +30, week +20); 2 unread notices |
+| V3 | PASS, with a documented procedural deviation | One comment was posted before advancing the clock a week, earning a further legitimate 3 points. An additional post by 小林 gave the ninth weekly comment a distinct parent. Observed: **balance and growth 260; 21 unread**. Consistent with the accepted earning rules |
+| V4 | PASS | ¥5 coupon for 250 points. Balance **10**, growth **260**, **22** unread; every remaining purchase button disabled |
+| V5 | PASS | All six wallet and suggestion checks |
+| V6 | PASS | Pagination and mark-all-read: unread **22 → 0**; balance 10 and growth 260 unchanged |
+| V7 | PASS | Badge shown, hidden, shown |
+| V8 | PASS | Cross-tab identity isolation |
+| V9 | PASS | All five sections at 375 px, Chinese and English |
+| V10 | PASS | Reset and isolation |
+
+Owner statement: "V10 PASS. All five reset and isolation checks passed. Original installations, earlier sandboxes, databases and backups untouched: yes."
+
+The procedure's expected values (257/7/21) are not replaced by the observed ones, nor the reverse. The sandbox is kept until it is no longer needed.
