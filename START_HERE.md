@@ -1,5 +1,20 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — VI-1 T0 APPROVED (ACC-VI-1-T0, 2026-12-07, Beijing time); STOPPED FOR AUTH-VI-1 IMPLEMENTATION. ACC-RW-B3 RECORDED (below).**
+
+- **T0:** `docs/engineering/VI_1_T0.md`. Visual source of truth: the owner's private handoff package (SHA-256 `d628a600…7ac68`, 40/40 manifest entries verified), kept outside the repository.
+- **Owner dispositions:**
+  - 青助助 / Qingzhuzhu; the demo and fictional-data labels keep their meaning;
+  - native system fonts; **18 px primary body, instructions and inputs (owner override of the delegated 16 px default)**; 16 px secondary; 13 px metadata selectively;
+  - lockup and slogan placement deferred to VI-2; the four accepted tabs, routes and the 430 px frame kept;
+  - the four contrast usage rules approved; the palette is preserved and never silently changed.
+- **Publication blocker:** no artist-derived runtime asset (the approved icon derivatives included) is publicly pushed until the owner confirms the exact attribution and publication permission. No credit is invented.
+- **Baseline:** local HEAD descends from `7889dd1`; application code identical to the accepted `7c05659`. Eleven historical hosted Windows failures preserved.
+- **NOT authorized:**
+  - VI-1 implementation (pending AUTH-VI-1); VI-2–VI-5; mascot or animation integration;
+  - committing the mascot, PSD, Brand Lab or Mascot Studio HTML, or the handoff archive;
+  - accepted-test edits; a push, a merge or any change to `main`; deployment.
+
 **CURRENT STATUS — RW-B3 FORMALLY ACCEPTED (ACC-RW-B3, 2026-12-07, Beijing time), for the fictional classroom prototype. RECORDS RECONSTRUCTED FROM THE OWNER'S EVIDENCE. VISUAL INTEGRATION VI-1 AT T0.**
 
 - **Provenance of this record:** reconstructed in a new session from the owner's explicit evidence of 2026-12-07 (Beijing time). The previous context's own local acceptance and failure-record commits were not reachable from this session. They are **not** recovered here and are not shown to be lost; if they surface, they take precedence where they differ.
