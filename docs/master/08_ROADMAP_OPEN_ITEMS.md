@@ -1,5 +1,28 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — RW-B3 FORMALLY ACCEPTED (ACC-RW-B3, 2026-12-07, Beijing time), for the fictional classroom prototype. RECORDS RECONSTRUCTED FROM THE OWNER'S EVIDENCE. VISUAL INTEGRATION VI-1 AT T0.**
+
+- **Provenance of this record:** reconstructed in a new session from the owner's explicit evidence of 2026-12-07 (Beijing time). The previous context's own local acceptance and failure-record commits were not reachable from this session. They are **not** recovered here and are not shown to be lost; if they surface, they take precedence where they differ.
+- **Accepted:** RW-B3 at exactly `7c05659` (`7c05659f2aa5388c0e74ad09c6702abec7b90e20`); checkpoint `7889dd1` (`7889dd11043ae2b08d65304fb4226a3b5a8bb655`). OD-RW-B3-1…3 and L-RW-B3-1…7 accepted.
+- **Physical Windows evidence (owner-executed and owner-reported; each PASS explicitly confirmed by the owner):**
+  - sandbox `C:\gx-rwb3-present`, exact HEAD `7c05659`;
+  - Vitest 147/147 files, 2635/2635 tests, 110.10 s; typecheck PASS; production build PASS (94 modules, 130 ms);
+  - dataset generation: the exact expected summary;
+  - step 4: 15/15 populated-application checks; step 5: 8/8 rebuild and reset checks; step 6: 6/6 filesystem-isolation checks, including real Windows junction protection; step 7: 4/4 presentation-only label checks. **Total 33/33 manual checks.**
+  - Original installations and earlier sandboxes untouched (owner statement). Not executed or independently verified by the implementing agent.
+- **Eleventh hosted Windows failure** (push CI `47694504147` on `7889dd1`, job `146224300861`):
+  - Windows unit 2634/2635, 146/147 files, 705.86 s. All 20 RW-B3 tests passed.
+  - The sole failure is the accepted `m08-migration.test.ts:232` ("an incoherent fixture-v7 database is refused before any backup"): a **timeout**, 20 811 ms against its unchanged 20 000 ms budget (L-B2-2 class).
+  - Linux Vitest 2635/2635 and Playwright 516/516 passed; Windows smoke skipped on push, as expected.
+  - Recorded: `WINDOWS_CI_STABILIZATION_1.md` §6.3 item 11; `CONCURRENCY_INVENTORY.md`. Not rerun; no budget, worker or database-policy change.
+- **Exception (owner):** a narrowly scoped timing exception, based on the physical Windows evidence, for continued fictional classroom development only. **Not a general CI waiver**, and not authorization for a final merge, deployment or public operation.
+- **Still binding:** all eleven historical hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2 and the M05 (eighth-failure) exception, all open; CR-012 and CR-013; L-RW-1…8; L-RW-B3-1…7; every inherited limitation in the paragraphs below.
+- **INDEPENDENT HUMAN REVIEW NOT PERFORMED — CR-012 OPEN; OPTIONAL FOR THE CLASSROOM REWARDS PROTOTYPE UNDER CR-013 — REQUIRED BEFORE REAL PUBLIC OPERATION.**
+- **NOT authorized:** a final merge or any change to `main`; deployment; public operation; reruns; a standalone documentation push; any access to the owner's Windows installations, databases or backups.
+- **Next:** visual integration under ROADMAP-SEQ-1, starting with the VI-1 T0 (AUTH-VI-1). These records stay local until the next authorized consolidated implementation push.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — RW-B3 CHECKPOINT REVIEW: BOUNDED FINAL CORRECTIONS IMPLEMENTED AND VERIFIED (2026-12-06, Beijing time); PRESENTED FOR ACC-RW-B3; NOT ACCEPTED. ACC-RW-B2 remains valid.**
 
 - **Corrected tested code:** `7c05659` (`7c05659f2aa5388c0e74ad09c6702abec7b90e20`). The earlier RW-B3 code `8017baa` and the checkpoint `232fd4f` stay in the record. Report: `docs/engineering/RW_B3_REPORT.md` §7.

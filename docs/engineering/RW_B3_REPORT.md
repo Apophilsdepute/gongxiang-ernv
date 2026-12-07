@@ -150,3 +150,34 @@ Tests (9 new): the fixed name; malformed, foreign, unrecognized-status and non-o
 ### 7.4 The tenth failure and the part-way test
 
 The new test exceeded its 60 s budget on hosted Windows because it held a partial build (to the third check-in) and a full build. Its **budget is unchanged**. Its design was corrected: the injected refusal now comes at the first proposal (after the reset and the logins), so the test holds one full build like the other build tests (22–28 s on that runner). It still proves the `building` marker, the `serve` refusal, the reset-first rebuild and the `complete` marker. The accepted `m08-migration.test.ts:213` timeout is recorded only (L-B2-2); nothing about it was changed.
+
+## 8. ACC-RW-B3 (2026-12-07, Beijing time)
+
+**Provenance:** this section was reconstructed in a new session from the owner's explicit evidence of 2026-12-07. The previous context's own local acceptance and failure-record commits were not reachable from this session and are not claimed to be recovered. If they surface, they take precedence where they differ.
+
+**Decision:** RW-B3 is accepted at exactly `7c05659` (`7c05659f2aa5388c0e74ad09c6702abec7b90e20`; checkpoint `7889dd1`) for the fictional classroom prototype. OD-RW-B3-1…3 and L-RW-B3-1…7 are accepted.
+
+### 8.1 Physical Windows verification (§4; owner-executed and owner-reported)
+
+| Item | Result |
+|---|---|
+| Sandbox; HEAD | `C:\gx-rwb3-present`; `7c05659f2aa5388c0e74ad09c6702abec7b90e20` |
+| Vitest | 147/147 files, 2635/2635 tests, 110.10 s |
+| Typecheck | PASS |
+| Production build | PASS, 94 modules, 130 ms |
+| Dataset generation (step 3) | the exact expected summary |
+| Step 4, populated states | 15/15 |
+| Step 5, rebuild and ordinary reset | 8/8 |
+| Step 6, directory isolation | 6/6, including real Windows junction protection |
+| Step 7, labels only in presentation mode | 4/4 |
+| **Manual total** | **33/33** |
+
+The owner explicitly confirmed each PASS. Original installations and earlier sandboxes were untouched (owner statement). The implementing agent did not execute or independently verify these steps.
+
+### 8.2 The eleventh hosted Windows failure
+
+Push CI `47694504147` on `7889dd1` (job `146224300861`): Windows unit **2634/2635**, 146/147 files, 705.86 s. All 20 RW-B3 tests passed. The sole failure is the accepted `m08-migration.test.ts:232` ("an incoherent fixture-v7 database is refused before any backup"): a **timeout**, 20 811 ms against its unchanged 20 000 ms budget (L-B2-2 class). Linux Vitest 2635/2635 and Playwright 516/516 passed; Windows smoke was skipped on push, as expected. Not rerun; no budget, worker or database-policy change. Recorded in `WINDOWS_CI_STABILIZATION_1.md` §6.3 item 11.
+
+### 8.3 Exception and what stays binding
+
+The owner accepted a narrowly scoped timing exception for continued fictional classroom development, based on the physical Windows evidence. It is **not** a general CI waiver and authorizes no final merge, deployment or public operation. All eleven hosted Windows failures, FC-B2-1, N51, L-M8-16, L-B2-2, the M05 (eighth-failure) exception, CR-012, CR-013, L-RW-1…8, L-RW-B3-1…7 and all inherited limitations remain open and binding.
