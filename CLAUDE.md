@@ -1,5 +1,30 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — HOSTED CI `48159033740` (PUSH `c0bf0b3..5e3efc6`) FAILED: A VI-2E HEADER-BADGE OVERFLOW ON LINUX AND THE FOURTEENTH HOSTED WINDOWS FAILURE; VI-3 T0 (MASCOT, ANIMATION AND REWARDS INTEGRATION) PRESENTED (`docs/engineering/VI_3_T0.md`); STOPPED FOR AUTH-VI-3 (2026-12-08, Beijing time).**
+
+- **Hosted CI `48159033740`** (push, head `5e3efc6`, attempt 1): **failure.** Not rerun or dispatched.
+  - **linux** (job `147806224260`): audit 0; Vitest 2642/2642 (142.87 s).
+    - Playwright **824/826** (17.8 min): the accepted `m10.spec.ts:252` E8 and the new `vi2e-me.spec.ts:99`, both English mobile, "horizontal overflow 400 > 375".
+    - Diagnosed read-only (`VI_2E_REPORT.md` §10): the VI-2E header status badge does not wrap. It is reproduced with DejaVu Sans (400 px); it is hidden by the local Inter font (375 px).
+    - A genuine VI-2E regression. Not fixed. Proposed one-rule CSS correction: AUTH-VI-2E-FIX-1, for owner decision.
+  - **windows-unit** (job `147806224805`): 2640/2642 (146/148 files, 659.15 s). Two timeouts against explicit 20 000 ms budgets:
+    - the accepted `m08-migration.test.ts:162` (27 312 ms);
+    - the accepted `rw-watermark.test.ts:121` (24 510 ms).
+    - Recorded as the **fourteenth hosted Windows failure** (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 14; L-B2-2 class); the cause is not established.
+  - windows-e2e-smoke: skipped on push.
+- **VI-3 T0:**
+  - inventory: the 18 artist WebPs, 600 × 617 RGBA, hashes verified; the v0.3 studio rig, with layers, pivots, durations, motion, poses and accents; the motion sheet; BRAND_LOCK usage rules;
+  - missing assets: no wardrobe artwork for any of the six cosmetics; the pivots are studio estimates;
+  - a Canvas 2D runtime ported line by line from the studio, with no dependency, and static originals under reduced motion;
+  - the 8-animation mapping; the placement and exclusion matrix; rewards and wardrobe proposals; contracts and invariants;
+  - allowlists VI-3A…D; verification; the ACC-VI-3A-VISUAL gate; owner decisions D-VI-3-1…9.
+- **Local, not pushed:** the T0 and CI-record commit. No asset is copied into the repository.
+- **Still binding:** OD-VI-ASSETS closed; VI5-2D-1…5; VI5-2E-1…6; the fourteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** AUTH-VI-2E-FIX-1 (the badge correction); VI-3 implementation or asset publication; VI-4, VI-4R and VI-5; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** AUTH-VI-3 and a decision on AUTH-VI-2E-FIX-1 (separate owner decisions).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2E ACCEPTED (ACC-VI-2E, 2026-12-08, Beijing time); ONE CONSOLIDATED PUSH AUTHORIZED; VI-3 T0 (MASCOT, ANIMATION AND REWARDS INTEGRATION) AUTHORIZED (AUTH-VI-3-T0).**
 
 - **ACC-VI-2E:** accepted for the fictional classroom prototype.

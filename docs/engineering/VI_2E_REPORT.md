@@ -241,3 +241,37 @@ OD-VI-ASSETS stays closed.
 - Expected: Vitest 2642, Playwright 826, audit 0. Normal hosted CI runs once.
 - No rerun, dispatch, timeout, worker or database-policy change; no merge or deployment.
 - The result is recorded in `VI_3_T0.md` §1.
+
+## 10. Hosted CI after acceptance — run `48159033740` (2026-12-08, Beijing time)
+
+The one authorized consolidated push (`c0bf0b3..5e3efc6`) ran normal hosted CI once (push, head `5e3efc6`, attempt 1). **Result: failure.** It is recorded as it is; there was no rerun or dispatch and no change to timeouts, workers or the database policy.
+
+- **linux** (job `147806224260`): failure.
+  - audit 0; typecheck and build pass; Vitest **2642/2642** (148 files, 142.87 s).
+  - Playwright **824/826** (17.8 min). The two failures are English mobile tests, both from the shared `expectNoOverflow` check, "horizontal overflow 400 > 375":
+    - the accepted `m10.spec.ts:252` E8 (the restricted 小陈 on 我的);
+    - the new `vi2e-me.spec.ts:99` (the restricted 小周 on 我的).
+- **windows-unit** (job `147806224805`): failure, 2640/2642. These are two timeouts in accepted server tests; they are recorded as the fourteenth hosted Windows failure (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 14) and are unrelated to the client.
+- **windows-e2e-smoke:** skipped on push.
+
+### 10.1 Diagnosis of the Linux overflow (read-only; nothing changed)
+
+- **Cause: a genuine VI-2E layout defect, which depends on the font.**
+  - In the VI-2E profile header, the status badge (`vi2e-status`, class `badge warn`) keeps the global badge's no-wrap behaviour.
+  - With the English served status "Account restricted (simulated)", it needs 279 px. Next to the avatar, that pushes the page to 400 px at 375 px.
+- **Reproduction:** on a throwaway server (port 8824) the result depends on the forced font:
+
+  | Forced font | Page width at 375 px | Notes |
+  |---|---|---|
+  | **DejaVu Sans** (the probable fallback on the hosted Ubuntu runner) | **400** | the only element past 375 px is the badge |
+  | Liberation Sans | 375 | |
+  | the local default (Inter) | 375 | |
+
+- **Why the local runs missed it:** the 826/826 local evidence and the screenshots used this container's default sans-serif (Inter), which is narrower. The earlier accepted E8 passed on hosted CI before VI-2E (`48143446158`). So this is a VI-2E regression that the local font environment hid. The local evidence is kept as recorded.
+- **Not fixed.** VI-2E is accepted, and no further VI-2E implementation is authorized.
+- **Proposed correction, for a separate owner decision (AUTH-VI-2E-FIX-1):**
+  - one scoped CSS rule in `styles.css`: `.vi2e-head .badge { white-space: normal; max-width: 100%; }`, which lets the badge wrap inside the header text column;
+  - plus a narrow-font check in the new spec (forcing DejaVu Sans on the restricted header);
+  - verified with the focused specs and the accepted E8;
+  - no accepted test changed.
+- **Verification-method finding:** overflow checks that depend on local fonts can pass where hosted fonts fail. A later VI batch could add a forced-wide-font overflow pass to its own new tests (proposal only).

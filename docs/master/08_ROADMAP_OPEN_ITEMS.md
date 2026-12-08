@@ -1,5 +1,7 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — HOSTED CI `48159033740` FAILED (A VI-2E HEADER-BADGE OVERFLOW ON LINUX; THE FOURTEENTH HOSTED WINDOWS FAILURE); VI-3 T0 PRESENTED (`docs/engineering/VI_3_T0.md`); STOPPED FOR AUTH-VI-3 (2026-12-08, Beijing time).** Details: `VI_2E_REPORT.md` §10; `WINDOWS_CI_STABILIZATION_1.md` §6.3 item 14. Not authorized: AUTH-VI-2E-FIX-1, VI-3 implementation, a further push, reruns, a merge, deployment.
+
 **CURRENT STATUS — VI-2E ACCEPTED (ACC-VI-2E, 2026-12-08, Beijing time); ONE CONSOLIDATED PUSH AUTHORIZED; VI-3 T0 (MASCOT, ANIMATION AND REWARDS INTEGRATION) AUTHORIZED (AUTH-VI-3-T0).**
 
 - **ACC-VI-2E:** accepted for the fictional classroom prototype.
