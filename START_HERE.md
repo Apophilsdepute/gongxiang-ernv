@@ -1,5 +1,26 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — VI-2D ACCEPTED (ACC-VI-2D, 2026-12-08, Beijing time); ONE CONSOLIDATED PUSH AUTHORIZED; VI-2E T0 (PERSONAL DASHBOARD AND SECONDARY SCREENS) AUTHORIZED (AUTH-VI-2E-T0).**
+
+- **ACC-VI-2D:** accepted for the fictional classroom prototype.
+  - Commits preserved: `4e89284` (T0), `82bcc8e` (Group 1), `3e09147` (Group 2), `3d94a7f` (report and screenshots), `6af4ea1` (supplementary visual evidence).
+  - The visual review is complete. Approved: the ordinary order, negotiation, booking and visit interfaces, and the pending-payment, pending-acceptance, uncertain-outcome, family-manager and emergency-warning screenshots.
+  - D-VI-2D-R1 and R2 stay approved. Functional, financial, consent and safety contracts preserved.
+  - No further VI-2D implementation or local regression cycle.
+- **VI-5 visual QA items** VI5-2D-1…5 (`VI_2D_REPORT.md` §9.1; `08_ROADMAP_OPEN_ITEMS.md` §8.9): reviewed before the final classroom release. They are not authorization, and none may change actions, confirmations, transitions or authorization.
+- **Evidence preserved:**
+  - Vitest 2642/2642; Playwright 790/790; focused 338/338 and 248/248; the 50 new browser tests;
+  - the eight initial focused failures and their corrections; the screenshot-only method;
+  - the thirteen hosted Windows failures and every unresolved concurrency finding.
+- OD-VI-ASSETS stays closed. This is not a general CI waiver or a final-release approval.
+- **Consolidated push (authorized once):** the five commits plus this record. Normal hosted CI once; expected Vitest 2642, Playwright 790, audit 0. No rerun, dispatch, timeout, worker or database-policy change; no merge or deployment.
+- **AUTH-VI-2E-T0:** a T0 for the personal dashboard and secondary screens (DESIGN-007F with the approved brand). No implementation.
+- **Still binding:** FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** VI-2E implementation; VI-3–VI-5 and VI-4R; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** the hosted CI result, the VI-2E T0, then AUTH-VI-2E.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — ACC-VI-2D-T0 AND AUTH-VI-2D GRANTED; VI-2D ORDERS, NEGOTIATIONS AND BOOKINGS IMPLEMENTED AND VERIFIED LOCALLY (2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-2D; NOT ACCEPTED.**
 
 - **Owner decisions applied:**

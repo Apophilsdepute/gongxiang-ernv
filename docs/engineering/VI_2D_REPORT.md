@@ -147,3 +147,47 @@ The corrected tests passed 8/8, then passed within the focused and full runs.
 
 - The existing contact sheets for owner review: `vi2d-screenshots/contact/after-mobile-zh.png` and `after-desktop-en.png` (and the `before-*` sheets).
 - **Not authorized:** a push; VI-2E; a merge; deployment. **STOP for ACC-VI-2D.**
+
+## 9. ACC-VI-2D — formal acceptance (owner, 2026-12-08, Beijing time)
+
+- **VI-2D is accepted** for the fictional classroom prototype.
+- **Commits preserved:**
+  - `4e89284`: T0;
+  - `82bcc8e`: Group 1, orders and negotiations;
+  - `3e09147`: Group 2, bookings and the visit;
+  - `3d94a7f`: report and screenshots;
+  - `6af4ea1`: supplementary visual evidence.
+- **Visual review:** complete. Approved:
+  - the ordinary order, negotiation, booking and visit interfaces;
+  - the supplementary screenshots: pending payment, pending acceptance, uncertain outcome, family manager without the consent action, and the emergency warning.
+- D-VI-2D-R1 and D-VI-2D-R2 stay approved.
+- Every functional, financial, consent and safety contract is preserved.
+- No further VI-2D implementation and no further local regression cycle.
+
+### 9.1 Deferred VI-5 visual QA items
+
+These are not implementation authorization. They must be reviewed before the final classroom release. None of them may change action availability, confirmation mechanisms, state transitions or authorization.
+
+| # | Item |
+|---|---|
+| VI5-2D-1 | Replace completion-style icons beside incomplete payment or consent conditions, which could mislead, with neutral status icons |
+| VI5-2D-2 | Assess explicit processing feedback while a simulated payment is pending |
+| VI5-2D-3 | Distinguish uncertain-outcome notices visually from positive confirmation notices |
+| VI5-2D-4 | Assess how reachable and prominent the safety and emergency actions are on long booking pages |
+| VI5-2D-5 | Reconsider the operator-specific order of the consent and administrative controls (with D-VI-2D-R1) |
+
+### 9.2 Evidence preserved
+
+- Vitest 2642/2642; Playwright 790/790; focused runs 338/338 and 248/248; all 50 new browser tests.
+- The eight initial focused-test failures and their corrections (§5).
+- The screenshot-only method used for the review evidence (§8).
+- The thirteen historical hosted Windows failures and every unresolved concurrency finding.
+- OD-VI-ASSETS stays closed. This acceptance is not a general CI waiver or a final-release approval.
+
+### 9.3 Consolidated push (authorized once)
+
+- The five local commits above plus this acceptance record, in one push on `claude/nice-wright-j9l9zl`.
+- Checks before the push: ancestry, the changed-file inventory and a clean tree.
+- Expected: Vitest 2642, Playwright 790, audit 0. Normal hosted CI once.
+- No rerun, dispatch, timeout, worker or database-policy change; no merge or deployment.
+- The result is recorded in `VI_2E_T0.md` §1.
