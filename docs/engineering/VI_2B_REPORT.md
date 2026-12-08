@@ -112,3 +112,34 @@ A bounded correction would be confined to `Discover.tsx` / `styles.css` (for exa
 ## 10. Roadmap note
 
 VI-4R (responsive desktop and tablet integration) is recorded as a planned batch after VI-4 and before VI-5 (`docs/master/08_ROADMAP_OPEN_ITEMS.md` §8.8). It is not authorized and needs its own T0.
+
+## 11. AUTH-VI-2B-FIX-1: category-chip keyboard focus (2026-12-08)
+
+Corrects the §9 finding. Committed separately and locally; `c4e5e9e` and `2120bef` preserved; not pushed.
+
+**Change (allowlist: `Discover.tsx`, `styles.css`, one new test, these records):**
+
+- `Discover.tsx`: `revealFocusedChip`, on each chip's focus (category and activity rows share `CategoryChips`):
+  - acts only when the chip matches `:focus-visible`, so pointer and touch focus never move a chip under the finger;
+  - computes the distance from the chip to the row's padded box and scrolls **only the row** (`row.scrollTo`), never the page and never vertically; a chip wider than the row is aligned to its start;
+  - `behavior: 'auto'` under `prefers-reduced-motion: reduce`, otherwise `'smooth'`;
+  - no state change: focus selects nothing and sends nothing; Enter and click still call the same setter.
+- `styles.css`: `.chip-row .filter-chip:focus-visible { outline-offset: 1px; }`. The global 3 px ring with a 2 px offset reached 5 px past the chip and the row's 4 px padding clipped 1 px of it; with a 1 px offset the whole ring fits. No other visual change.
+
+**Test:** `tests/e2e/vi2b-chip-focus.spec.ts`, 3 tests × zh/en × mobile (375 px) / desktop = 12:
+
+1. Tab through all seven chips and Shift+Tab back: each focused chip and its whole ring inside the row, the ring drawn, `aria-pressed` unchanged, no discovery request, page `scrollX` 0 and `scrollY` unchanged, no page overflow; then Enter on the last chip selects it and sends the `category=errand` request.
+2. Reduced motion: each focused chip is fully visible immediately after the key press (no waiting).
+3. Touch (`hasTouch`): real touch-event swipes scroll the row to its end, a touch tap selects the last chip and sends its request, and the page does not move.
+
+**Detection:**
+
+| Code | Keyboard tests (8) | Touch tests (4) |
+|---|---|---|
+| `2120bef` (original) | 8 failed (first failure at chat: the 1 px ring clip) | 4 passed |
+| Ring change only | mobile: 4 failed, at park_walk (zh) and mahjong (en), the §9 horizontal defect | 2 passed (mobile) |
+| Correction | 8 passed | 4 passed |
+
+**Verification (local):** typecheck, build and `npm audit` 0. Focused Playwright **306/306**: `vi2b-chip-focus` (12), `vi2b-discovery` (64), `vi1-foundation`, `m04`, `m05`, `demo` and `vi2a-community` (the discovery, focus-ring and shell suites). No full Vitest or Playwright run (not required for this bounded correction); full hosted verification remains part of the next authorized consolidated push. No accepted test edited; no server, store, schema, fixture, dependency or CI change.
+
+Limits: checked in headless Chromium only; other browsers, real devices and assistive technology remain with VI-5.

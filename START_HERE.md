@@ -1,5 +1,16 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — AUTH-VI-2B-FIX-1 (CATEGORY-CHIP KEYBOARD FOCUS) IMPLEMENTED AND VERIFIED LOCALLY (2026-12-08, Beijing time); COMMITTED SEPARATELY, LOCALLY, NOT PUSHED; `c4e5e9e` AND `2120bef` PRESERVED; ACC-VI-2B PENDING.**
+
+- **Correction:** the local commit that adds this paragraph. `Discover.tsx`: a chip that receives keyboard focus (`:focus-visible`) is scrolled fully inside its row, inside the row's padding; only the row scrolls; nothing is selected; pointer and touch focus are left alone; instant under reduced motion. `styles.css`: the chip focus ring offset is 1 px, so the 3 px ring fits inside the row's 4 px padding (the 2 px offset had clipped it by 1 px). Report `VI_2B_REPORT.md` §11.
+- **New test:** `tests/e2e/vi2b-chip-focus.spec.ts`, 3 tests × zh/en × mobile/desktop = 12 (Tab and Shift+Tab with full visibility of the chip and its ring, no selection or request on focus, no page scroll, Enter selects; reduced motion; a real touch swipe and a tap).
+- **Detection:** on `2120bef` the 8 keyboard tests fail (first at 聊天陪伴 / chat, the 1 px ring clip); with the ring change alone they still fail at 公园散步 / park_walk (zh) and mahjong (en), the §9 defect; with the correction 12/12 pass. The 4 touch tests pass before and after.
+- **Evidence (local):** typecheck, build and audit 0; focused Playwright 306/306 (the new spec, `vi2b-discovery`, `vi1-foundation`, `m04`, `m05`, `demo`, `vi2a-community`). No full suite run (not required for this correction); full hosted verification stays with the next authorized consolidated push. No accepted test edited.
+- **NOT authorized:** a push; VI-2C or other screen families; VI-3–VI-5 and VI-4R; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-2B (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2B PRELIMINARY ENGINEERING REVIEW RECORDED (2026-12-08, Beijing time); IMPLEMENTATION `c4e5e9e` PRESERVED EXACTLY; COMMITTED LOCALLY, NOT PUSHED; ACC-VI-2B PENDING; VI-4R RECORDED AS A PLANNED BATCH (NOT AUTHORIZED).**
 
 - **Preserved exactly:** implementation `c4e5e9e` (`c4e5e9e70cd024b0aa0a858f8addfb714a1fd683`); no application or test change since.

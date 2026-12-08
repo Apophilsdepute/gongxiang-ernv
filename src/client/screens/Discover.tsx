@@ -132,12 +132,33 @@ function listProblem(t: (k: MessageKey) => string, status: number | null): strin
  * sets exactly the same filter field as the matching select (one shared state), so both send the same request
  * and every other active filter is kept.
  */
+/**
+ * AUTH-VI-2B-FIX-1: a chip that receives keyboard focus is brought fully inside its horizontally scrolling row,
+ * inside the row's padding so the focus ring stays visible. Only the row scrolls (never the page, never
+ * vertically); nothing is selected; pointer and touch focus are left alone (a tap must not move the chip under
+ * the finger); the scroll is instant under reduced motion.
+ */
+function revealFocusedChip(e: FocusEvent) {
+  const chip = e.currentTarget as HTMLElement;
+  const row = chip.parentElement;
+  if (!row || !chip.matches(':focus-visible')) return;
+  const pad = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+  const a = chip.getBoundingClientRect();
+  const q = row.getBoundingClientRect();
+  let delta = 0;
+  if (a.left < q.left + pad || a.width > q.width - 2 * pad) delta = a.left - (q.left + pad);
+  else if (a.right > q.right - pad) delta = a.right - (q.right - pad);
+  if (delta === 0) return;
+  const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  row.scrollTo({ left: row.scrollLeft + delta, behavior: reduce ? 'auto' : 'smooth' });
+}
+
 function CategoryChips({ value, values, onChange, label, testId }: { value: string; values: readonly string[]; onChange: (v: string) => void; label: string; testId: string }) {
   const { t } = useI18n();
   return (
     <div class="chip-row" role="group" aria-label={label} data-testid={testId}>
       {['', ...values].map((v) => (
-        <button key={v || 'all'} type="button" class={v === value ? 'filter-chip selected' : 'filter-chip'} aria-pressed={v === value} data-value={v} onClick={() => onChange(v)}>
+        <button key={v || 'all'} type="button" class={v === value ? 'filter-chip selected' : 'filter-chip'} aria-pressed={v === value} data-value={v} onClick={() => onChange(v)} onFocus={revealFocusedChip}>
           {v !== '' && <Icon name={categoryIcon(v)} size={18} />}
           <span>{v === '' ? t('vi2b.chips.all') : codeLabel(t, 'category', v)}</span>
         </button>

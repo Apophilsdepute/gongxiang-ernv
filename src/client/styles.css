@@ -754,6 +754,9 @@ a.sheet-option:hover { background: var(--qzz-mist); }
   cursor: pointer;
   transition: background-color var(--motion) var(--ease), border-color var(--motion) var(--ease), color var(--motion) var(--ease);
 }
+/* AUTH-VI-2B-FIX-1: the 3px ring with a 1px offset fits inside the row's 4px padding, so the scrolling row
+   never clips it. */
+.chip-row .filter-chip:focus-visible { outline-offset: 1px; }
 .filter-chip .icon { color: var(--brand); }
 .filter-chip.selected { border-color: var(--brand); background: var(--brand); color: var(--on-action); font-weight: 700; }
 .filter-chip.selected .icon { color: var(--on-action); }
