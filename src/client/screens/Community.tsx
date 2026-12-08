@@ -136,12 +136,17 @@ export function Community({ session }: ScreenProps) {
   const { live, items, more } = usePaged<PostCard>(`/api/community/feed?filter=${mode === 'guest' ? 'all' : filter}`, mode);
   return (
     <>
-      {/* VI-2A: the community hero carries the approved slogan 两代一带 and the unchanged simulation label. */}
+      {/* VI-2A: the community hero carries the official slogan 两代一带 (in both languages), its approved English
+          rendering in English, and the unchanged simulation label. */}
       <section class="community-hero" data-testid="community-hero">
         <p class="hero-slogan" lang="zh-CN">
           {translate('zh-CN', 'vi2a.hero.slogan')}
         </p>
-        {locale === 'en' && <p class="hero-slogan-sub">{t('vi2a.hero.slogan')}</p>}
+        {locale === 'en' && (
+          <p class="hero-slogan-sub" data-testid="hero-slogan-en">
+            {t('vi2a.hero.slogan')}
+          </p>
+        )}
         <p class="hero-welcome">{t('vi2a.hero.welcome')}</p>
         <p class="sim-badge" data-testid="community-label">
           {t('m9.label')}

@@ -644,7 +644,7 @@ a.sheet-option:hover { background: var(--qzz-mist); }
 }
 .community-hero p { margin: 0; }
 .hero-slogan { font-size: var(--fs-section); font-weight: 700; line-height: 1.25; color: var(--brand-dark); letter-spacing: 0.08em; }
-.hero-slogan-sub { font-size: var(--fs-secondary); color: var(--brand-dark); font-style: italic; }
+.hero-slogan-sub { font-size: var(--fs-secondary); font-weight: 600; color: var(--brand-dark); }
 .hero-welcome { margin-top: var(--space-1) !important; color: var(--text); font-size: var(--fs-secondary); }
 .community-hero .sim-badge { margin: var(--space-3) 0 0 !important; }
 

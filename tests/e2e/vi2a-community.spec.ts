@@ -268,6 +268,8 @@ for (const lang of LANGS) {
       await expect(page.locator('.nav-brand [aria-hidden="true"]')).toHaveText(T(lang, 'vi2a.brand'));
       const hero = page.getByTestId('community-hero');
       await expect(hero.locator('[lang="zh-CN"]')).toHaveText('两代一带');
+      if (lang === 'en') await expect(hero.getByTestId('hero-slogan-en')).toHaveText('Two generations, one bond.');
+      else await expect(hero.getByTestId('hero-slogan-en')).toHaveCount(0);
       await expect(hero.getByTestId('community-label')).toHaveText(T(lang, 'm9.label'));
       const card = postCard(page, P.chenPark);
       await expect(card.locator('img')).toHaveCount(1);
@@ -298,6 +300,57 @@ for (const lang of LANGS) {
       expect(s.y + s.height).toBeLessThanOrEqual(bar.y + 1);
       expect(last.y + last.height).toBeLessThanOrEqual(s.y + 1);
       await noOverflow(page);
+    });
+
+    test('an ordinary (non-operator) persona session never shows the operator strip on any tab', async ({ page, baseURL }) => {
+      // A persona can act only through an operator session in this prototype, so the ordinary-user case is
+      // exercised by answering the session read as a persona without operator rights (client visibility only).
+      await actAs(page, baseURL!, 'p-wang');
+      await page.route('**/api/session', async (route) => {
+        const res = await route.fetch();
+        const body = { ...(await res.json()), operator: false };
+        await route.fulfill({ response: res, json: body });
+      });
+      for (const r of ['community', 'discover', 'messages', 'me', `post/${P.chenPark}`, 'compose']) {
+        await page.goto(url(lang, r));
+        await expect(page.locator('.tab-bar')).toBeVisible();
+        await expect(page.locator('.floating-ops')).toHaveCount(0);
+      }
+    });
+
+    test('with a viewport-shrinking on-screen keyboard, focused fields and every composer control stay reachable', async ({ page, baseURL }) => {
+      // Worst case: a browser that shrinks the layout viewport for the keyboard (375 × 460 ≈ an 812 px phone with
+      // a 350 px keyboard), as an operator so the strip is docked too.
+      await page.setViewportSize({ width: 375, height: 460 });
+      await actAs(page, baseURL!, 'p-community');
+      const uncovered = (testId: string) =>
+        page.getByTestId(testId).first().evaluate((el) => {
+          el.scrollIntoView({ block: 'center' });
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 20));
+          return hit !== null && (el === hit || el.contains(hit) || hit.contains(el));
+        });
+      const focusedVisible = (testId: string) =>
+        page.getByTestId(testId).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const dock = document.querySelector('.bottom-dock')!.getBoundingClientRect();
+          const banner = document.querySelector('.demo-banner')!.getBoundingClientRect();
+          return { top: r.top, bottomVisible: Math.min(r.bottom, dock.top) - Math.max(r.top, banner.bottom), dockTop: dock.top };
+        });
+      await page.goto(url(lang, 'compose'));
+      await page.getByTestId('compose-text').focus();
+      const c = await focusedVisible('compose-text');
+      expect(c.bottomVisible, `compose text area visible above the dock (${JSON.stringify(c)})`).toBeGreaterThanOrEqual(48);
+      for (const id of ['compose-text', 'media-choice', 'compose-submit']) expect(await uncovered(id), id).toBe(true);
+      await page.goto(url(lang, `post/${P.chenPark}`));
+      await page.getByTestId('comment-text').focus();
+      const k = await focusedVisible('comment-text');
+      expect(k.bottomVisible, `comment text area visible above the dock (${JSON.stringify(k)})`).toBeGreaterThanOrEqual(48);
+      for (const id of ['comment-text', 'comment-send', 'post-like', 'post-report']) expect(await uncovered(id), id).toBe(true);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const last = (await page.locator('main.content > *').last().boundingBox())!;
+      const dock = (await page.locator('.bottom-dock').boundingBox())!;
+      expect(last.y + last.height).toBeLessThanOrEqual(dock.y + 1);
     });
 
     test('the operator strip is operator-only and hidden on console screens', async ({ page, baseURL }) => {

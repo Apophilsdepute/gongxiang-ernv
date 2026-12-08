@@ -3171,7 +3171,7 @@ const en: Dictionary = {
   "vi2a.sheet.noRequester": "This persona can't create companionship requests.",
   "vi2a.sheet.unavailable": "Posting options can't be loaded right now; please try again.",
   "vi2a.sheet.close": "Close",
-  "vi2a.hero.slogan": "Liǎng dài yí dài",
+  "vi2a.hero.slogan": "Two generations, one bond.",
   "vi2a.hero.welcome": "Companionship starts today.",
   "vi2a.notice.published": "Published.",
   "vi2a.notice.submitted": "Submitted and held for review.",
