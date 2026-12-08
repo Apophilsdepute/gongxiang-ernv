@@ -1,5 +1,24 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — CONSOLIDATED PUSH DONE (`24462bf..536966d`); HOSTED CI `48075738115` FAILED IN WINDOWS-UNIT ONLY (THE THIRTEENTH HOSTED WINDOWS FAILURE, A TIMEOUT); VI-2C T0 (MESSAGING AND NOTIFICATIONS) PRESENTED (`docs/engineering/VI_2C_T0.md`); STOPPED FOR AUTH-VI-2C (2026-12-08, Beijing time).**
+
+- **Push (the one authorized):** `66150f5`, `6ea7684`, `c4e5e9e`, `2120bef`, `8080f94`, `536966d` on `claude/nice-wright-j9l9zl`. Checked before pushing: ancestry, a clean tree, and the changed-file inventory (no server, store, domain, schema, fixture, package or CI file).
+- **Hosted CI `48075738115`** (push, head `536966d`, attempt 1): **failure.**
+  - linux (job `147510112757`): **success**. Audit 0; Vitest 2642/2642 (148 files, 143.67 s); Playwright **688/688** (676 + 12), 15.9 min.
+  - windows-unit (job `147510111981`): **failure**, 2641/2642 (147/148 files), 893.97 s. The sole failure is the accepted RW-B3 `rw-b3-presentation.test.ts:125` (in-place rebuild): a **timeout**, 64 351 ms against its unchanged 60 000 ms budget. No functional assertion failed.
+  - windows-e2e-smoke: skipped on push.
+  - Recorded as the **thirteenth hosted Windows failure** (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 13; `CONCURRENCY_INVENTORY.md`; L-B2-2 class); the cause is not established.
+  - No rerun, dispatch, budget, worker or database-policy change. Disposition is the owner's.
+- **VI-2C T0:** inventory, layouts, existing contracts, micro-interaction placement, the exact allowlist and verification criteria; owner decisions O1–O5.
+  - `Design_Reference_v0.7.html` was not available in this session (O1).
+  - Nothing from the historical reference is reused.
+- **Local, not pushed:** the T0 commit that adds this paragraph. A further push is not authorized.
+- **Still binding:** OD-VI-ASSETS closed; the thirteen hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; no general CI waiver; every agreement below.
+- **NOT authorized:** VI-2C implementation; VI-3–VI-5 and VI-4R; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** AUTH-VI-2C (a separate owner decision) and a disposition of the thirteenth failure.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2B ACCEPTED (ACC-VI-2B, at `c4e5e9e`); KEYBOARD CORRECTION ACCEPTED (ACC-VI-2B-FIX-1, at `8080f94`); ONE CONSOLIDATED PUSH AUTHORIZED; VI-2C T0 (MESSAGING AND NOTIFICATIONS) AUTHORIZED (AUTH-VI-2C-T0, 2026-12-08, Beijing time).**
 
 - **ACC-VI-2B:** accepted at `c4e5e9e` (`c4e5e9e70cd024b0aa0a858f8addfb714a1fd683`); the visual review is complete. Preserved decisions: horizontal category scrolling; the full eligibility badge on profiles and the short mark on cards; district-map refinement deferred to VI-5. Evidence preserved: Vitest 2642/2642; Playwright 676/676; the 64 new tests; 4/4 mutation detections; the 11 focused failures and their corrections.
