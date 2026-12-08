@@ -6,6 +6,7 @@
 // - GET /api/me/enforcement carries no `viewer`, so the screen also reads the viewer-bearing
 //   GET /api/appeals/eligible: an appeal is offered only once the client identity is established for this
 //   account (the M08/M09 generation and viewer binding), never on an unverified identity.
+import { Icon } from '../components/Icon.tsx';
 import { useI18n } from '../i18n.ts';
 import { useLive } from '../live.ts';
 import { codeKey, type OwnEnforcement, useM10 } from '../m10.ts';
@@ -26,7 +27,9 @@ export function RestrictionBanner({ data }: { data: OwnEnforcement | null }) {
   const indefinite = active.some((a) => a.ends_at === null);
   const latest = ends.sort().at(-1);
   return (
-    <div class="notice warn" role="status" data-testid="restriction-banner">
+    <div class="notice warn vi2e-banner" role="status" data-testid="restriction-banner">
+      {/* VI-2E: a restrained, static icon; the text and link are unchanged. */}
+      <Icon name="shield" size={22} class="vi2e-banner-icon" />
       <strong>{t('m10.enf.banner')}</strong>{' '}
       <span>{indefinite ? t('m10.enf.untilReview') : latest ? t('m10.enf.until', { at: beijingTime(latest) }) : ''}</span>{' '}
       <a href="#/enforcement" data-testid="restriction-banner-link">
@@ -53,7 +56,12 @@ export function Enforcement(_: ScreenProps) {
     <>
       <RestrictionBanner data={d} />
       <div class="card" data-testid="enf-status" data-status={d.status}>
-        <h2>{t(d.status === 'restricted' ? 'm10.enf.restricted' : 'm10.enf.active')}</h2>
+        <h2 class="vi2e-card-title">
+          <span class="vi2e-icon" aria-hidden="true">
+            <Icon name="shield" size={22} />
+          </span>
+          {t(d.status === 'restricted' ? 'm10.enf.restricted' : 'm10.enf.active')}
+        </h2>
         <p class="muted">{t(d.status === 'restricted' ? 'm10.enf.restrictedHint' : 'm10.enf.activeHint')}</p>
         <a href="#/policy" data-testid="enf-policy">
           {t('m10.policy.link')}

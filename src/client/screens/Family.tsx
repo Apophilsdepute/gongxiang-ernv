@@ -7,6 +7,8 @@ import { useI18n } from '../i18n.ts';
 import { useLive } from '../live.ts';
 import { authLabelKey, relationKey } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
+import { Icon } from '../components/Icon.tsx';
+import { Fact } from './orderViews.tsx';
 
 type RecipientDetail = {
   id: string;
@@ -53,26 +55,39 @@ export function Family({ recipientId, refreshSession }: ScreenProps & { recipien
           {t('error.offline')}
         </p>
       )}
+      {/* VI-2E: the same served fields as facts (icon, label, value); nothing added or derived. */}
       <div class="card" data-testid="family-detail">
-        <p class="sim-badge">{t('sim.badge')}</p>
-        <div class="row">
-          <span>{t('family.recipient')}</span>
-          <strong>
+        <div class="vi2d-head">
+          <span class="vi2e-avatar small" aria-hidden="true">
+            {[...r.display_name][0] ?? ''}
+          </span>
+          <span class="vi2d-head-text">
+            <h2>{r.display_name}</h2>
+            <span class="vi2d-head-meta">
+              <span class="sim-badge">{t('sim.badge')}</span>
+            </span>
+          </span>
+        </div>
+        <div class="vi2d-facts" role="group" aria-label={t('vi2e.family.facts')}>
+          <Fact icon="person" label={t('family.recipient')}>
             {r.display_name} ({t(r.has_account ? 'rcp.hasAccount' : 'rcp.noAccount')})
-          </strong>
-        </div>
-        <div class="row">
-          <span>{t('family.manager')}</span>
-          <strong>{r.manager_display_name ?? t('ops.none')}</strong>
-        </div>
-        <div class="row">
-          <span>{t('family.area')}</span>
-          <strong>{r.approx_area}</strong>
+          </Fact>
+          <Fact icon="people" label={t('family.manager')}>
+            {r.manager_display_name ?? t('ops.none')}
+          </Fact>
+          <Fact icon="pin" label={t('family.area')}>
+            {r.approx_area}
+          </Fact>
         </div>
         <p class="muted">{t(relationKey(r.relation))}</p>
       </div>
-      <div class="card">
-        <h2>{t('family.auth')}</h2>
+      <div class="card vi2e-auth">
+        <h2 class="vi2e-card-title">
+          <span class="vi2e-icon" aria-hidden="true">
+            <Icon name="shield" size={22} />
+          </span>
+          {t('family.auth')}
+        </h2>
         <p data-testid="auth-label">{t(authLabelKey(r.authorization_label))}</p>
         <p>{t(r.can_act ? 'rcp.canAct' : 'rcp.cannotAct')}</p>
       </div>

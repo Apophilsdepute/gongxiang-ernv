@@ -32,6 +32,11 @@ const PATHS = {
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
   people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6 9c.6-3.1 3-5 6-5s5.4 1.9 6 5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 15c1.8.6 3 2.4 3.4 5',
   inbox: 'M4 13h4.5l1.5 2.5h4l1.5-2.5H20M6 5h12l2 8v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6z',
+  // VI-2E (AUTH-VI-2E): personal-dashboard icons, same drawing rules.
+  gift: 'M4 9h16v4H4zM5.5 13H18.5v7H5.5zM12 9v11M12 9C10.5 6 7 5.5 7 7.5S10 9 12 9zm0 0c1.5-3 5-3.5 5-1.5S14 9 12 9z',
+  shield: 'M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z',
+  image: 'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17.5M15.5 9.5h.01',
+  repeat: 'M5 11V9a2 2 0 0 1 2-2h11M15 4l3 3-3 3M19 13v2a2 2 0 0 1-2 2H6M9 20l-3-3 3-3',
 } as const;
 
 export type IconName = keyof typeof PATHS;

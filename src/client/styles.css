@@ -1126,3 +1126,114 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
 .vi2d-visit .vi2d-actions { margin-bottom: 0; }
 .vi2d-safety { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); }
 .vi2d-safety .sub-title { margin-top: 0; }
+
+/* ============================================================================================
+   VI-2E (AUTH-VI-2E): 我的 — identity header, rewards entry, grouped shortcuts and secondary screens.
+   18 px primary text, 48 px targets, the 430 px frame; warm surfaces from the approved tokens only.
+   ============================================================================================ */
+.vi2e-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  background: linear-gradient(135deg, var(--qzz-mist), var(--qzz-paper) 70%);
+  border: 1px solid var(--qzz-soft);
+}
+.vi2e-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: var(--fs-hero);
+  font-weight: 700;
+  box-shadow: 0 0 0 3px var(--qzz-paper), 0 0 0 5px var(--qzz-soft);
+}
+.vi2e-avatar.small { width: 48px; height: 48px; font-size: var(--fs-section); box-shadow: none; }
+.vi2e-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.vi2e-head-text h2 { margin: 0; font-size: var(--fs-page); }
+.card .vi2e-head-line { margin: 0; font-size: var(--fs-secondary); color: var(--text); }
+.vi2e-head-status { margin: var(--space-1) 0 0; }
+.card .vi2e-head-note { margin: var(--space-1) 0 0; font-size: var(--fs-meta); color: var(--muted); }
+
+/* The restriction banner: restrained and static, directly below the header. */
+.vi2e-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--gap); }
+.vi2e-banner-icon { flex: 0 0 auto; }
+
+/* The rewards entry (D-VI-2E-4 option A): no figures; the slot is reserved for the VI-3 mascot. */
+.vi2e-rewards { padding: 0; overflow: hidden; background: var(--qzz-peachSoft); border: 1px solid var(--qzz-peachSoft); }
+.vi2e-rewards-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 88px;
+  padding: var(--space-4);
+  color: var(--qzz-warningInk);
+  text-decoration: none;
+}
+.vi2e-rewards-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius);
+  background: var(--qzz-paper);
+  color: var(--qzz-warningInk);
+}
+.vi2e-rewards-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.vi2e-rewards-text strong { font-size: var(--fs-section); color: var(--qzz-ink); }
+.vi2e-rewards-text small { font-size: var(--fs-secondary); color: var(--qzz-warningInk); }
+.vi2e-rewards .chevron { color: var(--qzz-warningInk); }
+
+/* Groups: a section title, then a tile grid (companionship) or icon rows (everything else). */
+.card .vi2e-section-title { margin: 0 0 var(--space-3); font-size: var(--fs-section); }
+.vi2e-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.vi2e-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-height: 112px;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--qzz-mist);
+  border: 1px solid var(--qzz-soft);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: background-color var(--motion) var(--ease), transform var(--motion) var(--ease);
+}
+.vi2e-tile strong { font-size: var(--fs-body); line-height: 1.3; }
+.vi2e-tile small { color: var(--muted); font-size: var(--fs-secondary); line-height: 1.4; }
+.vi2e-tile:hover { background: var(--brand-soft); }
+.vi2e-tile:active { transform: scale(0.98); }
+.vi2e-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+.vi2e-tile .vi2e-icon { background: var(--qzz-paper); margin-bottom: var(--space-1); }
+.vi2e-list .vi2e-row:first-child, .vi2e-section > .vi2e-row:first-of-type { border-top: 0; }
+.vi2e-row { justify-content: flex-start; min-height: 64px; }
+.vi2e-row-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.vi2e-row-text strong { font-size: var(--fs-body); }
+.vi2e-row .chevron { margin-left: auto; display: inline-flex; }
+
+/* Secondary screens: an icon before a card title (family authorization, policy, account status). */
+.card .vi2e-card-title { display: flex; align-items: center; gap: var(--space-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .vi2e-tile { transition: none; }
+  .vi2e-tile:active { transform: none; }
+}

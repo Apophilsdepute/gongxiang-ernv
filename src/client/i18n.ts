@@ -1629,6 +1629,13 @@ const zh = {
   "vi2d.bk.group.pay": "模拟支付",
   "vi2d.visit.safety": "安全与求助",
   "vi2d.visit.safetyNote": "仅为演示：不会联系任何紧急服务或联系人。",
+  "vi2e.group.care": "陪伴与预约",
+  "vi2e.group.social": "消息与社区",
+  "vi2e.group.account": "账号与安全",
+  "vi2e.group.mod": "审核工作",
+  "vi2e.companionProfile": "我的陪伴主页",
+  "vi2e.companionProfileHint": "只读，此处不能编辑",
+  "vi2e.family.facts": "服务对象信息",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -3255,6 +3262,13 @@ const en: Dictionary = {
   "vi2d.bk.group.pay": "Simulated payment",
   "vi2d.visit.safety": "Safety and help",
   "vi2d.visit.safetyNote": "Demo only: no emergency service or contact is ever reached.",
+  "vi2e.group.care": "Companionship and bookings",
+  "vi2e.group.social": "Messages and community",
+  "vi2e.group.account": "Account and safety",
+  "vi2e.group.mod": "Moderation",
+  "vi2e.companionProfile": "My companion page",
+  "vi2e.companionProfileHint": "Read-only; it cannot be edited here",
+  "vi2e.family.facts": "Recipient details",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { 'zh-CN': zh, en };

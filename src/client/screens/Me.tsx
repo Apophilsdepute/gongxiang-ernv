@@ -2,13 +2,18 @@
 // verification status, server-derived capabilities and the 服务对象 list.
 // Name, role label, area and bio are fictional content: shown as stored, never translated.
 // Every status and capability shown here comes from the server; nothing is computed locally.
+// VI-2E (AUTH-VI-2E; VI_2E_T0.md §4): the dashboard is regrouped (identity header, restriction banner, rewards,
+// companionship, messages and community, family, bio, account and safety, moderation). Each entry keeps its
+// accepted visibility condition, destination and test id; only grouping, order and presentation changed.
 import { useEffect, useState } from 'preact/hooks';
 import { isValidBio, MAX_BIO_CHARS } from '../../domain/access.ts';
 import { api } from '../api.ts';
+import { Icon } from '../components/Icon.tsx';
 import { authLabelKey, checkResultKey, relationKey } from '../messages.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import type { ScreenProps } from '../session.ts';
 import { RestrictionBanner, useOwnEnforcement } from './Enforcement.tsx';
+import { MenuRow, ProfileHeader, RewardsCard, Section, ShortcutTile } from './meViews.tsx';
 
 type Capabilities = { social: boolean; requester: boolean; companion: boolean };
 type Me = {
@@ -23,6 +28,8 @@ type Me = {
   capabilities: Capabilities;
   /** Server-derived (M03): e.g. ['moderator'] for an active, verified grant holder. */
   roles?: string[];
+  /** Server-derived (M04): which discovery views apply; `orders` is the companion's view (with its own-profile link). */
+  discovery?: { orders: boolean; companions: boolean };
 };
 type RecipientItem = {
   id: string;
@@ -90,14 +97,17 @@ function Recipients({ refreshSession }: Pick<ScreenProps, 'refreshSession'>) {
     });
   }, []);
   return (
-    <div class="card" data-testid="recipients">
-      <h2>{t('rcp.title')}</h2>
+    <div class="card vi2e-section" data-testid="recipients">
+      <h2 class="vi2e-section-title">{t('rcp.title')}</h2>
       {items === null && !failed && <p class="muted">{t('common.loading')}</p>}
       {failed && <p class="error">{t('common.loadError')}</p>}
       {items?.length === 0 && <p class="muted">{t('rcp.empty')}</p>}
       {items?.map((r) => (
-        <a class="list-item" key={r.id} href={`#/family/${r.id}`} data-recipient={r.id}>
-          <span>
+        <a class="list-item vi2e-row" key={r.id} href={`#/family/${r.id}`} data-recipient={r.id}>
+          <span class="vi2e-icon" aria-hidden="true">
+            <Icon name="people" size={22} />
+          </span>
+          <span class="vi2e-row-text">
             <strong>{r.display_name}</strong>
             <small>
               {t(relationKey(r.relation))} · {t(r.has_account ? 'rcp.hasAccount' : 'rcp.noAccount')}
@@ -113,106 +123,17 @@ function Recipients({ refreshSession }: Pick<ScreenProps, 'refreshSession'>) {
 }
 
 /**
- * M03 entry points. Shown only when the SERVER says so: an order entry when /api/me/recipients
- * has an entry with can_act, a moderation entry when /api/me roles has 'moderator'.
- * This is presentation only; every order and moderation API re-checks authority.
+ * M03 (unchanged condition): the order entry is offered only when /api/me/recipients has an entry with
+ * can_act. Presentation only; every order API re-checks authority.
  */
-function M03Entries({ roles }: { roles: string[] }) {
-  const { t } = useI18n();
+function useCanAct(): boolean {
   const [canAct, setCanAct] = useState(false);
   useEffect(() => {
     api.get<RecipientItem[]>('/api/me/recipients').then((res) => {
       if (res.status === 200 && res.data) setCanAct(res.data.some((r) => r.can_act));
     });
   }, []);
-  const moderator = roles.includes('moderator');
-  if (!canAct && !moderator) return null;
-  return (
-    <div class="card" data-testid="m03-entries">
-      <h2>{t('me.entry.title')}</h2>
-      {canAct && (
-        <a class="list-item" href="#/orders" data-testid="entry-orders">
-          <span>
-            <strong>{t('me.entry.orders')}</strong>
-            <small>{t('me.entry.ordersHint')}</small>
-          </span>
-          <span class="chevron">›</span>
-        </a>
-      )}
-      {moderator && (
-        <a class="list-item" href="#/mod" data-testid="entry-mod">
-          <span>
-            <strong>{t('me.entry.mod')}</strong>
-            <small>{t('me.entry.modHint')}</small>
-          </span>
-          <span class="chevron">›</span>
-        </a>
-      )}
-      {/* M09 (Batch 3): community moderation; the queue itself is server-scoped (role and conflicts of interest). */}
-      {moderator && (
-        <a class="list-item" href="#/mod-community" data-testid="entry-mod-community">
-          <span>
-            <strong>{t('me.entry.modCommunity')}</strong>
-            <small>{t('me.entry.modCommunityHint')}</small>
-          </span>
-          <span class="chevron">›</span>
-        </a>
-      )}
-    </div>
-  );
-}
-
-/** M05 (B3-D1): entry to 我的协商 for any acting persona; the list itself is server-scoped. */
-function NegotiationsEntry() {
-  const { t } = useI18n();
-  return (
-    <div class="card" data-testid="m05-entries">
-      <a class="list-item" href="#/negotiations" data-testid="entry-negotiations">
-        <span>
-          <strong>{t('me.entry.negotiations')}</strong>
-          <small>{t('me.entry.negotiationsHint')}</small>
-        </span>
-        <span class="chevron">›</span>
-      </a>
-      {/* M06 (B3-Q1): 我的预约; the list itself is server-scoped to the caller's own bookings. */}
-      <a class="list-item" href="#/bookings" data-testid="entry-bookings">
-        <span>
-          <strong>{t('me.entry.bookings')}</strong>
-          <small>{t('me.entry.bookingsHint')}</small>
-        </span>
-        <span class="chevron">›</span>
-      </a>
-      {/* M07 (Batch 4): the acting account's own simulated notices (read-only). */}
-      <a class="list-item" href="#/notices" data-testid="entry-notices">
-        <span>
-          <strong>{t('me.entry.notices')}</strong>
-          <small>{t('me.entry.noticesHint')}</small>
-        </span>
-        <span class="chevron">›</span>
-      </a>
-      {/* M09 (Batch 3): own posts and simulated media authorization; both lists are server-scoped. */}
-      <a class="list-item" href="#/me-posts" data-testid="entry-me-posts">
-        <span>
-          <strong>{t('me.entry.mePosts')}</strong>
-        </span>
-        <span class="chevron">›</span>
-      </a>
-      <a class="list-item" href="#/media-auth" data-testid="entry-media-auth">
-        <span>
-          <strong>{t('me.entry.mediaAuth')}</strong>
-          <small>{t('me.entry.mediaAuthHint')}</small>
-        </span>
-        <span class="chevron">›</span>
-      </a>
-      {/* M08 (Batch 3): messages, requests and the block list. */}
-      <a class="list-item" href="#/messages" data-testid="entry-messages">
-        <span>
-          <strong>{t('me.messagesLink')}</strong>
-        </span>
-        <span class="chevron">›</span>
-      </a>
-    </div>
-  );
+  return canAct;
 }
 
 function NoPersona({ operator }: { operator: boolean }) {
@@ -236,6 +157,8 @@ function Profile({ refreshSession }: ScreenProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const [saved, setSaved] = useState(false);
+  const enforcement = useOwnEnforcement();
+  const canAct = useCanAct();
 
   useEffect(() => {
     api.get<Me>('/api/me').then((res) => {
@@ -262,16 +185,47 @@ function Profile({ refreshSession }: ScreenProps) {
   }
 
   if (!me) return <p class="muted">{t('common.loading')}</p>;
+  const moderator = (me.roles ?? []).includes('moderator');
   const length = [...draft].length;
   return (
     <>
-      <div class="card">
-        <h2>{me.display_name}</h2>
-        <p>
-          {me.role_label} · {t('me.age', { age: me.age })} · {me.area_label}
-        </p>
-        <p class="muted">{t('me.fictional')}</p>
-      </div>
+      <ProfileHeader
+        name={me.display_name}
+        lines={[me.role_label, `${t('me.age', { age: me.age })} · ${me.area_label}`]}
+        status={
+          <strong class={me.status === 'active' ? 'badge ok' : 'badge warn'} data-testid="vi2e-status">
+            {t(me.status === 'active' ? 'status.active' : 'status.restricted')}
+          </strong>
+        }
+        note={t('me.fictional')}
+      />
+      {/* D-VI-2E-5: the restriction banner directly below the identity header, above every shortcut. */}
+      <RestrictionBanner data={enforcement} />
+      <RewardsCard title={t('rw.title')} hint={t('rw.entryHint')} />
+      <Section title={t('vi2e.group.care')} testId="m05-entries" variant="grid">
+        {/* M03: shown only when a served recipient has can_act; the order APIs re-check authority. */}
+        {canAct && <ShortcutTile href="#/orders" testId="entry-orders" icon="list" title={t('me.entry.orders')} hint={t('me.entry.ordersHint')} />}
+        {/* M05 (B3-D1) and M06 (B3-Q1): server-scoped lists for any acting persona. */}
+        <ShortcutTile href="#/negotiations" testId="entry-negotiations" icon="comment" title={t('me.entry.negotiations')} hint={t('me.entry.negotiationsHint')} />
+        <ShortcutTile href="#/bookings" testId="entry-bookings" icon="calendar" title={t('me.entry.bookings')} hint={t('me.entry.bookingsHint')} />
+        {/* M10 (Batch 3): favorites and recurring plans; every list is server-scoped. */}
+        <ShortcutTile href="#/favorites" testId="entry-favorites" icon="heart" title={t('m10.title.favorites')} hint={t('m10.me.favoritesHint')} />
+        <ShortcutTile href="#/plans" testId="entry-plans" icon="repeat" title={t('m10.title.plans')} hint={t('m10.me.plansHint')} />
+        {/* D-VI-2E-3: the existing read-only own profile, under the same server flag as its 发现 entry. */}
+        {me.discovery?.orders === true && (
+          <ShortcutTile href="#/companion-profile" testId="entry-companion-profile" icon="person" title={t('vi2e.companionProfile')} hint={t('vi2e.companionProfileHint')} />
+        )}
+      </Section>
+      <Section title={t('vi2e.group.social')} testId="vi2e-social">
+        {/* M08 (Batch 3): messages, requests and the block list. */}
+        <MenuRow href="#/messages" testId="entry-messages" icon="chat" title={t('me.messagesLink')} />
+        {/* M07 (Batch 4): the acting account's own simulated notices (read-only). */}
+        <MenuRow href="#/notices" testId="entry-notices" icon="bell" title={t('me.entry.notices')} hint={t('me.entry.noticesHint')} />
+        {/* M09 (Batch 3): own posts and simulated media authorization; both lists are server-scoped. */}
+        <MenuRow href="#/me-posts" testId="entry-me-posts" icon="pen" title={t('me.entry.mePosts')} />
+        <MenuRow href="#/media-auth" testId="entry-media-auth" icon="image" title={t('me.entry.mediaAuth')} hint={t('me.entry.mediaAuthHint')} />
+      </Section>
+      <Recipients refreshSession={refreshSession} />
       <div class="card">
         <h2>{t('me.bio.title')}</h2>
         {editing ? (
@@ -293,7 +247,8 @@ function Profile({ refreshSession }: ScreenProps) {
               <button type="button" class="btn secondary" onClick={() => setEditing(false)} disabled={pending}>
                 {t('me.bio.cancel')}
               </button>
-              <button type="button" class="btn" onClick={save} disabled={pending || !isValidBio(draft)}>
+              <button type="button" class="btn" onClick={save} disabled={pending || !isValidBio(draft)} aria-busy={pending}>
+                {pending && <span class="spinner" aria-hidden="true" />}
                 {pending ? t('me.bio.saving') : t('me.bio.save')}
               </button>
             </div>
@@ -316,56 +271,20 @@ function Profile({ refreshSession }: ScreenProps) {
           </>
         )}
       </div>
-      <M03Entries roles={me.roles ?? []} />
-      <NegotiationsEntry />
-      <M10Entries />
-      <RewardsEntry />
+      <Section title={t('vi2e.group.account')} testId="m10-entries">
+        <MenuRow href="#/enforcement" testId="entry-enforcement" icon="shield" title={t('m10.title.enforcement')} hint={t('m10.me.enforcementHint')} />
+        <MenuRow href="#/appeals" testId="entry-appeals" icon="flag" title={t('m10.title.appeals')} hint={t('m10.me.appealsHint')} />
+        <MenuRow href="#/policy" testId="entry-policy" icon="book" title={t('m10.title.policy')} hint={t('m10.me.policyHint')} />
+      </Section>
       <Verification me={me} />
-      <Recipients refreshSession={refreshSession} />
+      {/* M03 / M09: moderation entries only for a server-derived moderator role; every queue is server-scoped. */}
+      {moderator && (
+        <Section title={t('vi2e.group.mod')} testId="m03-entries">
+          <MenuRow href="#/mod" testId="entry-mod" icon="inbox" title={t('me.entry.mod')} hint={t('me.entry.modHint')} />
+          <MenuRow href="#/mod-community" testId="entry-mod-community" icon="people" title={t('me.entry.modCommunity')} hint={t('me.entry.modCommunityHint')} />
+        </Section>
+      )}
     </>
-  );
-}
-
-/** M10 (Batch 3): favorites, recurring plans, account status and appeals; every list is server-scoped. */
-function M10Entries() {
-  const { t } = useI18n();
-  const status = useOwnEnforcement();
-  const entry = (href: string, id: string, title: MessageKey, hint: MessageKey) => (
-    <a class="list-item" href={href} data-testid={id}>
-      <span>
-        <strong>{t(title)}</strong>
-        <small>{t(hint)}</small>
-      </span>
-      <span class="chevron">›</span>
-    </a>
-  );
-  return (
-    <>
-      <RestrictionBanner data={status} />
-      <div class="card" data-testid="m10-entries">
-        {entry('#/favorites', 'entry-favorites', 'm10.title.favorites', 'm10.me.favoritesHint')}
-        {entry('#/plans', 'entry-plans', 'm10.title.plans', 'm10.me.plansHint')}
-        {entry('#/enforcement', 'entry-enforcement', 'm10.title.enforcement', 'm10.me.enforcementHint')}
-        {entry('#/appeals', 'entry-appeals', 'm10.title.appeals', 'm10.me.appealsHint')}
-        {entry('#/policy', 'entry-policy', 'm10.title.policy', 'm10.me.policyHint')}
-      </div>
-    </>
-  );
-}
-
-/** RW-B2: 我的奖励 (the viewer's own points, growth, coupons, wardrobe and notices; server-scoped). */
-function RewardsEntry() {
-  const { t } = useI18n();
-  return (
-    <div class="card" data-testid="rw-entries">
-      <a class="list-item" href="#/rewards" data-testid="entry-rewards">
-        <span>
-          <strong>{t('rw.title')}</strong>
-          <small>{t('rw.entryHint')}</small>
-        </span>
-        <span class="chevron">›</span>
-      </a>
-    </div>
   );
 }
 
