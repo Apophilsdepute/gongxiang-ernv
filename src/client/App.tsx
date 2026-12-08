@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import { DemoBanner } from './components/DemoBanner.tsx';
+import { Icon } from './components/Icon.tsx';
 import { NavBar } from './components/NavBar.tsx';
 import { TabBar } from './components/TabBar.tsx';
 import { advance, applySync, beginSync, identityGeneration, isSynced, markUncertain, onIdentityChange, onSync, setResync } from './identity.ts';
@@ -403,8 +404,8 @@ export function App() {
     <I18nContext.Provider value={i18n}>
       <div class="app">
         <DemoBanner />
-        <NavBar title={t(TITLES[route])} back={BACK[route]} />
-        <main class="content">
+        <NavBar title={t(TITLES[route])} back={BACK[route]} brand={route === 'community' ? t('vi2a.brand') : undefined} />
+        <main class="content route-in">
           {resetNotice && route === 'ops' && (
             <div class="notice" role="status">
               {t('notice.reset')}
@@ -422,12 +423,26 @@ export function App() {
             <p class="muted">{t('common.loading')}</p>
           )}
         </main>
-        {session?.operator && !isConsole && (
-          <a class="floating-ops" href="#/ops">
-            {t('ops.floating')}
-          </a>
+        {/* VI-2A: the operator strip and the tab bar share one docked footer in normal flow after the
+            content, so the strip never covers content; its role, name, route and operator-only
+            visibility are unchanged. The TabBar (and its publishing sheet) remounts on every identity,
+            session or reset change. */}
+        {!isConsole && (
+          <div class="bottom-dock">
+            {session?.operator && (
+              <a class="floating-ops" href="#/ops">
+                <span>{t('ops.floating')}</span>
+                <Icon name="chevron" size={20} />
+              </a>
+            )}
+            <TabBar
+              key={`${generation}-${identity}-${session?.operator ? 1 : 0}-${session?.actingPersonaId ?? ''}`}
+              current={route}
+              badges={{ messages: unread }}
+              session={session}
+            />
+          </div>
         )}
-        {!isConsole && <TabBar current={route} badges={{ messages: unread }} />}
       </div>
     </I18nContext.Provider>
   );

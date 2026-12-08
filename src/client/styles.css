@@ -524,6 +524,204 @@ a.seg-item { text-align: center; text-decoration: none; color: inherit; }
 .rw-tabs > .seg-item { flex: 1 1 auto; overflow-wrap: normal; word-break: keep-all; }
 .rw-level-badge { margin-left: 6px; font-size: 12px; vertical-align: middle; }
 
+/* VI-2A (AUTH-VI-2A; docs/engineering/VI_2A_T0.md): navigation and community. */
+/* The docked footer: the operator strip and the tab bar together, in normal flow after the content, so at
+   the end of a page nothing is covered; while scrolling it stays at the bottom like the accepted tab bar. */
+.bottom-dock { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; }
+.bottom-dock .tab-bar { position: static; }
+.bottom-dock .floating-ops {
+  position: static;
+  align-self: stretch;
+  margin: 0;
+  min-height: var(--tap);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--gap);
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  background: var(--qzz-mist);
+  color: var(--brand-dark);
+  box-shadow: none;
+}
+.bottom-dock .floating-ops:focus-visible { outline-offset: -3px; }
+
+.icon { display: inline-block; flex: none; vertical-align: middle; }
+.tab { flex-direction: column; gap: 2px; padding: var(--space-1) 0; }
+.tab .tab-icon { color: inherit; }
+.tab-label { font-size: var(--fs-secondary); line-height: 1.2; } /* D-VI-2A-1: 16 px in Chinese */
+.tab-bar.lang-en .tab-label { font-size: var(--fs-meta); }    /* D-VI-2A-1: 13 px in English (scoped) */
+.tab .tab-badge { position: absolute; top: 4px; left: calc(50% + 6px); margin: 0; }
+.tab-publish {
+  flex: 1;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 0 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tab-publish-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-top: -16px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-action);
+  box-shadow: var(--shadow-raised);
+  transition: transform var(--motion) var(--ease);
+}
+.tab-publish:active .tab-publish-mark { transform: scale(0.94); }
+.tab-publish[aria-expanded='true'] .tab-publish-mark { transform: rotate(45deg); }
+.tab-publish:focus-visible { outline-offset: -3px; }
+
+/* The publishing sheet: a bottom sheet over a dimmed page. */
+.sheet-backdrop { align-items: flex-end; padding: 0; }
+.publish-sheet {
+  width: 100%;
+  max-width: 430px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--gap) var(--gap) calc(var(--gap) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-hero) var(--radius-hero) 0 0;
+  box-shadow: var(--shadow-raised);
+  animation: sheet-in var(--motion) var(--ease);
+}
+.publish-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.publish-sheet-head h2 { margin: 0; }
+.sheet-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+.sheet-options { display: flex; flex-direction: column; gap: var(--space-3); }
+.sheet-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--gap);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+}
+.sheet-option > span { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.sheet-option small { color: var(--muted); font-size: var(--fs-secondary); }
+.sheet-option .sheet-option-icon { color: var(--brand); }
+a.sheet-option:hover { background: var(--qzz-mist); }
+.sheet-option.unavailable { background: var(--bg); border-color: var(--line); }
+.sheet-option.unavailable .sheet-option-icon { color: var(--muted); }
+.sheet-option.unavailable small { color: var(--text); }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* The 社区 brand title and hero. */
+.nav-brand { color: var(--brand); letter-spacing: 0.04em; }
+.community-hero {
+  padding: var(--space-5) var(--gap) var(--gap);
+  border-radius: var(--radius);
+  background: var(--qzz-mist);
+  border: 1px solid var(--qzz-soft);
+}
+.community-hero p { margin: 0; }
+.hero-slogan { font-size: var(--fs-section); font-weight: 700; line-height: 1.25; color: var(--brand-dark); letter-spacing: 0.08em; }
+.hero-slogan-sub { font-size: var(--fs-secondary); color: var(--brand-dark); font-style: italic; }
+.hero-welcome { margin-top: var(--space-1) !important; color: var(--text); font-size: var(--fs-secondary); }
+.community-hero .sim-badge { margin: var(--space-3) 0 0 !important; }
+
+/* 全部 / 关注 as underline tabs, with the compact member actions alongside. */
+.feed-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); border-bottom: 1px solid var(--line); }
+.feed-tab {
+  position: relative;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-secondary);
+  cursor: pointer;
+}
+.feed-tab.active { color: var(--brand-dark); font-weight: 700; }
+.feed-tab.active::after { content: ''; position: absolute; left: var(--space-3); right: var(--space-3); bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
+.feed-tab:focus-visible { outline-offset: -3px; }
+.feed-tab-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-1) 0; }
+.btn.compact { width: auto; gap: var(--space-1); padding: 8px var(--space-3); font-size: var(--fs-secondary); }
+
+/* Editorial post cards in one chronological column. */
+[data-testid='feed-list'], [data-testid='member-posts'] { display: flex; flex-direction: column; gap: var(--gap); }
+.m9-post { display: flex; flex-direction: column; gap: var(--space-3); border-radius: var(--radius-hero); }
+.m9-post .m9-post-body .m9-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.m9-post-detail .m9-post-foot .btn { min-height: var(--tap); }
+.m9-post.has-media { padding-top: var(--space-3); }
+.m9-post-head { align-items: center; justify-content: flex-start; }
+.m9-author { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text); text-decoration: none; }
+.m9-time { margin-left: auto; font-size: var(--fs-meta); }
+.m9-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-weight: 700;
+  font-size: var(--fs-secondary);
+}
+.m9-avatar.large { width: 64px; height: 64px; min-width: 64px; font-size: var(--fs-hero); margin-bottom: var(--space-2); }
+/* Media keep their own aspect ratio and are never cropped; several media share a two-column grid. */
+.m9-post .m9-media-row { margin: 0; display: grid; grid-template-columns: 1fr; gap: var(--space-2); }
+.m9-post .m9-media-row.multi { grid-template-columns: 1fr 1fr; }
+.m9-post .m9-media { max-width: none; }
+.m9-post .m9-media img { width: 100%; height: auto; object-fit: contain; }
+.m9-post .m9-media figcaption { margin-top: var(--space-1); }
+.m9-post-body .m9-text { margin: 0; }
+.m9-post-foot { margin-top: 0; padding-top: var(--space-2); border-top: 1px solid var(--line); gap: var(--space-2) var(--space-4); }
+.m9-stat { display: inline-flex; align-items: center; gap: var(--space-1); }
+.icon.liked { color: var(--brand); }
+.like-btn { min-height: var(--tap); margin-left: auto; }
+.like-heart { display: inline-flex; }
+.heart-pop { animation: heart-pop 320ms var(--ease); }
+@keyframes heart-pop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.member-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.member-head .m9-inline { justify-content: center; }
+
+/* The publishing spinner, inside the button, for the real pending request. */
+.btn.is-pending { gap: var(--space-2); }
+.spinner { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* A short route fade (removed entirely under reduced motion). */
+.content.route-in > * { animation: route-in 140ms var(--ease); }
+@keyframes route-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .heart-pop, .publish-sheet, .content.route-in > * { animation: none !important; }
+  .spinner { animation: none !important; border-right-color: currentColor; opacity: 0.6; }
+  .tab-publish[aria-expanded='true'] .tab-publish-mark, .tab-publish:active .tab-publish-mark { transform: none; }
+}
+
 /* VI-1: reduced motion. Every transition and animation is removed; nothing depends on motion to be understood. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

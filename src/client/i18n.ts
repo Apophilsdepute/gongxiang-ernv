@@ -1572,6 +1572,26 @@ const zh = {
   "rw.slot.hand": "手持",
   "rw.slot.shell": "外壳",
   "rw.slot.other": "栏位",
+  // VI-2A (AUTH-VI-2A): navigation and community. New keys only; no existing string changes.
+  "vi2a.brand": "青助助",
+  "vi2a.publish": "发布",
+  "vi2a.sheet.title": "想发布什么？",
+  "vi2a.sheet.postHint": "分享一条虚构的社区动态。",
+  "vi2a.sheet.requestHint": "为你能代为操作的服务对象发布陪伴需求。",
+  "vi2a.sheet.guest": "选择模拟身份后才能发布。",
+  "vi2a.sheet.noRequester": "当前身份不能发布陪伴需求。",
+  "vi2a.sheet.unavailable": "暂时无法读取发布选项，请稍后再试。",
+  "vi2a.sheet.close": "关闭",
+  "vi2a.hero.slogan": "两代一带",
+  "vi2a.hero.welcome": "陪伴，从今天开始。",
+  "vi2a.notice.published": "已发布。",
+  "vi2a.notice.submitted": "已提交，正在审核中。",
+  "vi2a.notice.saved": "修改已保存。",
+  "vi2a.notice.savedReview": "修改已提交，正在审核中。",
+  "vi2a.publishing": "正在发布…",
+  "vi2a.saving": "正在保存…",
+  "vi2a.like.done": "已点赞。",
+  "vi2a.unlike.done": "已取消点赞。",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -3141,6 +3161,26 @@ const en: Dictionary = {
   "rw.slot.hand": "Hand",
   "rw.slot.shell": "Shell",
   "rw.slot.other": "Slot",
+  // VI-2A (AUTH-VI-2A)
+  "vi2a.brand": "Qingzhuzhu",
+  "vi2a.publish": "Post",
+  "vi2a.sheet.title": "What would you like to post?",
+  "vi2a.sheet.postHint": "Share a fictional community update.",
+  "vi2a.sheet.requestHint": "Create a companionship request for someone you can act for.",
+  "vi2a.sheet.guest": "Choose a persona before posting.",
+  "vi2a.sheet.noRequester": "This persona can't create companionship requests.",
+  "vi2a.sheet.unavailable": "Posting options can't be loaded right now; please try again.",
+  "vi2a.sheet.close": "Close",
+  "vi2a.hero.slogan": "Liǎng dài yí dài",
+  "vi2a.hero.welcome": "Companionship starts today.",
+  "vi2a.notice.published": "Published.",
+  "vi2a.notice.submitted": "Submitted and held for review.",
+  "vi2a.notice.saved": "Changes saved.",
+  "vi2a.notice.savedReview": "Changes submitted and held for review.",
+  "vi2a.publishing": "Publishing…",
+  "vi2a.saving": "Saving…",
+  "vi2a.like.done": "Liked.",
+  "vi2a.unlike.done": "Like removed.",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { 'zh-CN': zh, en };

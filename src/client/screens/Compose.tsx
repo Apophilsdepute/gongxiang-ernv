@@ -3,13 +3,37 @@
 // the client never decides authorization — the server re-checks eligibility inside the write transaction and
 // answers media_not_authorized otherwise. On edit, the post's current assets are shown so the author can keep
 // or remove them (removing every withdrawn asset clears the withdrawal; a re-grant never does).
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { errCode, m9ErrorKey, type MediaOption, newClientId, type OwnPost, titleOf, useM9Live } from '../community.ts';
-import { useI18n } from '../i18n.ts';
+import { type MessageKey, useI18n } from '../i18n.ts';
+import { identityGeneration, onIdentityChange } from '../identity.ts';
 import { mutate } from '../messaging.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { Loading, modeOf } from './Community.tsx';
+
+// VI-2A: the one-time publication notice. A successful response is not proof of public visibility, so the
+// notice is derived from the returned post's authoritative own_status, and only the two known states get one
+// (anything else keeps the post screen's own status line). It is held in memory only, for exactly one post,
+// one operation and one identity generation; any identity change (persona switch, logout, session
+// invalidation, reset) drops it, and it is consumed by the first post screen that matches it.
+type PublishNotice = { postId: string; op: 'create' | 'edit'; status: string; identity: number };
+let pendingNotice: PublishNotice | null = null;
+onIdentityChange(() => {
+  pendingNotice = null;
+});
+const NOTICE_KEY: Record<'create' | 'edit', Partial<Record<string, MessageKey>>> = {
+  create: { visible: 'vi2a.notice.published', held_review: 'vi2a.notice.submitted' },
+  edit: { visible: 'vi2a.notice.saved', held_review: 'vi2a.notice.savedReview' },
+};
+/** Returns (and consumes) the notice for this post under the current identity, or null. */
+export function takePublishNotice(postId: string): MessageKey | null {
+  const n = pendingNotice;
+  if (!n || n.postId !== postId) return null;
+  pendingNotice = null;
+  if (n.identity !== identityGeneration()) return null;
+  return NOTICE_KEY[n.op][n.status] ?? null;
+}
 
 const MAX_MEDIA = 4;
 const MAX_BODY = 1000;
@@ -25,23 +49,40 @@ function Editor({ initial, postId, version }: { initial: { body: string; media: 
   const [baseVersion] = useState(version);
   const [note, setNote] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // VI-2A: a synchronous in-flight guard (a second click before the next render sends nothing), and the
+  // screen it was started on: a completion after unmounting or navigating away neither navigates nor
+  // leaves a notice. A completion under another identity is already discarded by mutate ('stale').
+  const inflight = useRef(false);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
   if (options.status !== 200 || !options.data) return <Loading status={options.status} />;
   const authorized = new Set(options.data.items.map((o) => o.asset_id));
   const choices = [...initial.media.filter((m) => !authorized.has(m.asset_id)).map((m) => ({ asset_id: m.asset_id, title: m.title, ok: false })), ...options.data.items.map((o) => ({ asset_id: o.asset_id, title: o.title, ok: true }))];
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < MAX_MEDIA ? [...p, id] : p));
   async function submit() {
-    if (pending) return;
+    if (pending || inflight.current) return;
     const length = [...body.trim()].length;
     if (length === 0 || length > MAX_BODY) return setNote(t('m9.compose.length'));
+    inflight.current = true;
+    const startedAt = location.hash;
+    const identity = identityGeneration();
     setPending(true);
     setNote(null);
     const r = postId
       ? await mutate<{ post: OwnPost }>(`/api/community/posts/${postId}/edit`, { expected_version: baseVersion, body, media: picked })
       : await mutate<{ post: OwnPost }>('/api/community/posts', { client_id: clientId, body, media: picked });
+    inflight.current = false;
+    if (!alive.current || location.hash !== startedAt || identity !== identityGeneration()) return;
     setPending(false);
     if (r.kind === 'unavailable') return setNote(t('error.msg.neutral'));
     if (r.kind !== 'done') return;
     if ((r.status === 200 || r.status === 201) && r.data?.post) {
+      pendingNotice = { postId: r.data.post.id, op: postId ? 'edit' : 'create', status: r.data.post.own_status, identity };
       location.hash = hrefFor('post', r.data.post.id);
       return;
     }
@@ -74,9 +115,15 @@ function Editor({ initial, postId, version }: { initial: { body: string; media: 
           ))}
         </div>
       )}
-      <button type="button" class="btn" data-testid="compose-submit" disabled={pending} onClick={() => void submit()}>
-        {t(postId ? 'm9.compose.save' : 'm9.compose.publish')}
+      <button type="button" class={pending ? 'btn is-pending' : 'btn'} data-testid="compose-submit" disabled={pending} aria-busy={pending} onClick={() => void submit()}>
+        {pending && <span class="spinner" aria-hidden="true" />}
+        <span>{t(postId ? 'm9.compose.save' : 'm9.compose.publish')}</span>
       </button>
+      {pending && (
+        <p class="visually-hidden" role="status" data-testid="compose-pending">
+          {t(postId ? 'vi2a.saving' : 'vi2a.publishing')}
+        </p>
+      )}
       {note && (
         <p class="notice" role="status" data-testid="compose-note">
           {note}

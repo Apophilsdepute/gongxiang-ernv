@@ -5,11 +5,12 @@
 // images whose authorization the server re-checks on every request.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { type MediaItem, mediaSrc, type OwnPost, type Page, type PostCard, readOnce9, titleOf, useM9Live } from '../community.ts';
-import { useI18n } from '../i18n.ts';
+import { translate, useI18n } from '../i18n.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { beijingTime } from '../visit.ts';
 import { levelName } from '../rewards.ts';
+import { Icon } from '../components/Icon.tsx';
 
 export const modeOf = (session: ScreenProps['session']) => (session.actingPersonaId ? ('member' as const) : ('guest' as const));
 
@@ -46,33 +47,47 @@ export function LevelBadge({ level }: { level: unknown }) {
   );
 }
 
+/**
+ * VI-2A: an editorial card in a single chronological column (no ranking is implied). Authorized media come
+ * first, uncropped at their own aspect ratio; a text-only post gets no placeholder image. Same data, links,
+ * test ids and texts as before.
+ */
 export function PostCardView({ p }: { p: PostCard }) {
   const { t } = useI18n();
   return (
-    <article class="card m9-post" data-testid="post-card" data-post={p.id}>
+    <article class={p.media.length > 0 ? 'card m9-post has-media' : 'card m9-post text-only'} data-testid="post-card" data-post={p.id}>
       <header class="m9-post-head">
-        <a href={hrefFor('member', p.author.handle)} data-testid="post-author">
+        <a href={hrefFor('member', p.author.handle)} data-testid="post-author" class="m9-author">
+          <span class="m9-avatar" aria-hidden="true">
+            {[...p.author.display_name][0] ?? ''}
+          </span>
           <strong>{p.author.display_name}</strong>
         </a>
         <LevelBadge level={p.author.level_badge} />
-        <small class="muted">
+        <small class="muted m9-time">
           {beijingTime(p.published_at)}
           {p.edited ? ` · ${t('m9.edited')}` : ''}
         </small>
       </header>
-      <a class="m9-post-body" href={hrefFor('post', p.id)} data-testid="post-open">
-        <p class="m9-text">{p.excerpt}</p>
-      </a>
       {p.media.length > 0 && (
-        <div class="m9-media-row">
+        <div class={p.media.length > 1 ? 'm9-media-row multi' : 'm9-media-row'}>
           {p.media.map((m) => (
             <MediaView key={m.asset_id} m={m} ctx={{ post: p.id }} />
           ))}
         </div>
       )}
+      <a class="m9-post-body" href={hrefFor('post', p.id)} data-testid="post-open">
+        <p class="m9-text">{p.excerpt}</p>
+      </a>
       <footer class="m9-post-foot muted">
-        <span data-testid="post-likes">{t('m9.likes', { n: p.like_count })}</span>
-        <span data-testid="post-comments">{t('m9.comments', { n: p.comment_count })}</span>
+        <span class="m9-stat">
+          <Icon name="heart" size={20} filled={p.liked_by_me} class={p.liked_by_me ? 'liked' : undefined} />
+          <span data-testid="post-likes">{t('m9.likes', { n: p.like_count })}</span>
+        </span>
+        <span class="m9-stat">
+          <Icon name="comment" size={20} />
+          <span data-testid="post-comments">{t('m9.comments', { n: p.comment_count })}</span>
+        </span>
         {p.liked_by_me && <span class="badge ok">{t('m9.liked')}</span>}
       </footer>
     </article>
@@ -115,35 +130,45 @@ export function usePaged<T extends { id: string }>(path: string | null, mode: 'g
 }
 
 export function Community({ session }: ScreenProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const mode = modeOf(session);
   const [filter, setFilter] = useState<'all' | 'following'>('all');
   const { live, items, more } = usePaged<PostCard>(`/api/community/feed?filter=${mode === 'guest' ? 'all' : filter}`, mode);
   return (
     <>
-      <p class="sim-badge" data-testid="community-label">
-        {t('m9.label')}
-      </p>
-      <div class="seg">
-        <button type="button" aria-pressed={filter === 'all'} class={filter === 'all' ? 'seg-item active' : 'seg-item'} data-testid="feed-all" onClick={() => setFilter('all')}>
+      {/* VI-2A: the community hero carries the approved slogan 两代一带 and the unchanged simulation label. */}
+      <section class="community-hero" data-testid="community-hero">
+        <p class="hero-slogan" lang="zh-CN">
+          {translate('zh-CN', 'vi2a.hero.slogan')}
+        </p>
+        {locale === 'en' && <p class="hero-slogan-sub">{t('vi2a.hero.slogan')}</p>}
+        <p class="hero-welcome">{t('vi2a.hero.welcome')}</p>
+        <p class="sim-badge" data-testid="community-label">
+          {t('m9.label')}
+        </p>
+      </section>
+      <div class="feed-tabs">
+        <button type="button" aria-pressed={filter === 'all'} class={filter === 'all' ? 'feed-tab active' : 'feed-tab'} data-testid="feed-all" onClick={() => setFilter('all')}>
           {t('m9.feed.all')}
         </button>
         {mode === 'member' && (
-          <button type="button" aria-pressed={filter === 'following'} class={filter === 'following' ? 'seg-item active' : 'seg-item'} data-testid="feed-following" onClick={() => setFilter('following')}>
+          <button type="button" aria-pressed={filter === 'following'} class={filter === 'following' ? 'feed-tab active' : 'feed-tab'} data-testid="feed-following" onClick={() => setFilter('following')}>
             {t('m9.feed.following')}
           </button>
         )}
+        {mode === 'member' && (
+          <span class="feed-tab-actions">
+            <a class="btn secondary compact" href="#/me-posts" data-testid="me-posts-link">
+              {t('m9.myPosts')}
+            </a>
+            <a class="btn compact" href="#/compose" data-testid="compose-link">
+              <Icon name="pen" size={20} />
+              <span>{t('m9.compose')}</span>
+            </a>
+          </span>
+        )}
       </div>
-      {mode === 'member' ? (
-        <div class="m9-actions">
-          <a class="btn" href="#/compose" data-testid="compose-link">
-            {t('m9.compose')}
-          </a>
-          <a class="btn secondary" href="#/me-posts" data-testid="me-posts-link">
-            {t('m9.myPosts')}
-          </a>
-        </div>
-      ) : (
+      {mode === 'guest' && (
         <p class="muted" data-testid="guest-hint">
           {t('m9.guestHint')}
         </p>

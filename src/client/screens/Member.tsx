@@ -30,17 +30,20 @@ export function Member({ session, handle }: ScreenProps & { handle: string }) {
   }
   return (
     <>
-      <div class="card" data-testid="member-profile" data-handle={m.handle}>
+      <div class="card member-head" data-testid="member-profile" data-handle={m.handle}>
+        <span class="m9-avatar large" aria-hidden="true">
+          {[...m.display_name][0] ?? ''}
+        </span>
         <h2 data-testid="member-name">{m.display_name}</h2>
         <p class="muted">
           <span data-testid="member-followers">{t('m9.followers', { n: m.follower_count })}</span> · <span data-testid="member-following">{t('m9.following', { n: m.following_count })}</span>
         </p>
         {mode === 'member' && !m.self && (
           <div class="m9-inline">
-            <button type="button" class="btn small" data-testid="member-follow" aria-pressed={!!m.followed_by_me} onClick={() => void follow()}>
+            <button type="button" class="btn compact" data-testid="member-follow" aria-pressed={!!m.followed_by_me} onClick={() => void follow()}>
               {t(m.followed_by_me ? 'm9.unfollow' : 'm9.follow')}
             </button>
-            <button type="button" class="btn secondary small" data-testid="member-request" onClick={request}>
+            <button type="button" class="btn secondary compact" data-testid="member-request" onClick={request}>
               {t('m9.requestDm')}
             </button>
           </div>

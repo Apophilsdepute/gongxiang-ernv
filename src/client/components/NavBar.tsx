@@ -1,7 +1,8 @@
 import { useI18n } from '../i18n.ts';
 import { navigate, type Route } from '../router.ts';
 
-export function NavBar({ title, back }: { title: string; back?: Route }) {
+/** VI-2A: `brand` shows the product name in place of the page title (社区 only); the page title stays the heading's accessible name. */
+export function NavBar({ title, back, brand }: { title: string; back?: Route; brand?: string }) {
   const { t, locale, setLocale } = useI18n();
   return (
     <header class="nav-bar">
@@ -12,7 +13,14 @@ export function NavBar({ title, back }: { title: string; back?: Route }) {
       ) : (
         <span class="nav-side" />
       )}
-      <h1 class="nav-title">{title}</h1>
+      {brand ? (
+        <h1 class="nav-title nav-brand">
+          <span class="visually-hidden">{title}</span>
+          <span aria-hidden="true">{brand}</span>
+        </h1>
+      ) : (
+        <h1 class="nav-title">{title}</h1>
+      )}
       <span class="nav-side nav-right">
         {/* Visible to everyone, guests included. Only changes the URL (?lang=), nothing else. */}
         <button

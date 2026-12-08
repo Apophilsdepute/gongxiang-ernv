@@ -2,7 +2,7 @@
 // for the author edit and delete with status labels. Reads are identity-bound and polled, so a moderator
 // removal, a block or a media withdrawal elsewhere replaces the post with the neutral "unavailable" copy on
 // the next read. Writes are generation-bound (messaging.ts mutate). The server decides every permission.
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { CONTENT_REPORT_CATEGORIES } from '../../domain/community.ts';
 import { type CommentView, errCode, m9ErrorKey, newClientId, type Page, type PostDetail as Detail, useM9Live } from '../community.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
@@ -10,7 +10,9 @@ import { mutate } from '../messaging.ts';
 import { hrefFor, navigate } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { beijingTime } from '../visit.ts';
+import { Icon } from '../components/Icon.tsx';
 import { LevelBadge, Loading, MediaView, modeOf, reasonKey } from './Community.tsx';
+import { takePublishNotice } from './Compose.tsx';
 
 type Target = { kind: 'post' | 'comment'; id: string };
 
@@ -130,6 +132,23 @@ export function PostDetail({ session, postId }: ScreenProps & { postId: string }
   const [clientId, setClientId] = useState(newClientId);
   const [reporting, setReporting] = useState(false);
   const [pending, setPending] = useState(false);
+  // VI-2A: the like control. `likeBusy` is a synchronous in-flight guard (no second request before the next
+  // render); `liking` is its visual disabled state. The pop plays only after the server confirmed a
+  // transition into the liked state; unliking gets the quiet status line only. Nothing is optimistic:
+  // aria-pressed and the count always come from the authoritative post read.
+  const likeBusy = useRef(false);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+  const [liking, setLiking] = useState(false);
+  const [pop, setPop] = useState(0);
+  const [likeStatus, setLikeStatus] = useState('');
+  // VI-2A: the one-time publication notice for this post, operation and identity (consumed once).
+  const [published] = useState(() => (postId ? takePublishNotice(postId) : null));
   if (!postId) return <Loading status={404} />;
   if (live.status !== 200 || !live.data) return <Loading status={live.status} />;
   const p = live.data.post;
@@ -138,8 +157,21 @@ export function PostDetail({ session, postId }: ScreenProps & { postId: string }
     comments.reload();
   };
   async function like() {
-    const r = await mutate(`/api/community/posts/${p.id}/${p.liked_by_me ? 'unlike' : 'like'}`, {});
-    if (r.kind === 'done' && r.status !== 200) setNote(t(m9ErrorKey(r.status, errCode(r.data))));
+    if (likeBusy.current) return;
+    likeBusy.current = true;
+    setLiking(true);
+    setLikeStatus('');
+    const wasLiked = !!p.liked_by_me;
+    const r = await mutate<{ liked?: unknown }>(`/api/community/posts/${p.id}/${wasLiked ? 'unlike' : 'like'}`, {});
+    if (!alive.current) return; // navigated away or another identity: nothing is shown
+    likeBusy.current = false;
+    setLiking(false);
+    if (r.kind === 'stale') return;
+    if (r.kind === 'done' && r.status === 200) {
+      const liked = r.data?.liked === true;
+      if (liked && !wasLiked) setPop((n) => n + 1);
+      setLikeStatus(t(liked ? 'vi2a.like.done' : 'vi2a.unlike.done'));
+    } else if (r.kind === 'done') setNote(t(m9ErrorKey(r.status, errCode(r.data))));
     reload();
   }
   async function comment() {
@@ -168,13 +200,21 @@ export function PostDetail({ session, postId }: ScreenProps & { postId: string }
   const body = p.body;
   return (
     <>
-      <article class="card m9-post" data-testid="post-detail" data-post={p.id}>
+      {published && (
+        <p class="notice publish-notice" role="status" data-testid="publish-notice">
+          {t(published)}
+        </p>
+      )}
+      <article class="card m9-post m9-post-detail" data-testid="post-detail" data-post={p.id}>
         <header class="m9-post-head">
-          <a href={hrefFor('member', p.author.handle)} data-testid="post-author">
+          <a href={hrefFor('member', p.author.handle)} data-testid="post-author" class="m9-author">
+            <span class="m9-avatar" aria-hidden="true">
+              {[...p.author.display_name][0] ?? ''}
+            </span>
             <strong>{p.author.display_name}</strong>
           </a>
           <LevelBadge level={p.author.level_badge} />
-          <small class="muted">
+          <small class="muted m9-time">
             {beijingTime(p.published_at)}
             {p.edited ? ` · ${t('m9.edited')}` : ''}
           </small>
@@ -203,11 +243,22 @@ export function PostDetail({ session, postId }: ScreenProps & { postId: string }
           </div>
         )}
         <footer class="m9-post-foot">
-          <span class="muted" data-testid="post-likes">
-            {t('m9.likes', { n: p.like_count })}
+          <span class="muted m9-stat">
+            <span key={pop} class={pop > 0 && p.liked_by_me ? 'like-heart heart-pop' : 'like-heart'}>
+              <Icon name="heart" size={20} filled={!!p.liked_by_me} class={p.liked_by_me ? 'liked' : undefined} />
+            </span>
+            <span data-testid="post-likes">{t('m9.likes', { n: p.like_count })}</span>
           </span>
           {member && (
-            <button type="button" class="btn secondary small" data-testid="post-like" aria-pressed={!!p.liked_by_me} onClick={() => void like()}>
+            <button
+              type="button"
+              class={p.liked_by_me ? 'btn secondary small like-btn is-liked' : 'btn secondary small like-btn'}
+              data-testid="post-like"
+              aria-pressed={!!p.liked_by_me}
+              aria-busy={liking}
+              disabled={liking}
+              onClick={() => void like()}
+            >
               {t(p.liked_by_me ? 'm9.unlike' : 'm9.like')}
             </button>
           )}
@@ -237,6 +288,9 @@ export function PostDetail({ session, postId }: ScreenProps & { postId: string }
           />
         )}
       </article>
+      <p class="visually-hidden" role="status" data-testid="like-status">
+        {likeStatus}
+      </p>
       {note && (
         <p class="notice" role="status" data-testid="post-note">
           {note}
@@ -271,8 +325,9 @@ export function PostDetail({ session, postId }: ScreenProps & { postId: string }
           <label class="field">
             <textarea data-testid="comment-text" aria-label={t('m9.comment.placeholder')} placeholder={t('m9.comment.placeholder')} maxLength={300} value={text} onInput={(e) => setText(e.currentTarget.value)} />
           </label>
-          <button type="button" class="btn" data-testid="comment-send" disabled={pending || text.trim().length === 0} onClick={() => void comment()}>
-            {t('m9.comment.send')}
+          <button type="button" class={pending ? 'btn is-pending' : 'btn'} data-testid="comment-send" aria-busy={pending} disabled={pending || text.trim().length === 0} onClick={() => void comment()}>
+            {pending && <span class="spinner" aria-hidden="true" />}
+            <span>{t('m9.comment.send')}</span>
           </button>
         </div>
       )}
