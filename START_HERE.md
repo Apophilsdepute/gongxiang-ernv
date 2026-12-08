@@ -1,5 +1,25 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — VI-2E ACCEPTED (ACC-VI-2E, 2026-12-08, Beijing time); ONE CONSOLIDATED PUSH AUTHORIZED; VI-3 T0 (MASCOT, ANIMATION AND REWARDS INTEGRATION) AUTHORIZED (AUTH-VI-3-T0).**
+
+- **ACC-VI-2E:** accepted for the fictional classroom prototype.
+  - Commits preserved: `6946613` (T0), `41cbe5b` (implementation), `3153e27` (report and screenshots), `9f31cbd` (preliminary-review record).
+  - The Chinese mobile and English desktop visual review is satisfactory.
+  - Approved: D-VI-2E-R1, R2 and R3; the dashboard, header, rewards entry, family section, restriction warning and secondary screens.
+  - Capability conditions and VI5-2E-1…6 preserved. No further VI-2E implementation or local regression cycle.
+- **Evidence preserved:**
+  - Vitest 2642/2642; Playwright 826/826; focused 538/538; the 36 new tests; 8 mutation detections;
+  - the two original failed tests and their locator correction;
+  - the thirteen hosted Windows failures and every unresolved concurrency finding.
+- OD-VI-ASSETS stays closed.
+- **Consolidated push (authorized once):** the local commits plus this record. Normal hosted CI once; expected Vitest 2642, Playwright 826, audit 0. No rerun, dispatch, timeout, worker or database-policy change; no merge or deployment.
+- **AUTH-VI-3-T0:** a T0 for mascot, animation and rewards integration (the approved artist assets and Mascot Studio v0.3). No implementation or asset publication.
+- **Still binding:** FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; VI5-2D-1…5; every agreement below.
+- **NOT authorized:** VI-3 implementation or asset publication; VI-4, VI-4R and VI-5; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** the hosted CI result, the VI-3 T0, then AUTH-VI-3.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — ACC-VI-2E-T0 AND AUTH-VI-2E GRANTED; VI-2E PERSONAL DASHBOARD AND SECONDARY SCREENS IMPLEMENTED AND VERIFIED LOCALLY (2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-2E; NOT ACCEPTED.**
 
 - **Baseline:** remote `c0bf0b3`; T0 `6946613`; hosted CI `48143446158` accepted as recorded.

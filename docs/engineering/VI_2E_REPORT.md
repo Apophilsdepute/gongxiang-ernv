@@ -216,3 +216,28 @@ The dedicated rewards screen stays with VI-3.
   - the contact sheets `vi2e-screenshots/contact/after-mobile-zh.png` and `after-desktop-en.png`;
   - priority states: the role-adaptive dashboards (03–09), the restriction banner (08, 13), the rewards entry, family management (04, 10) and the account and safety sections.
 - **Not authorized:** a push; VI-3; a merge; deployment. **STOP for ACC-VI-2E.**
+
+## 9. ACC-VI-2E — formal acceptance (owner, 2026-12-08, Beijing time)
+
+- **VI-2E accepted** for the fictional classroom prototype.
+- **Commits preserved:**
+  - `6946613` (T0), `41cbe5b` (implementation) and `3153e27` (report, screenshots and status records);
+  - `9f31cbd` (the preliminary-review record, documentation only).
+- **Visual review:** the Chinese mobile and English desktop review is satisfactory.
+- **Approved:** D-VI-2E-R1, R2 and R3; the role-adaptive dashboard, the profile header, the rewards entry, the family-management section, the restriction warning and the secondary-screen presentation.
+- The approved capability conditions and VI5-2E-1…6 are preserved.
+- No further VI-2E implementation or local regression cycle.
+
+**Evidence preserved:**
+- Vitest 2642/2642; Playwright 826/826; focused 538/538; all 36 new browser tests; 8 mutation detections;
+- the original two failed tests and their locator correction (§3.1);
+- the thirteen hosted Windows failures and every unresolved concurrency finding.
+
+OD-VI-ASSETS stays closed.
+
+**Consolidated push (authorized once):**
+- Contents: the local commits above plus this record.
+- Before pushing: ancestry, the changed-file inventory and a clean tree are checked.
+- Expected: Vitest 2642, Playwright 826, audit 0. Normal hosted CI runs once.
+- No rerun, dispatch, timeout, worker or database-policy change; no merge or deployment.
+- The result is recorded in `VI_3_T0.md` §1.
