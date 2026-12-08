@@ -1,5 +1,7 @@
 // Shared M03 order views: the API order shape, the generic "no access" state, and small
 // display helpers. Everything shown comes from the server; codes are translated here.
+import type { ComponentChildren } from 'preact';
+import { Icon, type IconName } from '../components/Icon.tsx';
 import { useI18n } from '../i18n.ts';
 import { codeLabel } from '../messages.ts';
 import { yuan } from '../order-form.ts';
@@ -107,5 +109,21 @@ export function RuleList({ ruleIds }: { ruleIds: string[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * VI-2D: one labelled fact (time, duration, area, place, recipient). Presentation only: the
+ * label and the value are the existing server-derived text; the icon is decorative.
+ */
+export function Fact({ icon, label, children, valueTestId }: { icon: IconName; label: string; children: ComponentChildren; valueTestId?: string }) {
+  return (
+    <div class="vi2d-fact">
+      <Icon name={icon} size={20} />
+      <span class="vi2d-fact-text">
+        <span class="vi2d-fact-label">{label}</span>
+        <strong data-testid={valueTestId}>{children}</strong>
+      </span>
+    </div>
   );
 }

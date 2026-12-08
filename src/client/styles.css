@@ -1042,3 +1042,72 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
 .center-messaging-text { display: flex; gap: var(--space-2); align-items: flex-start; }
 .center-messaging-text .icon { flex: 0 0 auto; color: var(--brand); margin-top: 2px; }
 .center-rewards { margin-top: var(--space-2); }
+
+/* ============================================================================================
+   VI-2D (AUTH-VI-2D, D-VI-2D-1…8): orders, negotiations, bookings and the visit. Presentation
+   only: every value, state and action comes from the existing server projections. No lifecycle
+   tracker; each authoritative fact is shown on its own.
+   ============================================================================================ */
+
+/* Activity header (007G): category icon, title, then the server's status. */
+.vi2d-head { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); }
+.vi2d-head-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.vi2d-head-text h2 { margin: 0; }
+.card .vi2d-head-sub { margin: 0; color: var(--muted); font-size: var(--fs-secondary); }
+.vi2d-head-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+
+/* The amount, always with its label (budget, latest proposed or agreed) and its note. */
+.vi2d-amount { display: flex; flex-direction: column; gap: 2px; margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--qzz-mist); }
+.vi2d-amount-label { color: var(--text); font-size: var(--fs-secondary); font-weight: 600; }
+.vi2d-amount .price-figure { white-space: normal; overflow-wrap: anywhere; }
+.vi2d-amount small { font-size: var(--fs-meta); }
+
+/* Facts: icon, small label, value on its own line (readable at 375 px in both languages). */
+.vi2d-facts { display: flex; flex-direction: column; margin: 0 0 var(--space-2); }
+.vi2d-fact { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.vi2d-facts > .vi2d-fact:first-child { border-top: 0; }
+.vi2d-fact > .icon { flex: 0 0 auto; margin-top: 2px; color: var(--brand-dark); }
+.vi2d-fact-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.vi2d-fact-label { color: var(--muted); font-size: var(--fs-meta); }
+.vi2d-fact strong { font-weight: 600; }
+.vi2d-parties { padding-top: var(--space-2); border-top: 1px solid var(--line); }
+.vi2d-parties p { margin: 0 0 var(--space-1); }
+
+/* Actions grouped by weight: the primary action first; final refusals quieter but still 48 px. */
+.vi2d-actions { margin-bottom: var(--gap); }
+.btn.secondary.danger-quiet { color: var(--danger); border-color: var(--control-line); }
+.btn.secondary.danger-quiet:hover:not(:disabled) { background: var(--danger-bg); }
+.vi2d-create { gap: var(--space-2); margin-bottom: var(--gap); }
+
+/* List rows: activity icon, the text, then the labelled amount (proposals) or the status. */
+.vi2d-order-row, .vi2d-proposal { justify-content: flex-start; align-items: flex-start; gap: var(--space-3); }
+.vi2d-order-main, .vi2d-proposal-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.vi2d-order-main .badge { align-self: flex-start; margin-top: var(--space-1); }
+.vi2d-order-row > .list-end { flex: 0 0 auto; }
+.vi2d-proposal-end { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); flex: 0 0 auto; text-align: right; }
+.vi2d-proposal-amount { display: flex; flex-direction: column; align-items: flex-end; }
+.vi2d-proposal-amount small { font-size: var(--fs-meta); max-width: 7em; }
+.vi2d-proposal-amount strong { color: var(--brand-dark); font-size: var(--fs-body); white-space: nowrap; }
+.vi2d-pill { margin-top: var(--space-1); white-space: normal; }
+.status-pill.vi2d-pill { background: var(--brand-soft); color: var(--brand-dark); }
+.status-pill.vi2d-pill.ok { background: var(--brand-soft); color: var(--brand-dark); box-shadow: inset 0 0 0 1px var(--brand); }
+.status-pill.vi2d-pill.quiet { background: var(--line); color: var(--text); }
+.status-pill.vi2d-pill.warn { background: var(--danger-bg); color: var(--danger); }
+
+/* Terms history: a plain list of revisions (not a lifecycle tracker). */
+.vi2d-timeline .timeline-item { position: relative; padding-left: var(--space-5); }
+.vi2d-timeline .timeline-item::before { content: ''; position: absolute; left: 4px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
+.vi2d-timeline .timeline-item[data-superseded='true']::before { background: var(--control-line); }
+
+/* Proposal and counter forms (D-VI-2D-3: shared with VI-2B C04/C05; data flow unchanged). */
+.vi2d-terms-form .field { margin-bottom: var(--space-3); }
+.vi2d-commit-note { display: flex; gap: var(--space-2); align-items: flex-start; margin: var(--space-2) 0 var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--brand-soft); color: var(--brand-dark); }
+.vi2d-commit-note .icon { flex: 0 0 auto; margin-top: 1px; }
+
+/* The order form: one page, three titled sections (D-VI-2D-4; no wizard, no saved draft). */
+.vi2d-form-section { display: flex; flex-direction: column; gap: var(--space-4); }
+.card h2.vi2d-step { margin: 0; color: var(--brand-dark); }
+.order-form fieldset.vi2d-fieldset { border: 0; padding: 0; }
+.vi2d-fieldset + .vi2d-fieldset { padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.order-form fieldset.vi2d-fieldset.invalid { padding: var(--space-2); border: 1px solid var(--danger); border-radius: var(--radius-control); }
+.order-form .vi2d-fieldset legend { padding: 0; margin-bottom: var(--space-2); }

@@ -1614,6 +1614,13 @@ const zh = {
   "vi2c.to.none": "请先在上方选择一位成员。",
   "vi2c.busy": "处理中…",
   "vi2c.day": "{date}（北京时间）",
+  "vi2d.order.budget": "需求方预算",
+  "vi2d.facts.aria": "需求概要",
+  "vi2d.amount.agreed": "已商定金额",
+  "vi2d.amount.latest": "最新提议金额",
+  "vi2d.form.what": "1 · 服务内容",
+  "vi2d.form.when": "2 · 时间与地点",
+  "vi2d.form.pay": "3 · 报酬与提交",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -3225,6 +3232,13 @@ const en: Dictionary = {
   "vi2c.to.none": "Choose a member above first.",
   "vi2c.busy": "Working…",
   "vi2c.day": "{date} (Beijing time)",
+  "vi2d.order.budget": "Requester's budget",
+  "vi2d.facts.aria": "Request summary",
+  "vi2d.amount.agreed": "Agreed amount",
+  "vi2d.amount.latest": "Latest proposed amount",
+  "vi2d.form.what": "1 · The activity",
+  "vi2d.form.when": "2 · Time and place",
+  "vi2d.form.pay": "3 · Budget and submit",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { 'zh-CN': zh, en };

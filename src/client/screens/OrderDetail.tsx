@@ -11,7 +11,9 @@ import { useLive } from '../live.ts';
 import { apiErrorMessage, codeLabel, relationKey } from '../messages.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
-import { DiscoverableBadge, OrderDenied, type OrderView, RuleList, StatusBadge, useOrderText } from './orderViews.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { categoryIcon } from './discoverViews.tsx';
+import { DiscoverableBadge, Fact, OrderDenied, type OrderView, RuleList, StatusBadge, useOrderText } from './orderViews.tsx';
 import type { ProposalList } from '../negotiation.ts';
 import { ProposalCard } from './negotiationViews.tsx';
 
@@ -67,45 +69,46 @@ export function OrderDetail({ orderId, refreshSession }: ScreenProps & { orderId
           {t('error.offline')}
         </p>
       )}
-      <div class="card" data-testid="order-detail">
+      {/* VI-2D (007G): activity first, then the budget, then the facts. Every value is the
+          server's own projection; the single status badge stays inside order-detail. */}
+      <div class="card vi2d-order" data-testid="order-detail">
         <p class="sim-badge">{t('sim.order')}</p>
-        <div class="row">
-          <StatusBadge status={o.status} />
-          <span class="muted" data-testid="order-revision">
-            {t('order.revision', { n: o.revision })}
+        <div class="vi2d-head">
+          <span class="disc-cat-icon large">
+            <Icon name={categoryIcon(o.category)} size={32} />
           </span>
+          <div class="vi2d-head-text">
+            <h2>{codeLabel(t, 'category', o.category)}</h2>
+            <div class="vi2d-head-meta">
+              <StatusBadge status={o.status} />
+              <span class="muted" data-testid="order-revision">
+                {t('order.revision', { n: o.revision })}
+              </span>
+            </div>
+          </div>
         </div>
-        <div class="row">
-          <span>{t('order.recipient')}</span>
-          <strong>
+        <div class="vi2d-amount">
+          <span class="vi2d-amount-label">{t('vi2d.order.budget')}</span>
+          <strong class="price-figure">{text.price(o.price_fen)}</strong>
+          <small class="muted">{t('price.illustrative')}</small>
+        </div>
+        <div class="vi2d-facts" role="group" aria-label={t('vi2d.facts.aria')}>
+          <Fact icon="calendar" label={t('order.schedule')}>
+            {text.schedule(o)}
+          </Fact>
+          <Fact icon="clock" label={t('order.duration')}>
+            {text.duration(o.duration_min)}
+          </Fact>
+          <Fact icon="map" label={t('order.area')}>
+            {text.area(o)}
+          </Fact>
+          <Fact icon="pin" label={t('order.place')}>
+            {text.place(o.place_type)}
+          </Fact>
+          <Fact icon="people" label={t('order.recipient')}>
             {o.recipient.display_name} · {t(relationKey(o.recipient.relation))}
-          </strong>
+          </Fact>
         </div>
-        <div class="row">
-          <span>{t('order.category')}</span>
-          <strong>{codeLabel(t, 'category', o.category)}</strong>
-        </div>
-        <div class="row">
-          <span>{t('order.duration')}</span>
-          <strong>{text.duration(o.duration_min)}</strong>
-        </div>
-        <div class="row wrap">
-          <span>{t('order.schedule')}</span>
-          <strong>{text.schedule(o)}</strong>
-        </div>
-        <div class="row">
-          <span>{t('order.area')}</span>
-          <strong>{text.area(o)}</strong>
-        </div>
-        <div class="row">
-          <span>{t('order.place')}</span>
-          <strong>{text.place(o.place_type)}</strong>
-        </div>
-        <div class="row">
-          <span>{t('order.price')}</span>
-          <strong>{text.price(o.price_fen)}</strong>
-        </div>
-        <p class="muted">{t('price.illustrative')}</p>
         <h3 class="sub-title">{t('order.description')}</h3>
         {/* User-entered fictional text: plain text node, never HTML. */}
         <p class="bio" data-testid="order-description">
@@ -158,16 +161,24 @@ export function OrderDetail({ orderId, refreshSession }: ScreenProps & { orderId
         </p>
       )}
       {editable ? (
-        <div class="btn-col">
+        <div class="btn-col vi2d-actions">
           <a class="btn secondary" href={hrefFor('order-edit', o.id)} data-testid="order-edit">
             {t('order.edit')}
           </a>
           {o.status === 'draft' && (
-            <button type="button" class="btn" onClick={() => act('submit')} disabled={pending} data-testid="order-detail-submit">
-              {pending ? t('confirm.pending') : t('order.submit')}
+            <button
+              type="button"
+              class={pending ? 'btn is-pending' : 'btn'}
+              aria-busy={pending}
+              onClick={() => act('submit')}
+              disabled={pending}
+              data-testid="order-detail-submit"
+            >
+              {pending && <span class="spinner" aria-hidden="true" />}
+              <span>{pending ? t('confirm.pending') : t('order.submit')}</span>
             </button>
           )}
-          <button type="button" class="btn secondary" onClick={() => setClosing(true)} disabled={pending} data-testid="order-close">
+          <button type="button" class="btn secondary danger-quiet" onClick={() => setClosing(true)} disabled={pending} data-testid="order-close">
             {t('order.close')}
           </button>
         </div>
@@ -206,7 +217,10 @@ function Applicants({ orderId }: { orderId: string }) {
   if (live.status !== 200 || !live.data) return null;
   return (
     <div class="card" data-testid="e03">
-      <h2>{t('neg.e03.title')}</h2>
+      <h2>
+        {t('neg.e03.title')}
+        {live.data.items.length > 0 && <span class="muted"> ({live.data.items.length})</span>}
+      </h2>
       {live.data.items.length === 0 ? (
         <p class="muted" data-testid="e03-empty">
           {t('neg.e03.empty')}

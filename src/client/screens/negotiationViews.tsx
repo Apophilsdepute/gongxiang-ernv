@@ -26,7 +26,9 @@ import {
   reconcileCreate,
 } from '../negotiation.ts';
 import { hrefFor } from '../router.ts';
-import { useOrderText } from './orderViews.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { categoryIcon } from './discoverViews.tsx';
+import { Fact, useOrderText } from './orderViews.tsx';
 
 type T = ReturnType<typeof useI18n>['t'];
 export const yuan = (fen: number) => Math.round(fen / 100);
@@ -62,55 +64,87 @@ export function StateBanner({ p }: { p: ProposalView }) {
 
 export const partyName = (t: T, me: Party, party: Party) => (party === me ? t('neg.you') : t(`neg.party.${party}`));
 
-/** Current terms card, shared by both sides. */
+/** Status-pill classes for the server's banner in a list row (presentation only). */
+const PILL_CLASS: Record<Banner, string> = {
+  agreed: 'status-pill vi2d-pill ok',
+  reopened: 'status-pill vi2d-pill',
+  awaiting_me: 'status-pill vi2d-pill',
+  awaiting_other: 'status-pill vi2d-pill quiet',
+  blocked: 'status-pill vi2d-pill warn',
+  expired: 'status-pill vi2d-pill warn',
+  rejected: 'status-pill vi2d-pill warn',
+  withdrawn: 'status-pill vi2d-pill warn',
+  lapsed: 'status-pill vi2d-pill warn',
+};
+
+/**
+ * VI-2D: the label of the current revision's amount. "Agreed" only when the server's status is
+ * agreed; otherwise it is the latest proposed amount. Never a booking or a payment.
+ */
+export const amountLabel = (t: T, p: Pick<ProposalView, 'status'>) => t(p.status === 'agreed' ? 'vi2d.amount.agreed' : 'vi2d.amount.latest');
+
+/** Current terms card, shared by both sides (VI-2D, 007I/007J: activity, amount, then the facts). */
 export function TermsCard({ p }: { p: ProposalView }) {
   const { t } = useI18n();
   const text = useOrderText();
   const cur = currentOf(p);
   return (
-    <div class="card" data-testid="neg-terms">
+    <div class="card vi2d-terms" data-testid="neg-terms">
       <p class="sim-badge">{t('neg.sim')}</p>
-      <h2>
-        {t('neg.terms.title')} · <span data-testid="neg-revision">{t('neg.terms.revision', { n: p.current_revision })}</span>
-      </h2>
-      <div class="row">
-        <span>{t('order.category')}</span>
-        <strong>{codeLabel(t, 'category', p.category)}</strong>
-      </div>
-      <div class="row">
-        <span>{t('order.area')}</span>
-        <strong>{text.area(p)}</strong>
-      </div>
-      <div class="row">
-        <span>{t('order.place')}</span>
-        <strong>{text.place(p.place_type)}</strong>
+      <div class="vi2d-head">
+        <span class="disc-cat-icon large">
+          <Icon name={categoryIcon(p.category)} size={32} />
+        </span>
+        <div class="vi2d-head-text">
+          <h2>
+            {t('neg.terms.title')} · <span data-testid="neg-revision">{t('neg.terms.revision', { n: p.current_revision })}</span>
+          </h2>
+          <p class="vi2d-head-sub">{codeLabel(t, 'category', p.category)}</p>
+        </div>
       </div>
       {cur && (
-        <>
-          <div class="row">
-            <span>{t('neg.terms.start')}</span>
-            <strong data-testid="neg-start">{startText(cur.start_local)}</strong>
-          </div>
-          <div class="row">
-            <span>{t('order.duration')}</span>
-            <strong data-testid="neg-duration">{text.duration(cur.duration_min)}</strong>
-          </div>
-          <div class="row">
-            <span>{t('order.price')}</span>
-            <strong data-testid="neg-price">{t('price.yuan', { yuan: yuan(cur.price_fen) })}</strong>
-          </div>
-        </>
+        <div class="vi2d-amount">
+          <span class="vi2d-amount-label">{amountLabel(t, p)}</span>
+          <strong class="price-figure" data-testid="neg-price">
+            {t('price.yuan', { yuan: yuan(cur.price_fen) })}
+          </strong>
+          <small class="muted" data-testid="neg-reference">
+            {p.reference_price_kind === 'requester_proposed'
+              ? t('neg.ref.requester', { price: yuan(p.reference_price_fen) })
+              : t('neg.ref.companion', { price: yuan(p.reference_price_fen) })}
+          </small>
+        </div>
       )}
-      <p class="muted" data-testid="neg-reference">
-        {p.reference_price_kind === 'requester_proposed'
-          ? t('neg.ref.requester', { price: yuan(p.reference_price_fen) })
-          : t('neg.ref.companion', { price: yuan(p.reference_price_fen) })}
-      </p>
+      <div class="vi2d-facts">
+        {cur && (
+          <>
+            <Fact icon="calendar" label={t('neg.terms.start')} valueTestId="neg-start">
+              {startText(cur.start_local)}
+            </Fact>
+            <Fact icon="clock" label={t('order.duration')} valueTestId="neg-duration">
+              {text.duration(cur.duration_min)}
+            </Fact>
+          </>
+        )}
+        <Fact icon="map" label={t('order.area')}>
+          {text.area(p)}
+        </Fact>
+        <Fact icon="pin" label={t('order.place')}>
+          {text.place(p.place_type)}
+        </Fact>
+      </div>
+      {!cur && (
+        <p class="muted" data-testid="neg-reference">
+          {p.reference_price_kind === 'requester_proposed'
+            ? t('neg.ref.requester', { price: yuan(p.reference_price_fen) })
+            : t('neg.ref.companion', { price: yuan(p.reference_price_fen) })}
+        </p>
+      )}
       {p.my_party === 'requester' ? (
-        <>
+        <div class="vi2d-parties">
           <p data-testid="neg-counterpart">{t('neg.counterpart', { alias: p.companion.display_name })}</p>
           <p class="muted">{t('neg.recipient', { name: p.recipient.display_name })}</p>
-        </>
+        </div>
       ) : (
         <p class="notice-inline" data-testid="neg-companion-privacy">
           {t('neg.companionSide')}
@@ -125,7 +159,7 @@ export function Timeline({ p }: { p: ProposalView }) {
   const { t } = useI18n();
   const text = useOrderText();
   return (
-    <div class="card" data-testid="neg-timeline">
+    <div class="card vi2d-timeline" data-testid="neg-timeline">
       <h2>{t('neg.timeline.title')}</h2>
       {[...p.revisions].reverse().map((r) => {
         const superseded = r.revision_no < p.current_revision;
@@ -156,27 +190,38 @@ export function Timeline({ p }: { p: ProposalView }) {
 // M06 Batch 3: the former disabled M06 placeholders (M06Steps) are replaced by the requester-only
 // BookingPanel and the companion's CompanionBookingsLink in bookingViews.tsx (M06_PLAN.md §10).
 
-/** One proposal in 我的协商 / E03. */
+/** One proposal in 我的协商 / E03 (VI-2D: activity icon, terms, the labelled amount and the server's state). */
 export function ProposalCard({ p }: { p: ProposalView }) {
   const { t } = useI18n();
   const text = useOrderText();
   const cur = currentOf(p);
   const b = bannerOf(p);
   return (
-    <a class="list-item" href={hrefFor('proposal', p.proposal_id)} data-testid="proposal-card" data-proposal={p.proposal_id} data-banner={b}>
-      <span>
+    <a class="list-item vi2d-proposal" href={hrefFor('proposal', p.proposal_id)} data-testid="proposal-card" data-proposal={p.proposal_id} data-banner={b}>
+      <span class="disc-cat-icon">
+        <Icon name={categoryIcon(p.category)} size={20} />
+      </span>
+      <span class="vi2d-proposal-main">
         <strong>
           {codeLabel(t, 'category', p.category)} · {t(`neg.list.origin.${p.origin}`)}
         </strong>
         {p.my_party === 'requester' && <small>{t('neg.counterpart', { alias: p.companion.display_name })}</small>}
         {cur && (
           <small>
-            {startText(cur.start_local)} · {text.duration(cur.duration_min)} · {t('price.yuan', { yuan: yuan(cur.price_fen) })}
+            {startText(cur.start_local)} · {text.duration(cur.duration_min)}
           </small>
         )}
-        <small>{bannerText(t, p, b)}</small>
+        <span class={PILL_CLASS[b]}>{bannerText(t, p, b)}</span>
       </span>
-      <span class="chevron">›</span>
+      <span class="vi2d-proposal-end">
+        {cur && (
+          <span class="vi2d-proposal-amount">
+            <small>{amountLabel(t, p)}</small>
+            <strong>{t('price.yuan', { yuan: yuan(cur.price_fen) })}</strong>
+          </span>
+        )}
+        <span class="chevron">›</span>
+      </span>
     </a>
   );
 }
@@ -339,11 +384,12 @@ export function TermsFormShell({
 }) {
   const { t } = useI18n();
   return (
-    <div class="card" data-testid={testId}>
+    <div class="card vi2d-terms-form" data-testid={testId}>
       <h2>{title}</h2>
       {children}
-      <p class="notice-inline" data-testid={`${testId}-note`}>
-        {t('neg.form.submitNote')}
+      <p class="notice-inline vi2d-commit-note" data-testid={`${testId}-note`}>
+        <Icon name="check" size={20} />
+        <span>{t('neg.form.submitNote')}</span>
       </p>
       {error && (
         <p class="error" role="alert" data-testid={`${testId}-error`}>
@@ -351,8 +397,16 @@ export function TermsFormShell({
         </p>
       )}
       <div class="btn-col">
-        <button type="button" class="btn" disabled={pending || !canSubmit} onClick={onSubmit} data-testid={`${testId}-submit`}>
-          {pending ? t('confirm.pending') : t('neg.form.submit')}
+        <button
+          type="button"
+          class={pending ? 'btn is-pending' : 'btn'}
+          aria-busy={pending}
+          disabled={pending || !canSubmit}
+          onClick={onSubmit}
+          data-testid={`${testId}-submit`}
+        >
+          {pending && <span class="spinner" aria-hidden="true" />}
+          <span>{pending ? t('confirm.pending') : t('neg.form.submit')}</span>
         </button>
         {onCancel && (
           <button type="button" class="btn secondary" disabled={pending} onClick={onCancel} data-testid={`${testId}-cancel`}>

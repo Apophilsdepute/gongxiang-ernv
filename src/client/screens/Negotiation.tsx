@@ -194,7 +194,7 @@ export function Negotiation({ proposalId, refreshSession }: ScreenProps & { prop
           onSubmit={(terms) => act('counter', countering, terms, terms)}
         />
       ) : (
-        <div class="btn-col" data-testid="neg-actions">
+        <div class="btn-col vi2d-actions" data-testid="neg-actions">
           {allowed('accept') && (
             <button type="button" class="btn" disabled={locked} onClick={() => open('accept')} data-testid="neg-accept">
               {t('neg.action.accept')}
@@ -212,12 +212,12 @@ export function Negotiation({ proposalId, refreshSession }: ScreenProps & { prop
             </button>
           )}
           {allowed('reject') && (
-            <button type="button" class="btn secondary" disabled={locked} onClick={() => open('reject')} data-testid="neg-reject">
+            <button type="button" class="btn secondary danger-quiet" disabled={locked} onClick={() => open('reject')} data-testid="neg-reject">
               {t('neg.action.reject')}
             </button>
           )}
           {allowed('withdraw') && (
-            <button type="button" class="btn secondary" disabled={locked} onClick={() => open('withdraw')} data-testid="neg-withdraw">
+            <button type="button" class="btn secondary danger-quiet" disabled={locked} onClick={() => open('withdraw')} data-testid="neg-withdraw">
               {t('neg.action.withdraw')}
             </button>
           )}

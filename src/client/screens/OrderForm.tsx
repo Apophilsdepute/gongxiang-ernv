@@ -159,178 +159,187 @@ export function OrderForm({ orderId, refreshSession }: ScreenProps & { orderId: 
         </p>
       )}
 
-      <fieldset class="card">
-        <legend>{t('form.recipient')}</legend>
-        {isNew && saved.current === null ? (
-          recipients.length === 0 ? (
-            <p class="muted" data-testid="no-recipient">
-              {t('form.noRecipient')}
-            </p>
+      <section class="card vi2d-form-section" data-testid="vi2d-form-what">
+        <h2 class="vi2d-step">{t('vi2d.form.what')}</h2>
+        <fieldset class="vi2d-fieldset">
+          <legend>{t('form.recipient')}</legend>
+          {isNew && saved.current === null ? (
+            recipients.length === 0 ? (
+              <p class="muted" data-testid="no-recipient">
+                {t('form.noRecipient')}
+              </p>
+            ) : (
+              <div class="choices">
+                {recipients.map((r) => (
+                  <Choice
+                    key={r.id}
+                    test={`recipient-${r.id}`}
+                    selected={form.recipientId === r.id}
+                    label={`${r.display_name} · ${t(relationKey(r.relation))}`}
+                    onClick={() => set('recipientId', r.id)}
+                  />
+                ))}
+              </div>
+            )
           ) : (
-            <div class="choices">
-              {recipients.map((r) => (
-                <Choice
-                  key={r.id}
-                  test={`recipient-${r.id}`}
-                  selected={form.recipientId === r.id}
-                  label={`${r.display_name} · ${t(relationKey(r.relation))}`}
-                  onClick={() => set('recipientId', r.id)}
-                />
+            <p>
+              <strong>{order?.recipient.display_name ?? recipients.find((r) => r.id === form.recipientId)?.display_name}</strong>
+            </p>
+          )}
+        </fieldset>
+
+        <fieldset class="vi2d-fieldset">
+          <legend>{t('form.category')}</legend>
+          <div class="choices tiles">
+            {ORDER_CATEGORIES.map((c) => (
+              <Choice key={c} test={`category-${c}`} selected={form.category === c} label={codeLabel(t, 'category', c)} onClick={() => set('category', c)} />
+            ))}
+          </div>
+          {form.category === 'park_walk' && <p class="muted">{t('form.parkWalkHint')}</p>}
+        </fieldset>
+
+        <fieldset class="vi2d-fieldset">
+          <legend>{t('form.description')}</legend>
+          <label class={invalid('description')}>
+            <span class="muted">{t('form.counter', { count: descLength, max: MAX_DESCRIPTION_CHARS })}</span>
+            <textarea value={form.description} onInput={(e) => set('description', e.currentTarget.value)} aria-label={t('form.description')} maxLength={MAX_DESCRIPTION_CHARS * 2} />
+          </label>
+          <p class="notice-inline">{t('privacy.description')}</p>
+        </fieldset>
+      </section>
+
+      <section class="card vi2d-form-section" data-testid="vi2d-form-when">
+        <h2 class="vi2d-step">{t('vi2d.form.when')}</h2>
+        <fieldset class={`vi2d-fieldset ${error?.field === 'duration_min' ? 'invalid' : ''}`}>
+          <legend>{t('form.duration')}</legend>
+          <div class="choices">
+            {DURATION_CHOICES.map((d) => (
+              <Choice key={d} test={`duration-${d}`} selected={form.duration === String(d)} label={t('duration.minutes', { n: d })} onClick={() => set('duration', String(d))} />
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset class="vi2d-fieldset">
+          <legend>{t('form.scheduleKind')}</legend>
+          <div class="choices">
+            {(['fixed', 'flexible'] as const).map((k) => (
+              <Choice key={k} test={`kind-${k}`} selected={form.kind === k} label={codeLabel(t, 'schedule', k)} onClick={() => set('kind', k)} />
+            ))}
+          </div>
+          {form.kind === 'fixed' && (
+            <>
+              <label class={invalid('fixed_start')}>
+                <span>{t('form.date')}</span>
+                <input type="date" value={form.date} onInput={(e) => set('date', e.currentTarget.value)} />
+              </label>
+              <label class={invalid('fixed_start')}>
+                <span>{t('form.startTime')}</span>
+                <select value={form.time} onChange={(e) => set('time', e.currentTarget.value)}>
+                  <option value="">{t('form.choose')}</option>
+                  {START_TIMES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          {form.kind === 'flexible' && (
+            <>
+              <label class={invalid('window_from')}>
+                <span>{t('form.windowFrom')}</span>
+                <input type="date" value={form.from} onInput={(e) => set('from', e.currentTarget.value)} />
+              </label>
+              <label class={invalid('window_to')}>
+                <span>{t('form.windowTo')}</span>
+                <input type="date" value={form.to} onInput={(e) => set('to', e.currentTarget.value)} />
+              </label>
+              <label class={invalid('window_band')}>
+                <span>{t('form.band')}</span>
+                <select value={form.band} onChange={(e) => set('band', e.currentTarget.value)}>
+                  <option value="">{t('form.choose')}</option>
+                  {Object.keys(WINDOW_BANDS).map((b) => (
+                    <option key={b} value={b}>
+                      {codeLabel(t, 'band', b)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+        </fieldset>
+
+        <fieldset class="vi2d-fieldset">
+          <legend>{t('form.area')}</legend>
+          <label class={invalid('area_code')}>
+            <span class="visually-hidden">{t('form.area')}</span>
+            <select value={form.area} onChange={(e) => set('area', e.currentTarget.value)} aria-label={t('form.area')}>
+              <option value="">{t('form.choose')}</option>
+              {AREA_CODES.map((a) => (
+                <option key={a} value={a}>
+                  {codeLabel(t, 'city', 'beijing')} · {codeLabel(t, 'area', a)}
+                </option>
               ))}
-            </div>
-          )
-        ) : (
-          <p>
-            <strong>{order?.recipient.display_name ?? recipients.find((r) => r.id === form.recipientId)?.display_name}</strong>
+            </select>
+          </label>
+          <p class="notice-inline">{t('privacy.area')}</p>
+        </fieldset>
+
+        <fieldset class={`vi2d-fieldset ${error?.field === 'place_type' ? 'invalid' : ''}`}>
+          <legend>{t('form.place')}</legend>
+          <div class="choices">
+            {PLACE_TYPES.map((p) => (
+              <Choice key={p} test={`place-${p}`} selected={form.place === p} label={codeLabel(t, 'place', p)} onClick={() => set('place', p)} />
+            ))}
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="card vi2d-form-section" data-testid="vi2d-form-pay">
+        <h2 class="vi2d-step">{t('vi2d.form.pay')}</h2>
+        <fieldset class="vi2d-fieldset">
+          <legend>{t('form.price')}</legend>
+          <label class={invalid('price_fen')}>
+            <span class="muted">{t('form.priceHint')}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={20}
+              max={500}
+              step={1}
+              value={form.price}
+              onInput={(e) => set('price', e.currentTarget.value)}
+              aria-label={t('form.price')}
+            />
+          </label>
+          <p class="muted">{t('price.illustrative')}</p>
+        </fieldset>
+
+        {submitted && <p class="muted">{t('form.rescreenNote')}</p>}
+        {draftKept && <p class="muted">{t('form.draftKept')}</p>}
+        {error && (
+          <p class="error" role="alert" data-testid="form-error">
+            {error.message}
           </p>
         )}
-      </fieldset>
-
-      <fieldset class="card">
-        <legend>{t('form.category')}</legend>
-        <div class="choices tiles">
-          {ORDER_CATEGORIES.map((c) => (
-            <Choice key={c} test={`category-${c}`} selected={form.category === c} label={codeLabel(t, 'category', c)} onClick={() => set('category', c)} />
-          ))}
-        </div>
-        {form.category === 'park_walk' && <p class="muted">{t('form.parkWalkHint')}</p>}
-      </fieldset>
-
-      <fieldset class={`card ${error?.field === 'duration_min' ? 'invalid' : ''}`}>
-        <legend>{t('form.duration')}</legend>
-        <div class="choices">
-          {DURATION_CHOICES.map((d) => (
-            <Choice key={d} test={`duration-${d}`} selected={form.duration === String(d)} label={t('duration.minutes', { n: d })} onClick={() => set('duration', String(d))} />
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset class="card">
-        <legend>{t('form.scheduleKind')}</legend>
-        <div class="choices">
-          {(['fixed', 'flexible'] as const).map((k) => (
-            <Choice key={k} test={`kind-${k}`} selected={form.kind === k} label={codeLabel(t, 'schedule', k)} onClick={() => set('kind', k)} />
-          ))}
-        </div>
-        {form.kind === 'fixed' && (
-          <>
-            <label class={invalid('fixed_start')}>
-              <span>{t('form.date')}</span>
-              <input type="date" value={form.date} onInput={(e) => set('date', e.currentTarget.value)} />
-            </label>
-            <label class={invalid('fixed_start')}>
-              <span>{t('form.startTime')}</span>
-              <select value={form.time} onChange={(e) => set('time', e.currentTarget.value)}>
-                <option value="">{t('form.choose')}</option>
-                {START_TIMES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
-        )}
-        {form.kind === 'flexible' && (
-          <>
-            <label class={invalid('window_from')}>
-              <span>{t('form.windowFrom')}</span>
-              <input type="date" value={form.from} onInput={(e) => set('from', e.currentTarget.value)} />
-            </label>
-            <label class={invalid('window_to')}>
-              <span>{t('form.windowTo')}</span>
-              <input type="date" value={form.to} onInput={(e) => set('to', e.currentTarget.value)} />
-            </label>
-            <label class={invalid('window_band')}>
-              <span>{t('form.band')}</span>
-              <select value={form.band} onChange={(e) => set('band', e.currentTarget.value)}>
-                <option value="">{t('form.choose')}</option>
-                {Object.keys(WINDOW_BANDS).map((b) => (
-                  <option key={b} value={b}>
-                    {codeLabel(t, 'band', b)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
-        )}
-      </fieldset>
-
-      <fieldset class="card">
-        <legend>{t('form.area')}</legend>
-        <label class={invalid('area_code')}>
-          <span class="visually-hidden">{t('form.area')}</span>
-          <select value={form.area} onChange={(e) => set('area', e.currentTarget.value)} aria-label={t('form.area')}>
-            <option value="">{t('form.choose')}</option>
-            {AREA_CODES.map((a) => (
-              <option key={a} value={a}>
-                {codeLabel(t, 'city', 'beijing')} · {codeLabel(t, 'area', a)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p class="notice-inline">{t('privacy.area')}</p>
-      </fieldset>
-
-      <fieldset class={`card ${error?.field === 'place_type' ? 'invalid' : ''}`}>
-        <legend>{t('form.place')}</legend>
-        <div class="choices">
-          {PLACE_TYPES.map((p) => (
-            <Choice key={p} test={`place-${p}`} selected={form.place === p} label={codeLabel(t, 'place', p)} onClick={() => set('place', p)} />
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset class="card">
-        <legend>{t('form.price')}</legend>
-        <label class={invalid('price_fen')}>
-          <span class="muted">{t('form.priceHint')}</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={20}
-            max={500}
-            step={1}
-            value={form.price}
-            onInput={(e) => set('price', e.currentTarget.value)}
-            aria-label={t('form.price')}
-          />
-        </label>
-        <p class="muted">{t('price.illustrative')}</p>
-      </fieldset>
-
-      <fieldset class="card">
-        <legend>{t('form.description')}</legend>
-        <label class={invalid('description')}>
-          <span class="muted">{t('form.counter', { count: descLength, max: MAX_DESCRIPTION_CHARS })}</span>
-          <textarea value={form.description} onInput={(e) => set('description', e.currentTarget.value)} aria-label={t('form.description')} maxLength={MAX_DESCRIPTION_CHARS * 2} />
-        </label>
-        <p class="notice-inline">{t('privacy.description')}</p>
-      </fieldset>
-
-      {submitted && <p class="muted">{t('form.rescreenNote')}</p>}
-      {draftKept && <p class="muted">{t('form.draftKept')}</p>}
-      {error && (
-        <p class="error" role="alert" data-testid="form-error">
-          {error.message}
-        </p>
-      )}
-      <div class="btn-col form-actions">
-        {submitted ? (
-          <button type="button" class="btn" onClick={() => save(false)} disabled={!canSend} data-testid="order-save-rescreen">
-            {pending ? t('form.saving') : t('form.saveRescreen')}
-          </button>
-        ) : (
-          <>
-            <button type="button" class="btn secondary" onClick={() => save(false)} disabled={!canSend} data-testid="order-save-draft">
-              {pending ? t('form.saving') : t('form.saveDraft')}
+        <div class="btn-col form-actions">
+          {submitted ? (
+            <button type="button" class="btn" onClick={() => save(false)} disabled={!canSend} data-testid="order-save-rescreen">
+              {pending ? t('form.saving') : t('form.saveRescreen')}
             </button>
-            <button type="button" class="btn" onClick={() => save(true)} disabled={!canSend} data-testid="order-submit">
-              {pending ? t('form.saving') : t('form.submit')}
-            </button>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <button type="button" class="btn secondary" onClick={() => save(false)} disabled={!canSend} data-testid="order-save-draft">
+                {pending ? t('form.saving') : t('form.saveDraft')}
+              </button>
+              <button type="button" class="btn" onClick={() => save(true)} disabled={!canSend} data-testid="order-submit">
+                {pending ? t('form.saving') : t('form.submit')}
+              </button>
+            </>
+          )}
+        </div>
+      </section>
       {/* M10 (Batch 3): the platform rules. */}
       <PolicyLink />
     </form>
