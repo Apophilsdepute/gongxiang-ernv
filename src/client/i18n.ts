@@ -1603,6 +1603,17 @@ const zh = {
   "vi2b.fav.added": "已收藏。",
   "vi2b.fav.removed": "已取消收藏。",
   "vi2b.fav.pending": "正在保存…",
+  "vi2c.seg.aria": "消息分类",
+  "vi2c.top.aria": "对话与通知",
+  "vi2c.cats.aria": "通知类别",
+  "vi2c.send.uncertain": "可能没有送达。重试不会重复发送。",
+  "vi2c.send.sent": "已发送。",
+  "vi2c.send.failed": "未发送。",
+  "vi2c.counter": "已输入 {n} 字，最多 {max} 字",
+  "vi2c.to": "发给：{name}",
+  "vi2c.to.none": "请先在上方选择一位成员。",
+  "vi2c.busy": "处理中…",
+  "vi2c.day": "{date}（北京时间）",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -3203,6 +3214,17 @@ const en: Dictionary = {
   "vi2b.fav.added": "Added to favorites.",
   "vi2b.fav.removed": "Removed from favorites.",
   "vi2b.fav.pending": "Saving…",
+  "vi2c.seg.aria": "Message sections",
+  "vi2c.top.aria": "Conversations and notifications",
+  "vi2c.cats.aria": "Notification categories",
+  "vi2c.send.uncertain": "It may not have been delivered. Retrying will not send it twice.",
+  "vi2c.send.sent": "Sent.",
+  "vi2c.send.failed": "Not sent.",
+  "vi2c.counter": "{n} of {max} characters",
+  "vi2c.to": "To: {name}",
+  "vi2c.to.none": "Choose a member above first.",
+  "vi2c.busy": "Working…",
+  "vi2c.day": "{date} (Beijing time)",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { 'zh-CN': zh, en };

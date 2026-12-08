@@ -1,5 +1,28 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — VI-2C T0 ACCEPTED (ACC-VI-2C-T0); HOSTED CI `48075738115` DISPOSITIONED; VI-2C MESSAGING AND NOTIFICATIONS IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-2C, 2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-2C; NOT ACCEPTED.**
+
+- **Baseline preserved:** remote checkpoint `536966d`; local T0 record `1cd568c`.
+- **Hosted CI `48075738115` disposition (owner):**
+  - Linux Vitest 2642/2642, Playwright 688/688, audit 0. Windows 2641/2642 (893.97 s); smoke skipped as expected.
+  - The thirteenth hosted Windows failure (`rw-b3-presentation.test.ts:125`, a timeout of 64 351 ms against 60 000 ms, no result assertion failure): a narrowly scoped disposition permitting continued fictional classroom visual integration. The cause is not established.
+  - All thirteen failures and the concurrency findings stay on record. No general CI waiver or final-release approval; no rerun, dispatch, timeout, worker or database-policy change.
+- **Reference:** `Design_Reference_v0.7.html` (DESIGN-007D) was compared privately, outside the repository. No material conflict; no previews, invented times, sample identities, filters or booking card adopted. Report `docs/engineering/VI_2C_REPORT.md` §2.
+- **Owner decisions applied:** O1 (the reference, with the approved brand); O2 (inline composer; docking in VI-5); O3 (badge unchanged, no dot); O4 (banner, link and rules only); O5 (day separators from message timestamps, Beijing time); calendar-icon booking avatars; single-line scrolling segments with the VI-2B focus reveal; shared `messagingViews.tsx` for VI-4R.
+- **Implementation:** client only, within the T0 allowlist (`Messages.tsx`, `Conversation.tsx`, `NotificationCenter.tsx`, `Notices.tsx`, new `messagingViews.tsx`, `Icon.tsx`, `i18n.ts` `vi2c.*`, `styles.css`) plus the new `tests/e2e/vi2c-messaging.spec.ts`. The messaging, identity and notification logic, `App.tsx`, the server and every accepted test are unchanged.
+- **Send feedback:** synchronous duplicate guards; "sending" until the server confirms; refused and uncertain failures kept distinct (an uncertain outcome is never shown as a rejection); manual exact replay with the same client id; no automatic retry; stale completions discarded on identity change.
+- **Evidence (local):**
+  - Typecheck, build and audit 0. Vitest **2642/2642**. Playwright **728/728** (688 + 40 new) in one full run.
+  - 6/6 mutation and baseline detections.
+  - Two failed runs of the new spec kept: a genuine tab-wrap finding, fixed in CSS; and a line-count artefact in the new test, corrected.
+- **Screenshots:** `docs/engineering/vi2c-screenshots/` (isolated fixture data; zh/en × 375/1280; before and after; contact sheets).
+- **For owner decision (ACC-VI-2C):** deviations D-VI-2C-1…5 (report §8); the companion's booking-thread title observation (§9).
+- **Still binding:** OD-VI-ASSETS closed; the thirteen hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a push; VI-2D or other screen families; VI-3–VI-5 and VI-4R; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-2C (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — CONSOLIDATED PUSH DONE (`24462bf..536966d`); HOSTED CI `48075738115` FAILED IN WINDOWS-UNIT ONLY (THE THIRTEENTH HOSTED WINDOWS FAILURE, A TIMEOUT); VI-2C T0 (MESSAGING AND NOTIFICATIONS) PRESENTED (`docs/engineering/VI_2C_T0.md`); STOPPED FOR AUTH-VI-2C (2026-12-08, Beijing time).**
 
 - **Push (the one authorized):** `66150f5`, `6ea7684`, `c4e5e9e`, `2120bef`, `8080f94`, `536966d` on `claude/nice-wright-j9l9zl`. Checked before pushing: ancestry, a clean tree, and the changed-file inventory (no server, store, domain, schema, fixture, package or CI file).

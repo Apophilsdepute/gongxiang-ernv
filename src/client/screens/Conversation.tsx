@@ -7,6 +7,7 @@
 // - Sending: each message gets a client_msg_id ONCE and the identity capture of the moment it was written;
 //   a retry reuses both (exact replay), so a retry is never re-bound to a newer identity. Every identity
 //   change remounts this screen (App), discarding drafts, pending sends, retries and loaded pages.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { type Capture, capture, isCurrent, requestResync } from '../identity.ts';
 import { useI18n } from '../i18n.ts';
@@ -14,10 +15,15 @@ import { messagingErrorKey, readOnlyKey, roleKey } from '../messages.ts';
 import { type BookingThread, bodyLength, BODY_MAX, type Message, mutate, newClientMsgId, readOnce, REPORT_CATEGORIES, type ThreadView, useMsgLive } from '../messaging.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
-import { beijingTime } from '../visit.ts';
+import { Icon } from '../components/Icon.tsx';
+import { CharCount } from './Messages.tsx';
+import { Bubble, Busy, clockOf, DaySeparator, dayOf, ThreadHeader, useInFlight } from './messagingViews.tsx';
 import { PolicyLink } from './Policy.tsx';
 
-type Outgoing = { cmid: string; body: string; cap: Capture; state: 'sending' | 'failed' };
+// VI-2C (AUTH-VI-2C): presentation of the same thread. A failed send is `refused` (the server answered with a
+// definite 4xx, or nothing was sent) or `uncertain` (no definite answer: network loss, a missing body or a 5xx);
+// both keep the accepted `data-state="failed"` and the exact-replay retry, but only `refused` reads as not sent.
+type Outgoing = { cmid: string; body: string; cap: Capture; state: 'sending' | 'failed'; outcome?: 'refused' | 'uncertain' };
 const errOf = (data: unknown) => (data as { error?: string } | null)?.error;
 
 function Banner({ view }: { view: ThreadView }) {
@@ -27,9 +33,12 @@ function Banner({ view }: { view: ThreadView }) {
   const accountless = labels.includes('family_manager') && !labels.includes('recipient') && !labels.includes('requester_self');
   return (
     <div class="chat-banner" data-testid="chat-banner">
-      <p>{t('conv.banner')}</p>
+      <p class="chat-banner-text">
+        <Icon name="calendar" size={20} />
+        <span>{t('conv.banner')}</span>
+      </p>
       {view.thread.booking_id && (
-        <a class="btn secondary small" href={hrefFor('booking', view.thread.booking_id)} data-testid="chat-to-booking">
+        <a class="btn secondary compact" href={hrefFor('booking', view.thread.booking_id)} data-testid="chat-to-booking">
           {t('conv.toBooking')}
         </a>
       )}
@@ -43,7 +52,8 @@ function ReportSheet({ threadId, messageId, onClose }: { threadId: string; messa
   const [category, setCategory] = useState<string>(REPORT_CATEGORIES[0]);
   const [note, setNote] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  async function submit() {
+  const guard = useInFlight();
+  const submit = () => guard.run(async () => {
     const r = await mutate(`/api/messages/threads/${threadId}/messages/${messageId}/report`, { category });
     if (r.kind === 'unavailable') {
       requestResync();
@@ -52,7 +62,7 @@ function ReportSheet({ threadId, messageId, onClose }: { threadId: string; messa
     if (r.kind !== 'done') return onClose();
     if (r.status === 201) setDone(true);
     else setNote(t(messagingErrorKey(r.status, errOf(r.data))));
-  }
+  });
   return (
     <div class="card report-sheet" role="dialog" aria-modal="true" aria-label={t('conv.reportTitle')} data-testid="report-sheet">
       <h3>{t('conv.reportTitle')}</h3>
@@ -61,14 +71,14 @@ function ReportSheet({ threadId, messageId, onClose }: { threadId: string; messa
       ) : (
         <>
           {REPORT_CATEGORIES.map((c) => (
-            <label class="row" key={c}>
-              <span>
-                <input type="radio" name="category" checked={category === c} onChange={() => setCategory(c)} /> {t(`report.cat.${c}` as Parameters<typeof t>[0])}
-              </span>
+            <label class="report-option" key={c}>
+              <input type="radio" name="category" checked={category === c} onChange={() => setCategory(c)} />
+              <span>{t(`report.cat.${c}` as Parameters<typeof t>[0])}</span>
             </label>
           ))}
           {note && <p class="error" role="alert">{note}</p>}
-          <button type="button" class="btn" data-testid="report-submit" onClick={() => void submit()}>
+          <button type="button" class="btn" data-testid="report-submit" disabled={guard.busy} aria-busy={guard.busy} onClick={() => void submit()}>
+            {guard.busy ? <Busy /> : <Icon name="flag" size={20} />}
             {t('conv.report')}
           </button>
         </>
@@ -82,22 +92,30 @@ function ReportSheet({ threadId, messageId, onClose }: { threadId: string; messa
 
 function MessageRow({ m, view, onReport }: { m: Message; view: ThreadView; onReport: (id: string) => void }) {
   const { t } = useI18n();
-  const sender = view.thread.kind === 'booking' ? t(roleKey(m.sender_label)) : m.sender_label;
+  // Booking threads: role labels only. Social threads: the other party's (authorized) name; my own carries none.
+  const sender = view.thread.kind === 'booking' ? t(roleKey(m.sender_label)) : m.mine ? '' : m.sender_label;
   const read = view.thread.kind === 'social' && m.mine && view.counterpart_read_seq !== null && view.counterpart_read_seq >= m.seq;
   return (
-    <li class={m.mine ? 'msg mine' : 'msg'} data-testid="msg" data-seq={m.seq}>
-      <small class="msg-sender">{sender}</small>
-      <p class="msg-body" data-testid="msg-body">{m.body}</p>
-      <small class="muted">
-        {beijingTime(m.at)}
-        {read && <span data-testid="msg-read"> · {t('conv.read')}</span>}
-      </small>
-      {!m.mine && (
-        <button type="button" class="link-button" data-testid="msg-report" onClick={() => onReport(m.id)}>
-          {t('conv.report')}
-        </button>
-      )}
-    </li>
+    <Bubble
+      mine={m.mine}
+      seq={m.seq}
+      sender={sender}
+      body={m.body}
+      meta={
+        <>
+          <time dateTime={m.at}>{clockOf(m.at)}</time>
+          {read && <span data-testid="msg-read"> · {t('conv.read')}</span>}
+        </>
+      }
+      actions={
+        !m.mine && (
+          <button type="button" class="msg-action" data-testid="msg-report" onClick={() => onReport(m.id)}>
+            <Icon name="flag" size={18} />
+            {t('conv.report')}
+          </button>
+        )
+      }
+    />
   );
 }
 
@@ -110,7 +128,15 @@ export function Conversation({ threadId }: ScreenProps & { threadId: string }) {
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null); // the polite live-region text (sent / not sent)
   const marked = useRef(0);
+  // VI-2C: synchronous guards. `draftRef` is the draft as typed, so a second click in the same tick finds it
+  // already taken and sends nothing; `flying` holds the client ids whose request is in flight (one per retry).
+  const draftRef = useRef('');
+  const flying = useRef(new Set<string>());
+  const transitions = useInFlight();
+  const blocking = useInFlight();
+  const older$ = useInFlight();
 
   const view = live.status === 200 ? live.data : null;
   const lastSeq = view?.messages.at(-1)?.seq ?? 0;
@@ -129,125 +155,197 @@ export function Conversation({ threadId }: ScreenProps & { threadId: string }) {
   if (live.status === 401) return <div class="card" data-testid="messages-sign-in"><p>{t('messages.signIn')}</p></div>;
   if (!view) return <p class={live.status === null ? 'muted' : 'error'}>{t(live.status === null ? 'common.loading' : live.status === 'neutral' ? 'error.msg.neutral' : 'common.loadError')}</p>;
 
-  async function loadOlder() {
-    const first = older[0]?.seq ?? view!.messages[0]?.seq;
-    if (!first) return;
-    const r = await readOnce<ThreadView>(`/api/messages/threads/${threadId}?before_seq=${first}`);
-    if (!r || r.status !== 200 || !r.data) return;
-    setOlder((prev) => [...r.data!.messages, ...prev]);
-    setOlderMore(r.data.has_more);
-  }
+  const loadOlder = () =>
+    older$.run(async () => {
+      const first = older[0]?.seq ?? view!.messages[0]?.seq;
+      if (!first) return;
+      const r = await readOnce<ThreadView>(`/api/messages/threads/${threadId}?before_seq=${first}`);
+      if (!r || r.status !== 200 || !r.data) return;
+      setOlder((prev) => [...r.data!.messages, ...prev]);
+      setOlderMore(r.data.has_more);
+    });
 
   async function deliver(o: Outgoing) {
+    if (flying.current.has(o.cmid)) return; // a second activation of the same retry: nothing more is sent
+    flying.current.add(o.cmid);
+    try {
+      await deliverOnce(o);
+    } finally {
+      flying.current.delete(o.cmid);
+    }
+  }
+  async function deliverOnce(o: Outgoing) {
     // A capture taken before the identity was established (no server token yet) may adopt the token of the
     // SAME identity generation; a capture from an earlier generation is never re-bound (it is stale).
     const cap = o.cap.server === null && isCurrent(o.cap) ? capture() : o.cap;
     const item = { ...o, cap };
-    setOutbox((list) => list.map((x) => (x.cmid === o.cmid ? { ...item, state: 'sending' } : x)));
+    setOutbox((list) => list.map((x) => (x.cmid === o.cmid ? { ...item, state: 'sending', outcome: undefined } : x)));
+    setSaid(null);
     const r = await mutate(`/api/messages/threads/${threadId}/messages`, { body: o.body, client_msg_id: o.cmid }, cap);
     if (r.kind === 'unavailable' && isCurrent(cap)) {
       // Nothing was sent; the text is kept as a failed item for an exact retry (review M2).
-      setOutbox((list) => list.map((x) => (x.cmid === o.cmid ? { ...item, state: 'failed' } : x)));
+      setOutbox((list) => list.map((x) => (x.cmid === o.cmid ? { ...item, state: 'failed', outcome: 'refused' } : x)));
       setNote(t('error.msg.neutral'));
+      setSaid(t('vi2c.send.failed'));
       return requestResync();
     }
     if (r.kind !== 'done') return setOutbox((list) => list.filter((x) => x.cmid !== o.cmid)); // stale identity: dropped, never re-bound
     if (r.status === 201 || r.status === 200) {
+      // Success only on the server's confirmation; the bubble becomes the stored message on the reread.
       setOutbox((list) => list.filter((x) => x.cmid !== o.cmid));
+      setSaid(t('vi2c.send.sent'));
       live.reload();
     } else {
-      setOutbox((list) => list.map((x) => (x.cmid === o.cmid ? { ...x, state: 'failed' } : x)));
+      // No definite answer (network loss, a missing body, a 5xx) is "uncertain", never "rejected".
+      const uncertain = r.status <= 0 || r.status >= 500;
+      setOutbox((list) => list.map((x) => (x.cmid === o.cmid ? { ...x, state: 'failed', outcome: uncertain ? 'uncertain' : 'refused' } : x)));
+      setSaid(t(uncertain ? 'vi2c.send.uncertain' : 'vi2c.send.failed'));
       if (r.status !== 0 && r.status < 500) setNote(t(messagingErrorKey(r.status, errOf(r.data))));
     }
   }
   function send() {
-    const n = bodyLength(draft);
+    const text = draftRef.current;
+    const n = bodyLength(text);
+    // A repeated tap on a just-sent message (before or after the re-render) sends nothing and shows no error.
+    if (n === 0 && (bodyLength(draft) > 0 || outbox.some((o) => o.state === 'sending'))) return;
     if (n === 0 || n > BODY_MAX) return setNote(t('conv.tooLong'));
     setNote(null);
-    const o: Outgoing = { cmid: newClientMsgId(), body: draft, cap: capture(), state: 'sending' };
+    const o: Outgoing = { cmid: newClientMsgId(), body: text, cap: capture(), state: 'sending' };
+    draftRef.current = '';
     setDraft('');
     setOutbox((list) => [...list, o]);
     void deliver(o);
   }
-  async function transition(action: 'accept' | 'decline' | 'reconsider') {
-    const r = await mutate(`/api/messages/threads/${threadId}/${action}`, { expected_version: view!.thread.version });
-    if (r.kind === 'done' && r.status !== 200) setNote(t(messagingErrorKey(r.status, errOf(r.data))));
-    live.reload();
-  }
-  async function blockCounterpart() {
-    if (!view?.thread.counterpart_handle) return;
-    await mutate('/api/messages/blocks', { handle: view.thread.counterpart_handle });
-    live.reload();
-  }
+  const transition = (action: 'accept' | 'decline' | 'reconsider') =>
+    transitions.run(async () => {
+      const r = await mutate(`/api/messages/threads/${threadId}/${action}`, { expected_version: view!.thread.version });
+      if (r.kind === 'done' && r.status !== 200) setNote(t(messagingErrorKey(r.status, errOf(r.data))));
+      live.reload();
+    });
+  const blockCounterpart = () =>
+    blocking.run(async () => {
+      if (!view?.thread.counterpart_handle) return;
+      await mutate('/api/messages/blocks', { handle: view.thread.counterpart_handle });
+      live.reload();
+    });
 
   const status = view.thread.status;
+  const booking = view.thread.kind === 'booking';
+  const all = [...older, ...view.messages];
+  const rows: ComponentChildren[] = [];
+  let day = '';
+  for (const m of all) {
+    const d = dayOf(m.at);
+    if (d && d !== day) rows.push(<DaySeparator key={`day-${d}`} date={d} />);
+    day = d || day;
+    rows.push(<MessageRow key={m.id} m={m} view={view} onReport={setReporting} />);
+  }
   return (
     <>
-      <div class="card">
-        <h2 data-testid="conv-title">{view.thread.title}</h2>
-        <small class="muted">{t(view.thread.kind === 'booking' ? 'messages.kind.booking' : 'messages.kind.social')}</small>
-        {view.thread.kind === 'booking' && (
-          <p class="muted" data-testid="conv-members">
-            {view.members.map((m) => t(roleKey(m.label))).join(' · ')}
-          </p>
-        )}
-      </div>
+      <ThreadHeader
+        title={view.thread.title}
+        booking={booking}
+        kindLabel={t(booking ? 'messages.kind.booking' : 'messages.kind.social')}
+        roles={booking ? view.members.map((m) => t(roleKey(m.label))).join(' · ') : null}
+      />
       <Banner view={view} />
       {status === 'pending_incoming' && (
-        <div class="card" data-testid="conv-incoming">
+        <div class="card callout-card" data-testid="conv-incoming">
           <p>{t('conv.pendingIncoming')}</p>
-          <button type="button" class="btn" data-testid="conv-accept" onClick={() => void transition('accept')}>{t('conv.accept')}</button>
-          <button type="button" class="btn secondary" data-testid="conv-decline" onClick={() => void transition('decline')}>{t('conv.decline')}</button>
+          <div class="btn-pair">
+            <button type="button" class="btn" data-testid="conv-accept" disabled={transitions.busy} aria-busy={transitions.busy} onClick={() => void transition('accept')}>
+              {transitions.busy && <Busy />}
+              {t('conv.accept')}
+            </button>
+            <button type="button" class="btn secondary" data-testid="conv-decline" disabled={transitions.busy} onClick={() => void transition('decline')}>
+              {t('conv.decline')}
+            </button>
+          </div>
         </div>
       )}
-      {status === 'pending_outgoing' && <p class="muted" data-testid="conv-outgoing">{t('conv.pendingOutgoing')}</p>}
-      {status === 'not_accepted' && <p class="muted" data-testid="conv-not-accepted">{t('conv.notAccepted')}</p>}
+      {status === 'pending_outgoing' && <p class="callout" data-testid="conv-outgoing">{t('conv.pendingOutgoing')}</p>}
+      {status === 'not_accepted' && <p class="callout" data-testid="conv-not-accepted">{t('conv.notAccepted')}</p>}
       {status === 'declined_by_me' && (
-        <div class="card" data-testid="conv-declined">
+        <div class="card callout-card" data-testid="conv-declined">
           <p>{t('conv.declinedByMe')}</p>
-          <button type="button" class="btn" data-testid="conv-reconsider" onClick={() => void transition('reconsider')}>{t('messages.reconsider')}</button>
+          <button type="button" class="btn" data-testid="conv-reconsider" disabled={transitions.busy} aria-busy={transitions.busy} onClick={() => void transition('reconsider')}>
+            {transitions.busy && <Busy />}
+            {t('messages.reconsider')}
+          </button>
         </div>
       )}
       {(older.length > 0 ? olderMore : view.has_more) && (
-        <button type="button" class="btn secondary" data-testid="conv-older" onClick={() => void loadOlder()}>
+        <button type="button" class="btn secondary compact conv-older" data-testid="conv-older" disabled={older$.busy} aria-busy={older$.busy} onClick={() => void loadOlder()}>
+          {older$.busy && <Busy />}
           {t('conv.older')}
         </button>
       )}
       <ul class="msg-list" data-testid="msg-list">
-        {[...older, ...view.messages].map((m) => (
-          <MessageRow key={m.id} m={m} view={view} onReport={setReporting} />
-        ))}
+        {rows}
         {outbox.map((o) => (
-          <li class="msg mine outbox" key={o.cmid} data-testid="outbox-item" data-state={o.state}>
-            <p class="msg-body">{o.body}</p>
-            <small class="muted">{t(o.state === 'sending' ? 'conv.sending' : 'conv.failed')}</small>
-            {o.state === 'failed' && (
-              <button type="button" class="link-button" data-testid="outbox-retry" onClick={() => void deliver(o)}>
-                {t('conv.retry')}
-              </button>
-            )}
-          </li>
+          <Bubble
+            key={o.cmid}
+            mine
+            sender=""
+            body={o.body}
+            outbox={{ state: o.state, outcome: o.outcome ?? 'pending' }}
+            meta={
+              o.state === 'sending' ? (
+                <span class="msg-state">
+                  <span class="spinner" aria-hidden="true" />
+                  {t('conv.sending')}
+                </span>
+              ) : (
+                <span class={o.outcome === 'uncertain' ? 'msg-state uncertain' : 'msg-state failed'}>{t(o.outcome === 'uncertain' ? 'vi2c.send.uncertain' : 'conv.failed')}</span>
+              )
+            }
+            actions={
+              o.state === 'failed' && (
+                <button type="button" class="msg-action" data-testid="outbox-retry" onClick={() => void deliver(o)}>
+                  {t('conv.retry')}
+                </button>
+              )
+            }
+          />
         ))}
       </ul>
+      <p class="visually-hidden" role="status" data-testid="conv-said">
+        {said}
+      </p>
       {reporting && <ReportSheet threadId={threadId} messageId={reporting} onClose={() => setReporting(null)} />}
       {view.can_send ? (
         <div class="composer" data-testid="composer">
-          <textarea data-testid="composer-text" aria-label={t('conv.placeholder')} value={draft} maxLength={2000} placeholder={t('conv.placeholder')} onInput={(e) => setDraft(e.currentTarget.value)} />
-          <button type="button" class="btn" data-testid="composer-send" onClick={send}>
-            {t('conv.send')}
-          </button>
+          <div class="composer-row">
+            <textarea
+              data-testid="composer-text"
+              aria-label={t('conv.placeholder')}
+              value={draft}
+              maxLength={2000}
+              rows={1}
+              placeholder={t('conv.placeholder')}
+              onInput={(e) => {
+                draftRef.current = e.currentTarget.value;
+                setDraft(e.currentTarget.value);
+              }}
+            />
+            <button type="button" class="btn composer-send" data-testid="composer-send" aria-label={t('conv.send')} title={t('conv.send')} onClick={send}>
+              <Icon name="send" size={22} />
+            </button>
+          </div>
+          <CharCount n={bodyLength(draft)} />
         </div>
       ) : (
-        <p class="muted" data-testid="conv-read-only">{t(readOnlyKey(view.read_only_reason))}</p>
+        <p class="callout muted-callout" data-testid="conv-read-only">{t(readOnlyKey(view.read_only_reason))}</p>
       )}
       {view.thread.kind === 'social' && view.thread.counterpart_handle && (
-        <button type="button" class="btn secondary small" data-testid="conv-block" onClick={() => void blockCounterpart()}>
+        <button type="button" class="btn secondary compact conv-block" data-testid="conv-block" disabled={blocking.busy} aria-busy={blocking.busy} onClick={() => void blockCounterpart()}>
+          <Icon name="block" size={18} />
           {t('messages.block')}
         </button>
       )}
       {note && <p class="error" role="alert" data-testid="conv-note">{note}</p>}
       {/* M10 (Batch 3): the platform rules (booking chat only). */}
-      {view.thread.kind === 'booking' && <PolicyLink />}
+      {booking && <PolicyLink />}
     </>
   );
 }

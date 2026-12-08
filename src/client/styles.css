@@ -935,3 +935,110 @@ a.sheet-option:hover { background: var(--qzz-mist); }
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================================================
+   VI-2C (AUTH-VI-2C): messaging and notifications. Presentation only: the same reads, writes,
+   routes and test hooks. 18 px primary text, targets >= 48 px, jade tokens; mobile-first 430 px.
+   ============================================================================================ */
+
+/* 对话 | 通知 as the VI-2A underline tabs (links). */
+.msg-top-tabs { margin-bottom: var(--space-3); }
+a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
+.msg-top-tabs .feed-tab { white-space: nowrap; }
+
+/* Second-level segments and notification categories: one line of pills that scrolls, never breaks words
+   (the VI-2B chip row, with its keyboard-focus reveal). */
+.seg-pills { margin-bottom: var(--space-3); }
+.seg-pills .filter-chip { gap: var(--space-1); }
+.seg-pills .filter-chip:disabled { opacity: 0.55; cursor: not-allowed; }
+.seg-pills .filter-chip .m9-count { display: inline-block; min-width: 1.5em; text-align: center; }
+
+/* Avatars: the VI-2A initial, 48 px here; booking threads and notices get a neutral icon, never an initial. */
+.msg-avatar { width: 48px; height: 48px; min-width: 48px; font-size: var(--fs-body); }
+.msg-avatar.is-icon { background: var(--qzz-mist); color: var(--brand); }
+
+/* Rows (WeChat-like): avatar, title and one or two lines, trailing pill or action. */
+.chat-list { padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.chat-row { justify-content: flex-start; gap: var(--space-3); min-height: 72px; }
+.chat-list > .chat-row:first-child, .chat-list > .muted:first-child + .chat-row { border-top: 0; }
+.chat-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.chat-main strong { font-size: var(--fs-body); font-weight: 700; }
+.chat-row .chevron { display: inline-flex; color: var(--muted); flex: 0 0 auto; }
+.chat-row > .btn { flex: 0 0 auto; }
+.unread-pill { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 26px; height: 26px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--brand); color: var(--on-action); font-size: var(--fs-meta); font-weight: 700; }
+.status-pill { align-self: flex-start; padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--warning-bg); color: var(--warning-ink, var(--text)); font-size: var(--fs-meta); font-weight: 600; }
+.status-pill.quiet { background: var(--line); color: var(--text); }
+.msg-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.msg-empty p { margin: 0; }
+
+/* Members: the whole row picks the recipient (the radio stays); the selected row is tinted. */
+.member-row { gap: var(--space-2); }
+.member-pick { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 auto; min-width: 0; min-height: var(--tap); cursor: pointer; }
+.member-pick input[type='radio'] { width: 22px; height: 22px; min-width: 22px; margin: 0; accent-color: var(--brand); }
+.member-row.selected { background: var(--brand-soft); margin: 0 calc(-1 * var(--space-2)); padding-left: var(--space-2); padding-right: var(--space-2); border-radius: var(--radius-control); }
+.request-compose { display: flex; flex-direction: column; gap: var(--space-2); }
+.request-to { margin: 0; font-weight: 600; }
+.request-compose .field { margin: 0; }
+.char-count { align-self: flex-end; color: var(--muted); font-size: var(--fs-meta); }
+.char-count.over { color: var(--danger); font-weight: 700; }
+
+/* Thread header: avatar outside the title heading. */
+.thread-head { display: flex; align-items: center; gap: var(--space-3); }
+.thread-head-text { min-width: 0; overflow-wrap: anywhere; }
+.thread-head-text h2 { margin: 0; }
+.thread-head-text p { margin: 2px 0 0; }
+
+/* The booking context (Airbnb-like): the existing banner, link and rules as one callout. */
+.chat-banner { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius); }
+.chat-banner p { margin: 0; }
+.chat-banner-text { display: flex; gap: var(--space-2); align-items: flex-start; }
+.chat-banner-text .icon { flex: 0 0 auto; margin-top: 3px; color: var(--brand); }
+.chat-banner .btn { align-self: flex-start; }
+.callout-card p { margin: 0 0 var(--space-3); }
+.btn-pair { display: flex; gap: var(--space-2); }
+.btn-pair > .btn { flex: 1 1 0; }
+.muted-callout { background: var(--qzz-mist); color: var(--text); }
+.conv-older { display: flex; margin: 0 auto var(--space-3); }
+
+/* Bubbles: theirs left (paper, bordered), mine right (soft jade); the time inside, actions below. */
+.msg-list { gap: var(--space-2); }
+.msg-list .msg { max-width: 86%; padding: 0; border: 0; background: none; border-radius: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.msg-list .msg.mine { align-items: flex-end; align-self: flex-end; background: none; }
+.msg-list .msg.outbox { opacity: 1; }
+.msg-bubble { max-width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); background: var(--card); border-radius: 16px 16px 16px 4px; overflow-wrap: anywhere; }
+.msg.mine .msg-bubble { background: var(--brand-soft); border-color: var(--brand-soft); border-radius: 16px 16px 4px 16px; }
+.msg.outbox .msg-bubble { border-style: dashed; border-color: var(--brand); }
+.msg-sender { font-size: var(--fs-meta); font-weight: 600; color: var(--muted); }
+.msg-meta { display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-meta); text-align: right; }
+.msg-state { display: inline-flex; align-items: center; gap: var(--space-1); }
+.msg-state .spinner { width: 12px; height: 12px; border-width: 2px; }
+.msg-state.failed { color: var(--danger); font-weight: 600; }
+.msg-state.uncertain { color: var(--text); font-weight: 600; text-align: left; }
+.msg-actions { display: flex; gap: var(--space-2); }
+.msg-action { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-2); border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-secondary); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.msg.outbox .msg-action { color: var(--brand-dark); font-weight: 600; }
+.msg-day { align-self: center; margin: var(--space-2) 0; }
+.msg-day span { display: inline-block; padding: 2px var(--space-3); border-radius: var(--radius-pill); background: var(--qzz-mist); color: var(--muted); font-size: var(--fs-meta); }
+
+/* Composer (inline for this batch; docking is VI-5): a growing field and a 48 px send button. */
+.composer { gap: var(--space-1); }
+.composer-row { display: flex; align-items: flex-end; gap: var(--space-2); }
+.composer-row textarea { flex: 1 1 auto; min-height: var(--tap); max-height: 160px; padding: 10px var(--space-3); border-radius: var(--radius-control); resize: vertical; field-sizing: content; }
+.composer-send { flex: 0 0 auto; width: var(--tap); min-width: var(--tap); height: var(--tap); padding: 0; border-radius: 50%; }
+.conv-block { margin-bottom: var(--gap); }
+
+/* Report sheet: each category a full-width 48 px choice. */
+.report-option { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); border-top: 1px solid var(--line); cursor: pointer; }
+.report-option input { width: 22px; height: 22px; margin: 0; accent-color: var(--brand); }
+.report-sheet { display: flex; flex-direction: column; gap: var(--space-2); }
+.report-sheet h3 { margin: 0; }
+
+/* Notification centre (Xiaohongshu-like): unread rows tinted, the dot kept, the time last. */
+.center-total { margin: 0 0 var(--space-2); }
+.center-read-all { margin-bottom: var(--space-2); }
+.center-row.unread-row { background: var(--qzz-mist); margin: 0 calc(-1 * var(--space-2)); padding-left: var(--space-2); padding-right: var(--space-2); border-radius: var(--radius-control); }
+.center-row .m9-text { color: var(--text); }
+.center-messaging p { margin: 0 0 var(--space-3); }
+.center-messaging-text { display: flex; gap: var(--space-2); align-items: flex-start; }
+.center-messaging-text .icon { flex: 0 0 auto; color: var(--brand); margin-top: 2px; }
+.center-rewards { margin-top: var(--space-2); }

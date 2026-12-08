@@ -1,0 +1,261 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>VI-2C screenshots (local review)</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;color:#1F2A24;background:#F8FAF8}h2{margin-top:40px}.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}figure{margin:0}figcaption{font-size:13px;color:#555}img.m{width:250px}img.d{width:560px}img{border:1px solid #ccc}</style></head><body>
+<h1>VI-2C messaging and notifications: real app screenshots</h1>
+<p>Real application on <b>isolated fixture data</b>: a throwaway e2e fixture server (<code>tests/e2e/server.ts</code>, ports 8824 before / 8825 after, never during a full suite), fixture-v11 plus two confirmed bookings and three fictional booking-chat messages created through the public API; 小周 blocked by 王阿姨 through the API before 04b. The presentation dataset was not used (it has no open booking chat). Before = local commit 1cd568c (VI-2B accepted, T0 recorded); after = the VI-2C commit. Mobile 375×812 at 2×, desktop 1280×800 at 1×, reduced motion; “-full” are full-page captures (the docked bar appears part-way down, an artefact of full-page capture). 13 / 13b / 13c (after only): the send states, produced by the SCREENSHOT TOOL holding, dropping or refusing the request (route interception; nothing reached the server). Contact sheets: <a href="contact/">contact/</a>.</p>
+<h2>mobile · zh-CN</h2>
+<h3>01-inbox</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-01-inbox.png"><img class="m" src="before/mobile-zh-CN-01-inbox.png" alt="before mobile-zh-CN-01-inbox.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-01-inbox.png"><img class="m" src="after/mobile-zh-CN-01-inbox.png" alt="after mobile-zh-CN-01-inbox.png"></a><figcaption>after</figcaption></figure></div>
+<h3>02-inbox-companion</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-02-inbox-companion.png"><img class="m" src="before/mobile-zh-CN-02-inbox-companion.png" alt="before mobile-zh-CN-02-inbox-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-02-inbox-companion.png"><img class="m" src="after/mobile-zh-CN-02-inbox-companion.png" alt="after mobile-zh-CN-02-inbox-companion.png"></a><figcaption>after</figcaption></figure></div>
+<h3>02b-requests</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-02b-requests.png"><img class="m" src="before/mobile-zh-CN-02b-requests.png" alt="before mobile-zh-CN-02b-requests.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-02b-requests.png"><img class="m" src="after/mobile-zh-CN-02b-requests.png" alt="after mobile-zh-CN-02b-requests.png"></a><figcaption>after</figcaption></figure></div>
+<h3>03-members</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-03-members.png"><img class="m" src="before/mobile-zh-CN-03-members.png" alt="before mobile-zh-CN-03-members.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-03-members.png"><img class="m" src="after/mobile-zh-CN-03-members.png" alt="after mobile-zh-CN-03-members.png"></a><figcaption>after</figcaption></figure></div>
+<h3>03b-members-full</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-03b-members-full.png"><img class="m" src="before/mobile-zh-CN-03b-members-full.png" alt="before mobile-zh-CN-03b-members-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-03b-members-full.png"><img class="m" src="after/mobile-zh-CN-03b-members-full.png" alt="after mobile-zh-CN-03b-members-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>04-blocked-empty</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-04-blocked-empty.png"><img class="m" src="before/mobile-zh-CN-04-blocked-empty.png" alt="before mobile-zh-CN-04-blocked-empty.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-04-blocked-empty.png"><img class="m" src="after/mobile-zh-CN-04-blocked-empty.png" alt="after mobile-zh-CN-04-blocked-empty.png"></a><figcaption>after</figcaption></figure></div>
+<h3>04b-blocked</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-04b-blocked.png"><img class="m" src="before/mobile-zh-CN-04b-blocked.png" alt="before mobile-zh-CN-04b-blocked.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-04b-blocked.png"><img class="m" src="after/mobile-zh-CN-04b-blocked.png" alt="after mobile-zh-CN-04b-blocked.png"></a><figcaption>after</figcaption></figure></div>
+<h3>05-conversation</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-05-conversation.png"><img class="m" src="before/mobile-zh-CN-05-conversation.png" alt="before mobile-zh-CN-05-conversation.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-05-conversation.png"><img class="m" src="after/mobile-zh-CN-05-conversation.png" alt="after mobile-zh-CN-05-conversation.png"></a><figcaption>after</figcaption></figure></div>
+<h3>06-composer</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-06-composer.png"><img class="m" src="before/mobile-zh-CN-06-composer.png" alt="before mobile-zh-CN-06-composer.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-06-composer.png"><img class="m" src="after/mobile-zh-CN-06-composer.png" alt="after mobile-zh-CN-06-composer.png"></a><figcaption>after</figcaption></figure></div>
+<h3>07-booking-conversation</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-07-booking-conversation.png"><img class="m" src="before/mobile-zh-CN-07-booking-conversation.png" alt="before mobile-zh-CN-07-booking-conversation.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-07-booking-conversation.png"><img class="m" src="after/mobile-zh-CN-07-booking-conversation.png" alt="after mobile-zh-CN-07-booking-conversation.png"></a><figcaption>after</figcaption></figure></div>
+<h3>07b-booking-conversation-full</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-07b-booking-conversation-full.png"><img class="m" src="before/mobile-zh-CN-07b-booking-conversation-full.png" alt="before mobile-zh-CN-07b-booking-conversation-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-07b-booking-conversation-full.png"><img class="m" src="after/mobile-zh-CN-07b-booking-conversation-full.png" alt="after mobile-zh-CN-07b-booking-conversation-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>08-booking-accountless</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-08-booking-accountless.png"><img class="m" src="before/mobile-zh-CN-08-booking-accountless.png" alt="before mobile-zh-CN-08-booking-accountless.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-08-booking-accountless.png"><img class="m" src="after/mobile-zh-CN-08-booking-accountless.png" alt="after mobile-zh-CN-08-booking-accountless.png"></a><figcaption>after</figcaption></figure></div>
+<h3>09-notifications-social</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-09-notifications-social.png"><img class="m" src="before/mobile-zh-CN-09-notifications-social.png" alt="before mobile-zh-CN-09-notifications-social.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-09-notifications-social.png"><img class="m" src="after/mobile-zh-CN-09-notifications-social.png" alt="after mobile-zh-CN-09-notifications-social.png"></a><figcaption>after</figcaption></figure></div>
+<h3>09b-notifications-social-full</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-09b-notifications-social-full.png"><img class="m" src="before/mobile-zh-CN-09b-notifications-social-full.png" alt="before mobile-zh-CN-09b-notifications-social-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-09b-notifications-social-full.png"><img class="m" src="after/mobile-zh-CN-09b-notifications-social-full.png" alt="after mobile-zh-CN-09b-notifications-social-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>10-notifications-services</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-10-notifications-services.png"><img class="m" src="before/mobile-zh-CN-10-notifications-services.png" alt="before mobile-zh-CN-10-notifications-services.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-10-notifications-services.png"><img class="m" src="after/mobile-zh-CN-10-notifications-services.png" alt="after mobile-zh-CN-10-notifications-services.png"></a><figcaption>after</figcaption></figure></div>
+<h3>10b-notifications-messaging</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-10b-notifications-messaging.png"><img class="m" src="before/mobile-zh-CN-10b-notifications-messaging.png" alt="before mobile-zh-CN-10b-notifications-messaging.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-10b-notifications-messaging.png"><img class="m" src="after/mobile-zh-CN-10b-notifications-messaging.png" alt="after mobile-zh-CN-10b-notifications-messaging.png"></a><figcaption>after</figcaption></figure></div>
+<h3>11-request-detail</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-11-request-detail.png"><img class="m" src="before/mobile-zh-CN-11-request-detail.png" alt="before mobile-zh-CN-11-request-detail.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-11-request-detail.png"><img class="m" src="after/mobile-zh-CN-11-request-detail.png" alt="after mobile-zh-CN-11-request-detail.png"></a><figcaption>after</figcaption></figure></div>
+<h3>12-unavailable</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-12-unavailable.png"><img class="m" src="before/mobile-zh-CN-12-unavailable.png" alt="before mobile-zh-CN-12-unavailable.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-12-unavailable.png"><img class="m" src="after/mobile-zh-CN-12-unavailable.png" alt="after mobile-zh-CN-12-unavailable.png"></a><figcaption>after</figcaption></figure></div>
+<h3>12b-notifications-author</h3><div class="row">
+<figure><a href="before/mobile-zh-CN-12b-notifications-author.png"><img class="m" src="before/mobile-zh-CN-12b-notifications-author.png" alt="before mobile-zh-CN-12b-notifications-author.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-CN-12b-notifications-author.png"><img class="m" src="after/mobile-zh-CN-12b-notifications-author.png" alt="after mobile-zh-CN-12b-notifications-author.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13-send-pending</h3><div class="row">
+<figure><a href="after/mobile-zh-CN-13-send-pending.png"><img class="m" src="after/mobile-zh-CN-13-send-pending.png" alt="after mobile-zh-CN-13-send-pending.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13b-send-uncertain</h3><div class="row">
+<figure><a href="after/mobile-zh-CN-13b-send-uncertain.png"><img class="m" src="after/mobile-zh-CN-13b-send-uncertain.png" alt="after mobile-zh-CN-13b-send-uncertain.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13c-send-refused</h3><div class="row">
+<figure><a href="after/mobile-zh-CN-13c-send-refused.png"><img class="m" src="after/mobile-zh-CN-13c-send-refused.png" alt="after mobile-zh-CN-13c-send-refused.png"></a><figcaption>after</figcaption></figure></div>
+<h2>mobile · en</h2>
+<h3>01-inbox</h3><div class="row">
+<figure><a href="before/mobile-en-01-inbox.png"><img class="m" src="before/mobile-en-01-inbox.png" alt="before mobile-en-01-inbox.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-01-inbox.png"><img class="m" src="after/mobile-en-01-inbox.png" alt="after mobile-en-01-inbox.png"></a><figcaption>after</figcaption></figure></div>
+<h3>02-inbox-companion</h3><div class="row">
+<figure><a href="before/mobile-en-02-inbox-companion.png"><img class="m" src="before/mobile-en-02-inbox-companion.png" alt="before mobile-en-02-inbox-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-02-inbox-companion.png"><img class="m" src="after/mobile-en-02-inbox-companion.png" alt="after mobile-en-02-inbox-companion.png"></a><figcaption>after</figcaption></figure></div>
+<h3>02b-requests</h3><div class="row">
+<figure><a href="before/mobile-en-02b-requests.png"><img class="m" src="before/mobile-en-02b-requests.png" alt="before mobile-en-02b-requests.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-02b-requests.png"><img class="m" src="after/mobile-en-02b-requests.png" alt="after mobile-en-02b-requests.png"></a><figcaption>after</figcaption></figure></div>
+<h3>03-members</h3><div class="row">
+<figure><a href="before/mobile-en-03-members.png"><img class="m" src="before/mobile-en-03-members.png" alt="before mobile-en-03-members.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-03-members.png"><img class="m" src="after/mobile-en-03-members.png" alt="after mobile-en-03-members.png"></a><figcaption>after</figcaption></figure></div>
+<h3>03b-members-full</h3><div class="row">
+<figure><a href="before/mobile-en-03b-members-full.png"><img class="m" src="before/mobile-en-03b-members-full.png" alt="before mobile-en-03b-members-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-03b-members-full.png"><img class="m" src="after/mobile-en-03b-members-full.png" alt="after mobile-en-03b-members-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>04-blocked-empty</h3><div class="row">
+<figure><a href="before/mobile-en-04-blocked-empty.png"><img class="m" src="before/mobile-en-04-blocked-empty.png" alt="before mobile-en-04-blocked-empty.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-04-blocked-empty.png"><img class="m" src="after/mobile-en-04-blocked-empty.png" alt="after mobile-en-04-blocked-empty.png"></a><figcaption>after</figcaption></figure></div>
+<h3>04b-blocked</h3><div class="row">
+<figure><a href="before/mobile-en-04b-blocked.png"><img class="m" src="before/mobile-en-04b-blocked.png" alt="before mobile-en-04b-blocked.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-04b-blocked.png"><img class="m" src="after/mobile-en-04b-blocked.png" alt="after mobile-en-04b-blocked.png"></a><figcaption>after</figcaption></figure></div>
+<h3>05-conversation</h3><div class="row">
+<figure><a href="before/mobile-en-05-conversation.png"><img class="m" src="before/mobile-en-05-conversation.png" alt="before mobile-en-05-conversation.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-05-conversation.png"><img class="m" src="after/mobile-en-05-conversation.png" alt="after mobile-en-05-conversation.png"></a><figcaption>after</figcaption></figure></div>
+<h3>06-composer</h3><div class="row">
+<figure><a href="before/mobile-en-06-composer.png"><img class="m" src="before/mobile-en-06-composer.png" alt="before mobile-en-06-composer.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-06-composer.png"><img class="m" src="after/mobile-en-06-composer.png" alt="after mobile-en-06-composer.png"></a><figcaption>after</figcaption></figure></div>
+<h3>07-booking-conversation</h3><div class="row">
+<figure><a href="before/mobile-en-07-booking-conversation.png"><img class="m" src="before/mobile-en-07-booking-conversation.png" alt="before mobile-en-07-booking-conversation.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-07-booking-conversation.png"><img class="m" src="after/mobile-en-07-booking-conversation.png" alt="after mobile-en-07-booking-conversation.png"></a><figcaption>after</figcaption></figure></div>
+<h3>07b-booking-conversation-full</h3><div class="row">
+<figure><a href="before/mobile-en-07b-booking-conversation-full.png"><img class="m" src="before/mobile-en-07b-booking-conversation-full.png" alt="before mobile-en-07b-booking-conversation-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-07b-booking-conversation-full.png"><img class="m" src="after/mobile-en-07b-booking-conversation-full.png" alt="after mobile-en-07b-booking-conversation-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>08-booking-accountless</h3><div class="row">
+<figure><a href="before/mobile-en-08-booking-accountless.png"><img class="m" src="before/mobile-en-08-booking-accountless.png" alt="before mobile-en-08-booking-accountless.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-08-booking-accountless.png"><img class="m" src="after/mobile-en-08-booking-accountless.png" alt="after mobile-en-08-booking-accountless.png"></a><figcaption>after</figcaption></figure></div>
+<h3>09-notifications-social</h3><div class="row">
+<figure><a href="before/mobile-en-09-notifications-social.png"><img class="m" src="before/mobile-en-09-notifications-social.png" alt="before mobile-en-09-notifications-social.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-09-notifications-social.png"><img class="m" src="after/mobile-en-09-notifications-social.png" alt="after mobile-en-09-notifications-social.png"></a><figcaption>after</figcaption></figure></div>
+<h3>09b-notifications-social-full</h3><div class="row">
+<figure><a href="before/mobile-en-09b-notifications-social-full.png"><img class="m" src="before/mobile-en-09b-notifications-social-full.png" alt="before mobile-en-09b-notifications-social-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-09b-notifications-social-full.png"><img class="m" src="after/mobile-en-09b-notifications-social-full.png" alt="after mobile-en-09b-notifications-social-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>10-notifications-services</h3><div class="row">
+<figure><a href="before/mobile-en-10-notifications-services.png"><img class="m" src="before/mobile-en-10-notifications-services.png" alt="before mobile-en-10-notifications-services.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-10-notifications-services.png"><img class="m" src="after/mobile-en-10-notifications-services.png" alt="after mobile-en-10-notifications-services.png"></a><figcaption>after</figcaption></figure></div>
+<h3>10b-notifications-messaging</h3><div class="row">
+<figure><a href="before/mobile-en-10b-notifications-messaging.png"><img class="m" src="before/mobile-en-10b-notifications-messaging.png" alt="before mobile-en-10b-notifications-messaging.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-10b-notifications-messaging.png"><img class="m" src="after/mobile-en-10b-notifications-messaging.png" alt="after mobile-en-10b-notifications-messaging.png"></a><figcaption>after</figcaption></figure></div>
+<h3>11-request-detail</h3><div class="row">
+<figure><a href="before/mobile-en-11-request-detail.png"><img class="m" src="before/mobile-en-11-request-detail.png" alt="before mobile-en-11-request-detail.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-11-request-detail.png"><img class="m" src="after/mobile-en-11-request-detail.png" alt="after mobile-en-11-request-detail.png"></a><figcaption>after</figcaption></figure></div>
+<h3>12-unavailable</h3><div class="row">
+<figure><a href="before/mobile-en-12-unavailable.png"><img class="m" src="before/mobile-en-12-unavailable.png" alt="before mobile-en-12-unavailable.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-12-unavailable.png"><img class="m" src="after/mobile-en-12-unavailable.png" alt="after mobile-en-12-unavailable.png"></a><figcaption>after</figcaption></figure></div>
+<h3>12b-notifications-author</h3><div class="row">
+<figure><a href="before/mobile-en-12b-notifications-author.png"><img class="m" src="before/mobile-en-12b-notifications-author.png" alt="before mobile-en-12b-notifications-author.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-12b-notifications-author.png"><img class="m" src="after/mobile-en-12b-notifications-author.png" alt="after mobile-en-12b-notifications-author.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13-send-pending</h3><div class="row">
+<figure><a href="after/mobile-en-13-send-pending.png"><img class="m" src="after/mobile-en-13-send-pending.png" alt="after mobile-en-13-send-pending.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13b-send-uncertain</h3><div class="row">
+<figure><a href="after/mobile-en-13b-send-uncertain.png"><img class="m" src="after/mobile-en-13b-send-uncertain.png" alt="after mobile-en-13b-send-uncertain.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13c-send-refused</h3><div class="row">
+<figure><a href="after/mobile-en-13c-send-refused.png"><img class="m" src="after/mobile-en-13c-send-refused.png" alt="after mobile-en-13c-send-refused.png"></a><figcaption>after</figcaption></figure></div>
+<h2>desktop · zh-CN</h2>
+<h3>01-inbox</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-01-inbox.png"><img class="d" src="before/desktop-zh-CN-01-inbox.png" alt="before desktop-zh-CN-01-inbox.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-01-inbox.png"><img class="d" src="after/desktop-zh-CN-01-inbox.png" alt="after desktop-zh-CN-01-inbox.png"></a><figcaption>after</figcaption></figure></div>
+<h3>02-inbox-companion</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-02-inbox-companion.png"><img class="d" src="before/desktop-zh-CN-02-inbox-companion.png" alt="before desktop-zh-CN-02-inbox-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-02-inbox-companion.png"><img class="d" src="after/desktop-zh-CN-02-inbox-companion.png" alt="after desktop-zh-CN-02-inbox-companion.png"></a><figcaption>after</figcaption></figure></div>
+<h3>02b-requests</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-02b-requests.png"><img class="d" src="before/desktop-zh-CN-02b-requests.png" alt="before desktop-zh-CN-02b-requests.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-02b-requests.png"><img class="d" src="after/desktop-zh-CN-02b-requests.png" alt="after desktop-zh-CN-02b-requests.png"></a><figcaption>after</figcaption></figure></div>
+<h3>03-members</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-03-members.png"><img class="d" src="before/desktop-zh-CN-03-members.png" alt="before desktop-zh-CN-03-members.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-03-members.png"><img class="d" src="after/desktop-zh-CN-03-members.png" alt="after desktop-zh-CN-03-members.png"></a><figcaption>after</figcaption></figure></div>
+<h3>03b-members-full</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-03b-members-full.png"><img class="d" src="before/desktop-zh-CN-03b-members-full.png" alt="before desktop-zh-CN-03b-members-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-03b-members-full.png"><img class="d" src="after/desktop-zh-CN-03b-members-full.png" alt="after desktop-zh-CN-03b-members-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>04-blocked-empty</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-04-blocked-empty.png"><img class="d" src="before/desktop-zh-CN-04-blocked-empty.png" alt="before desktop-zh-CN-04-blocked-empty.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-04-blocked-empty.png"><img class="d" src="after/desktop-zh-CN-04-blocked-empty.png" alt="after desktop-zh-CN-04-blocked-empty.png"></a><figcaption>after</figcaption></figure></div>
+<h3>04b-blocked</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-04b-blocked.png"><img class="d" src="before/desktop-zh-CN-04b-blocked.png" alt="before desktop-zh-CN-04b-blocked.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-04b-blocked.png"><img class="d" src="after/desktop-zh-CN-04b-blocked.png" alt="after desktop-zh-CN-04b-blocked.png"></a><figcaption>after</figcaption></figure></div>
+<h3>05-conversation</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-05-conversation.png"><img class="d" src="before/desktop-zh-CN-05-conversation.png" alt="before desktop-zh-CN-05-conversation.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-05-conversation.png"><img class="d" src="after/desktop-zh-CN-05-conversation.png" alt="after desktop-zh-CN-05-conversation.png"></a><figcaption>after</figcaption></figure></div>
+<h3>06-composer</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-06-composer.png"><img class="d" src="before/desktop-zh-CN-06-composer.png" alt="before desktop-zh-CN-06-composer.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-06-composer.png"><img class="d" src="after/desktop-zh-CN-06-composer.png" alt="after desktop-zh-CN-06-composer.png"></a><figcaption>after</figcaption></figure></div>
+<h3>07-booking-conversation</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-07-booking-conversation.png"><img class="d" src="before/desktop-zh-CN-07-booking-conversation.png" alt="before desktop-zh-CN-07-booking-conversation.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-07-booking-conversation.png"><img class="d" src="after/desktop-zh-CN-07-booking-conversation.png" alt="after desktop-zh-CN-07-booking-conversation.png"></a><figcaption>after</figcaption></figure></div>
+<h3>07b-booking-conversation-full</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-07b-booking-conversation-full.png"><img class="d" src="before/desktop-zh-CN-07b-booking-conversation-full.png" alt="before desktop-zh-CN-07b-booking-conversation-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-07b-booking-conversation-full.png"><img class="d" src="after/desktop-zh-CN-07b-booking-conversation-full.png" alt="after desktop-zh-CN-07b-booking-conversation-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>08-booking-accountless</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-08-booking-accountless.png"><img class="d" src="before/desktop-zh-CN-08-booking-accountless.png" alt="before desktop-zh-CN-08-booking-accountless.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-08-booking-accountless.png"><img class="d" src="after/desktop-zh-CN-08-booking-accountless.png" alt="after desktop-zh-CN-08-booking-accountless.png"></a><figcaption>after</figcaption></figure></div>
+<h3>09-notifications-social</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-09-notifications-social.png"><img class="d" src="before/desktop-zh-CN-09-notifications-social.png" alt="before desktop-zh-CN-09-notifications-social.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-09-notifications-social.png"><img class="d" src="after/desktop-zh-CN-09-notifications-social.png" alt="after desktop-zh-CN-09-notifications-social.png"></a><figcaption>after</figcaption></figure></div>
+<h3>09b-notifications-social-full</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-09b-notifications-social-full.png"><img class="d" src="before/desktop-zh-CN-09b-notifications-social-full.png" alt="before desktop-zh-CN-09b-notifications-social-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-09b-notifications-social-full.png"><img class="d" src="after/desktop-zh-CN-09b-notifications-social-full.png" alt="after desktop-zh-CN-09b-notifications-social-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>10-notifications-services</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-10-notifications-services.png"><img class="d" src="before/desktop-zh-CN-10-notifications-services.png" alt="before desktop-zh-CN-10-notifications-services.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-10-notifications-services.png"><img class="d" src="after/desktop-zh-CN-10-notifications-services.png" alt="after desktop-zh-CN-10-notifications-services.png"></a><figcaption>after</figcaption></figure></div>
+<h3>10b-notifications-messaging</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-10b-notifications-messaging.png"><img class="d" src="before/desktop-zh-CN-10b-notifications-messaging.png" alt="before desktop-zh-CN-10b-notifications-messaging.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-10b-notifications-messaging.png"><img class="d" src="after/desktop-zh-CN-10b-notifications-messaging.png" alt="after desktop-zh-CN-10b-notifications-messaging.png"></a><figcaption>after</figcaption></figure></div>
+<h3>11-request-detail</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-11-request-detail.png"><img class="d" src="before/desktop-zh-CN-11-request-detail.png" alt="before desktop-zh-CN-11-request-detail.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-11-request-detail.png"><img class="d" src="after/desktop-zh-CN-11-request-detail.png" alt="after desktop-zh-CN-11-request-detail.png"></a><figcaption>after</figcaption></figure></div>
+<h3>12-unavailable</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-12-unavailable.png"><img class="d" src="before/desktop-zh-CN-12-unavailable.png" alt="before desktop-zh-CN-12-unavailable.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-12-unavailable.png"><img class="d" src="after/desktop-zh-CN-12-unavailable.png" alt="after desktop-zh-CN-12-unavailable.png"></a><figcaption>after</figcaption></figure></div>
+<h3>12b-notifications-author</h3><div class="row">
+<figure><a href="before/desktop-zh-CN-12b-notifications-author.png"><img class="d" src="before/desktop-zh-CN-12b-notifications-author.png" alt="before desktop-zh-CN-12b-notifications-author.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-CN-12b-notifications-author.png"><img class="d" src="after/desktop-zh-CN-12b-notifications-author.png" alt="after desktop-zh-CN-12b-notifications-author.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13-send-pending</h3><div class="row">
+<figure><a href="after/desktop-zh-CN-13-send-pending.png"><img class="d" src="after/desktop-zh-CN-13-send-pending.png" alt="after desktop-zh-CN-13-send-pending.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13b-send-uncertain</h3><div class="row">
+<figure><a href="after/desktop-zh-CN-13b-send-uncertain.png"><img class="d" src="after/desktop-zh-CN-13b-send-uncertain.png" alt="after desktop-zh-CN-13b-send-uncertain.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13c-send-refused</h3><div class="row">
+<figure><a href="after/desktop-zh-CN-13c-send-refused.png"><img class="d" src="after/desktop-zh-CN-13c-send-refused.png" alt="after desktop-zh-CN-13c-send-refused.png"></a><figcaption>after</figcaption></figure></div>
+<h2>desktop · en</h2>
+<h3>01-inbox</h3><div class="row">
+<figure><a href="before/desktop-en-01-inbox.png"><img class="d" src="before/desktop-en-01-inbox.png" alt="before desktop-en-01-inbox.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-01-inbox.png"><img class="d" src="after/desktop-en-01-inbox.png" alt="after desktop-en-01-inbox.png"></a><figcaption>after</figcaption></figure></div>
+<h3>02-inbox-companion</h3><div class="row">
+<figure><a href="before/desktop-en-02-inbox-companion.png"><img class="d" src="before/desktop-en-02-inbox-companion.png" alt="before desktop-en-02-inbox-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-02-inbox-companion.png"><img class="d" src="after/desktop-en-02-inbox-companion.png" alt="after desktop-en-02-inbox-companion.png"></a><figcaption>after</figcaption></figure></div>
+<h3>02b-requests</h3><div class="row">
+<figure><a href="before/desktop-en-02b-requests.png"><img class="d" src="before/desktop-en-02b-requests.png" alt="before desktop-en-02b-requests.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-02b-requests.png"><img class="d" src="after/desktop-en-02b-requests.png" alt="after desktop-en-02b-requests.png"></a><figcaption>after</figcaption></figure></div>
+<h3>03-members</h3><div class="row">
+<figure><a href="before/desktop-en-03-members.png"><img class="d" src="before/desktop-en-03-members.png" alt="before desktop-en-03-members.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-03-members.png"><img class="d" src="after/desktop-en-03-members.png" alt="after desktop-en-03-members.png"></a><figcaption>after</figcaption></figure></div>
+<h3>03b-members-full</h3><div class="row">
+<figure><a href="before/desktop-en-03b-members-full.png"><img class="d" src="before/desktop-en-03b-members-full.png" alt="before desktop-en-03b-members-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-03b-members-full.png"><img class="d" src="after/desktop-en-03b-members-full.png" alt="after desktop-en-03b-members-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>04-blocked-empty</h3><div class="row">
+<figure><a href="before/desktop-en-04-blocked-empty.png"><img class="d" src="before/desktop-en-04-blocked-empty.png" alt="before desktop-en-04-blocked-empty.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-04-blocked-empty.png"><img class="d" src="after/desktop-en-04-blocked-empty.png" alt="after desktop-en-04-blocked-empty.png"></a><figcaption>after</figcaption></figure></div>
+<h3>04b-blocked</h3><div class="row">
+<figure><a href="before/desktop-en-04b-blocked.png"><img class="d" src="before/desktop-en-04b-blocked.png" alt="before desktop-en-04b-blocked.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-04b-blocked.png"><img class="d" src="after/desktop-en-04b-blocked.png" alt="after desktop-en-04b-blocked.png"></a><figcaption>after</figcaption></figure></div>
+<h3>05-conversation</h3><div class="row">
+<figure><a href="before/desktop-en-05-conversation.png"><img class="d" src="before/desktop-en-05-conversation.png" alt="before desktop-en-05-conversation.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-05-conversation.png"><img class="d" src="after/desktop-en-05-conversation.png" alt="after desktop-en-05-conversation.png"></a><figcaption>after</figcaption></figure></div>
+<h3>06-composer</h3><div class="row">
+<figure><a href="before/desktop-en-06-composer.png"><img class="d" src="before/desktop-en-06-composer.png" alt="before desktop-en-06-composer.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-06-composer.png"><img class="d" src="after/desktop-en-06-composer.png" alt="after desktop-en-06-composer.png"></a><figcaption>after</figcaption></figure></div>
+<h3>07-booking-conversation</h3><div class="row">
+<figure><a href="before/desktop-en-07-booking-conversation.png"><img class="d" src="before/desktop-en-07-booking-conversation.png" alt="before desktop-en-07-booking-conversation.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-07-booking-conversation.png"><img class="d" src="after/desktop-en-07-booking-conversation.png" alt="after desktop-en-07-booking-conversation.png"></a><figcaption>after</figcaption></figure></div>
+<h3>07b-booking-conversation-full</h3><div class="row">
+<figure><a href="before/desktop-en-07b-booking-conversation-full.png"><img class="d" src="before/desktop-en-07b-booking-conversation-full.png" alt="before desktop-en-07b-booking-conversation-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-07b-booking-conversation-full.png"><img class="d" src="after/desktop-en-07b-booking-conversation-full.png" alt="after desktop-en-07b-booking-conversation-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>08-booking-accountless</h3><div class="row">
+<figure><a href="before/desktop-en-08-booking-accountless.png"><img class="d" src="before/desktop-en-08-booking-accountless.png" alt="before desktop-en-08-booking-accountless.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-08-booking-accountless.png"><img class="d" src="after/desktop-en-08-booking-accountless.png" alt="after desktop-en-08-booking-accountless.png"></a><figcaption>after</figcaption></figure></div>
+<h3>09-notifications-social</h3><div class="row">
+<figure><a href="before/desktop-en-09-notifications-social.png"><img class="d" src="before/desktop-en-09-notifications-social.png" alt="before desktop-en-09-notifications-social.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-09-notifications-social.png"><img class="d" src="after/desktop-en-09-notifications-social.png" alt="after desktop-en-09-notifications-social.png"></a><figcaption>after</figcaption></figure></div>
+<h3>09b-notifications-social-full</h3><div class="row">
+<figure><a href="before/desktop-en-09b-notifications-social-full.png"><img class="d" src="before/desktop-en-09b-notifications-social-full.png" alt="before desktop-en-09b-notifications-social-full.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-09b-notifications-social-full.png"><img class="d" src="after/desktop-en-09b-notifications-social-full.png" alt="after desktop-en-09b-notifications-social-full.png"></a><figcaption>after</figcaption></figure></div>
+<h3>10-notifications-services</h3><div class="row">
+<figure><a href="before/desktop-en-10-notifications-services.png"><img class="d" src="before/desktop-en-10-notifications-services.png" alt="before desktop-en-10-notifications-services.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-10-notifications-services.png"><img class="d" src="after/desktop-en-10-notifications-services.png" alt="after desktop-en-10-notifications-services.png"></a><figcaption>after</figcaption></figure></div>
+<h3>10b-notifications-messaging</h3><div class="row">
+<figure><a href="before/desktop-en-10b-notifications-messaging.png"><img class="d" src="before/desktop-en-10b-notifications-messaging.png" alt="before desktop-en-10b-notifications-messaging.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-10b-notifications-messaging.png"><img class="d" src="after/desktop-en-10b-notifications-messaging.png" alt="after desktop-en-10b-notifications-messaging.png"></a><figcaption>after</figcaption></figure></div>
+<h3>11-request-detail</h3><div class="row">
+<figure><a href="before/desktop-en-11-request-detail.png"><img class="d" src="before/desktop-en-11-request-detail.png" alt="before desktop-en-11-request-detail.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-11-request-detail.png"><img class="d" src="after/desktop-en-11-request-detail.png" alt="after desktop-en-11-request-detail.png"></a><figcaption>after</figcaption></figure></div>
+<h3>12-unavailable</h3><div class="row">
+<figure><a href="before/desktop-en-12-unavailable.png"><img class="d" src="before/desktop-en-12-unavailable.png" alt="before desktop-en-12-unavailable.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-12-unavailable.png"><img class="d" src="after/desktop-en-12-unavailable.png" alt="after desktop-en-12-unavailable.png"></a><figcaption>after</figcaption></figure></div>
+<h3>12b-notifications-author</h3><div class="row">
+<figure><a href="before/desktop-en-12b-notifications-author.png"><img class="d" src="before/desktop-en-12b-notifications-author.png" alt="before desktop-en-12b-notifications-author.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-12b-notifications-author.png"><img class="d" src="after/desktop-en-12b-notifications-author.png" alt="after desktop-en-12b-notifications-author.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13-send-pending</h3><div class="row">
+<figure><a href="after/desktop-en-13-send-pending.png"><img class="d" src="after/desktop-en-13-send-pending.png" alt="after desktop-en-13-send-pending.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13b-send-uncertain</h3><div class="row">
+<figure><a href="after/desktop-en-13b-send-uncertain.png"><img class="d" src="after/desktop-en-13b-send-uncertain.png" alt="after desktop-en-13b-send-uncertain.png"></a><figcaption>after</figcaption></figure></div>
+<h3>13c-send-refused</h3><div class="row">
+<figure><a href="after/desktop-en-13c-send-refused.png"><img class="d" src="after/desktop-en-13c-send-refused.png" alt="after desktop-en-13c-send-refused.png"></a><figcaption>after</figcaption></figure></div>
+</body></html>

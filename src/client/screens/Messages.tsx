@@ -2,6 +2,8 @@
 // The inbox is the server's union of two independently authorized lists; booking items carry no handle or
 // name and social items no booking data (§C.1). No message previews. Every read and write goes through
 // messaging.ts (identity-bound; stale answers discarded). All user-supplied text renders as plain text.
+// VI-2C (AUTH-VI-2C): presentation only — single-line scrolling segments, avatar rows, unread pills and a
+// synchronous in-flight guard on every write; the same reads, writes, test ids and accessible names.
 import { useEffect, useState } from 'preact/hooks';
 import { takeRequestTarget } from '../community.ts';
 import { useI18n } from '../i18n.ts';
@@ -9,6 +11,9 @@ import { messagingErrorKey, readOnlyKey } from '../messages.ts';
 import { type BlockList, bodyLength, BODY_MAX, type Declined, type Inbox, type Members, mutate, newClientMsgId, useMsgLive } from '../messaging.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
+import { beijingTime } from '../visit.ts';
+import { Icon } from '../components/Icon.tsx';
+import { Busy, EmptyState, InboxRow, PersonRow, PillRow, revealFocused, ThreadAvatar, useInFlight } from './messagingViews.tsx';
 
 type Segment = 'chats' | 'requests' | 'members' | 'blocked';
 
@@ -32,19 +37,21 @@ function Chats() {
   const live = useMsgLive<Inbox>('/api/messages/inbox');
   if (live.status !== 200 || !live.data) return <Neutral status={live.status} />;
   const list = live.data.conversations;
-  if (list.length === 0) return <div class="card empty" data-testid="chats-empty"><p>{t('messages.empty.chats')}</p></div>;
+  if (list.length === 0) return <EmptyState icon="chat" text={t('messages.empty.chats')} testId="chats-empty" />;
   return (
-    <div class="card" data-testid="chat-list">
+    <div class="card chat-list" data-testid="chat-list">
       {list.map((c) => (
-        <a class="list-item" key={c.thread_id} href={hrefFor('conversation', c.thread_id)} data-testid="chat-item" data-kind={c.kind} data-thread={c.thread_id}>
-          <span>
-            <strong>{c.title}</strong>
-            <small>{t(c.kind === 'booking' ? 'messages.kind.booking' : 'messages.kind.social')}</small>
-            {c.unread > 0 && <small class="unread" data-testid="chat-unread">{t('messages.unread', { n: c.unread })}</small>}
-            {!c.can_send && <small class="muted">{t(readOnlyKey(c.read_only_reason))}</small>}
-          </span>
-          <span class="chevron">›</span>
-        </a>
+        <InboxRow
+          key={c.thread_id}
+          href={hrefFor('conversation', c.thread_id)}
+          title={c.title}
+          booking={c.kind === 'booking'}
+          kindLabel={t(c.kind === 'booking' ? 'messages.kind.booking' : 'messages.kind.social')}
+          unread={c.unread}
+          unreadLabel={t('messages.unread', { n: c.unread })}
+          readOnly={c.can_send ? null : t(readOnlyKey(c.read_only_reason))}
+          attrs={{ 'data-testid': 'chat-item', 'data-kind': c.kind, 'data-thread': c.thread_id }}
+        />
       ))}
     </div>
   );
@@ -55,47 +62,46 @@ function Requests() {
   const inbox = useMsgLive<Inbox>('/api/messages/inbox');
   const declined = useMsgLive<Declined>('/api/messages/requests?status=declined');
   const [error, setError] = useState<string | null>(null);
+  const guard = useInFlight();
   if (inbox.status !== 200 || !inbox.data) return <Neutral status={inbox.status} />;
   const { incoming, outgoing } = inbox.data.requests;
-  async function reconsider(threadId: string, version: number) {
-    setError(null);
-    const r = await mutate<{ thread: { id: string } }>(`/api/messages/threads/${threadId}/reconsider`, { expected_version: version });
-    if (r.kind !== 'done') return;
-    if (r.status === 200) location.hash = hrefFor('conversation', threadId);
-    else setError(t(messagingErrorKey(r.status, (r.data as { error?: string } | null)?.error)));
-  }
+  const reconsider = (threadId: string, version: number) =>
+    guard.run(async () => {
+      setError(null);
+      const r = await mutate<{ thread: { id: string } }>(`/api/messages/threads/${threadId}/reconsider`, { expected_version: version });
+      if (r.kind !== 'done') return;
+      if (r.status === 200) location.hash = hrefFor('conversation', threadId);
+      else setError(t(messagingErrorKey(r.status, (r.data as { error?: string } | null)?.error)));
+    });
   return (
     <>
       <h2 class="section-title">{t('messages.incoming')}</h2>
-      <div class="card" data-testid="requests-incoming">
+      <div class="card chat-list" data-testid="requests-incoming">
         {incoming.length === 0 ? <p class="muted">{t('messages.none')}</p> : incoming.map((r) => (
-          <a class="list-item" key={r.thread_id} href={hrefFor('conversation', r.thread_id)} data-testid="incoming-item">
-            <span><strong>{r.from_name}</strong></span>
-            <span class="chevron">›</span>
-          </a>
+          <PersonRow key={r.thread_id} name={r.from_name} href={hrefFor('conversation', r.thread_id)} testId="incoming-item" status={<small>{beijingTime(r.at)}</small>} />
         ))}
       </div>
       <h2 class="section-title">{t('messages.outgoing')}</h2>
-      <div class="card" data-testid="requests-outgoing">
+      <div class="card chat-list" data-testid="requests-outgoing">
         {outgoing.length === 0 ? <p class="muted">{t('messages.none')}</p> : outgoing.map((r) => (
-          <a class="list-item" key={r.thread_id} href={hrefFor('conversation', r.thread_id)} data-testid="outgoing-item">
-            <span>
-              <strong>{r.to_name}</strong>
-              <small>{t(r.status === 'pending' ? 'messages.status.pending' : 'messages.status.not_accepted')}</small>
-            </span>
-            <span class="chevron">›</span>
-          </a>
+          <PersonRow
+            key={r.thread_id}
+            name={r.to_name}
+            href={hrefFor('conversation', r.thread_id)}
+            testId="outgoing-item"
+            status={<small class={r.status === 'pending' ? 'status-pill' : 'status-pill quiet'}>{t(r.status === 'pending' ? 'messages.status.pending' : 'messages.status.not_accepted')}</small>}
+          />
         ))}
       </div>
       <h2 class="section-title">{t('messages.declined')}</h2>
-      <div class="card" data-testid="requests-declined">
+      <div class="card chat-list" data-testid="requests-declined">
         {declined.status !== 200 || !declined.data || declined.data.declined.length === 0 ? <p class="muted">{t('messages.none')}</p> : declined.data.declined.map((r) => (
-          <div class="row" key={r.thread_id} data-testid="declined-item">
-            <span>{r.from_name}</span>
-            <button type="button" class="btn secondary small" onClick={() => void reconsider(r.thread_id, r.version)}>
+          <PersonRow key={r.thread_id} name={r.from_name} testId="declined-item">
+            <button type="button" class="btn secondary compact" disabled={guard.busy} aria-busy={guard.busy} onClick={() => void reconsider(r.thread_id, r.version)}>
+              {guard.busy && <Busy />}
               {t('messages.reconsider')}
             </button>
-          </div>
+          </PersonRow>
         ))}
       </div>
       {error && <p class="error" role="alert">{error}</p>}
@@ -119,50 +125,64 @@ function MemberDirectory({ prefill, onPrefillUsed }: { prefill: string | null; o
   }, [live.status, live.data, prefill, prefillDone, onPrefillUsed]);
   const [text, setText] = useState('');
   const [note, setNote] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const send = useInFlight();
+  const block = useInFlight();
   if (live.status !== 200 || !live.data) return <Neutral status={live.status} />;
-  async function request() {
-    if (!to || pending) return;
-    if (bodyLength(text) === 0 || bodyLength(text) > BODY_MAX) return setNote(t('conv.tooLong'));
-    setPending(true);
-    setNote(null);
-    const r = await mutate<{ thread_id: string }>('/api/messages/requests', { to, body: text, client_msg_id: newClientMsgId() });
-    setPending(false);
-    if (r.kind === 'unavailable') return setNote(t('error.msg.neutral')); // the text stays; nothing was sent (review M2)
-    if (r.kind !== 'done') return;
-    if (r.status === 201 || r.status === 200) {
-      setText('');
-      setNote(t('messages.request.sent'));
-    } else setNote(t(messagingErrorKey(r.status, (r.data as { error?: string } | null)?.error)));
-  }
-  async function toggleBlock(handle: string, blocked: boolean) {
-    const r = await mutate(blocked ? `/api/messages/blocks/${handle}/lift` : '/api/messages/blocks', blocked ? {} : { handle });
-    if (r.kind === 'done' && r.status !== 200) setNote(t(messagingErrorKey(r.status, (r.data as { error?: string } | null)?.error)));
-    live.reload();
-  }
+  const request = () =>
+    send.run(async () => {
+      if (!to) return;
+      if (bodyLength(text) === 0 || bodyLength(text) > BODY_MAX) return setNote(t('conv.tooLong'));
+      setNote(null);
+      const r = await mutate<{ thread_id: string }>('/api/messages/requests', { to, body: text, client_msg_id: newClientMsgId() });
+      if (r.kind === 'unavailable') return setNote(t('error.msg.neutral')); // the text stays; nothing was sent (review M2)
+      if (r.kind !== 'done') return;
+      if (r.status === 201 || r.status === 200) {
+        setText('');
+        setNote(t('messages.request.sent'));
+      } else setNote(t(messagingErrorKey(r.status, (r.data as { error?: string } | null)?.error)));
+    });
+  const toggleBlock = (handle: string, blocked: boolean) =>
+    block.run(async () => {
+      const r = await mutate(blocked ? `/api/messages/blocks/${handle}/lift` : '/api/messages/blocks', blocked ? {} : { handle });
+      if (r.kind === 'done' && r.status !== 200) setNote(t(messagingErrorKey(r.status, (r.data as { error?: string } | null)?.error)));
+      live.reload();
+    });
+  const chosen = live.data.members.find((m) => m.handle === to) ?? null;
   return (
     <>
       <p class="muted">{t('messages.members.hint')}</p>
-      <div class="card" data-testid="member-list">
+      <div class="card chat-list" data-testid="member-list">
         {live.data.members.map((m) => (
-          <div class="row" key={m.handle} data-testid="member-item">
-            <label>
-              <input type="radio" name="to" checked={to === m.handle} disabled={m.blocked_by_me} onChange={() => setTo(m.handle)} /> {m.display_name}
-              {m.blocked_by_me && <small class="muted"> · {t('messages.blockedByMe')}</small>}
+          <div class={to === m.handle ? 'list-item chat-row member-row selected' : 'list-item chat-row member-row'} key={m.handle} data-testid="member-item">
+            <label class="member-pick">
+              <input type="radio" name="to" checked={to === m.handle} disabled={m.blocked_by_me} onChange={() => setTo(m.handle)} />
+              <ThreadAvatar name={m.display_name} />
+              <span class="chat-main">
+                <strong>{m.display_name}</strong>
+                {m.blocked_by_me && <small class="muted">{t('messages.blockedByMe')}</small>}
+              </span>
             </label>
-            <button type="button" class="btn secondary small" data-testid="member-block" onClick={() => void toggleBlock(m.handle, m.blocked_by_me)}>
+            <button type="button" class="btn secondary compact" data-testid="member-block" disabled={block.busy} aria-busy={block.busy} onClick={() => void toggleBlock(m.handle, m.blocked_by_me)}>
+              <Icon name="block" size={18} />
               {t(m.blocked_by_me ? 'messages.unblock' : 'messages.block')}
             </button>
           </div>
         ))}
       </div>
-      <label class="field">
-        <textarea data-testid="request-text" aria-label={t('conv.placeholder')} value={text} maxLength={2000} placeholder={t('conv.placeholder')} onInput={(e) => setText(e.currentTarget.value)} />
-      </label>
-      <button type="button" class="btn" data-testid="request-send" disabled={!to || pending} onClick={() => void request()}>
-        {t('messages.request.send')}
-      </button>
-      {note && <p class="notice" role="status" data-testid="request-note">{note}</p>}
+      <div class="card request-compose">
+        <p class="request-to" data-testid="request-to">
+          {chosen ? t('vi2c.to', { name: chosen.display_name }) : t('vi2c.to.none')}
+        </p>
+        <label class="field">
+          <textarea data-testid="request-text" aria-label={t('conv.placeholder')} value={text} maxLength={2000} placeholder={t('conv.placeholder')} onInput={(e) => setText(e.currentTarget.value)} />
+        </label>
+        <CharCount n={bodyLength(text)} />
+        <button type="button" class="btn" data-testid="request-send" disabled={!to || send.busy} aria-busy={send.busy} onClick={() => void request()}>
+          {send.busy ? <Busy /> : <Icon name="send" size={20} />}
+          {t('messages.request.send')}
+        </button>
+        {note && <p class="notice" role="status" data-testid="request-note">{note}</p>}
+      </div>
     </>
   );
 }
@@ -170,37 +190,58 @@ function MemberDirectory({ prefill, onPrefillUsed }: { prefill: string | null; o
 function Blocked() {
   const { t } = useI18n();
   const live = useMsgLive<BlockList>('/api/messages/blocks');
+  const guard = useInFlight();
   if (live.status !== 200 || !live.data) return <Neutral status={live.status} />;
-  async function lift(handle: string) {
-    await mutate(`/api/messages/blocks/${handle}/lift`, {});
-    live.reload();
+  const lift = (handle: string) =>
+    guard.run(async () => {
+      await mutate(`/api/messages/blocks/${handle}/lift`, {});
+      live.reload();
+    });
+  if (live.data.blocked.length === 0) {
+    return (
+      <div data-testid="block-list">
+        <EmptyState icon="block" text={t('messages.blocked.empty')} />
+      </div>
+    );
   }
   return (
-    <div class="card" data-testid="block-list">
-      {live.data.blocked.length === 0 ? <p class="muted">{t('messages.blocked.empty')}</p> : live.data.blocked.map((b) => (
-        <div class="row" key={b.handle} data-testid="blocked-item">
-          <span>{b.display_name}</span>
-          <button type="button" class="btn secondary small" onClick={() => void lift(b.handle)}>
+    <div class="card chat-list" data-testid="block-list">
+      {live.data.blocked.map((b) => (
+        <PersonRow key={b.handle} name={b.display_name} testId="blocked-item">
+          <button type="button" class="btn secondary compact" disabled={guard.busy} aria-busy={guard.busy} onClick={() => void lift(b.handle)}>
             {t('messages.unblock')}
           </button>
-        </div>
+        </PersonRow>
       ))}
     </div>
   );
 }
 
-/** M09 (§F.3): the 消息 tab's 对话 | 通知 segment control (通知 is its own route, #/notifications). */
+/** The live character count against the existing limit (the server stays authoritative). */
+export function CharCount({ n }: { n: number }) {
+  const { t } = useI18n();
+  return (
+    <small class={n > BODY_MAX ? 'char-count over' : 'char-count'} data-testid="char-count">
+      <span aria-hidden="true">
+        {n}/{BODY_MAX}
+      </span>
+      <span class="visually-hidden">{t('vi2c.counter', { n, max: BODY_MAX })}</span>
+    </small>
+  );
+}
+
+/** M09 (§F.3): the 消息 tab's 对话 | 通知 segment control (通知 is its own route, #/notifications). VI-2C: underline tabs. */
 export function MessagesSegments({ current }: { current: 'conversations' | 'notifications' }) {
   const { t } = useI18n();
   return (
-    <div class="seg" data-testid="messages-top-seg">
-      <a href="#/messages" aria-current={current === 'conversations' ? 'page' : undefined} class={current === 'conversations' ? 'seg-item active' : 'seg-item'} data-testid="top-seg-conversations">
+    <nav class="feed-tabs msg-top-tabs" aria-label={t('vi2c.top.aria')} data-testid="messages-top-seg">
+      <a href="#/messages" aria-current={current === 'conversations' ? 'page' : undefined} class={current === 'conversations' ? 'feed-tab active' : 'feed-tab'} data-testid="top-seg-conversations">
         {t('m9.seg.conversations')}
       </a>
-      <a href="#/notifications" aria-current={current === 'notifications' ? 'page' : undefined} class={current === 'notifications' ? 'seg-item active' : 'seg-item'} data-testid="top-seg-notifications">
+      <a href="#/notifications" aria-current={current === 'notifications' ? 'page' : undefined} class={current === 'notifications' ? 'feed-tab active' : 'feed-tab'} data-testid="top-seg-notifications">
         {t('m9.seg.notifications')}
       </a>
-    </div>
+    </nav>
   );
 }
 
@@ -218,13 +259,13 @@ export function Messages({ session }: ScreenProps) {
   return (
     <>
       <MessagesSegments current="conversations" />
-      <div class="seg">
+      <PillRow label={t('vi2c.seg.aria')}>
         {SEGMENTS.map(([s, key]) => (
-          <button key={s} type="button" aria-pressed={segment === s} class={segment === s ? 'seg-item active' : 'seg-item'} data-testid={`seg-${s}`} onClick={() => setSegment(s)}>
+          <button key={s} type="button" aria-pressed={segment === s} class={segment === s ? 'filter-chip selected' : 'filter-chip'} data-testid={`seg-${s}`} onClick={() => setSegment(s)} onFocus={revealFocused}>
             {t(key)}
           </button>
         ))}
-      </div>
+      </PillRow>
       {segment === 'chats' && <Chats />}
       {segment === 'requests' && <Requests />}
       {segment === 'members' && <MemberDirectory prefill={prefill} onPrefillUsed={() => setPrefill(null)} />}

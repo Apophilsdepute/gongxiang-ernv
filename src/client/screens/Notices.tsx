@@ -8,6 +8,9 @@ import { useLive } from '../live.ts';
 import { hrefFor } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { beijingTime, dynKey, type NoticeList } from '../visit.ts';
+import { Icon } from '../components/Icon.tsx';
+import { EmptyState, ThreadAvatar } from './messagingViews.tsx';
+// VI-2C (AUTH-VI-2C): list rows with a neutral type icon and the time; still no read state (as accepted).
 
 export function Notices({ refreshSession }: ScreenProps) {
   const { t } = useI18n();
@@ -25,19 +28,20 @@ export function Notices({ refreshSession }: ScreenProps) {
         {t('notices.label')}
       </p>
       {items.length === 0 ? (
-        <div class="card empty" data-testid="notices-empty">
-          <p>{t('notices.empty')}</p>
-        </div>
+        <EmptyState icon="bell" text={t('notices.empty')} testId="notices-empty" />
       ) : (
-        <div class="card" data-testid="notices-list">
+        <div class="card chat-list" data-testid="notices-list">
           {items.map((n) => (
-            <a class="list-item" key={n.id} href={hrefFor('booking', n.booking_id)} data-testid="notice-item" data-type={n.type} data-booking={n.booking_id}>
-              <span>
+            <a class="list-item chat-row" key={n.id} href={hrefFor('booking', n.booking_id)} data-testid="notice-item" data-type={n.type} data-booking={n.booking_id}>
+              <ThreadAvatar icon="calendar" />
+              <span class="chat-main">
                 <strong>{t(dynKey(`notice.type.${n.type}`, 'notices.label'))}</strong>
                 <small>{beijingTime(n.at)}</small>
                 <small class="muted">{t('notices.label')}</small>
               </span>
-              <span class="chevron">›</span>
+              <span class="chevron" aria-hidden="true">
+                <Icon name="chevron" size={20} />
+              </span>
             </a>
           ))}
         </div>
