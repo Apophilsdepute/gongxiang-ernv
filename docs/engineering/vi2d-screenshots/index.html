@@ -1,0 +1,329 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>VI-2D screenshots (local review)</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;color:#1F2A24;background:#F8FAF8}h2{margin-top:40px}.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}figure{margin:0}figcaption{font-size:13px;color:#555}img.m{width:250px}img.d{width:560px}img{border:1px solid #ccc}</style></head><body>
+<h1>VI-2D orders, negotiations and bookings: real app screenshots</h1>
+<p>Real application on <b>isolated fixture data</b>: a throwaway e2e fixture server (<code>tests/e2e/server.ts</code>, port 8824, never during a full suite), fixture-v11 reset before each language and viewport, then proposals, a counter-offer, bookings, consent, simulated payment, the demo clock and visit steps created through the public API only. The presentation dataset was not used or changed. Before = local commit 4e89284 (VI-2D T0); after = 3e09147 (VI-2D Group 2). Mobile 375×812, desktop 1280×800; full-page captures (the docked bar appears part-way down, an artefact of full-page capture). Contact sheets: <a href="contact/">contact/</a>.</p>
+<h2>mobile-zh</h2>
+<h3>01-orders-list</h3><div class="row">
+<figure><a href="before/mobile-zh-01-orders-list.png"><img class="m" src="before/mobile-zh-01-orders-list.png" alt="before mobile-zh-01-orders-list.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-01-orders-list.png"><img class="m" src="after/mobile-zh-01-orders-list.png" alt="after mobile-zh-01-orders-list.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>02-order-detail-applicants</h3><div class="row">
+<figure><a href="before/mobile-zh-02-order-detail-applicants.png"><img class="m" src="before/mobile-zh-02-order-detail-applicants.png" alt="before mobile-zh-02-order-detail-applicants.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-02-order-detail-applicants.png"><img class="m" src="after/mobile-zh-02-order-detail-applicants.png" alt="after mobile-zh-02-order-detail-applicants.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>03-order-detail-held</h3><div class="row">
+<figure><a href="before/mobile-zh-03-order-detail-held.png"><img class="m" src="before/mobile-zh-03-order-detail-held.png" alt="before mobile-zh-03-order-detail-held.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-03-order-detail-held.png"><img class="m" src="after/mobile-zh-03-order-detail-held.png" alt="after mobile-zh-03-order-detail-held.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>04-order-form</h3><div class="row">
+<figure><a href="before/mobile-zh-04-order-form.png"><img class="m" src="before/mobile-zh-04-order-form.png" alt="before mobile-zh-04-order-form.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-04-order-form.png"><img class="m" src="after/mobile-zh-04-order-form.png" alt="after mobile-zh-04-order-form.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>05-neg-awaiting-requester</h3><div class="row">
+<figure><a href="before/mobile-zh-05-neg-awaiting-requester.png"><img class="m" src="before/mobile-zh-05-neg-awaiting-requester.png" alt="before mobile-zh-05-neg-awaiting-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-05-neg-awaiting-requester.png"><img class="m" src="after/mobile-zh-05-neg-awaiting-requester.png" alt="after mobile-zh-05-neg-awaiting-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>06-negotiations-requester</h3><div class="row">
+<figure><a href="before/mobile-zh-06-negotiations-requester.png"><img class="m" src="before/mobile-zh-06-negotiations-requester.png" alt="before mobile-zh-06-negotiations-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-06-negotiations-requester.png"><img class="m" src="after/mobile-zh-06-negotiations-requester.png" alt="after mobile-zh-06-negotiations-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>07-negotiations-companion</h3><div class="row">
+<figure><a href="before/mobile-zh-07-negotiations-companion.png"><img class="m" src="before/mobile-zh-07-negotiations-companion.png" alt="before mobile-zh-07-negotiations-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-07-negotiations-companion.png"><img class="m" src="after/mobile-zh-07-negotiations-companion.png" alt="after mobile-zh-07-negotiations-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>08-neg-counter-awaiting-companion</h3><div class="row">
+<figure><a href="before/mobile-zh-08-neg-counter-awaiting-companion.png"><img class="m" src="before/mobile-zh-08-neg-counter-awaiting-companion.png" alt="before mobile-zh-08-neg-counter-awaiting-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-08-neg-counter-awaiting-companion.png"><img class="m" src="after/mobile-zh-08-neg-counter-awaiting-companion.png" alt="after mobile-zh-08-neg-counter-awaiting-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>09-order-denied</h3><div class="row">
+<figure><a href="before/mobile-zh-09-order-denied.png"><img class="m" src="before/mobile-zh-09-order-denied.png" alt="before mobile-zh-09-order-denied.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-09-order-denied.png"><img class="m" src="after/mobile-zh-09-order-denied.png" alt="after mobile-zh-09-order-denied.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>10-bookings-companion</h3><div class="row">
+<figure><a href="before/mobile-zh-10-bookings-companion.png"><img class="m" src="before/mobile-zh-10-bookings-companion.png" alt="before mobile-zh-10-bookings-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-10-bookings-companion.png"><img class="m" src="after/mobile-zh-10-bookings-companion.png" alt="after mobile-zh-10-bookings-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>11-booking-venue-decision</h3><div class="row">
+<figure><a href="before/mobile-zh-11-booking-venue-decision.png"><img class="m" src="before/mobile-zh-11-booking-venue-decision.png" alt="before mobile-zh-11-booking-venue-decision.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-11-booking-venue-decision.png"><img class="m" src="after/mobile-zh-11-booking-venue-decision.png" alt="after mobile-zh-11-booking-venue-decision.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>12-neg-agreed-booking-panel</h3><div class="row">
+<figure><a href="before/mobile-zh-12-neg-agreed-booking-panel.png"><img class="m" src="before/mobile-zh-12-neg-agreed-booking-panel.png" alt="before mobile-zh-12-neg-agreed-booking-panel.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-12-neg-agreed-booking-panel.png"><img class="m" src="after/mobile-zh-12-neg-agreed-booking-panel.png" alt="after mobile-zh-12-neg-agreed-booking-panel.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>13-booking-awaiting-venue</h3><div class="row">
+<figure><a href="before/mobile-zh-13-booking-awaiting-venue.png"><img class="m" src="before/mobile-zh-13-booking-awaiting-venue.png" alt="before mobile-zh-13-booking-awaiting-venue.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-13-booking-awaiting-venue.png"><img class="m" src="after/mobile-zh-13-booking-awaiting-venue.png" alt="after mobile-zh-13-booking-awaiting-venue.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>14-booking-confirmed</h3><div class="row">
+<figure><a href="before/mobile-zh-14-booking-confirmed.png"><img class="m" src="before/mobile-zh-14-booking-confirmed.png" alt="before mobile-zh-14-booking-confirmed.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-14-booking-confirmed.png"><img class="m" src="after/mobile-zh-14-booking-confirmed.png" alt="after mobile-zh-14-booking-confirmed.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>15-bookings-requester</h3><div class="row">
+<figure><a href="before/mobile-zh-15-bookings-requester.png"><img class="m" src="before/mobile-zh-15-bookings-requester.png" alt="before mobile-zh-15-bookings-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-15-bookings-requester.png"><img class="m" src="after/mobile-zh-15-bookings-requester.png" alt="after mobile-zh-15-bookings-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>16-visit-arrival-consent</h3><div class="row">
+<figure><a href="before/mobile-zh-16-visit-arrival-consent.png"><img class="m" src="before/mobile-zh-16-visit-arrival-consent.png" alt="before mobile-zh-16-visit-arrival-consent.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-16-visit-arrival-consent.png"><img class="m" src="after/mobile-zh-16-visit-arrival-consent.png" alt="after mobile-zh-16-visit-arrival-consent.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>17-visit-arrived-companion</h3><div class="row">
+<figure><a href="before/mobile-zh-17-visit-arrived-companion.png"><img class="m" src="before/mobile-zh-17-visit-arrived-companion.png" alt="before mobile-zh-17-visit-arrived-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-17-visit-arrived-companion.png"><img class="m" src="after/mobile-zh-17-visit-arrived-companion.png" alt="after mobile-zh-17-visit-arrived-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>18-visit-in-progress-companion</h3><div class="row">
+<figure><a href="before/mobile-zh-18-visit-in-progress-companion.png"><img class="m" src="before/mobile-zh-18-visit-in-progress-companion.png" alt="before mobile-zh-18-visit-in-progress-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-18-visit-in-progress-companion.png"><img class="m" src="after/mobile-zh-18-visit-in-progress-companion.png" alt="after mobile-zh-18-visit-in-progress-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>19-visit-in-progress-requester</h3><div class="row">
+<figure><a href="before/mobile-zh-19-visit-in-progress-requester.png"><img class="m" src="before/mobile-zh-19-visit-in-progress-requester.png" alt="before mobile-zh-19-visit-in-progress-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-19-visit-in-progress-requester.png"><img class="m" src="after/mobile-zh-19-visit-in-progress-requester.png" alt="after mobile-zh-19-visit-in-progress-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>20-visit-awaiting-review</h3><div class="row">
+<figure><a href="before/mobile-zh-20-visit-awaiting-review.png"><img class="m" src="before/mobile-zh-20-visit-awaiting-review.png" alt="before mobile-zh-20-visit-awaiting-review.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-zh-20-visit-awaiting-review.png"><img class="m" src="after/mobile-zh-20-visit-awaiting-review.png" alt="after mobile-zh-20-visit-awaiting-review.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h2>mobile-en</h2>
+<h3>01-orders-list</h3><div class="row">
+<figure><a href="before/mobile-en-01-orders-list.png"><img class="m" src="before/mobile-en-01-orders-list.png" alt="before mobile-en-01-orders-list.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-01-orders-list.png"><img class="m" src="after/mobile-en-01-orders-list.png" alt="after mobile-en-01-orders-list.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>02-order-detail-applicants</h3><div class="row">
+<figure><a href="before/mobile-en-02-order-detail-applicants.png"><img class="m" src="before/mobile-en-02-order-detail-applicants.png" alt="before mobile-en-02-order-detail-applicants.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-02-order-detail-applicants.png"><img class="m" src="after/mobile-en-02-order-detail-applicants.png" alt="after mobile-en-02-order-detail-applicants.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>03-order-detail-held</h3><div class="row">
+<figure><a href="before/mobile-en-03-order-detail-held.png"><img class="m" src="before/mobile-en-03-order-detail-held.png" alt="before mobile-en-03-order-detail-held.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-03-order-detail-held.png"><img class="m" src="after/mobile-en-03-order-detail-held.png" alt="after mobile-en-03-order-detail-held.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>04-order-form</h3><div class="row">
+<figure><a href="before/mobile-en-04-order-form.png"><img class="m" src="before/mobile-en-04-order-form.png" alt="before mobile-en-04-order-form.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-04-order-form.png"><img class="m" src="after/mobile-en-04-order-form.png" alt="after mobile-en-04-order-form.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>05-neg-awaiting-requester</h3><div class="row">
+<figure><a href="before/mobile-en-05-neg-awaiting-requester.png"><img class="m" src="before/mobile-en-05-neg-awaiting-requester.png" alt="before mobile-en-05-neg-awaiting-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-05-neg-awaiting-requester.png"><img class="m" src="after/mobile-en-05-neg-awaiting-requester.png" alt="after mobile-en-05-neg-awaiting-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>06-negotiations-requester</h3><div class="row">
+<figure><a href="before/mobile-en-06-negotiations-requester.png"><img class="m" src="before/mobile-en-06-negotiations-requester.png" alt="before mobile-en-06-negotiations-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-06-negotiations-requester.png"><img class="m" src="after/mobile-en-06-negotiations-requester.png" alt="after mobile-en-06-negotiations-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>07-negotiations-companion</h3><div class="row">
+<figure><a href="before/mobile-en-07-negotiations-companion.png"><img class="m" src="before/mobile-en-07-negotiations-companion.png" alt="before mobile-en-07-negotiations-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-07-negotiations-companion.png"><img class="m" src="after/mobile-en-07-negotiations-companion.png" alt="after mobile-en-07-negotiations-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>08-neg-counter-awaiting-companion</h3><div class="row">
+<figure><a href="before/mobile-en-08-neg-counter-awaiting-companion.png"><img class="m" src="before/mobile-en-08-neg-counter-awaiting-companion.png" alt="before mobile-en-08-neg-counter-awaiting-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-08-neg-counter-awaiting-companion.png"><img class="m" src="after/mobile-en-08-neg-counter-awaiting-companion.png" alt="after mobile-en-08-neg-counter-awaiting-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>09-order-denied</h3><div class="row">
+<figure><a href="before/mobile-en-09-order-denied.png"><img class="m" src="before/mobile-en-09-order-denied.png" alt="before mobile-en-09-order-denied.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-09-order-denied.png"><img class="m" src="after/mobile-en-09-order-denied.png" alt="after mobile-en-09-order-denied.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>10-bookings-companion</h3><div class="row">
+<figure><a href="before/mobile-en-10-bookings-companion.png"><img class="m" src="before/mobile-en-10-bookings-companion.png" alt="before mobile-en-10-bookings-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-10-bookings-companion.png"><img class="m" src="after/mobile-en-10-bookings-companion.png" alt="after mobile-en-10-bookings-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>11-booking-venue-decision</h3><div class="row">
+<figure><a href="before/mobile-en-11-booking-venue-decision.png"><img class="m" src="before/mobile-en-11-booking-venue-decision.png" alt="before mobile-en-11-booking-venue-decision.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-11-booking-venue-decision.png"><img class="m" src="after/mobile-en-11-booking-venue-decision.png" alt="after mobile-en-11-booking-venue-decision.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>12-neg-agreed-booking-panel</h3><div class="row">
+<figure><a href="before/mobile-en-12-neg-agreed-booking-panel.png"><img class="m" src="before/mobile-en-12-neg-agreed-booking-panel.png" alt="before mobile-en-12-neg-agreed-booking-panel.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-12-neg-agreed-booking-panel.png"><img class="m" src="after/mobile-en-12-neg-agreed-booking-panel.png" alt="after mobile-en-12-neg-agreed-booking-panel.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>13-booking-awaiting-venue</h3><div class="row">
+<figure><a href="before/mobile-en-13-booking-awaiting-venue.png"><img class="m" src="before/mobile-en-13-booking-awaiting-venue.png" alt="before mobile-en-13-booking-awaiting-venue.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-13-booking-awaiting-venue.png"><img class="m" src="after/mobile-en-13-booking-awaiting-venue.png" alt="after mobile-en-13-booking-awaiting-venue.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>14-booking-confirmed</h3><div class="row">
+<figure><a href="before/mobile-en-14-booking-confirmed.png"><img class="m" src="before/mobile-en-14-booking-confirmed.png" alt="before mobile-en-14-booking-confirmed.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-14-booking-confirmed.png"><img class="m" src="after/mobile-en-14-booking-confirmed.png" alt="after mobile-en-14-booking-confirmed.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>15-bookings-requester</h3><div class="row">
+<figure><a href="before/mobile-en-15-bookings-requester.png"><img class="m" src="before/mobile-en-15-bookings-requester.png" alt="before mobile-en-15-bookings-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-15-bookings-requester.png"><img class="m" src="after/mobile-en-15-bookings-requester.png" alt="after mobile-en-15-bookings-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>16-visit-arrival-consent</h3><div class="row">
+<figure><a href="before/mobile-en-16-visit-arrival-consent.png"><img class="m" src="before/mobile-en-16-visit-arrival-consent.png" alt="before mobile-en-16-visit-arrival-consent.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-16-visit-arrival-consent.png"><img class="m" src="after/mobile-en-16-visit-arrival-consent.png" alt="after mobile-en-16-visit-arrival-consent.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>17-visit-arrived-companion</h3><div class="row">
+<figure><a href="before/mobile-en-17-visit-arrived-companion.png"><img class="m" src="before/mobile-en-17-visit-arrived-companion.png" alt="before mobile-en-17-visit-arrived-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-17-visit-arrived-companion.png"><img class="m" src="after/mobile-en-17-visit-arrived-companion.png" alt="after mobile-en-17-visit-arrived-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>18-visit-in-progress-companion</h3><div class="row">
+<figure><a href="before/mobile-en-18-visit-in-progress-companion.png"><img class="m" src="before/mobile-en-18-visit-in-progress-companion.png" alt="before mobile-en-18-visit-in-progress-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-18-visit-in-progress-companion.png"><img class="m" src="after/mobile-en-18-visit-in-progress-companion.png" alt="after mobile-en-18-visit-in-progress-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>19-visit-in-progress-requester</h3><div class="row">
+<figure><a href="before/mobile-en-19-visit-in-progress-requester.png"><img class="m" src="before/mobile-en-19-visit-in-progress-requester.png" alt="before mobile-en-19-visit-in-progress-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-19-visit-in-progress-requester.png"><img class="m" src="after/mobile-en-19-visit-in-progress-requester.png" alt="after mobile-en-19-visit-in-progress-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>20-visit-awaiting-review</h3><div class="row">
+<figure><a href="before/mobile-en-20-visit-awaiting-review.png"><img class="m" src="before/mobile-en-20-visit-awaiting-review.png" alt="before mobile-en-20-visit-awaiting-review.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/mobile-en-20-visit-awaiting-review.png"><img class="m" src="after/mobile-en-20-visit-awaiting-review.png" alt="after mobile-en-20-visit-awaiting-review.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h2>desktop-zh</h2>
+<h3>01-orders-list</h3><div class="row">
+<figure><a href="before/desktop-zh-01-orders-list.png"><img class="d" src="before/desktop-zh-01-orders-list.png" alt="before desktop-zh-01-orders-list.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-01-orders-list.png"><img class="d" src="after/desktop-zh-01-orders-list.png" alt="after desktop-zh-01-orders-list.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>02-order-detail-applicants</h3><div class="row">
+<figure><a href="before/desktop-zh-02-order-detail-applicants.png"><img class="d" src="before/desktop-zh-02-order-detail-applicants.png" alt="before desktop-zh-02-order-detail-applicants.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-02-order-detail-applicants.png"><img class="d" src="after/desktop-zh-02-order-detail-applicants.png" alt="after desktop-zh-02-order-detail-applicants.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>03-order-detail-held</h3><div class="row">
+<figure><a href="before/desktop-zh-03-order-detail-held.png"><img class="d" src="before/desktop-zh-03-order-detail-held.png" alt="before desktop-zh-03-order-detail-held.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-03-order-detail-held.png"><img class="d" src="after/desktop-zh-03-order-detail-held.png" alt="after desktop-zh-03-order-detail-held.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>04-order-form</h3><div class="row">
+<figure><a href="before/desktop-zh-04-order-form.png"><img class="d" src="before/desktop-zh-04-order-form.png" alt="before desktop-zh-04-order-form.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-04-order-form.png"><img class="d" src="after/desktop-zh-04-order-form.png" alt="after desktop-zh-04-order-form.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>05-neg-awaiting-requester</h3><div class="row">
+<figure><a href="before/desktop-zh-05-neg-awaiting-requester.png"><img class="d" src="before/desktop-zh-05-neg-awaiting-requester.png" alt="before desktop-zh-05-neg-awaiting-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-05-neg-awaiting-requester.png"><img class="d" src="after/desktop-zh-05-neg-awaiting-requester.png" alt="after desktop-zh-05-neg-awaiting-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>06-negotiations-requester</h3><div class="row">
+<figure><a href="before/desktop-zh-06-negotiations-requester.png"><img class="d" src="before/desktop-zh-06-negotiations-requester.png" alt="before desktop-zh-06-negotiations-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-06-negotiations-requester.png"><img class="d" src="after/desktop-zh-06-negotiations-requester.png" alt="after desktop-zh-06-negotiations-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>07-negotiations-companion</h3><div class="row">
+<figure><a href="before/desktop-zh-07-negotiations-companion.png"><img class="d" src="before/desktop-zh-07-negotiations-companion.png" alt="before desktop-zh-07-negotiations-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-07-negotiations-companion.png"><img class="d" src="after/desktop-zh-07-negotiations-companion.png" alt="after desktop-zh-07-negotiations-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>08-neg-counter-awaiting-companion</h3><div class="row">
+<figure><a href="before/desktop-zh-08-neg-counter-awaiting-companion.png"><img class="d" src="before/desktop-zh-08-neg-counter-awaiting-companion.png" alt="before desktop-zh-08-neg-counter-awaiting-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-08-neg-counter-awaiting-companion.png"><img class="d" src="after/desktop-zh-08-neg-counter-awaiting-companion.png" alt="after desktop-zh-08-neg-counter-awaiting-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>09-order-denied</h3><div class="row">
+<figure><a href="before/desktop-zh-09-order-denied.png"><img class="d" src="before/desktop-zh-09-order-denied.png" alt="before desktop-zh-09-order-denied.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-09-order-denied.png"><img class="d" src="after/desktop-zh-09-order-denied.png" alt="after desktop-zh-09-order-denied.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>10-bookings-companion</h3><div class="row">
+<figure><a href="before/desktop-zh-10-bookings-companion.png"><img class="d" src="before/desktop-zh-10-bookings-companion.png" alt="before desktop-zh-10-bookings-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-10-bookings-companion.png"><img class="d" src="after/desktop-zh-10-bookings-companion.png" alt="after desktop-zh-10-bookings-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>11-booking-venue-decision</h3><div class="row">
+<figure><a href="before/desktop-zh-11-booking-venue-decision.png"><img class="d" src="before/desktop-zh-11-booking-venue-decision.png" alt="before desktop-zh-11-booking-venue-decision.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-11-booking-venue-decision.png"><img class="d" src="after/desktop-zh-11-booking-venue-decision.png" alt="after desktop-zh-11-booking-venue-decision.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>12-neg-agreed-booking-panel</h3><div class="row">
+<figure><a href="before/desktop-zh-12-neg-agreed-booking-panel.png"><img class="d" src="before/desktop-zh-12-neg-agreed-booking-panel.png" alt="before desktop-zh-12-neg-agreed-booking-panel.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-12-neg-agreed-booking-panel.png"><img class="d" src="after/desktop-zh-12-neg-agreed-booking-panel.png" alt="after desktop-zh-12-neg-agreed-booking-panel.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>13-booking-awaiting-venue</h3><div class="row">
+<figure><a href="before/desktop-zh-13-booking-awaiting-venue.png"><img class="d" src="before/desktop-zh-13-booking-awaiting-venue.png" alt="before desktop-zh-13-booking-awaiting-venue.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-13-booking-awaiting-venue.png"><img class="d" src="after/desktop-zh-13-booking-awaiting-venue.png" alt="after desktop-zh-13-booking-awaiting-venue.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>14-booking-confirmed</h3><div class="row">
+<figure><a href="before/desktop-zh-14-booking-confirmed.png"><img class="d" src="before/desktop-zh-14-booking-confirmed.png" alt="before desktop-zh-14-booking-confirmed.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-14-booking-confirmed.png"><img class="d" src="after/desktop-zh-14-booking-confirmed.png" alt="after desktop-zh-14-booking-confirmed.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>15-bookings-requester</h3><div class="row">
+<figure><a href="before/desktop-zh-15-bookings-requester.png"><img class="d" src="before/desktop-zh-15-bookings-requester.png" alt="before desktop-zh-15-bookings-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-15-bookings-requester.png"><img class="d" src="after/desktop-zh-15-bookings-requester.png" alt="after desktop-zh-15-bookings-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>16-visit-arrival-consent</h3><div class="row">
+<figure><a href="before/desktop-zh-16-visit-arrival-consent.png"><img class="d" src="before/desktop-zh-16-visit-arrival-consent.png" alt="before desktop-zh-16-visit-arrival-consent.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-16-visit-arrival-consent.png"><img class="d" src="after/desktop-zh-16-visit-arrival-consent.png" alt="after desktop-zh-16-visit-arrival-consent.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>17-visit-arrived-companion</h3><div class="row">
+<figure><a href="before/desktop-zh-17-visit-arrived-companion.png"><img class="d" src="before/desktop-zh-17-visit-arrived-companion.png" alt="before desktop-zh-17-visit-arrived-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-17-visit-arrived-companion.png"><img class="d" src="after/desktop-zh-17-visit-arrived-companion.png" alt="after desktop-zh-17-visit-arrived-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>18-visit-in-progress-companion</h3><div class="row">
+<figure><a href="before/desktop-zh-18-visit-in-progress-companion.png"><img class="d" src="before/desktop-zh-18-visit-in-progress-companion.png" alt="before desktop-zh-18-visit-in-progress-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-18-visit-in-progress-companion.png"><img class="d" src="after/desktop-zh-18-visit-in-progress-companion.png" alt="after desktop-zh-18-visit-in-progress-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>19-visit-in-progress-requester</h3><div class="row">
+<figure><a href="before/desktop-zh-19-visit-in-progress-requester.png"><img class="d" src="before/desktop-zh-19-visit-in-progress-requester.png" alt="before desktop-zh-19-visit-in-progress-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-19-visit-in-progress-requester.png"><img class="d" src="after/desktop-zh-19-visit-in-progress-requester.png" alt="after desktop-zh-19-visit-in-progress-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>20-visit-awaiting-review</h3><div class="row">
+<figure><a href="before/desktop-zh-20-visit-awaiting-review.png"><img class="d" src="before/desktop-zh-20-visit-awaiting-review.png" alt="before desktop-zh-20-visit-awaiting-review.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-zh-20-visit-awaiting-review.png"><img class="d" src="after/desktop-zh-20-visit-awaiting-review.png" alt="after desktop-zh-20-visit-awaiting-review.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h2>desktop-en</h2>
+<h3>01-orders-list</h3><div class="row">
+<figure><a href="before/desktop-en-01-orders-list.png"><img class="d" src="before/desktop-en-01-orders-list.png" alt="before desktop-en-01-orders-list.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-01-orders-list.png"><img class="d" src="after/desktop-en-01-orders-list.png" alt="after desktop-en-01-orders-list.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>02-order-detail-applicants</h3><div class="row">
+<figure><a href="before/desktop-en-02-order-detail-applicants.png"><img class="d" src="before/desktop-en-02-order-detail-applicants.png" alt="before desktop-en-02-order-detail-applicants.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-02-order-detail-applicants.png"><img class="d" src="after/desktop-en-02-order-detail-applicants.png" alt="after desktop-en-02-order-detail-applicants.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>03-order-detail-held</h3><div class="row">
+<figure><a href="before/desktop-en-03-order-detail-held.png"><img class="d" src="before/desktop-en-03-order-detail-held.png" alt="before desktop-en-03-order-detail-held.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-03-order-detail-held.png"><img class="d" src="after/desktop-en-03-order-detail-held.png" alt="after desktop-en-03-order-detail-held.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>04-order-form</h3><div class="row">
+<figure><a href="before/desktop-en-04-order-form.png"><img class="d" src="before/desktop-en-04-order-form.png" alt="before desktop-en-04-order-form.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-04-order-form.png"><img class="d" src="after/desktop-en-04-order-form.png" alt="after desktop-en-04-order-form.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>05-neg-awaiting-requester</h3><div class="row">
+<figure><a href="before/desktop-en-05-neg-awaiting-requester.png"><img class="d" src="before/desktop-en-05-neg-awaiting-requester.png" alt="before desktop-en-05-neg-awaiting-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-05-neg-awaiting-requester.png"><img class="d" src="after/desktop-en-05-neg-awaiting-requester.png" alt="after desktop-en-05-neg-awaiting-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>06-negotiations-requester</h3><div class="row">
+<figure><a href="before/desktop-en-06-negotiations-requester.png"><img class="d" src="before/desktop-en-06-negotiations-requester.png" alt="before desktop-en-06-negotiations-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-06-negotiations-requester.png"><img class="d" src="after/desktop-en-06-negotiations-requester.png" alt="after desktop-en-06-negotiations-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>07-negotiations-companion</h3><div class="row">
+<figure><a href="before/desktop-en-07-negotiations-companion.png"><img class="d" src="before/desktop-en-07-negotiations-companion.png" alt="before desktop-en-07-negotiations-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-07-negotiations-companion.png"><img class="d" src="after/desktop-en-07-negotiations-companion.png" alt="after desktop-en-07-negotiations-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>08-neg-counter-awaiting-companion</h3><div class="row">
+<figure><a href="before/desktop-en-08-neg-counter-awaiting-companion.png"><img class="d" src="before/desktop-en-08-neg-counter-awaiting-companion.png" alt="before desktop-en-08-neg-counter-awaiting-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-08-neg-counter-awaiting-companion.png"><img class="d" src="after/desktop-en-08-neg-counter-awaiting-companion.png" alt="after desktop-en-08-neg-counter-awaiting-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>09-order-denied</h3><div class="row">
+<figure><a href="before/desktop-en-09-order-denied.png"><img class="d" src="before/desktop-en-09-order-denied.png" alt="before desktop-en-09-order-denied.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-09-order-denied.png"><img class="d" src="after/desktop-en-09-order-denied.png" alt="after desktop-en-09-order-denied.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>10-bookings-companion</h3><div class="row">
+<figure><a href="before/desktop-en-10-bookings-companion.png"><img class="d" src="before/desktop-en-10-bookings-companion.png" alt="before desktop-en-10-bookings-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-10-bookings-companion.png"><img class="d" src="after/desktop-en-10-bookings-companion.png" alt="after desktop-en-10-bookings-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>11-booking-venue-decision</h3><div class="row">
+<figure><a href="before/desktop-en-11-booking-venue-decision.png"><img class="d" src="before/desktop-en-11-booking-venue-decision.png" alt="before desktop-en-11-booking-venue-decision.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-11-booking-venue-decision.png"><img class="d" src="after/desktop-en-11-booking-venue-decision.png" alt="after desktop-en-11-booking-venue-decision.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>12-neg-agreed-booking-panel</h3><div class="row">
+<figure><a href="before/desktop-en-12-neg-agreed-booking-panel.png"><img class="d" src="before/desktop-en-12-neg-agreed-booking-panel.png" alt="before desktop-en-12-neg-agreed-booking-panel.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-12-neg-agreed-booking-panel.png"><img class="d" src="after/desktop-en-12-neg-agreed-booking-panel.png" alt="after desktop-en-12-neg-agreed-booking-panel.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>13-booking-awaiting-venue</h3><div class="row">
+<figure><a href="before/desktop-en-13-booking-awaiting-venue.png"><img class="d" src="before/desktop-en-13-booking-awaiting-venue.png" alt="before desktop-en-13-booking-awaiting-venue.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-13-booking-awaiting-venue.png"><img class="d" src="after/desktop-en-13-booking-awaiting-venue.png" alt="after desktop-en-13-booking-awaiting-venue.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>14-booking-confirmed</h3><div class="row">
+<figure><a href="before/desktop-en-14-booking-confirmed.png"><img class="d" src="before/desktop-en-14-booking-confirmed.png" alt="before desktop-en-14-booking-confirmed.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-14-booking-confirmed.png"><img class="d" src="after/desktop-en-14-booking-confirmed.png" alt="after desktop-en-14-booking-confirmed.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>15-bookings-requester</h3><div class="row">
+<figure><a href="before/desktop-en-15-bookings-requester.png"><img class="d" src="before/desktop-en-15-bookings-requester.png" alt="before desktop-en-15-bookings-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-15-bookings-requester.png"><img class="d" src="after/desktop-en-15-bookings-requester.png" alt="after desktop-en-15-bookings-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>16-visit-arrival-consent</h3><div class="row">
+<figure><a href="before/desktop-en-16-visit-arrival-consent.png"><img class="d" src="before/desktop-en-16-visit-arrival-consent.png" alt="before desktop-en-16-visit-arrival-consent.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-16-visit-arrival-consent.png"><img class="d" src="after/desktop-en-16-visit-arrival-consent.png" alt="after desktop-en-16-visit-arrival-consent.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>17-visit-arrived-companion</h3><div class="row">
+<figure><a href="before/desktop-en-17-visit-arrived-companion.png"><img class="d" src="before/desktop-en-17-visit-arrived-companion.png" alt="before desktop-en-17-visit-arrived-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-17-visit-arrived-companion.png"><img class="d" src="after/desktop-en-17-visit-arrived-companion.png" alt="after desktop-en-17-visit-arrived-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>18-visit-in-progress-companion</h3><div class="row">
+<figure><a href="before/desktop-en-18-visit-in-progress-companion.png"><img class="d" src="before/desktop-en-18-visit-in-progress-companion.png" alt="before desktop-en-18-visit-in-progress-companion.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-18-visit-in-progress-companion.png"><img class="d" src="after/desktop-en-18-visit-in-progress-companion.png" alt="after desktop-en-18-visit-in-progress-companion.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>19-visit-in-progress-requester</h3><div class="row">
+<figure><a href="before/desktop-en-19-visit-in-progress-requester.png"><img class="d" src="before/desktop-en-19-visit-in-progress-requester.png" alt="before desktop-en-19-visit-in-progress-requester.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-19-visit-in-progress-requester.png"><img class="d" src="after/desktop-en-19-visit-in-progress-requester.png" alt="after desktop-en-19-visit-in-progress-requester.png"></a><figcaption>after</figcaption></figure>
+</div>
+<h3>20-visit-awaiting-review</h3><div class="row">
+<figure><a href="before/desktop-en-20-visit-awaiting-review.png"><img class="d" src="before/desktop-en-20-visit-awaiting-review.png" alt="before desktop-en-20-visit-awaiting-review.png"></a><figcaption>before</figcaption></figure>
+<figure><a href="after/desktop-en-20-visit-awaiting-review.png"><img class="d" src="after/desktop-en-20-visit-awaiting-review.png" alt="after desktop-en-20-visit-awaiting-review.png"></a><figcaption>after</figcaption></figure>
+</div>
+</body></html>

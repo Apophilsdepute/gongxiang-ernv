@@ -1,5 +1,35 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — ACC-VI-2D-T0 AND AUTH-VI-2D GRANTED; VI-2D ORDERS, NEGOTIATIONS AND BOOKINGS IMPLEMENTED AND VERIFIED LOCALLY (2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-2D; NOT ACCEPTED.**
+
+- **Owner decisions applied:**
+  - D-VI-2D-1: DESIGN-007G is the current order-detail reference, not claimed as the historical Option A (007I/J/K standards).
+  - D-VI-2D-2: operator screens, recurring plans and the review panel are not restyled.
+  - D-VI-2D-3: the shared terms form is restyled, with VI-2B regressions verified.
+  - D-VI-2D-4: a one-page order form in three titled sections.
+  - D-VI-2D-5 and 6: no slide-to-confirm; no status tabs.
+  - D-VI-2D-7: no cover imagery (VI-4).
+  - D-VI-2D-8: two groups.
+- **Commits (local):**
+  - T0 `4e89284` (preserved);
+  - Group 1, orders and negotiations: `82bcc8e`;
+  - Group 2, bookings and the visit: `3e09147`;
+  - the documentation commit that adds this paragraph.
+  - Client only, within the T0 allowlist, plus two new specs. Report: `docs/engineering/VI_2D_REPORT.md`; screenshots: `docs/engineering/vi2d-screenshots/`.
+- **Evidence (local):**
+  - Typecheck and build pass; audit 0.
+  - Vitest **2642/2642**.
+  - Focused Playwright: Group 1 338/338; Group 2 248/248.
+  - Full Playwright **790/790** (740 + 50 new) in one run.
+  - Accepted tests unchanged.
+  - One failed first run of the new orders spec (8 of 30; two test-design errors, corrected) is recorded in report §5.
+- **For owner decision (ACC-VI-2D):** D-VI-2D-R1 (the accepted card order on the booking screen is kept) and D-VI-2D-R2 (the self-labelled status rows), report §4.
+- **Still binding:** OD-VI-ASSETS closed; the thirteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** VI-2E; VI-3–VI-5 and VI-4R; a push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-2D (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — HOSTED CI `48120143157` PASSED (PUSH `536966d..26e0b27`); VI-2D T0 (ORDERS, NEGOTIATIONS AND BOOKINGS) PRESENTED (`docs/engineering/VI_2D_T0.md`); STOPPED FOR AUTH-VI-2D (2026-12-08, Beijing time).**
 
 - **Push (the one authorized):** `1cd568c`, `39d5be3`, `d8df9bd`, `26e0b27` on `claude/nice-wright-j9l9zl`. Checked before pushing: ancestry, a clean tree and the changed-file inventory (no server, store, domain, schema, fixture, package or CI file).
