@@ -1,5 +1,26 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — VI-2C PRELIMINARY ENGINEERING REVIEW RECORDED; NOTIFICATION READ CORRECTION IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-2C-FIX-1, 2026-12-08, Beijing time); COMMITTED SEPARATELY, LOCALLY, NOT PUSHED; `39d5be3` PRESERVED; ACC-VI-2C PENDING.**
+
+- **Decisions:**
+  - D-VI-2C-1, 2 and 3 approved.
+  - D-VI-2C-5 approved subject to visual review (the localized accessible name and the 48 px target are kept).
+  - **D-VI-2C-4: correction required.**
+  - Deferred: the raw booking-title timestamp to VI-5 (no reinterpretation of server titles, no new booking request); composer docking to VI-5; the desktop split pane to VI-4R. OD-VI-ASSETS closed.
+- **Correction:** the local commit that adds this paragraph, in `NotificationCenter.tsx` only.
+  - One synchronous guard per operation (`id:<id>` or `all`), so a pending read of A no longer suppresses the read of a different notification B. A repeat of the same pending read is still ignored.
+  - Request, cursor, category and identity binding, error note and authoritative counts are unchanged. No backend or contract change.
+  - Report `VI_2C_REPORT.md` §10.
+- **Test:** new `tests/e2e/vi2c-fix1-notifications.spec.ts`, 3 tests × zh/en × mobile/desktop = 12 (A pending then B; 全部已读 while a read is pending; an identity change while a read is pending).
+- **Detection:** on `39d5be3`, 8/12 fail (B's read lost; read-all disabled); with the correction, 12/12 pass. Three runs of the new spec are kept: two failed test-design runs, corrected, then 12/12.
+- **Evidence (local):** typecheck, build and audit 0; focused Playwright 236/236 (the new spec, `vi2c-messaging`, `m08`, `m09`, `m10`, `rw`). No accepted test modified. No full suite rerun (not required).
+  - Preserved: Vitest 2642/2642, Playwright 728/728, the 40 VI-2C tests, 6/6 detections, the earlier failed runs, the thirteen hosted Windows failures and every unresolved concurrency finding.
+- **Message-send contract:** confirmed unchanged (report §10.3); status −1 is uncertain, never a rejection.
+- **NOT authorized:** a push; VI-2D or other screen families; VI-3–VI-5 and VI-4R; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-2C (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2C T0 ACCEPTED (ACC-VI-2C-T0); HOSTED CI `48075738115` DISPOSITIONED; VI-2C MESSAGING AND NOTIFICATIONS IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-2C, 2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-2C; NOT ACCEPTED.**
 
 - **Baseline preserved:** remote checkpoint `536966d`; local T0 record `1cd568c`.

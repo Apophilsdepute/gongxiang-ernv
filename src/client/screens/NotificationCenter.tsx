@@ -3,7 +3,7 @@
 // conversations; never per-message items) and 奖励 (RW-B2: a link to the rewards notices; the chip stays disabled). Items come from the server's single
 // live projection; opening an item marks it read; "mark all read" covers the items up to the newest shown.
 // Every read and write is identity-bound; the accepted 消息 tab badge is unchanged (DR-M9-4).
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { errCode, m9ErrorKey, type Page, useM9Live } from '../community.ts';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { mutate } from '../messaging.ts';
@@ -14,7 +14,7 @@ import { beijingTime, dynKey } from '../visit.ts';
 import { reasonKey } from './Community.tsx';
 import { MessagesSegments } from './Messages.tsx';
 import { Icon, type IconName } from '../components/Icon.tsx';
-import { Busy, EmptyState, PillRow, revealFocused, ThreadAvatar, useInFlight } from './messagingViews.tsx';
+import { Busy, EmptyState, PillRow, revealFocused, ThreadAvatar } from './messagingViews.tsx';
 
 // VI-2C (AUTH-VI-2C): presentation only — the actor's initial avatar on social items (a name the item already
 // carries) or a neutral type icon, the unread dot, scrolling category chips with the server counts, a guarded
@@ -27,22 +27,34 @@ function List({ category, onRead }: { category: 'social' | 'services'; onRead: (
   const { t } = useI18n();
   const live = useM9Live<Page<SocialItem | ServiceItem>>(`/api/me/notification-center?category=${category}`, 'member');
   const [note, setNote] = useState<string | null>(null);
-  const guard = useInFlight();
+  // AUTH-VI-2C-FIX-1: one in-flight guard PER OPERATION, not per list. A second activation of the same pending
+  // operation (the same notification, or 全部已读) is ignored synchronously; a read of a DIFFERENT notification is
+  // never suppressed (the accepted open-and-mark-read behaviour). Keys: `id:<id>` and `all`.
+  const pending = useRef(new Set<string>());
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   if (live.status !== 200 || !live.data) return <p class="muted">{t(live.status === null ? 'common.loading' : 'common.loadError')}</p>;
   const items = live.data.items;
-  const read = (body: Record<string, unknown>) =>
-    guard.run(async () => {
+  const read = async (key: string, body: Record<string, unknown>) => {
+    if (pending.current.has(key)) return;
+    pending.current.add(key);
+    setBusy(new Set(pending.current));
+    try {
       const r = await mutate('/api/me/notification-center/read', { category, ...body });
       if (r.kind === 'done' && r.status !== 200) setNote(t(m9ErrorKey(r.status, errCode(r.data))));
       live.reload();
       onRead();
-    });
+    } finally {
+      pending.current.delete(key);
+      setBusy(new Set(pending.current));
+    }
+  };
+  const allBusy = busy.has('all');
   const through = throughOf(items);
   return (
     <>
       {items.some((i) => !i.read) && through && (
-        <button type="button" class="btn secondary compact center-read-all" data-testid="notice-read-all" disabled={guard.busy} aria-busy={guard.busy} onClick={() => void read({ through })}>
-          {guard.busy ? <Busy /> : <Icon name="check" size={18} />}
+        <button type="button" class="btn secondary compact center-read-all" data-testid="notice-read-all" disabled={allBusy} aria-busy={allBusy} onClick={() => void read('all', { through })}>
+          {allBusy ? <Busy /> : <Icon name="check" size={18} />}
           {t('m9.n.readAll')}
         </button>
       )}
@@ -73,7 +85,7 @@ function List({ category, onRead }: { category: 'social' | 'services'; onRead: (
             );
             const attrs = { 'data-testid': 'center-item', 'data-id': i.id, 'data-kind': social ? social.kind : m10 ? m10.kind : (i as ServiceItem).type, 'data-read': String(i.read) };
             return href ? (
-              <a class={i.read ? 'list-item chat-row center-row' : 'list-item chat-row center-row unread-row'} key={i.id} href={href} {...attrs} onClick={() => !i.read && void read({ ids: [i.id] })}>
+              <a class={i.read ? 'list-item chat-row center-row' : 'list-item chat-row center-row unread-row'} key={i.id} href={href} {...attrs} onClick={() => !i.read && void read(`id:${i.id}`, { ids: [i.id] })}>
                 {avatar}
                 {content}
                 <span class="chevron" aria-hidden="true">
@@ -85,7 +97,7 @@ function List({ category, onRead }: { category: 'social' | 'services'; onRead: (
                 {avatar}
                 {content}
                 {!i.read && (
-                  <button type="button" class="btn secondary compact" data-testid="center-mark" disabled={guard.busy} onClick={() => void read({ ids: [i.id] })}>
+                  <button type="button" class="btn secondary compact" data-testid="center-mark" disabled={busy.has(`id:${i.id}`)} onClick={() => void read(`id:${i.id}`, { ids: [i.id] })}>
                     {t('m9.n.markRead')}
                   </button>
                 )}

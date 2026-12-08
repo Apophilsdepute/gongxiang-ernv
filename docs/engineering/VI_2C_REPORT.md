@@ -162,7 +162,7 @@ The 消息 tab badge is unchanged (O3).
 - **D-VI-2C-1:** `revealFocused` is a copy of the accepted VI-2B function in `messagingViews.tsx`, because `Discover.tsx` is outside the VI-2C allowlist. The behaviour is identical. Consolidation is possible later.
 - **D-VI-2C-2:** my own bubbles in social threads carry no sender name (WeChat convention). Booking threads keep the role label on every message, as required. Presentation only.
 - **D-VI-2C-3:** the uncertain/refused distinction is presentation over the existing results (status 0, −1 or ≥ 500 → uncertain). The accepted `data-state` values are unchanged and `data-outcome` is added.
-- **D-VI-2C-4:** the new in-flight guards disable a control while its own request is pending. In the notification list, opening a second item while a read is still pending navigates without marking it read; it is marked on a later open.
+- **D-VI-2C-4 (as presented at `39d5be3`):** the new in-flight guards disable a control while its own request is pending. In the notification list, opening a second item while a read is still pending navigated without marking it read. **Not approved; corrected under AUTH-VI-2C-FIX-1 (§10):** the guard is now per notification, so a distinct read is never suppressed.
 - **D-VI-2C-5:** the 发送 button is an icon button (accessible name 发送 / Send), and list chevrons are icons instead of the "›" glyph.
 
 ## 9. Remaining decisions and items carried forward
@@ -172,3 +172,52 @@ The 消息 tab badge is unchanged (O3).
 - Real-device keyboard, safe-area and assistive-technology checks; composer docking (VI-5).
 - The split pane (VI-4R, planned, not authorized).
 - `ModMessages.tsx` (moderator) keeps its accepted look.
+
+## 10. AUTH-VI-2C-FIX-1 — notification read semantics (2026-12-08, Beijing time)
+
+Owner decisions recorded: D-VI-2C-1, D-VI-2C-2 and D-VI-2C-3 approved; D-VI-2C-5 approved subject to visual review (the localized accessible name 发送 / Send and the 48 px target are kept); **D-VI-2C-4 correction required**. The raw booking-title timestamp is deferred to VI-5 (no reinterpretation of server titles, no new booking request); composer docking stays with VI-5; the desktop split pane with VI-4R. OD-VI-ASSETS stays closed. The original implementation `39d5be3` (`39d5be3673ce932dc17b6109a0e00068de61a93d`) is preserved; the correction is a separate local commit.
+
+### 10.1 Defect and correction
+
+- **Defect (confirmed):** at `39d5be3` one `useInFlight` guard covered the whole list. While the read of notification A was pending, the read of a different notification B was dropped (the row still opened, unread), and 全部已读 was disabled. The accepted behaviour at `536966d` is that opening an unread notification marks THAT notification read.
+- **Correction, `NotificationCenter.tsx` only:** one synchronous guard per operation, keyed `id:<notification id>` or `all`, held in a ref set (checked and set in the same tick) with a state copy for display.
+  - A second activation of the SAME pending read is ignored; a read of a DIFFERENT notification, or 全部已读, is sent.
+  - Each row's 标为已读 is disabled only while its own read is pending; 全部已读 only while its own request is pending.
+  - Unchanged: the request (`POST /api/me/notification-center/read` with `ids` or the `through` cursor), category and identity binding (`mutate`), the error note, the reread of the list and the authoritative summary counts after each completion. No queue, no retry, no backend or contract change.
+
+### 10.2 Focused verification
+
+- New `tests/e2e/vi2c-fix1-notifications.spec.ts`: 3 tests × zh/en × mobile/desktop = 12. Items are opened without leaving the list (a link by Ctrl/⌘-click, as into a new tab; the list's handler still runs).
+  1. **A pending, then B:** A's read is held; A again sends nothing; B's read is sent and B becomes read (authoritatively) while A is still unread; the social count drops by one; after release exactly one read per notification, the server count and the dots drop by two (小陈, the fixture persona with two unread social notices).
+  2. **全部已读 while a single read is pending:** both requests are sent; read-all carries the `through` cursor; every dot clears; the server count is 0.
+  3. **Identity change while a read is pending:** 王阿姨's read is held; 小陈 is chosen in a second tab; 王阿姨's items disappear; after release no 王阿姨 item reappears, no notice is shown, and 王阿姨's server unread count is unchanged (the read is not rebound to 小陈).
+- **Detection:** with `NotificationCenter.tsx` from `39d5be3`, 8 of 12 fail: test 1 (B's read missing: `["sn-05a1…"]` instead of `["sn-05a1…", "sn-04a1…"]`) and test 2 (read-all disabled). Test 3 passes before and after, as expected (identity binding was not changed). Restored byte for byte; with the correction 12/12 pass.
+- **Failed and corrected runs of the new spec (kept):**
+  - run 1, 12/12 failed: the persona chosen first (王阿姨) has only one unread social notice; and the popup handler closed every new page of the context, including the second tab of test 3 (frame detached). Corrected in the test: 小陈 for tests 1–2; only popups of the page are closed.
+  - run 2, 4 failed (test 3): the assertion that the screen leaves `#/notifications` on an identity change was wrong (it stays on its route and re-reads). Corrected to assert what it shows.
+  - run 3: 12/12.
+- **Duplicate activation of the same pending operation:** test 1 (A twice) and the accepted VI-2C test (全部已读 twice: one request).
+- Typecheck pass; build pass; audit 0 vulnerabilities.
+- Focused Playwright **236/236**: `vi2c-fix1-notifications` (12), `vi2c-messaging` (40), `m08`, `m09`, `m10`, `rw`. No accepted test modified. No full-suite rerun (not required for this bounded correction).
+- **Preserved evidence:** Vitest 2642/2642; Playwright 728/728; the 40 VI-2C tests; the 6/6 mutation detections; both earlier failed focused runs and their corrections (§6); the thirteen hosted Windows failures and every unresolved concurrency finding.
+
+### 10.3 Message-send contract (confirmed, unchanged)
+
+From `Conversation.tsx` (`deliverOnce`) over the unchanged `mutate` contract in `messaging.ts`:
+
+| Case | `mutate` result | Shown | `data-state` / `data-outcome` |
+|---|---|---|---|
+| Refused locally before sending (no current viewer or identity not mutable; nothing sent) | `unavailable` | 发送失败 / Not sent, with the neutral note; a resync is requested | `failed` / `refused` |
+| Authoritative server rejection (a 4xx with the identity information) | `done`, status 4xx | 发送失败 / Not sent, with the server's localized reason | `failed` / `refused` |
+| Transport failure or other uncertain outcome (network loss → 0; a body without the required `viewer` → −1; a 5xx) | `done`, status ≤ 0 or ≥ 500 | "可能没有送达。重试不会重复发送。", no rejection reason | `failed` / `uncertain` |
+| Authoritative success (200/201) | `done`, 200/201 | the stored message after the reread; 已发送 for assistive technology | outbox item removed |
+| Identity changed, 401, or 409 `viewer_changed` | `stale` | nothing: the item is dropped, never rebound to the new identity | — |
+
+- Status −1 (a response without the required identity information) is **uncertain**, never a definitive rejection.
+- A failed item keeps the original body, `client_msg_id` and identity capture; 重试 is a manual exact replay of the same three. No automatic retry, no fabricated delivery receipt; completions after navigation (unmount) or an identity change (remount, stale capture) show nothing.
+- Observation (no change made): the two definite "not sent" cases share `data-outcome="refused"` and are told apart by their note (neutral versus the server's reason). Both are definite (nothing stored), so neither misreports an uncertain outcome. A separate value would be a contract addition, not a defect fix; left for the owner.
+
+### 10.4 Screenshots for visual review
+
+Unchanged from §7 (the correction does not alter the rendering). Prioritized sheets: `vi2c-screenshots/contact/after-mobile-zh-CN.png` and `after-desktop-en.png` (inbox, conversations, notifications, booking chat and the pending, uncertain and refused send states).
+
