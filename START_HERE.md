@@ -1,5 +1,24 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — VI-2A T0 APPROVED (ACC-VI-2A-T0); VI-2A NAVIGATION AND COMMUNITY IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-2A, 2026-12-08, Beijing time); COMMITTED LOCALLY AS `410f3e3`, NOT PUSHED; PRESENTED FOR ACC-VI-2A; NOT ACCEPTED.**
+
+- **Implementation:** `410f3e3` (`410f3e3b5dab8ae984b12a1789bbe23fd0c76477`), client only, within the T0 allowlist. Report: `docs/engineering/VI_2A_REPORT.md`; screenshots, gallery and contact sheets in `docs/engineering/vi2a-screenshots/` (zh/en × 375/1280, before and after, real app, the accepted presentation dataset used read-only), including the VI-1 Chinese mobile and English desktop contact sheets.
+- **Owner decisions applied (ACC-VI-2A-T0):**
+  - D-VI-2A-1 (tab labels 16 px zh / 13 px en, scoped exception) and D-VI-2A-2 (社区 / Community; the four routes and `TABS` unchanged);
+  - the central 发布 / Post button (not a route) and its accessible sheet, linking only to the existing compose and order-creation screens, from authoritative session and capability information, with generic reasons;
+  - 两代一带 in the community hero; in-repository generic line icons; the single-column editorial feed with uncropped authorized media and no placeholder for text-only posts; the docked operator strip; the 430 px frame.
+- **Micro-interactions (VI-MICRO-1):**
+  - likes: a synchronous in-flight guard; the pop only after a confirmed like; a restrained unlike; no optimistic state;
+  - publishing: a spinner on the real request; the notice derived from the returned post state (published, held for review, saved), scoped to the post, operation and identity generation;
+  - stale completions discarded after identity changes, resets or navigation; reduced motion; keyboard, focus and localized status announcements.
+- **Evidence (local):** typecheck, build and audit 0; Vitest **2642/2642** on the final code; Playwright **604/604** (540 accepted + 64 new) in one clean run. No accepted test edited.
+  - Two intermediate full Vitest runs each timed out one accepted server test, `m08-social-privacy.test.ts:31` (5535 ms against 5000 ms). It imports no client code; it takes the same time with and without VI-2A; the baseline and the next two VI-2A runs passed. Recorded in the report §6 as load-dependent in this 4-CPU container; no test or timeout change.
+- **Preserved:** VI-1 `afc1bcd`; remote checkpoint `234e731`; the local record `c9b83c1` (with `410f3e3` and this record, kept for the next consolidated authorized push); the twelve hosted Windows failures and the concurrency inventory (the twelfth: diagnostic evidence, not a complete root-cause determination; the eighth is not inferred to share its cause); OD-VI-ASSETS closed, not reopened.
+- **Still binding:** FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement in the paragraphs below. Hosted CI for VI-2A has not run.
+- **For owner decision (ACC-VI-2A):** report §9 (the English slogan line, the banner above the sheet backdrop, the docked footer while scrolling, initial avatars).
+- **NOT authorized:** a push; VI-2B onward; VI-3–VI-5; mascot, animation or lockup integration; reruns; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-2A (a separate owner decision).
+
 **CURRENT STATUS — VI-1 ACCEPTED (ACC-VI-1, at `afc1bcd`); VI-MICRO-1 ACCEPTED (ACC-VI-MICRO-1, at `dca327d`); ASSET-PUBLICATION GATE CLOSED (OD-VI-ASSETS); ONE CONSOLIDATED PUSH AUTHORIZED; VI-2A T0 PRESENTED, STOPPED FOR OWNER VISUAL APPROVAL (AUTH-VI-2A-T0, 2026-12-08, Beijing time).**
 
 - **ACC-VI-1:** local implementation and visual-foundation acceptance of `afc1bcd` (`afc1bcdcb627b1351b08bdecacbe934d9d9365ca`). **D-VI-1-1 approved:** 20 px nav-bar titles are a scoped exception to the 22 px page-title token.
