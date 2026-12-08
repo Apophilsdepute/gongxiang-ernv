@@ -1,5 +1,20 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — VI-2B PRELIMINARY ENGINEERING REVIEW RECORDED (2026-12-08, Beijing time); IMPLEMENTATION `c4e5e9e` PRESERVED EXACTLY; COMMITTED LOCALLY, NOT PUSHED; ACC-VI-2B PENDING; VI-4R RECORDED AS A PLANNED BATCH (NOT AUTHORIZED).**
+
+- **Preserved exactly:** implementation `c4e5e9e` (`c4e5e9e70cd024b0aa0a858f8addfb714a1fd683`); no application or test change since.
+- **Owner design decisions (no additional implementation authorized by them):**
+  - chips: horizontal scrolling at 375 px approved, on condition of a visible continuation cue, every category reachable by touch and keyboard, and no page-level horizontal overflow;
+  - English district-map label refinement deferred to VI-5;
+  - the complete eligibility badge kept on profiles and the shorter verification mark on cards.
+- **Condition check (one-off script on a throwaway fixture server, not a regression run):** cue present; no page overflow; every chip reached and selected by touch and by Tab + Enter (zh/en). **Finding:** headless Chromium does not scroll a keyboard-focused chip that is already partly visible, so some focused chips stay mostly outside the row (zh 公园散步 11 of 120 px visible; en three chips 75–157 px of 185–278 px visible). Not a timing artefact (unchanged after a 600 ms wait). Not fixed (not authorized); report `VI_2B_REPORT.md` §9 for owner decision.
+- **Evidence preserved:** Vitest 2642/2642; Playwright 676/676; the 64 new tests; the 4/4 mutation detections; the first focused run's 11 test-side failures and their exact corrections; the twelve hosted Windows failures; every unresolved concurrency finding. No regression run repeated; no accepted test changed. OD-VI-ASSETS closed.
+- **VI-4R — Responsive desktop and tablet integration:** a planned batch after VI-4 and before VI-5 (`08_ROADMAP_OPEN_ITEMS.md` §8.8). Planning targets only; it needs its own T0.
+- **NOT authorized:** a push; the chip-focus correction; VI-2C or other screen families; VI-3–VI-5 and VI-4R; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-2B (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2B T0 APPROVED (ACC-VI-2B-T0, D-VI-2B-1…5); VI-2B DISCOVERY AND COMPANION PROFILES IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-2B, 2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-2B; NOT ACCEPTED.**
 
 - **Baseline:** remote checkpoint `24462bf`; hosted CI `48057243226` accepted as recorded (no rerun); local `66150f5` (T0) and `6ea7684` (CI record) preserved.
@@ -1563,3 +1578,18 @@ ROADMAP-SEQ-1 remains binding: M10 → rewards foundations and demo enrichment �
 | L-M10-B3-4 | Recovery from uncertain writes and an idempotency-aware retry experience, without weakening duplicate-submission protection | Before real public operation |
 | L-M10-B3-5 | Read-only panels blank after an identity switch until re-entry (fail-closed); re-entry documented in the guided demo and the runbook | Classroom scope accepted; revisit in visual integration |
 
+## 8.8 VI-4R — Responsive desktop and tablet integration (recorded at the VI-2B preliminary review, 2026-12-08; not implementation authorization)
+
+Sequence: VI-2 → VI-3 → VI-4 → **VI-4R** → VI-5. The mobile-first sequence continues unchanged; completed batches are not reopened.
+
+| Area | Planning target (not authorized) |
+|---|---|
+| Shell | A genuinely responsive desktop instead of the centred 430 px frame; mobile keeps the bottom navigation; desktop gets a sidebar and an expanded workspace |
+| Community | A wider editorial layout |
+| Discovery | A side-by-side list and map where the existing functionality supports it |
+| Messaging | A split pane |
+| Orders and personal pages | Desktop columns |
+| Rewards | A wider mascot and rewards composition |
+| Sheets | Bottom sheets become desktop dialogs |
+
+Constraints: one shared codebase; routes, server contracts, identity protections, accessibility and functional invariants preserved; no separate desktop backend, duplicated business logic or new functionality. Breakpoints, layout contracts, the allowlist and the tests need a dedicated VI-4R T0.

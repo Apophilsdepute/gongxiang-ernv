@@ -79,3 +79,36 @@ Not touched: the server, store, domain, database, schema, fixture, migrations an
 2. **Map labels:** the accepted schematic's Chaoyang and Dongcheng labels sit close to their box edges in English; `DistrictMap.tsx` was left unchanged (it was in the allowlist for classes only). Revisit in VI-5 or allow a label-size tweak.
 3. **Profile eligibility badge:** the long accepted text (已完成模拟认证（身份 · 学生 · 安全培训）) stays as the badge under the alias; cards show the shorter 模拟认证 mark. Confirm or shorten in a later copy pass.
 4. Real-device keyboard, safe-area and assistive-technology checks stay with VI-5.
+
+### 8.1 Owner dispositions (VI-2B preliminary engineering review, 2026-12-08)
+
+Implementation `c4e5e9e` (`c4e5e9e70cd024b0aa0a858f8addfb714a1fd683`) is preserved exactly. No additional implementation is authorized by these decisions.
+
+1. **Chip row:** horizontal scrolling at 375 px approved, on condition of a visible continuation cue, every category reachable by touch and keyboard, and no page-level horizontal overflow. See §9.
+2. **Map labels:** the English label refinement is deferred to VI-5.
+3. **Badges:** the complete eligibility badge stays on profiles; the shorter verification mark stays on cards.
+4. Preserved as recorded: Vitest 2642/2642; Playwright 676/676; the 64 new tests; the 4/4 mutation detections; the first focused run's 11 failures and their exact assertion corrections (§5); the twelve hosted Windows failures; every unresolved concurrency finding. No accepted test changed; no further regression run. OD-VI-ASSETS stays closed.
+
+## 9. Chip-row condition check (2026-12-08)
+
+A one-off script (not a test, not committed) against a throwaway fixture server (`tests/e2e/server.ts`, port 8813; stopped afterwards), 375 × 812, local Chromium 1243, 小陈 on 发现, zh and en.
+
+| Condition | Result |
+|---|---|
+| Visible continuation cue | Met: the row overflows and a chip is cut at the right edge in both languages |
+| Touch reach | Met: after scrolling the row, tapping the last chip (errand: 陪同买菜/跑腿 / Accompanied grocery errand) selects it |
+| Keyboard reach | Met for reach: Tab moves through all seven chips; Enter on the last selects it |
+| No page-level horizontal overflow | Met (zh and en, keyboard and touch) |
+
+**Finding (open, not fixed):** the browser does not scroll a keyboard-focused chip into the row when that chip is already partly visible, so it can stay mostly outside the row with its focus ring clipped. Visible width of the focused chip:
+
+- zh: park_walk (公园散步) 11 of 120 px; reading 91 of 120 px; the others fully visible.
+- en: mahjong 157 of 240 px; smartphone 76 of 185 px; errand 75 of 278 px; the others fully visible.
+
+The result is unchanged after a 600 ms wait after each Tab, so it is not a timing artefact. Focus is never wholly hidden in these measurements, but the focused chip can be mostly out of view, which weakens the keyboard condition. Observed in headless Chromium only; other browsers and real devices not checked (VI-5).
+
+A bounded correction would be confined to `Discover.tsx` / `styles.css` (for example, scrolling the focused chip into the row on focus, or row scroll padding), with a new browser test. **Not implemented:** no implementation is authorized for these decisions. For owner decision at ACC-VI-2B.
+
+## 10. Roadmap note
+
+VI-4R (responsive desktop and tablet integration) is recorded as a planned batch after VI-4 and before VI-5 (`docs/master/08_ROADMAP_OPEN_ITEMS.md` §8.8). It is not authorized and needs its own T0.
