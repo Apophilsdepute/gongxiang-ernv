@@ -1,9 +1,9 @@
 # Visual integration: approved micro-interaction patterns and engineering guardrails (VI-MICRO-1)
 
-**Status:** approved by the owner on 2026-12-08 (Beijing time) as supplementary guidelines for the visual integration batches after VI-1.
+**Status:** approved by the owner on 2026-12-08 (Beijing time) as supplementary guidelines for the visual integration batches after VI-1. **Accepted as ACC-VI-MICRO-1 at documentation commit `dca327d`**, with section D as nonbinding planning guidance.
 - They are visual interaction improvements, not new functional features.
 - This record authorizes no implementation by itself. Each pattern is introduced only within its relevant, separately authorized VI batch (VI-2 to VI-5).
-- **VI-1 is not reopened** to add these effects. The VI-1 implementation `afc1bcd` stays as presented for ACC-VI-1.
+- **VI-1 is not reopened** to add these effects. The VI-1 implementation `afc1bcd` is accepted (ACC-VI-1).
 
 ## A. Approved patterns (discretionary)
 

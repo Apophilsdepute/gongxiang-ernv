@@ -1,12 +1,26 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — VI-1 ACCEPTED (ACC-VI-1, at `afc1bcd`); VI-MICRO-1 ACCEPTED (ACC-VI-MICRO-1, at `dca327d`); ASSET-PUBLICATION GATE CLOSED (OD-VI-ASSETS); ONE CONSOLIDATED PUSH AUTHORIZED; VI-2A T0 PRESENTED, STOPPED FOR OWNER VISUAL APPROVAL (AUTH-VI-2A-T0, 2026-12-08, Beijing time).**
+
+- **ACC-VI-1:** local implementation and visual-foundation acceptance of `afc1bcd` (`afc1bcdcb627b1351b08bdecacbe934d9d9365ca`). **D-VI-1-1 approved:** 20 px nav-bar titles are a scoped exception to the 22 px page-title token.
+  - Preserved: Vitest 2642/2642; Playwright 540/540 on the clean second run; the first run's port-conflict failure (`demo.spec.ts:157`, a side server held port 8790) and its explanation; the asset hashes.
+  - No further VI-1 implementation or regression cycle. The Chinese mobile and English desktop contact sheets go into the next visual review package.
+- **ACC-VI-MICRO-1:** `docs/engineering/VI_INTERACTION_GUIDELINES.md` accepted at `dca327d`; section D is nonbinding planning guidance.
+- **OD-VI-ASSETS (owner, final):** the artist has repeatedly and explicitly granted permission to use the approved artwork. The asset-publication and attribution confirmation gate is **closed** for the approved runtime assets and their authorized derivatives. Existing attribution notices are preserved; no attribution wording is invented; the permission is not to be re-requested; the owner will report any change.
+  - Still binding: the artist's original design is preserved; no unauthorized redraws or stylistic changes; the private PSD and the complete private handoff package are never published; no unauthorized third-party assets.
+- **Consolidated push (authorized once):** the accepted functional-development records, VI-1, VI-MICRO-1 and the acceptance documentation, after verifying the branch and ancestry. The normal hosted CI runs and its result is preserved as it is; **until then it is pending and not claimed as passed.** No automatic rerun, merge into `main` or deployment.
+- **VI-2A T0:** `docs/engineering/VI_2A_T0.md` (navigation and community). **VI-2A implementation not authorized**; other VI-2 families not started.
+- **Still binding:** the eleven hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement in the paragraphs below.
+- **NOT authorized:** VI-2A implementation; VI-2B onward; VI-3–VI-5; mascot, animation or lockup integration; a further push; reruns; a merge or any change to `main`; deployment.
+- **Next:** the owner's visual approval of the VI-2A T0.
+
 **CURRENT STATUS — VI-1 GLOBAL VISUAL FOUNDATION IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-1, 2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-1; NOT ACCEPTED.**
 
 - **Report:** `docs/engineering/VI_1_REPORT.md`; screenshots and gallery in `docs/engineering/vi1-screenshots/` (zh/en × 375/1280, before and after, real app).
 - **Delivered:** the supplied tokens with the approved semantic mapping; restyled shared primitives, shell, banner, nav and tab bars; a global focus ring; safe-area padding; reduced motion; the title `[演示] 青助助 · 虚构数据` / `[Demo] Qingzhuzhu · Fictional data`; `theme-color` `#1F7A4E`; four local icons, byte-identical to the manifest. 18 px body, inputs and instructions; 48 px shell targets; four tabs, routes, the 430 px frame and every disclaimer unchanged.
 - **Evidence (local):** typecheck and build pass; audit 0; Vitest **2642/2642** (2635 accepted + 7 new); Playwright **540/540** (516 accepted + 24 new) on a clean second full run. No accepted test edited. Rendered contrast: all text pairs 4.57 or more, boundaries and the focus ring 4.75 or more.
 - **For owner decision (ACC-VI-1):** D-VI-1-1 (20 px nav-bar title); the pre-existing screen items proposed for VI-2 (report §6).
-- **Publication blocker (unchanged):** the icon derivatives are not pushed until the owner confirms the exact attribution and publication permission.
+- **Publication blocker:** closed by OD-VI-ASSETS (2026-12-08); see the paragraph above.
 - **Still binding:** everything in the paragraphs below; the eleven hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open.
 - **NOT authorized:** a push; VI-2–VI-5; mascot, animation, lockup or slogan integration; a merge or any change to `main`; deployment; automatic CI reruns.
 - **Supplementary guidelines (VI-MICRO-1, owner-approved 2026-12-08):** `docs/engineering/VI_INTERACTION_GUIDELINES.md`, the approved micro-interaction patterns and their engineering guardrails for VI-2 onward. Not implementation authorization; VI-1 is not reopened.
@@ -20,7 +34,7 @@
   - native system fonts; **18 px primary body, instructions and inputs (owner override of the delegated 16 px default)**; 16 px secondary; 13 px metadata selectively;
   - lockup and slogan placement deferred to VI-2; the four accepted tabs, routes and the 430 px frame kept;
   - the four contrast usage rules approved; the palette is preserved and never silently changed.
-- **Publication blocker:** no artist-derived runtime asset (the approved icon derivatives included) is publicly pushed until the owner confirms the exact attribution and publication permission. No credit is invented.
+- **Publication blocker:** closed by OD-VI-ASSETS (2026-12-08); see the paragraph above.
 - **Baseline:** local HEAD descends from `7889dd1`; application code identical to the accepted `7c05659`. Eleven historical hosted Windows failures preserved.
 - **NOT authorized:**
   - VI-1 implementation (pending AUTH-VI-1); VI-2–VI-5; mascot or animation integration;

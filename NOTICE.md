@@ -35,8 +35,7 @@ This permission does not cover photographs or any other photographic assets, whi
 - **Files:** `src/client/assets/brand/favicon.ico`, `icon-32.png`, `icon-192.png` and `icon-512.png`.
 - **What they are:** byte-identical runtime derivatives of the owner-approved app icon. They are proportional resizes, never redrawn or altered.
 - **Status:** the icon is the approved generated adaptation. It is the owner's documented exception to the original-artwork-only rule.
-- **Attribution:** pending. The exact attribution wording and the publication permission will be recorded here in the owner's own words. No credit is invented in the meantime.
-- **Publication gate:** these files are not to be pushed publicly until that confirmation is recorded.
+- **Permission (OD-VI-ASSETS, 2026-12-08):** the owner confirms that the artist has repeatedly and explicitly granted permission to use the approved artwork. The publication and attribution gate for the approved runtime assets and their authorized derivatives is closed. The existing attribution notices above are kept; no further attribution wording is added. The owner will report any change in permissions.
 - **Not included:** the mascot, the animations, the lockups and wordmarks, the master icon, the PSD and the design studio files. None of them is in this repository.
 
 ## Status

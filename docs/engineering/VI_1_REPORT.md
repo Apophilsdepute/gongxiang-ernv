@@ -1,6 +1,8 @@
 # VI-1 implementation report: global visual foundation (AUTH-VI-1)
 
-**Status:** VI-1 is implemented and verified locally, and committed locally. It is **not pushed** and **not accepted**: it is presented for **ACC-VI-1**. Date: 2026-12-08 (Beijing time).
+**Status: ACCEPTED (ACC-VI-1, 2026-12-08, Beijing time)** at implementation SHA `afc1bcdcb627b1351b08bdecacbe934d9d9365ca`, as local implementation and visual-foundation acceptance. **D-VI-1-1 approved:** 20 px navigation-bar titles are an accepted scoped exception to the 22 px page-title token. No further VI-1 implementation or regression cycle is required. **Hosted CI is pending: it has not run, and is not claimed as passed.** Not pushed. The evidence below is preserved as recorded (Vitest 2642/2642; Playwright 540/540 on the clean second full run; the first run's port-conflict failure and its explanation; the asset hashes).
+
+*Original status at presentation:* VI-1 is implemented and verified locally, and committed locally. It is not pushed and not accepted: it is presented for ACC-VI-1. Date: 2026-12-08 (Beijing time).
 
 - **Branch:** `claude/nice-wright-j9l9zl`.
 - **Baseline:** `9599221` (VI-1 T0). Application code before VI-1 is identical to the accepted RW-B3 code `7c05659`.
@@ -130,7 +132,7 @@ Palette pairs that the usage rules rule out (not used for text): vibrant jade on
 - **The order-form route has no active tab:** routing is unchanged in VI-1.
 
 **Carried forward:**
-- **The publication gate:** the four icons must not be pushed publicly until the owner records the exact attribution and the publication permission. This report names no artist.
+- **The publication gate:** the four icons must not be pushed publicly until the owner records the exact attribution and the publication permission. This report names no artist. *Closed by OD-VI-ASSETS (2026-12-08): the owner confirmed the artist's permission; the existing attribution notices are kept and no wording is added.*
 - **Hosted CI not run:** a consolidated push is not authorized. All eleven historical hosted Windows failures and FC-B2-1, N51, L-M8-16, L-B2-2 and the M05 exception stay open. VI-1 neither resolves nor waives them.
 - **Local browser:** the Playwright runs used the container's Chromium build 1243 through `PW_CHROMIUM_PATH` (the same substitution as earlier batches). They are not pinned-browser verification.
 - **Independent human review:** not performed. CR-012 is open; it is optional for the classroom prototype under CR-013 and required before real public operation.
