@@ -125,3 +125,25 @@ The corrected tests passed 8/8, then passed within the focused and full runs.
 - Order-cover imagery (VI-4); booking-screen card order and the remaining English desktop evidence (VI-5).
 - **Still binding:** OD-VI-ASSETS closed; the thirteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2 and the M05 exception; CR-012 open.
 - **Not authorized:** VI-2E; VI-3 to VI-5 and VI-4R; a push; reruns or dispatches; a merge or any change to `main`; deployment.
+
+## 8. Preliminary engineering review (owner, 2026-12-08, Beijing time)
+
+- The local engineering verification is satisfactory, pending the owner's visual review. Preserved: `4e89284`, `82bcc8e`, `3e09147`, `3d94a7f`.
+- **D-VI-2D-R1 approved:** the accepted booking-card order is kept. Operator-specific presentation may be reconsidered in VI-5, without changing consent or authority semantics.
+- **D-VI-2D-R2 approved:** the existing authoritative status descriptions are kept, with no misleading status colours and no duplicate labels.
+- No implementation is authorized for these decisions.
+- **Evidence preserved:** Vitest 2642/2642; full Playwright 790/790; focused 338/338 and 248/248; all 50 new browser tests; the eight initial focused failures and their exact test corrections; the thirteen hosted Windows failures and every unresolved concurrency finding. No further regression run is required at this stage. OD-VI-ASSETS stays closed.
+- **Review screenshots** (screenshot preparation only, no application or test change): `vi2d-screenshots/review/`, Chinese mobile (375 px, 2×) and English desktop (1280 px).
+  - Setup: a throwaway fixture server (port 8824, with no suite running) and the public API.
+  - The pending and uncertain states come from the screenshot tool intercepting the browser's request **before** it reaches the server, the same mechanism the tests use.
+
+| File | State |
+|---|---|
+| `21-pending-payment` | Simulated payment pending: the controls are disabled. The confirmation closes when payment starts, as accepted; there is no "paid" state before the server confirms. |
+| `21b-pending-accept` | The accept confirmation, pending: "正在提交… / Submitting…", with both dialog buttons disabled. |
+| `22-uncertain-outcome` | Accept answered with a gateway error and reconciled: "the latest state does not show the change". The state is still awaiting your response, and nothing was retried. |
+| `23-manager-no-consent-action` (+ `23b` full page) | 李女士 (manager) while the booking awaits 李奶奶's own consent: consent "pending", payment "not paid", and no consent action (cancel only, as the server allows). |
+| `24-emergency-warning` | The emergency confirmation with the approved demo warning (not confirmed). |
+
+- The existing contact sheets for owner review: `vi2d-screenshots/contact/after-mobile-zh.png` and `after-desktop-en.png` (and the `before-*` sheets).
+- **Not authorized:** a push; VI-2E; a merge; deployment. **STOP for ACC-VI-2D.**

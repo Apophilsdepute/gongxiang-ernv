@@ -23,6 +23,7 @@
   - Full Playwright **790/790** (740 + 50 new) in one run.
   - Accepted tests unchanged.
   - One failed first run of the new orders spec (8 of 30; two test-design errors, corrected) is recorded in report §5.
+- **VI-2D preliminary engineering review (2026-12-08):** satisfactory pending visual review; D-VI-2D-R1 and R2 approved; review screenshots in `docs/engineering/vi2d-screenshots/review/` (report §8). Still local, not pushed; STOP for ACC-VI-2D.
 - **For owner decision (ACC-VI-2D):** D-VI-2D-R1 (the accepted card order on the booking screen is kept) and D-VI-2D-R2 (the self-labelled status rows), report §4.
 - **Still binding:** OD-VI-ASSETS closed; the thirteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
 - **NOT authorized:** VI-2E; VI-3–VI-5 and VI-4R; a push; reruns or dispatches; a merge or any change to `main`; deployment.
