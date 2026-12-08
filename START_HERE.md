@@ -21,6 +21,7 @@
   - focused Playwright 538/538; full Playwright **826/826** (790 + 36 new) in one run; accepted tests unchanged;
   - mutation checks 8/8 detected;
   - one failed first run of the new spec (2 of 36; a test-design locator error, corrected) is recorded in report §3.1.
+- **VI-2E preliminary engineering review (2026-12-08):** satisfactory pending visual review; D-VI-2E-R1, R2 and R3 approved; 小周's own-profile shortcut approved under the existing capability condition, never implying eligibility for paid requests; Notices.tsx unchanged; VI5-2E-1…6 preserved (report §8). Still local, not pushed; STOP for ACC-VI-2E.
 - **For owner decision (ACC-VI-2E):** D-VI-2E-R1…R3 and observations O-1, O-2 (report §5).
 - **VI-5 checklist:** VI5-2E-1…6 (recurring plans, reviews, appeals, media authorization, operator and moderator screens, stale copy) in `08_ROADMAP_OPEN_ITEMS.md` §8.10.
 - **Still binding:** OD-VI-ASSETS closed; VI5-2D-1…5; the thirteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.

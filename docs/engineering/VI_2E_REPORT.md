@@ -194,3 +194,25 @@ The dedicated rewards screen stays with VI-3.
   - FC-B2-1, N51, L-M8-16, L-B2-2 and the M05 exception;
   - CR-012 open.
 - **Not authorized:** a push; VI-3 to VI-5 and VI-4R; reruns or dispatches; a merge or any change to `main`; deployment. **STOP for ACC-VI-2E.**
+
+## 8. Preliminary engineering review (owner, 2026-12-08, Beijing time)
+
+- **Assessment:** the local engineering verification is satisfactory, pending the owner's visual review.
+- **Commits preserved:** `6946613` (T0), `41cbe5b` (implementation), `3153e27` (report, screenshots and status records).
+- **D-VI-2E-R1 approved:** the existing test ids stay on the regrouped sections.
+- **D-VI-2E-R2 approved:** the existing empty-state presentation of the care-recipient list is kept.
+- **D-VI-2E-R3 approved:** no separate bio-edit shortcut in the profile header.
+- **O-1 approved:** 小周 keeps the own-companion-profile shortcut, under the existing authoritative capability condition (`discovery.orders`).
+  - Access to an own profile does not mean eligibility to accept paid companionship requests, and the dashboard does not suggest it.
+  - The shortcut's hint says only that the page is read-only and cannot be edited there. Every request and proposal route re-checks eligibility on the server.
+- **Notices.tsx:** approved as unchanged.
+- **VI5-2E-1…6 preserved,** including the removal of obsolete milestone references from user-facing copy, during the authorized VI-5 review.
+- **Evidence preserved:**
+  - Vitest 2642/2642; full Playwright 826/826; focused 538/538; all 36 new browser tests; the 8 successful mutation detections;
+  - the two failed English bio-save tests of the first run and their exact locator correction (§3.1);
+  - the thirteen historical hosted Windows failures and every unresolved concurrency finding.
+- OD-VI-ASSETS stays closed. No further implementation or regression run.
+- **Visual review material:**
+  - the contact sheets `vi2e-screenshots/contact/after-mobile-zh.png` and `after-desktop-en.png`;
+  - priority states: the role-adaptive dashboards (03–09), the restriction banner (08, 13), the rewards entry, family management (04, 10) and the account and safety sections.
+- **Not authorized:** a push; VI-3; a merge; deployment. **STOP for ACC-VI-2E.**
