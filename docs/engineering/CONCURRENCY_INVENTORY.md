@@ -9,7 +9,7 @@ Prepared under ACC-RW-B2 §D (2026-12-06, Beijing time). **This is a record, not
 | **FC-B2-1** | Concurrent booking creation and payment on Windows occasionally answer HTTP 500 `server_error`, instead of the defined 409, or 200 for an idempotent replay | **Open.** Cause and the invariants after a failed iteration are unverified. A lock wait beyond the 2 s busy timeout was shown to produce this answer with nothing written: a possible explanation, not a diagnosis | M09 merge record; `WINDOWS_CI_STABILIZATION_1.md` §6.3 item 9 |
 | **N51** | A wrong outcome (`'thrown'` instead of `'incoming_request_pending'`) in an M08 concurrency test on Windows | **Open**, distinct from FC-B2-1 | §6.3 item 1 |
 | **L-M8-16** | The M08 "eight parallel sends" test: several workers throw `database is locked` on Windows | **Open.** Recurred in the sixth and seventh failures. Diagnostics added (`RW_B2_REPORT.md` §3.3) | M08 Batch 1 report §11.5; §6.3 items 6–7 |
-| **Eighth failure** | M05 `proposals-concurrency.test.ts:148`: at least one of ten parallel creates threw; the exception was **not captured** | **Open; underlying exception unknown.** Not classified as `SQLITE_BUSY`. M05 worker instrumentation prepared (`RW_B2_REPORT.md` §3.3c) | §6.3 item 8 |
+| **Eighth failure** | M05 `proposals-concurrency.test.ts:148`: at least one of ten parallel creates threw; the exception was **not captured** | **Open.** Recurred as the twelfth failure (§6.3 item 12), where the instrumentation captured `database is locked` at `BEGIN` acquisition in 9 of 10 workers; whether the eighth failure had the same cause is unknown. Not classified as `SQLITE_BUSY`. M05 worker instrumentation prepared (`RW_B2_REPORT.md` §3.3c) | §6.3 item 8 |
 | **L-B2-2** | Windows timing variance: accepted tests exceed their budgets intermittently | **Open**; cause not established. Recurred in the tenth and eleventh failures (accepted M08 migration tests) | M07 Batch 2 report; §6.3 items 2–5, 10 and 11 |
 | **B1-L10 (M07)** | An unresolved reliability finding from M07 Batch 1; lock contention a hypothesis only | **Open** | ACC-M07-B1 |
 | **B1-L11** | After an automatic rollback (SQLITE_FULL, IOERR, NOMEM), the explicit `ROLLBACK` can mask the original error | Pre-existing; open | M05 Batch 1 report |
@@ -34,6 +34,7 @@ Prepared under ACC-RW-B2 §D (2026-12-06, Beijing time). **This is a record, not
 | 9 | `47674624042` (manual dispatch) | `788f6c7` | `bookings-http-concurrency.test.ts` ×2 | HTTP 500 (FC-B2-1); exceptions unknown |
 | 10 | `47682222928` | `232fd4f` (code `8017baa`) | `m08-migration.test.ts:213` (accepted, 21.9 s / 20 s) and `rw-b3-presentation.test.ts:156` (new, 63.9 s / 60 s) | two timeouts (L-B2-2 class); no functional assertion failure |
 | 11 | `47694504147` | `7889dd1` (code `7c05659`) | `m08-migration.test.ts:232` (accepted, 20.8 s / 20 s) | timeout (L-B2-2 class); no functional assertion failure; narrow classroom exception at ACC-RW-B3 |
+| 12 | `48016335870` | `234e731` | `proposals-concurrency.test.ts:150` (accepted M05; the eighth failure's test) | assertion: 9/10 workers `database is locked` at `BEGIN` acquisition (~3 s); captured by the instrumentation |
 
 The numbered rows are the list in `WINDOWS_CI_STABILIZATION_1.md` §6.3. "Earlier" rows come from the milestone records cited in the status paragraphs.
 

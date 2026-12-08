@@ -255,7 +255,7 @@ All entries below reflect user-confirmed direction as of the baseline. PR-037 an
 
 ## 9.4 Current decision-gate summary
 
-- **VI-1 ACCEPTED (ACC-VI-1, at `afc1bcd`; D-VI-1-1 approved); VI-MICRO-1 ACCEPTED; ASSET GATE CLOSED (OD-VI-ASSETS); VI-2A T0 PRESENTED, STOPPED FOR OWNER VISUAL APPROVAL (2026-12-08).** T0 `docs/engineering/VI_2A_T0.md`. Hosted CI on the consolidated push is reported as it is.
+- **VI-1 ACCEPTED (ACC-VI-1, at `afc1bcd`; D-VI-1-1 approved); VI-MICRO-1 ACCEPTED; ASSET GATE CLOSED (OD-VI-ASSETS); VI-2A T0 PRESENTED, STOPPED FOR OWNER VISUAL APPROVAL (2026-12-08).** T0 `docs/engineering/VI_2A_T0.md`. Consolidated push `234e731`: hosted CI `48016335870` **failed** in windows-unit only (twelfth hosted Windows failure, M05 `proposals-concurrency.test.ts:150`, `database is locked` at `BEGIN`); Linux passed; not rerun.
 - **VI-1 IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-1, 2026-12-08); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-1.** Report `docs/engineering/VI_1_REPORT.md`. D-VI-1-1 for decision; icon publication gate unchanged.
 - **VI-1 T0 APPROVED (ACC-VI-1-T0, 2026-12-07); STOPPED FOR AUTH-VI-1.** T0 `docs/engineering/VI_1_T0.md`. Publication blocker (since closed by OD-VI-ASSETS): the artist attribution and publication permission.
 - **RW-B3 ACCEPTED (ACC-RW-B3, 2026-12-07, at `7c05659`; record reconstructed from the owner's evidence).** Owner physical Windows 33/33 and Vitest 2635/2635; eleventh hosted Windows failure (`47694504147`, one timeout) under a narrow classroom-development exception, not a general waiver. **Next:** visual integration VI-1 T0.
