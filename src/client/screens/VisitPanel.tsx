@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { ActionConfirm } from '../components/ActionConfirm.tsx';
 import { isBookingView } from '../booking.ts';
+import { Icon } from '../components/Icon.tsx';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import {
   beijingTime,
@@ -41,6 +42,8 @@ const ORDER: VisitAction[] = [
   'emergency',
   'file_incident',
 ];
+/** VI-2D: the safety actions, shown in their own calm section (the same server actions, nothing added). */
+const SAFETY: ReadonlySet<VisitAction> = new Set(['stop', 'emergency', 'file_incident']);
 /** Actions whose accepted outcome is a mock release in EVERY state they are offered in. */
 const RELEASING: ReadonlySet<VisitAction> = new Set(['arrival_refuse', 'no_show', 'recipient_unavailable']);
 /** STOP releases only before check-in (scheduled → M06 withdrawal; arrived / arrival_confirmed → close). */
@@ -75,6 +78,8 @@ export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
   const confirmed = b.status === 'confirmed';
   if (!confirmed && b.status !== 'cancelled') return null; // nothing to show before confirmation
   const actions = ORDER.filter((a) => v.actions_allowed.includes(a));
+  const progress = actions.filter((a) => !SAFETY.has(a));
+  const safety = actions.filter((a) => SAFETY.has(a));
   const disabled = pending || locked;
 
   async function act(action: VisitAction, version: number) {
@@ -105,14 +110,19 @@ export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
   const dl = v.deadlines;
   const closedReason = b.effective_status.startsWith('closed:') ? b.effective_status.slice(7) : null;
   return (
-    <div class="card" data-testid="visit-panel" data-state={v.state ?? ''} data-effective={b.effective_status} data-version={v.version}>
+    <div class="card vi2d-visit" data-testid="visit-panel" data-state={v.state ?? ''} data-effective={b.effective_status} data-version={v.version}>
       <h2>{t('visit.panel.title')}</h2>
-      <p data-testid="visit-status" data-status={b.effective_status}>
-        <strong>{t(visitStatusKey(b))}</strong>
-      </p>
-      <p data-testid="visit-money" data-money={b.money}>
-        {t(moneyKey(b.money))}
-      </p>
+      {/* VI-2D: the visit state and the simulated money are separate facts (no tracker). */}
+      <ul class="vi2d-status-list">
+        <li class="vi2d-status" data-testid="visit-status" data-status={b.effective_status}>
+          <Icon name="clock" size={20} />
+          <strong>{t(visitStatusKey(b))}</strong>
+        </li>
+        <li class="vi2d-status" data-testid="visit-money" data-money={b.money}>
+          <Icon name="check" size={20} />
+          <span>{t(moneyKey(b.money))}</span>
+        </li>
+      </ul>
       {v.state === 'arrived' && <p class="muted">{t('visit.arrivalNote')}</p>}
       {closedReason === 'arrival_refused' && (
         <p class="notice warn" data-testid="visit-refused">
@@ -154,21 +164,25 @@ export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
           {t(error)}
         </p>
       )}
-      {actions.length > 0 && (
-        <div class="btn-col" data-testid="visit-actions">
-          {actions.map((a) => (
-            <button
-              key={a}
-              type="button"
-              class={a === 'emergency' || a === 'stop' ? 'btn danger' : a === 'confirm' || a === 'arrive' || a === 'check_in' || a === 'arrival_grant' ? 'btn' : 'btn secondary'}
-              disabled={disabled}
-              onClick={() => (setError(null), setDone(null), setDialog({ action: a, version: v.version }))}
-              data-testid={`visit-${a.replaceAll('_', '-')}`}
-            >
-              {t(`visit.action.${a}` as MessageKey)}
-            </button>
+      {progress.length > 0 && (
+        <div class="btn-col vi2d-actions" data-testid="visit-actions">
+          {progress.map((a) => (
+            <VisitButton key={a} a={a} disabled={disabled} onOpen={() => (setError(null), setDone(null), setDialog({ action: a, version: v.version }))} />
           ))}
         </div>
+      )}
+      {safety.length > 0 && (
+        <section class="vi2d-safety" data-testid="vi2d-safety" aria-labelledby="vi2d-safety-title">
+          <h3 class="sub-title" id="vi2d-safety-title">
+            {t('vi2d.visit.safety')}
+          </h3>
+          <p class="muted">{t('vi2d.visit.safetyNote')}</p>
+          <div class="btn-col">
+            {safety.map((a) => (
+              <VisitButton key={a} a={a} disabled={disabled} onOpen={() => (setError(null), setDone(null), setDialog({ action: a, version: v.version }))} />
+            ))}
+          </div>
+        </section>
       )}
       {confirming && (
         <ActionConfirm
@@ -229,5 +243,17 @@ export function VisitPanel({ b, locked, onView, onLost, refresh }: Props) {
         </ActionConfirm>
       )}
     </div>
+  );
+}
+
+const PRIMARY: ReadonlySet<VisitAction> = new Set(['confirm', 'arrive', 'check_in', 'arrival_grant']);
+/** One visit action button (the same testid, label and enabled state as before VI-2D). */
+function VisitButton({ a, disabled, onOpen }: { a: VisitAction; disabled: boolean; onOpen: () => void }) {
+  const { t } = useI18n();
+  const cls = a === 'emergency' ? 'btn danger' : a === 'stop' ? 'btn secondary danger-quiet' : PRIMARY.has(a) ? 'btn' : 'btn secondary';
+  return (
+    <button type="button" class={cls} disabled={disabled} onClick={onOpen} data-testid={`visit-${a.replaceAll('_', '-')}`}>
+      {t(`visit.action.${a}` as MessageKey)}
+    </button>
   );
 }

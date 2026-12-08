@@ -42,7 +42,9 @@ import { M10BookingPanel } from './RecurringPlan.tsx';
 import { OpsBookingTools } from './OpsVisits.tsx';
 import { VisitPanel } from './VisitPanel.tsx';
 import { startText, yuan } from './negotiationViews.tsx';
-import { useOrderText } from './orderViews.tsx';
+import { Fact, useOrderText } from './orderViews.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { categoryIcon } from './discoverViews.tsx';
 
 type Simple = Exclude<BookingAction, 'pay'>;
 const ENDPOINT: Record<Simple, { path: 'venue' | 'consent' | 'cancel'; decision?: string }> = {
@@ -275,7 +277,7 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
     allowed(b, a) && (
       <button
         type="button"
-        class={primary ? 'btn' : 'btn secondary'}
+        class={primary ? 'btn' : DANGER.has(a) ? 'btn secondary danger-quiet' : 'btn secondary'}
         disabled={locked || (a === 'pay' && payLocked)}
         onClick={() => (setError(null), setConfirming(a))}
         data-testid={`bk-${a.replace('_', '-')}`}
@@ -292,25 +294,52 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
         </p>
       )}
       <BookingBanner b={b} />
-      <div class="card" data-testid="bk-terms">
-        <h2>{codeLabel(t, 'category', b.category)}</h2>
-        <p>
-          {startText(b.start_local)} · {text.duration(b.duration_min)}
-        </p>
-        <p data-testid="bk-amount">
-          {t('price.yuan', { yuan: yuan(b.amount_fen) })} · {t('bk.simulatedShort')}
-        </p>
-        <p data-testid="bk-venue">{venueLabel(locale, b)}</p>
+      {/* VI-2D (007J): the activity, the simulated amount, the facts, then each authoritative
+          status on its own row. Nothing here is derived: every value is the server's projection. */}
+      <div class="card vi2d-booking" data-testid="bk-terms">
+        <div class="vi2d-head">
+          <span class="disc-cat-icon large">
+            <Icon name={categoryIcon(b.category)} size={32} />
+          </span>
+          <div class="vi2d-head-text">
+            <h2>{codeLabel(t, 'category', b.category)}</h2>
+          </div>
+        </div>
+        <div class="vi2d-amount">
+          <span class="vi2d-amount-label">{t('vi2d.bk.amount')}</span>
+          <strong class="price-figure" data-testid="bk-amount">
+            {t('price.yuan', { yuan: yuan(b.amount_fen) })}
+            <span class="vi2d-amount-note"> · {t('bk.simulatedShort')}</span>
+          </strong>
+        </div>
+        <div class="vi2d-facts">
+          <Fact icon="calendar" label={t('neg.terms.start')}>
+            {startText(b.start_local)}
+          </Fact>
+          <Fact icon="clock" label={t('order.duration')}>
+            {text.duration(b.duration_min)}
+          </Fact>
+          <Fact icon="pin" label={t('vi2d.bk.venue')} valueTestId="bk-venue">
+            {venueLabel(locale, b)}
+          </Fact>
+        </div>
         {isParty(b) && (
           <>
-            <p data-testid="bk-recipient">{t('bk.recipient', { name: b.recipient_display_name })}</p>
-            <p>{t('bk.companion', { alias: b.companion_alias })}</p>
-            <p data-testid="bk-consent-status" data-status={b.consent_status}>
-              {t(`bk.consent.${b.consent_status}` as MessageKey)}
-            </p>
-            <p data-testid="bk-payment-status" data-status={b.payment_status}>
-              {t(`bk.payment.${b.payment_status}` as MessageKey)}
-            </p>
+            <div class="vi2d-parties">
+              <p data-testid="bk-recipient">{t('bk.recipient', { name: b.recipient_display_name })}</p>
+              <p>{t('bk.companion', { alias: b.companion_alias })}</p>
+            </div>
+            <h3 class="sub-title">{t('vi2d.bk.status')}</h3>
+            <ul class="vi2d-status-list">
+              <li class="vi2d-status" data-testid="bk-consent-status" data-status={b.consent_status}>
+                <Icon name="people" size={20} />
+                <span>{t(`bk.consent.${b.consent_status}` as MessageKey)}</span>
+              </li>
+              <li class="vi2d-status" data-testid="bk-payment-status" data-status={b.payment_status}>
+                <Icon name="check" size={20} />
+                <span>{t(`bk.payment.${b.payment_status}` as MessageKey)}</span>
+              </li>
+            </ul>
           </>
         )}
         {b.end_reason && (
@@ -349,7 +378,7 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
         </div>
       )}
       {(allowed(b, 'consent_grant') || allowed(b, 'consent_refuse') || allowed(b, 'consent_withdraw')) && (
-        <div class="card" data-testid="bk-consent-card">
+        <div class="card vi2d-consent" data-testid="bk-consent-card">
           <h2>{t('bk.consentCard.title')}</h2>
           <p class="muted">{t('bk.consentCard.body')}</p>
           <div class="btn-col">
@@ -359,10 +388,21 @@ export function Booking({ bookingId, session, refreshSession }: ScreenProps & { 
           </div>
         </div>
       )}
-      <div class="btn-col" data-testid="bk-actions">
-        {btn('venue_accept', true)}
-        {btn('venue_decline')}
-        {btn('pay', true)}
+      {/* Actions grouped by concern (venue, payment, then cancellation); each only when the server allows it. */}
+      <div class="btn-col vi2d-actions" data-testid="bk-actions">
+        {(allowed(b, 'venue_accept') || allowed(b, 'venue_decline')) && (
+          <div class="vi2d-action-group" data-group="venue">
+            <p class="vi2d-group-label">{t('vi2d.bk.group.venue')}</p>
+            {btn('venue_accept', true)}
+            {btn('venue_decline')}
+          </div>
+        )}
+        {allowed(b, 'pay') && (
+          <div class="vi2d-action-group" data-group="pay">
+            <p class="vi2d-group-label">{t('vi2d.bk.group.pay')}</p>
+            {btn('pay', true)}
+          </div>
+        )}
         {btn('cancel')}
       </div>
       {isCompanion(b) && b.meeting_detail_available && !d3Token && (

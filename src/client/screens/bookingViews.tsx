@@ -23,6 +23,8 @@ import type { RequesterProposal } from '../negotiation.ts';
 import { hrefFor } from '../router.ts';
 import { startText, yuan } from './negotiationViews.tsx';
 import { useOrderText } from './orderViews.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { categoryIcon } from './discoverViews.tsx';
 import { hasM07, visitStatusKey } from '../visit.ts';
 
 type T = ReturnType<typeof useI18n>['t'];
@@ -39,6 +41,18 @@ const BADGE_CLASS: Record<BookingBadge, string> = {
   void: 'notice warn',
 };
 export const badgeText = (t: T, b: BookingBadge) => t(`bk.badge.${b}` as MessageKey);
+/** VI-2D: the same server badge as a pill in list rows (presentation only). */
+const PILL_CLASS: Record<BookingBadge, string> = {
+  awaiting_venue: 'status-pill vi2d-pill',
+  awaiting_consent: 'status-pill vi2d-pill',
+  awaiting_payment: 'status-pill vi2d-pill',
+  stale: 'status-pill vi2d-pill warn',
+  confirmed: 'status-pill vi2d-pill ok',
+  in_window: 'status-pill vi2d-pill ok',
+  after_end: 'status-pill vi2d-pill quiet',
+  cancelled: 'status-pill vi2d-pill warn',
+  void: 'status-pill vi2d-pill warn',
+};
 
 /** The one status banner of a booking. */
 export function BookingBanner({ b }: { b: BookingView }) {
@@ -94,18 +108,27 @@ export function BookingCard({ b }: { b: BookingView }) {
   const text = useOrderText();
   const badge = badgeOf(b);
   return (
-    <a class="list-item" href={hrefFor('booking', b.booking_id)} data-testid="booking-card" data-booking={b.booking_id} data-badge={badge}>
-      <span>
+    <a class="list-item vi2d-booking-row" href={hrefFor('booking', b.booking_id)} data-testid="booking-card" data-booking={b.booking_id} data-badge={badge}>
+      <span class="disc-cat-icon">
+        <Icon name={categoryIcon(b.category)} size={20} />
+      </span>
+      <span class="vi2d-proposal-main">
         <strong>{codeLabel(t, 'category', b.category)}</strong>
         <small>
-          {startText(b.start_local)} · {text.duration(b.duration_min)} · {t('price.yuan', { yuan: yuan(b.amount_fen) })}
+          {startText(b.start_local)} · {text.duration(b.duration_min)}
         </small>
         <small>{venueLabel(locale, b)}</small>
-        <small>{badgeText(t, badge)}</small>
+        <span class={PILL_CLASS[badge]}>{badgeText(t, badge)}</span>
         {/* M07 (Batch 4): the visit status from the server projection (confirmed bookings only). */}
         {hasM07(b) && b.status === 'confirmed' && <small data-testid="booking-card-visit">{t(visitStatusKey(b))}</small>}
       </span>
-      <span class="chevron">›</span>
+      <span class="vi2d-proposal-end">
+        <span class="vi2d-proposal-amount">
+          <small>{t('vi2d.bk.amountShort')}</small>
+          <strong>{t('price.yuan', { yuan: yuan(b.amount_fen) })}</strong>
+        </span>
+        <span class="chevron">›</span>
+      </span>
     </a>
   );
 }
@@ -193,11 +216,11 @@ export function BookingPanel({ p }: { p: RequesterProposal & { booking?: Booking
   const offer = canOfferBook(p.status, options);
   const reason = options ? effectiveReason(options) : null;
   return (
-    <div class="card" data-testid="bk-panel">
+    <div class="card vi2d-bk-panel" data-testid="bk-panel">
       <h2>{t('bk.panel.title')}</h2>
       <p class="muted">{t('neg.notBooking')}</p>
       {summary && (
-        <a class="list-item" href={hrefFor('booking', summary.id)} data-testid="bk-summary" data-status={summary.status} data-badge={summaryBadge(summary)}>
+        <a class="list-item vi2d-summary" href={hrefFor('booking', summary.id)} data-testid="bk-summary" data-status={summary.status} data-badge={summaryBadge(summary)}>
           <span>
             <strong>{t('bk.panel.current')}</strong>
             <small>{badgeText(t, summaryBadge(summary))}</small>
@@ -242,7 +265,7 @@ export function BookingPanel({ p }: { p: RequesterProposal & { booking?: Booking
               </label>
             ))}
           </fieldset>
-          <button type="button" class="btn" disabled={pending || venue === ''} onClick={() => (setError(null), setConfirming(true))} data-testid="bk-book">
+          <button type="button" class="btn vi2d-book" disabled={pending || venue === ''} onClick={() => (setError(null), setConfirming(true))} data-testid="bk-book">
             {t('bk.action.book')}
           </button>
         </div>

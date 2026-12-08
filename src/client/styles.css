@@ -1111,3 +1111,18 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
 .vi2d-fieldset + .vi2d-fieldset { padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .order-form fieldset.vi2d-fieldset.invalid { padding: var(--space-2); border: 1px solid var(--danger); border-radius: var(--radius-control); }
 .order-form .vi2d-fieldset legend { padding: 0; margin-bottom: var(--space-2); }
+
+/* Bookings (007J): each authoritative status on its own row; actions grouped by concern. */
+.vi2d-amount-note { font-size: var(--fs-secondary); font-weight: 600; }
+.vi2d-status-list { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.vi2d-status { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--qzz-mist); overflow-wrap: anywhere; }
+.vi2d-status > .icon { flex: 0 0 auto; margin-top: 2px; color: var(--brand-dark); }
+.vi2d-action-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.card .vi2d-group-label, .vi2d-group-label { margin: 0; color: var(--muted); font-size: var(--fs-secondary); font-weight: 600; }
+.vi2d-booking-row { justify-content: flex-start; align-items: flex-start; gap: var(--space-3); }
+.vi2d-summary { gap: var(--space-3); }
+
+/* The visit (007K): the facts, the progress actions, then a calm, separate safety section. */
+.vi2d-visit .vi2d-actions { margin-bottom: 0; }
+.vi2d-safety { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.vi2d-safety .sub-title { margin-top: 0; }

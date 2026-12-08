@@ -1621,6 +1621,14 @@ const zh = {
   "vi2d.form.what": "1 · 服务内容",
   "vi2d.form.when": "2 · 时间与地点",
   "vi2d.form.pay": "3 · 报酬与提交",
+  "vi2d.bk.amount": "预约金额（模拟）",
+  "vi2d.bk.amountShort": "预约金额",
+  "vi2d.bk.venue": "见面地点",
+  "vi2d.bk.status": "各项确认（分别记录）",
+  "vi2d.bk.group.venue": "见面地点确认",
+  "vi2d.bk.group.pay": "模拟支付",
+  "vi2d.visit.safety": "安全与求助",
+  "vi2d.visit.safetyNote": "仅为演示：不会联系任何紧急服务或联系人。",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -3239,6 +3247,14 @@ const en: Dictionary = {
   "vi2d.form.what": "1 · The activity",
   "vi2d.form.when": "2 · Time and place",
   "vi2d.form.pay": "3 · Budget and submit",
+  "vi2d.bk.amount": "Booking amount (simulated)",
+  "vi2d.bk.amountShort": "Booking amount",
+  "vi2d.bk.venue": "Meeting place",
+  "vi2d.bk.status": "Confirmations (each recorded separately)",
+  "vi2d.bk.group.venue": "Meeting place",
+  "vi2d.bk.group.pay": "Simulated payment",
+  "vi2d.visit.safety": "Safety and help",
+  "vi2d.visit.safetyNote": "Demo only: no emergency service or contact is ever reached.",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { 'zh-CN': zh, en };
