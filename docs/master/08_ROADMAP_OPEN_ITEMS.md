@@ -1,5 +1,23 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — VI-2D ACCEPTED AND PUSHED (`26e0b27..c0bf0b3`); HOSTED CI `48143446158` PASSED; VI-2E T0 (PERSONAL DASHBOARD AND SECONDARY SCREENS) PRESENTED (`docs/engineering/VI_2E_T0.md`); STOPPED FOR AUTH-VI-2E (2026-12-08, Beijing time).**
+
+- **Push (the one authorized):** `4e89284`, `82bcc8e`, `3e09147`, `3d94a7f`, `6af4ea1` and `c0bf0b3` (the ACC-VI-2D record), after checking ancestry, a clean tree and the changed-file inventory (no server, store, domain, schema, fixture, package or CI file).
+- **Hosted CI `48143446158`** (push, head `c0bf0b3`, attempt 1): **success.**
+  - linux (job `147750965595`): audit 0; Vitest 2642/2642 (148 files, 134.53 s); Playwright **790/790**, 17.0 min.
+  - windows-unit (job `147750964974`): Vitest 2642/2642 (148 files, 667.81 s).
+  - windows-e2e-smoke: skipped on push.
+  - No rerun or dispatch. It resolves none of the thirteen hosted Windows failures or the concurrency findings.
+- **VI-2E T0:** inventory, role and capability mapping, dashboard layout, secondary-screen scope, micro-interactions, the exact allowlist, invariants and verification criteria; owner decisions D-VI-2E-1…8.
+  - The recurring-plan, review, appeal, media-authorization and operator screens are proposed for VI-5; rewards for VI-3.
+  - Nothing invented: no balances, levels, counts, settings or capabilities.
+- **Local, not pushed:** the T0 commit that adds this paragraph.
+- **Still binding:** OD-VI-ASSETS closed; VI5-2D-1…5; the thirteen hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** VI-2E implementation; VI-3–VI-5 and VI-4R; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** AUTH-VI-2E (a separate owner decision), with D-VI-2E-1…8.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2D ACCEPTED (ACC-VI-2D, 2026-12-08, Beijing time); ONE CONSOLIDATED PUSH AUTHORIZED; VI-2E T0 (PERSONAL DASHBOARD AND SECONDARY SCREENS) AUTHORIZED (AUTH-VI-2E-T0).**
 
 - **ACC-VI-2D:** accepted for the fictional classroom prototype.
