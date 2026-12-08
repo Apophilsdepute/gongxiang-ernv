@@ -9,6 +9,7 @@
 - **Publication blocker (unchanged):** the icon derivatives are not pushed until the owner confirms the exact attribution and publication permission.
 - **Still binding:** everything in the paragraphs below; the eleven hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open.
 - **NOT authorized:** a push; VI-2–VI-5; mascot, animation, lockup or slogan integration; a merge or any change to `main`; deployment; automatic CI reruns.
+- **Supplementary guidelines (VI-MICRO-1, owner-approved 2026-12-08):** `docs/engineering/VI_INTERACTION_GUIDELINES.md`, the approved micro-interaction patterns and their engineering guardrails for VI-2 onward. Not implementation authorization; VI-1 is not reopened.
 - **Next:** ACC-VI-1 (a separate owner decision).
 
 **CURRENT STATUS — VI-1 T0 APPROVED (ACC-VI-1-T0, 2026-12-07, Beijing time); STOPPED FOR AUTH-VI-1 IMPLEMENTATION. ACC-RW-B3 RECORDED (below).**
