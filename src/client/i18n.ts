@@ -1592,6 +1592,17 @@ const zh = {
   "vi2a.saving": "正在保存…",
   "vi2a.like.done": "已点赞。",
   "vi2a.unlike.done": "已取消点赞。",
+  "vi2b.chips.aria": "按类别快速筛选",
+  "vi2b.chips.activityAria": "按活动快速筛选",
+  "vi2b.chips.all": "全部",
+  "vi2b.filter.active": "已选 {n} 项筛选",
+  "vi2b.price.proposed": "需求方报价 · 示例金额",
+  "vi2b.rate.caption": "每小时参考价 · 示例金额",
+  "vi2b.verified": "模拟认证",
+  "vi2b.empty.clear": "清除筛选",
+  "vi2b.fav.added": "已收藏。",
+  "vi2b.fav.removed": "已取消收藏。",
+  "vi2b.fav.pending": "正在保存…",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -3181,6 +3192,17 @@ const en: Dictionary = {
   "vi2a.saving": "Saving…",
   "vi2a.like.done": "Liked.",
   "vi2a.unlike.done": "Like removed.",
+  "vi2b.chips.aria": "Quick filter by category",
+  "vi2b.chips.activityAria": "Quick filter by activity",
+  "vi2b.chips.all": "All",
+  "vi2b.filter.active": "{n} filters selected",
+  "vi2b.price.proposed": "Requester’s proposed price · illustrative",
+  "vi2b.rate.caption": "Reference rate per hour · illustrative",
+  "vi2b.verified": "Simulated verification",
+  "vi2b.empty.clear": "Clear filters",
+  "vi2b.fav.added": "Added to favorites.",
+  "vi2b.fav.removed": "Removed from favorites.",
+  "vi2b.fav.pending": "Saving…",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { 'zh-CN': zh, en };

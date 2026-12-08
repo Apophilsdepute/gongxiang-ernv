@@ -15,7 +15,8 @@ import { useI18n } from '../i18n.ts';
 import { useLive } from '../live.ts';
 import { codeLabel } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
-import { DiscoverDenied } from './discoverViews.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { categoryIcon, DiscoverDenied, DiscoverSkeleton } from './discoverViews.tsx';
 import { datesBetween, listingStartOptions, ownLiveProposalForListing, parseYuan, type ProposalList } from '../negotiation.ts';
 import { hrefFor } from '../router.ts';
 import { DurationPrice, TermsFormShell, UncertainNotice, useCreateFlow, startText } from './negotiationViews.tsx';
@@ -31,7 +32,7 @@ export function Listing({ listingRef, refreshSession }: ScreenProps & { listingR
     if (live.status === 401) void refreshSession();
   }, [live.status]);
 
-  if (live.status === null) return <p class="muted">{t('disc.loading')}</p>;
+  if (live.status === null) return <DiscoverSkeleton rows={1} detail />;
   if (live.status === 401 || live.status === 403 || live.status === 404 || live.status === 400) {
     return (
       <>
@@ -52,31 +53,49 @@ export function Listing({ listingRef, refreshSession }: ScreenProps & { listingR
       )}
       <div class="card" data-testid="listing-detail" data-ref={o.ref}>
         <p class="sim-badge">{t('disc.sim')}</p>
-        <div class="row">
-          <span>{t('order.category')}</span>
-          <strong>{codeLabel(t, 'category', o.category)}</strong>
+        <div class="listing-head">
+          <span class="disc-cat-icon large" aria-hidden="true">
+            <Icon name={categoryIcon(o.category)} />
+          </span>
+          <div class="listing-head-text">
+            <span class="muted">{t('order.category')}</span>
+            <h2>{codeLabel(t, 'category', o.category)}</h2>
+          </div>
         </div>
-        <div class="row">
-          <span>{t('order.duration')}</span>
-          <strong>{text.duration(o.duration_min)}</strong>
+        <div class="listing-price">
+          <span class="visually-hidden">{t('order.price')}</span>
+          {o.price_fen === null ? (
+            <strong>{t('common.notSet')}</strong>
+          ) : (
+            <>
+              <strong class="price-figure">{text.price(o.price_fen)}</strong>
+              <small class="muted">{t('vi2b.price.proposed')}</small>
+            </>
+          )}
         </div>
-        <div class="row wrap">
-          <span>{t('order.schedule')}</span>
-          <strong>{text.schedule(o)}</strong>
-        </div>
-        <div class="row">
-          <span>{t('order.area')}</span>
-          <strong>{text.area(o)}</strong>
-        </div>
-        <div class="row">
-          <span>{t('order.place')}</span>
-          <strong>{text.place(o.place_type)}</strong>
-        </div>
-        <div class="row wrap">
-          <span>{t('order.price')}</span>
-          <strong>{o.price_fen === null ? t('common.notSet') : t('disc.price', { price: text.price(o.price_fen) })}</strong>
-        </div>
-        <p class="notice-inline" data-testid="listing-privacy">
+        <dl class="fact-list">
+          <div class="fact">
+            <Icon name="clock" />
+            <dt>{t('order.duration')}</dt>
+            <dd>{text.duration(o.duration_min)}</dd>
+          </div>
+          <div class="fact">
+            <Icon name="calendar" />
+            <dt>{t('order.schedule')}</dt>
+            <dd>{text.schedule(o)}</dd>
+          </div>
+          <div class="fact">
+            <Icon name="pin" />
+            <dt>{t('order.area')}</dt>
+            <dd>{text.area(o)}</dd>
+          </div>
+          <div class="fact">
+            <Icon name="home" />
+            <dt>{t('order.place')}</dt>
+            <dd>{text.place(o.place_type)}</dd>
+          </div>
+        </dl>
+        <p class="notice-inline callout" data-testid="listing-privacy">
           {t('listing.privacy')}
         </p>
         <p class="muted">{t('listing.structured')}</p>

@@ -1,0 +1,81 @@
+# VI-2B report: discovery and companion profiles (AUTH-VI-2B)
+
+Date: 2026-12-08 (Beijing time). Branch `claude/nice-wright-j9l9zl`. Remote checkpoint `24462bf`; local, not pushed: `66150f5` (T0), `6ea7684` (CI record) and the implementation commit that adds this report.
+Scope: the T0 `docs/engineering/VI_2B_T0.md`, approved with D-VI-2B-1…5 (ACC-VI-2B-T0). Client only; presentation only.
+
+## 1. What changed
+
+| File | Change |
+|---|---|
+| `src/client/screens/Discover.tsx` | Category shortcut chips (orders: `category`; companions: `activity`) bound to the same filter state as the accepted selects; the filter disclosure as a pill with the number of active filters; a toolbar with the list/map pill; the role tabs as the VI-2A underline tabs; skeletons while a list or `/api/me` is genuinely pending; the empty state with a clear-filters action; the error line as a callout. Data flow, endpoints, query builders, `useLive`, the denied and locked logic unchanged. |
+| `src/client/screens/discoverViews.tsx` | `ListingCard` (category icon and label, the proposed price with its "proposed · illustrative" note, duration/schedule and area/place rows), `ProfileCard` (alias avatar, alias, simulated-verification mark, reference rate with its note, headline, activity chips), `ProfileBody` (header with avatar, alias and eligibility; a slot directly below; chip groups; the rate box with the accepted text), `AliasAvatar`, `DiscoverSkeleton`, an icon in `DiscoverDenied`. `DisabledFutureAction` and `EligibilityBadge` unchanged. |
+| `src/client/screens/Listing.tsx` | The detail: category header, the price box (figure plus the proposed/illustrative note), a fact list with icons (duration, schedule, area, place), the privacy line as a callout; skeleton while loading. `ApplyPanel` and `OwnNegotiationLink` unchanged. |
+| `src/client/screens/Companion.tsx` | The favourite control moves into the profile directly below the header (D-VI-2B-4); skeleton while loading; the own profile shows the listing status as a badge and the visibility with an icon, the read-only note as a callout. `RequestPanel` unchanged. |
+| `src/client/screens/Favorites.tsx` | `Toggle`: the heart button (§3); `FavoriteToggles` without the separate titled card (a visually hidden heading keeps the structure); the list items with alias avatars, a synchronous guard on 移除, the empty state with an outline heart. `useScopes`, the paths and the `write` calls unchanged. |
+| `src/client/components/Icon.tsx` | New in-repository line icons: filter, list, map, clock, calendar, pin, check, and the category icons (tiles, leaf, phone, book, bag; chat reused). |
+| `src/client/i18n.ts` | New `vi2b.*` keys only (chips, filter count, proposed price, reference rate, simulated verification, clear filters, favourite status lines). No existing string changed. |
+| `src/client/styles.css` | One VI-2B block with its own reduced-motion rule. |
+| `tests/e2e/vi2b-discovery.spec.ts` | New: 16 tests × zh/en × mobile/desktop = 64. |
+
+Not touched: the server, store, domain, database, schema, fixture, migrations and the presentation dataset; `discover.ts`, `m10.ts`, `api.ts`, `live.ts`, `router.ts`, `negotiation*`, `DistrictMap.tsx`, `Review.tsx`; every accepted test; dependencies and CI. Of the T0 allowlist, `Review.tsx`, `DistrictMap.tsx` and a new `Avatar.tsx` were not needed (the map polish is a background in CSS; `AliasAvatar` lives in `discoverViews.tsx` and reuses the VI-2A `.m9-avatar` style).
+
+## 2. Owner decisions applied
+
+- **D-VI-2B-1:** 全部 plus every catalogue value (orders: chat, mahjong, park_walk, smartphone, reading, errand; companions: the five profile activities), including values with no current result. No counts, no ranking, no invented category. A chip calls the same setter as the select (`set('category')` / `set('activity')`), so there is one state, one request and every other filter is kept; 全部 clears only that field; 清除筛选 and the accepted clear button keep their meaning. The disclosure still starts closed.
+- **D-VI-2B-2:** the first character of the already-public alias (`display_name` of the profile projection, `public_alias` of a favourite), `aria-hidden`; nothing from a private or verified identity.
+- **D-VI-2B-3:** placeholders only while `useLive` has no answer yet; plain blocks shaped like cards (no text, price, link or button), a visually hidden `role="status"` with the existing loading text; no added delay; the gentle tint is removed under reduced motion. Loading, empty (`listing-empty`, `profile-empty`), unavailable (`listing-denied`, `profile-denied`, the locked state) and error (`discover-error`) stay distinct.
+- **D-VI-2B-4:** the hearts sit in the profile card directly below the header (`ProfileBody` slot), one per scope; the scope label is shown when there is more than one scope.
+- **D-VI-2B-5:** no sticky action bar; the request and apply buttons stay at the end of the page.
+
+## 3. The favourite heart (VI-MICRO-1)
+
+- `busy` is a ref checked and set synchronously, so a second click in the same task sends nothing; `pending` disables the button (`aria-busy`) and shows a spinner in place of the heart.
+- Nothing is optimistic: `data-on`, `aria-pressed`, the fill and the text come from the authoritative favourites read. After a confirmed 200 add, a counter is set and the heart pops when the reread shows the favourite; a removal gets no pop.
+- A localized `role="status"` line (`fav-status`) says 已收藏。/ 已取消收藏。 after a confirmed change; a refusal keeps the existing `fav-toggle-error` text and reloads the state.
+- A completion after unmount (navigation, a persona switch, a reset or a session change remounts the screen) returns before any state change; a `stale` result from `write` shows nothing.
+- Under reduced motion the pop does not animate; the fill and text carry the state.
+- 移除 in the favourites list has the same synchronous guard.
+
+## 4. Privacy and boundaries
+
+- Only fields of the existing projections are shown; the accepted source checks in `tests/unit/m04-client.test.ts` (no description, recipient, requester, persona id, address or private name in these files) pass unchanged.
+- The map is unchanged (district buckets only); no coordinates, addresses or extra inference.
+- The own profile has no input and no enabled button (accepted test and a new one); no favourite control there.
+- Guests and basic members get the locked state and no discovery request (accepted test and a new one).
+- The proposed price is labelled 需求方报价 · 示例金额 / Requester’s proposed price · illustrative on cards and the detail; the accepted `profile-rate` text is unchanged.
+
+## 5. Verification (local)
+
+- Typecheck (`tsc --noEmit`) passes; production build passes; `npm audit` 0 vulnerabilities.
+- **Vitest 2642/2642** (148 files, 113.50 s) on the final code. No new unit test; the new checks are browser tests.
+- **Playwright 676/676** in one full run (17.1 min, one worker, local Chromium 1243 via `PW_CHROMIUM_PATH`): the 612 accepted tests plus the **64 new** (`vi2b-discovery.spec.ts`, 16 tests × zh/en × mobile/desktop). No accepted test edited; the accepted `m04`, `m05` and `m10` discovery, profile and favourite tests pass on the new layouts (including the `summary` click, the exact `profile-rate`, `listing-empty` and `own-profile-readonly` texts, the own-profile control counts and the private-text scans).
+- **Focused runs before the full run:** the first focused run of the new spec had 11 failures in three tests, all test-side:
+  - a request-URL check read the last recorded query before the new request had been sent (now `expect.poll`);
+  - the reduced-motion check read a placeholder at the moment the root placeholder was replaced (now waits for the held list request);
+  - the identity-change check expected a status line that is not mounted until the new persona's favourites load (now: no non-empty status line, no pop, no error).
+  No application change was made for them; the next focused run passed 64/64.
+- **Mutation check:** with the favourite's synchronous guard (`if (busy.current) return;`) removed, the duplicate-click test failed in all four project/language combinations (2 requests instead of 1); the guard was restored from a saved copy and the file checked.
+- **New browser checks:** chip set and order; chip ↔ select one state (identical request strings, both directions); other filters kept; 全部 clears only that field; the clear button; the active-filter count; the closed disclosure; list = map after a chip; card content and the proposed-price note; the detail facts and privacy line; the empty state and its clear action; placeholders only while pending, with no link, price, button or text; error and unavailable states distinct; guest and basic member locked with no discovery request; activity chips; alias-initial avatars (`aria-hidden`); the verified mark; the heart directly below the header and the unchanged rate text; the heart (one request while pending, spinner, no pop before confirmation, the confirmed pop and status, a quiet removal, a refused request, an identity change while pending); reduced motion (pop and placeholders); the favourites list (avatars, one removal request, the empty state); keyboard focus ring; 48 px targets (chips, view pill, filter summary, empty clear, heart); no horizontal overflow; the own profile read-only.
+- **Contrast** (WCAG 2.x, the tokens in use; no token changed): muted on mist 4.58; action on mist 5.05; ink on mist 14.09; white on action 5.31; action on paper 5.24; muted on paper 4.75; action on soft 4.57; danger on its background 6.74; chip borders 4.75 / 4.60. The decorative empty-state icon (brand on paper, 3.15) is a graphic, not text.
+
+## 6. Screenshots
+
+`docs/engineering/vi2b-screenshots/` (open `index.html`): real application, before (at `6ea7684`) and after, zh/en × 375/1280.
+
+- Order side (小陈, companion): the throwaway e2e fixture server (`tests/e2e/server.ts`, its own port 8813), because the presentation dataset has no open order at its clock.
+- Requester side (王阿姨): the accepted presentation dataset (`data-presentation/`, port 8812), read-only navigation. Its two files were checked against their SHA-256 values before and after and restored from the backup (logins write session rows).
+- Shots: 01 order list (+ full page), 02 filters open, 02b a chip selected (after only), 03 empty result, 04 map with Xicheng selected, 05 listing detail (+ full page), 06 companion directory, 07 profile favourited (+ full page), 08 profile not favourited, 09 own profile, 10 favourites, 11 loading placeholders (after only; the screenshot tool holds the request, the application adds no delay).
+- Contact sheets per language and width, before and after. Full-page captures show the docked bar part-way down the page; that is an artefact of full-page capture.
+- The screenshot servers were stopped before the full suites and never run during them.
+
+## 7. Preserved
+
+- ACC-VI-2A and its records; VI-1; OD-VI-ASSETS closed; hosted CI `48057243226` as recorded; the twelve hosted Windows failures and the concurrency findings (FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception) unchanged; CR-012 open.
+- No accepted test edited; no new dependency; no CI, timeout, worker or database-policy change.
+
+## 8. For owner decision (ACC-VI-2B)
+
+1. **Chip row overflow:** on 375 px the row scrolls horizontally (the cut-off chip at the edge is the scroll cue). Alternative: wrap onto two lines.
+2. **Map labels:** the accepted schematic's Chaoyang and Dongcheng labels sit close to their box edges in English; `DistrictMap.tsx` was left unchanged (it was in the allowlist for classes only). Revisit in VI-5 or allow a label-size tweak.
+3. **Profile eligibility badge:** the long accepted text (已完成模拟认证（身份 · 学生 · 安全培训）) stays as the badge under the alias; cards show the shorter 模拟认证 mark. Confirm or shorten in a later copy pass.
+4. Real-device keyboard, safe-area and assistive-technology checks stay with VI-5.

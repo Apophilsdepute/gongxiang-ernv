@@ -722,6 +722,206 @@ a.sheet-option:hover { background: var(--qzz-mist); }
   .tab-publish[aria-expanded='true'] .tab-publish-mark, .tab-publish:active .tab-publish-mark { transform: none; }
 }
 
+/* ============================================================================================
+   VI-2B (AUTH-VI-2B): discovery, listings and companion profiles. Presentation only: the same
+   projections, filters, routes and test hooks. Targets stay >= 48px; no imagery; jade tokens only.
+   ============================================================================================ */
+
+/* Category shortcuts (D-VI-2B-1): one horizontally scrollable row of pill chips, no counts. */
+.chip-row {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-1)) var(--space-3);
+  padding: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chip-row::-webkit-scrollbar { display: none; }
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 0 auto;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion) var(--ease), border-color var(--motion) var(--ease), color var(--motion) var(--ease);
+}
+.filter-chip .icon { color: var(--brand); }
+.filter-chip.selected { border-color: var(--brand); background: var(--brand); color: var(--on-action); font-weight: 700; }
+.filter-chip.selected .icon { color: var(--on-action); }
+
+/* The role tabs reuse the VI-2A underline tabs. */
+.disc-role-tabs { margin-bottom: var(--space-3); }
+
+/* Filters disclosure and the list/map pill on one toolbar; the open panel takes the full width below. */
+.disc-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--gap); }
+.disc-toolbar > .filters { flex: 0 1 auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.disc-toolbar > .filters[open] {
+  order: 2;
+  flex-basis: 100%;
+  padding: var(--space-3) var(--gap) var(--gap);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.disc-toolbar > .filters > summary,
+.filters > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--brand-dark);
+  font-size: var(--fs-secondary);
+  list-style: none;
+}
+.filters > summary::-webkit-details-marker { display: none; }
+.disc-toolbar > .filters[open] > summary { border-color: var(--brand); background: var(--brand-soft); margin-bottom: var(--space-3); }
+.filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--on-action);
+  font-size: 14px;
+  font-weight: 700;
+}
+.view-pill { margin-left: auto; gap: 0; padding: 2px; border: 1px solid var(--control-line); border-radius: var(--radius-pill); background: var(--card); }
+.view-pill .choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  flex: 0 0 auto;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+  font-size: var(--fs-secondary);
+}
+.view-pill .choice.selected { background: var(--brand); color: var(--on-action); box-shadow: none; }
+
+/* Listing and profile cards: the activity, the proposed price, then duration/schedule and area. */
+.disc-card { flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); padding: var(--space-4) 0; }
+.profile-card .disc-card-main { flex-basis: calc(100% - 36px - var(--space-3)); }
+.listing-card-main, [data-testid='listing-card'] > .disc-card-main { flex-basis: 100%; }
+.disc-card > .chevron { margin-left: auto; }
+.disc-card-main { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 auto; min-width: 0; }
+.disc-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-1); }
+.disc-cat { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--fs-body); }
+.disc-cat strong { overflow-wrap: anywhere; }
+.disc-cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: var(--radius-control);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+.disc-cat-icon.large { width: 56px; height: 56px; min-width: 56px; border-radius: var(--radius); }
+.disc-card small.disc-price-note { margin: -6px 0 var(--space-1); text-align: right; font-size: var(--fs-meta); color: var(--muted); }
+.price-figure { font-size: var(--fs-section); font-weight: 700; color: var(--brand-dark); white-space: nowrap; }
+.disc-card small.disc-meta { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text); }
+.disc-meta .icon { flex: 0 0 auto; margin-top: 2px; color: var(--muted); }
+.disc-meta span { min-width: 0; overflow-wrap: anywhere; }
+.disc-card:hover .chevron, .disc-card:focus-visible .chevron { text-decoration: underline; }
+.disc-alias { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; font-size: var(--fs-body); }
+.verified-mark { display: inline-flex; align-items: center; gap: 2px; color: var(--brand-dark); font-size: var(--fs-meta); font-weight: 600; }
+.disc-card small.disc-headline {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--text);
+}
+.chip-list { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.tag-chip { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--qzz-mist); box-shadow: inset 0 0 0 1px var(--qzz-soft); color: var(--text); font-size: 15px; }
+.profile-card .m9-avatar { margin-top: 2px; }
+
+/* The profile header: avatar, alias and eligibility; the favorite hearts sit directly below (D-VI-2B-4). */
+.profile-head { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-2); }
+.profile-head .m9-avatar.large { margin-bottom: 0; }
+.profile-head-text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.profile-head-text h2 { margin: 0; font-size: var(--fs-page); overflow-wrap: anywhere; }
+.profile-head .badge.long { border-radius: var(--radius-control); padding: var(--space-1) var(--space-3); font-size: var(--fs-secondary); line-height: 1.35; }
+.chip-group { display: flex; flex-direction: column; gap: var(--space-1); margin: var(--space-3) 0 0; }
+.chip-group-label { color: var(--muted); font-size: var(--fs-secondary); }
+.profile-rate { margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--qzz-mist); color: var(--brand-dark); }
+
+/* Favorite hearts. */
+.fav-toggles { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-3) 0; }
+.fav-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.fav-scope { font-size: var(--fs-secondary); color: var(--text); }
+.btn.fav-btn { width: auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-5); border-radius: var(--radius-pill); }
+.btn.fav-btn.is-on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); }
+.fav-btn .spinner { width: 22px; height: 22px; }
+.fav-item { gap: var(--space-3); }
+.fav-open { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--tap); color: var(--text); text-decoration: none; }
+
+/* Listing detail. */
+.listing-head { display: flex; align-items: center; gap: var(--space-4); margin: var(--space-2) 0 var(--space-3); }
+.listing-head-text { display: flex; flex-direction: column; min-width: 0; }
+.listing-head-text .muted { font-size: var(--fs-secondary); }
+.listing-head-text h2 { margin: 0; font-size: var(--fs-page); }
+.listing-price { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--qzz-mist); }
+.listing-price .price-figure { font-size: var(--fs-hero); white-space: normal; overflow-wrap: anywhere; }
+.listing-price small { font-size: var(--fs-secondary); }
+.fact-list { margin: 0 0 var(--space-3); padding: 0; }
+.fact { display: grid; grid-template-columns: 24px minmax(0, auto) minmax(0, 1fr); align-items: start; gap: var(--space-1) var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.fact .icon { color: var(--muted); margin-top: 2px; }
+.fact dt { color: var(--muted); font-size: var(--fs-secondary); padding-top: 1px; }
+.fact dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+/* Own read-only profile. */
+.own-status { margin-top: var(--space-3); }
+.own-visibility { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; }
+.own-visibility .icon { color: var(--brand); flex: 0 0 auto; }
+
+/* Callouts and empty states. */
+.callout { margin: var(--space-2) 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--brand-soft); color: var(--brand-dark); }
+.error.callout { background: var(--danger-bg); color: var(--danger); }
+.disc-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-2) var(--space-4); text-align: center; }
+.disc-empty > .icon, .empty-icon { color: var(--accent); }
+.empty-icon { display: inline-flex; }
+.disc-empty p { margin: 0; }
+
+/* Loading placeholders (D-VI-2B-3): neutral blocks, no text, no price, no link; a gentle static tint. */
+.skeleton-group { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-2) 0 var(--gap); }
+.skeleton-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+.skeleton-group.detail .skeleton-card { min-height: 240px; }
+.skeleton-line { display: block; height: 14px; width: 62%; border-radius: var(--radius-small); background: var(--line); animation: skeleton-breathe 1.4s ease-in-out infinite; }
+.skeleton-line.wide { width: 86%; height: 18px; }
+.skeleton-line.short { width: 38%; }
+@keyframes skeleton-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* The schematic map: the selected district reads at a glance. */
+.district-map { padding: var(--space-2); border-radius: var(--radius-control); background: var(--qzz-mist); }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line { animation: none !important; opacity: 1; }
+}
+
 /* VI-1: reduced motion. Every transition and animation is removed; nothing depends on motion to be understood. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

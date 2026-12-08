@@ -30,7 +30,8 @@ import { type MessageKey, useI18n } from '../i18n.ts';
 import { useLive } from '../live.ts';
 import { codeLabel } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
-import { ListingCard, ProfileCard } from './discoverViews.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { categoryIcon, DiscoverSkeleton, ListingCard, ProfileCard } from './discoverViews.tsx';
 
 type Mode = 'orders' | 'companions';
 
@@ -43,7 +44,7 @@ export function Discover({ refreshSession }: ScreenProps) {
     if (me.status === 401) void refreshSession();
   }, [me.status]);
 
-  if (me.status === null) return <p class="muted">{t('disc.loading')}</p>;
+  if (me.status === null) return <DiscoverSkeleton />;
   if (me.status === 401) return <Locked noPersona />;
   if (me.status !== 200 || !me.data) return <p class="error">{t(me.status === 0 ? 'error.offline' : 'common.loadError')}</p>;
 
@@ -55,12 +56,12 @@ export function Discover({ refreshSession }: ScreenProps) {
   return (
     <>
       {available.length > 1 && (
-        <div class="segmented" role="group" aria-label={t('disc.seg.aria')} data-testid="discover-segments">
+        <div class="feed-tabs disc-role-tabs" role="group" aria-label={t('disc.seg.aria')} data-testid="discover-segments">
           {available.map((m) => (
             <button
               key={m}
               type="button"
-              class={m === current ? 'choice selected' : 'choice'}
+              class={m === current ? 'feed-tab active' : 'feed-tab'}
               aria-pressed={m === current}
               onClick={() => setMode(m)}
             >
@@ -126,6 +127,46 @@ function listProblem(t: (k: MessageKey) => string, status: number | null): strin
   return t('common.loadError');
 }
 
+/**
+ * VI-2B (D-VI-2B-1): category shortcuts. One chip per supported catalogue value plus 全部, no counts. A chip
+ * sets exactly the same filter field as the matching select (one shared state), so both send the same request
+ * and every other active filter is kept.
+ */
+function CategoryChips({ value, values, onChange, label, testId }: { value: string; values: readonly string[]; onChange: (v: string) => void; label: string; testId: string }) {
+  const { t } = useI18n();
+  return (
+    <div class="chip-row" role="group" aria-label={label} data-testid={testId}>
+      {['', ...values].map((v) => (
+        <button key={v || 'all'} type="button" class={v === value ? 'filter-chip selected' : 'filter-chip'} aria-pressed={v === value} data-value={v} onClick={() => onChange(v)}>
+          {v !== '' && <Icon name={categoryIcon(v)} size={18} />}
+          <span>{v === '' ? t('vi2b.chips.all') : codeLabel(t, 'category', v)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The disclosure summary: an icon button with the number of active filters (from state the client holds). */
+function FilterSummary({ active }: { active: number }) {
+  const { t } = useI18n();
+  return (
+    <summary>
+      <Icon name="filter" size={20} />
+      <span>{t('disc.filter.title')}</span>
+      {active > 0 && (
+        <>
+          <span class="filter-count" aria-hidden="true">
+            {active}
+          </span>
+          <span class="visually-hidden">{t('vi2b.filter.active', { n: active })}</span>
+        </>
+      )}
+    </summary>
+  );
+}
+
+const activeCount = (f: Record<string, string>) => Object.values(f).filter((v) => v !== '').length;
+
 /** C01 list and C02 schematic over ONE response (list = map by construction, AC1). */
 function OrderDiscovery({ refreshSession }: Pick<ScreenProps, 'refreshSession'>) {
   const { t } = useI18n();
@@ -141,33 +182,37 @@ function OrderDiscovery({ refreshSession }: Pick<ScreenProps, 'refreshSession'>)
   return (
     <>
       <p class="sim-badge">{t('disc.sim')}</p>
-      <details class="card filters" data-testid="order-filters">
-        <summary>{t('disc.filter.title')}</summary>
-        <Select label={t('disc.filter.category')} value={filter.category} onChange={set('category')} testId="filter-category"
-          options={ORDER_CATEGORIES.map((c) => ({ value: c, label: codeLabel(t, 'category', c) }))} />
-        <Select label={t('disc.filter.area')} value={filter.area} onChange={set('area')} testId="filter-area"
-          options={AREA_CODES.map((a) => ({ value: a, label: codeLabel(t, 'area', a) }))} />
-        <Select label={t('disc.filter.place')} value={filter.place} onChange={set('place')} testId="filter-place"
-          options={PLACE_TYPES.map((p) => ({ value: p, label: codeLabel(t, 'place', p) }))} />
-        <label class="field">
-          <span>{t('disc.filter.from')}</span>
-          <input type="date" value={filter.from} onInput={(e) => set('from')((e.target as HTMLInputElement).value)} data-testid="filter-from" />
-        </label>
-        <label class="field">
-          <span>{t('disc.filter.to')}</span>
-          <input type="date" value={filter.to} onInput={(e) => set('to')((e.target as HTMLInputElement).value)} data-testid="filter-to" />
-        </label>
-        <button type="button" class="btn secondary" onClick={() => setFilter(EMPTY_ORDER_FILTER)} data-testid="filter-clear">
-          {t('disc.filter.clear')}
-        </button>
-      </details>
-
-      <div class="segmented" role="group" aria-label={t('disc.view.aria')} data-testid="view-toggle">
-        {(['list', 'map'] as const).map((v) => (
-          <button key={v} type="button" class={v === view ? 'choice selected' : 'choice'} aria-pressed={v === view} onClick={() => setView(v)} data-view={v}>
-            {t(v === 'list' ? 'disc.view.list' : 'disc.view.map')}
+      <CategoryChips value={filter.category} values={ORDER_CATEGORIES} onChange={set('category')} label={t('vi2b.chips.aria')} testId="category-chips" />
+      <div class="disc-toolbar">
+        <details class="card filters" data-testid="order-filters">
+          <FilterSummary active={activeCount(filter)} />
+          <Select label={t('disc.filter.category')} value={filter.category} onChange={set('category')} testId="filter-category"
+            options={ORDER_CATEGORIES.map((c) => ({ value: c, label: codeLabel(t, 'category', c) }))} />
+          <Select label={t('disc.filter.area')} value={filter.area} onChange={set('area')} testId="filter-area"
+            options={AREA_CODES.map((a) => ({ value: a, label: codeLabel(t, 'area', a) }))} />
+          <Select label={t('disc.filter.place')} value={filter.place} onChange={set('place')} testId="filter-place"
+            options={PLACE_TYPES.map((p) => ({ value: p, label: codeLabel(t, 'place', p) }))} />
+          <label class="field">
+            <span>{t('disc.filter.from')}</span>
+            <input type="date" value={filter.from} onInput={(e) => set('from')((e.target as HTMLInputElement).value)} data-testid="filter-from" />
+          </label>
+          <label class="field">
+            <span>{t('disc.filter.to')}</span>
+            <input type="date" value={filter.to} onInput={(e) => set('to')((e.target as HTMLInputElement).value)} data-testid="filter-to" />
+          </label>
+          <button type="button" class="btn secondary" onClick={() => setFilter(EMPTY_ORDER_FILTER)} data-testid="filter-clear">
+            {t('disc.filter.clear')}
           </button>
-        ))}
+        </details>
+
+        <div class="segmented view-pill" role="group" aria-label={t('disc.view.aria')} data-testid="view-toggle">
+          {(['list', 'map'] as const).map((v) => (
+            <button key={v} type="button" class={v === view ? 'choice selected' : 'choice'} aria-pressed={v === view} onClick={() => setView(v)} data-view={v}>
+              <Icon name={v} size={18} />
+              <span>{t(v === 'list' ? 'disc.view.list' : 'disc.view.map')}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {rangeInverted(filter) && (
@@ -178,6 +223,7 @@ function OrderDiscovery({ refreshSession }: Pick<ScreenProps, 'refreshSession'>)
       {/* Keyed on the request path: a new filter starts from an empty state, so results of a
           previous filter are never shown under the new one (code-review finding 1). */}
       <OrderResults key={path} path={path} view={view} district={district} setDistrict={setDistrict}
+        onClear={activeCount(filter) > 0 ? () => setFilter(EMPTY_ORDER_FILTER) : null}
         onDenied={(status) => {
           if (status === 401) void refreshSession();
           setDenied(status);
@@ -197,12 +243,14 @@ function OrderResults({
   district,
   setDistrict,
   onDenied,
+  onClear,
 }: {
   path: string;
   view: 'list' | 'map';
   district: string;
   setDistrict: (a: string) => void;
   onDenied: (status: 401 | 403) => void;
+  onClear: (() => void) | null;
 }) {
   const { t } = useI18n();
   const live = useLive<DiscoveryResult>(path);
@@ -216,7 +264,7 @@ function OrderResults({
   return (
     <>
       {problem && live.status !== 401 && live.status !== 403 && (
-        <p class="error" role="alert" data-testid="discover-error">
+        <p class="error callout" role="alert" data-testid="discover-error">
           {problem}
         </p>
       )}
@@ -225,13 +273,21 @@ function OrderResults({
           {t('error.offline')}
         </p>
       )}
-      {live.status === null && <p class="muted">{t('disc.loading')}</p>}
+      {live.status === null && <DiscoverSkeleton />}
 
       {result && view === 'list' && (
         <section class="card" data-testid="listing-list" data-total={result.total}>
           <h2>{t('disc.count', { n: result.total })}</h2>
           {result.items.length === 0 ? (
-            <p class="muted" data-testid="listing-empty">{t('disc.empty')}</p>
+            <div class="disc-empty">
+              <Icon name="compass" size={28} />
+              <p class="muted" data-testid="listing-empty">{t('disc.empty')}</p>
+              {onClear && (
+                <button type="button" class="btn secondary compact" onClick={onClear} data-testid="empty-clear">
+                  {t('vi2b.empty.clear')}
+                </button>
+              )}
+            </div>
           ) : (
             result.items.map((item) => <ListingCard key={item.ref} item={item} />)
           )}
@@ -268,13 +324,16 @@ function CompanionDirectory({ refreshSession }: Pick<ScreenProps, 'refreshSessio
   return (
     <>
       <p class="sim-badge">{t('comp.sim')}</p>
-      <details class="card filters" data-testid="companion-filters">
-        <summary>{t('disc.filter.title')}</summary>
-        <Select label={t('comp.filter.activity')} value={filter.activity} onChange={set('activity')} testId="filter-activity"
-          options={PROFILE_ACTIVITIES.map((a) => ({ value: a, label: codeLabel(t, 'category', a) }))} />
-        <Select label={t('disc.filter.area')} value={filter.area} onChange={set('area')} testId="filter-companion-area"
-          options={AREA_CODES.map((a) => ({ value: a, label: codeLabel(t, 'area', a) }))} />
-      </details>
+      <CategoryChips value={filter.activity} values={PROFILE_ACTIVITIES} onChange={set('activity')} label={t('vi2b.chips.activityAria')} testId="activity-chips" />
+      <div class="disc-toolbar">
+        <details class="card filters" data-testid="companion-filters">
+          <FilterSummary active={activeCount(filter)} />
+          <Select label={t('comp.filter.activity')} value={filter.activity} onChange={set('activity')} testId="filter-activity"
+            options={PROFILE_ACTIVITIES.map((a) => ({ value: a, label: codeLabel(t, 'category', a) }))} />
+          <Select label={t('disc.filter.area')} value={filter.area} onChange={set('area')} testId="filter-companion-area"
+            options={AREA_CODES.map((a) => ({ value: a, label: codeLabel(t, 'area', a) }))} />
+        </details>
+      </div>
       <ProfileResults key={path} path={path}
         onDenied={(status) => {
           if (status === 401) void refreshSession();
@@ -296,7 +355,7 @@ function ProfileResults({ path, onDenied }: { path: string; onDenied: (status: 4
   return (
     <>
       {problem && live.status !== 401 && live.status !== 403 && (
-        <p class="error" role="alert" data-testid="discover-error">
+        <p class="error callout" role="alert" data-testid="discover-error">
           {problem}
         </p>
       )}
@@ -305,11 +364,20 @@ function ProfileResults({ path, onDenied }: { path: string; onDenied: (status: 4
           {t('error.offline')}
         </p>
       )}
-      {live.status === null && <p class="muted">{t('disc.loading')}</p>}
+      {live.status === null && <DiscoverSkeleton />}
       {list && (
         <section class="card" data-testid="profile-list" data-total={list.total}>
           <h2>{t('comp.count', { n: list.total })}</h2>
-          {list.items.length === 0 ? <p class="muted">{t('comp.empty')}</p> : list.items.map((p) => <ProfileCard key={p.profile_id} p={p} />)}
+          {list.items.length === 0 ? (
+            <div class="disc-empty">
+              <Icon name="compass" size={28} />
+              <p class="muted" data-testid="profile-empty">
+                {t('comp.empty')}
+              </p>
+            </div>
+          ) : (
+            list.items.map((p) => <ProfileCard key={p.profile_id} p={p} />)
+          )}
         </section>
       )}
     </>

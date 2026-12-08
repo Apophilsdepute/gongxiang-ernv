@@ -1,5 +1,19 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — VI-2B T0 APPROVED (ACC-VI-2B-T0, D-VI-2B-1…5); VI-2B DISCOVERY AND COMPANION PROFILES IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-2B, 2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-2B; NOT ACCEPTED.**
+
+- **Baseline:** remote checkpoint `24462bf`; hosted CI `48057243226` accepted as recorded (no rerun); local `66150f5` (T0) and `6ea7684` (CI record) preserved.
+- **Owner decisions applied:** D-VI-2B-1 (a chip for every supported category, including empty ones; no counts; one filter state with the existing selects; other filters kept; the panel starts closed); D-VI-2B-2 (first-character avatars from the public alias only); D-VI-2B-3 (placeholders only while genuinely loading; loading, empty, unavailable and error distinct; reduced motion); D-VI-2B-4 (the favourite heart directly below the profile header); D-VI-2B-5 (no sticky action bar; VI-5).
+- **Implementation:** the local commit that adds this paragraph; client only, within the T0 allowlist (`Discover.tsx`, `discoverViews.tsx`, `Listing.tsx`, `Companion.tsx`, `Favorites.tsx`, `Icon.tsx`, `i18n.ts` new `vi2b.*` keys, `styles.css`) plus the new `tests/e2e/vi2b-discovery.spec.ts`. Report: `docs/engineering/VI_2B_REPORT.md`; screenshots, gallery and contact sheets: `docs/engineering/vi2b-screenshots/`.
+- **Favourite heart (VI-MICRO-1):** a synchronous in-flight guard; the pop only after a server-confirmed add; no celebration on removal; the authoritative state on failure; `aria-pressed` and a localized status line; completions after navigation, an identity change, a reset or unmount discarded; reduced motion.
+- **Evidence (local):** typecheck, build and audit 0; Vitest **2642/2642**; Playwright **676/676** (612 accepted + 64 new) in one full run. The mutation check (guard removed → 2 requests, 4/4 failures; restored) passed. The first focused run's 11 test-side failures (three timing assertions in the new spec) are recorded in the report §5. No accepted test edited; no server, store, domain, schema, fixture, dataset, dependency or CI change.
+- **For owner decision (ACC-VI-2B):** report §8 (chip-row scrolling, the map labels in the unchanged schematic, the long eligibility badge).
+- **Still binding:** OD-VI-ASSETS closed; the twelve hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a push; VI-2C or other screen families; VI-3–VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-2B (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — CONSOLIDATED VI-2A PUSH DONE (`24462bf`); HOSTED CI `48057243226` PASSED ON ATTEMPT 1; VI-2B T0 PRESENTED (`docs/engineering/VI_2B_T0.md`), STOPPED FOR AUTH-VI-2B (2026-12-08, Beijing time).**
 
 - **Push (the one authorized):** `234e731..24462bf` on `claude/nice-wright-j9l9zl` (`c9b83c1`, `410f3e3`, `055fe99`, `c634e1e`, `24462bf`), after verifying ancestry, the changed-file inventory (no server, store, schema, fixture, package or CI file) and a clean tree.

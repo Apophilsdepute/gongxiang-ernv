@@ -13,8 +13,9 @@ import type { OwnProfileView, ProfileView } from '../discover.ts';
 import { useI18n } from '../i18n.ts';
 import { useLive } from '../live.ts';
 import { codeLabel } from '../messages.ts';
+import { Icon } from '../components/Icon.tsx';
 import type { ScreenProps } from '../session.ts';
-import { DiscoverDenied, ProfileBody } from './discoverViews.tsx';
+import { DiscoverDenied, DiscoverSkeleton, ProfileBody } from './discoverViews.tsx';
 import { FavoriteToggles } from './Favorites.tsx';
 import { PublicReviews } from './Review.tsx';
 import { defaultProfilePrice, parseYuan, profileStartTimes } from '../negotiation.ts';
@@ -28,7 +29,7 @@ export function CompanionProfile({ profileId, refreshSession }: ScreenProps & { 
     if (live.status === 401) void refreshSession();
   }, [live.status]);
 
-  if (live.status === null) return <p class="muted">{t('disc.loading')}</p>;
+  if (live.status === null) return <DiscoverSkeleton rows={1} detail />;
   if (live.status === 401 || live.status === 403 || live.status === 404 || live.status === 400) {
     return <DiscoverDenied title={t('comp.denied.title')} body={t('comp.denied.body')} testId="profile-denied" />;
   }
@@ -43,11 +44,13 @@ export function CompanionProfile({ profileId, refreshSession }: ScreenProps & { 
       )}
       <div class="card" data-testid="profile-detail" data-profile={live.data.profile_id}>
         <p class="sim-badge">{t('comp.sim')}</p>
-        <ProfileBody p={live.data} />
+        {/* VI-2B (D-VI-2B-4): the favorite hearts sit directly below the profile header. */}
+        <ProfileBody p={live.data}>
+          <FavoriteToggles profileId={live.data.profile_id} />
+        </ProfileBody>
         <p class="muted">{t('price.illustrative')}</p>
       </div>
-      {/* M10 (Batch 3): favorites and the anonymous public reviews (server-scoped; ≥3 released reviews). */}
-      <FavoriteToggles profileId={live.data.profile_id} />
+      {/* M10 (Batch 3): the anonymous public reviews (server-scoped; ≥3 released reviews). */}
       <PublicReviews profileId={live.data.profile_id} />
       <RequestPanel p={live.data} />
       <a class="btn secondary" href="#/discover">
@@ -65,7 +68,7 @@ export function OwnCompanionProfile({ refreshSession }: ScreenProps) {
     if (live.status === 401) void refreshSession();
   }, [live.status]);
 
-  if (live.status === null) return <p class="muted">{t('disc.loading')}</p>;
+  if (live.status === null) return <DiscoverSkeleton rows={1} detail />;
   if (live.status === 401 || live.status === 403 || live.status === 404) {
     return <DiscoverDenied title={t('comp.own.none')} body={t('comp.own.readOnly')} testId="own-profile-none" />;
   }
@@ -77,14 +80,17 @@ export function OwnCompanionProfile({ refreshSession }: ScreenProps) {
       <div class="card" data-testid="own-profile" data-profile={p.profile_id}>
         <p class="sim-badge">{t('comp.sim')}</p>
         <ProfileBody p={p} />
-        <div class="row">
+        <div class="row own-status">
           <span>{t('comp.own.listing')}</span>
-          <strong data-listing={p.listing_status}>{codeLabel(t, 'listingStatus', p.listing_status)}</strong>
+          <strong class={p.listing_status === 'listed' ? 'badge ok' : 'badge'} data-listing={p.listing_status}>
+            {codeLabel(t, 'listingStatus', p.listing_status)}
+          </strong>
         </div>
-        <p data-visible={String(p.visible_to_requesters)} data-testid="own-profile-visibility">
-          {t(p.visible_to_requesters ? 'comp.own.visible' : 'comp.own.hidden')}
+        <p class="own-visibility" data-visible={String(p.visible_to_requesters)} data-testid="own-profile-visibility">
+          <Icon name={p.visible_to_requesters ? 'check' : 'compass'} size={20} />
+          <span>{t(p.visible_to_requesters ? 'comp.own.visible' : 'comp.own.hidden')}</span>
         </p>
-        <p class="notice-inline" data-testid="own-profile-readonly">
+        <p class="notice-inline callout" data-testid="own-profile-readonly">
           {t('comp.own.readOnly')}
         </p>
       </div>

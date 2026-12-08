@@ -2,29 +2,82 @@
 // server's structured projections; codes are translated here. There is deliberately no
 // place to show an order description, a recipient or requester name, or an address: the
 // API never sends them (OD-M4-4, AC5) and these views have no field for them.
+import type { ComponentChildren } from 'preact';
+import { Icon, type IconName } from '../components/Icon.tsx';
 import { type ListingView, type ProfileView, yuanOf } from '../discover.ts';
 import { useI18n } from '../i18n.ts';
 import { codeLabel } from '../messages.ts';
 import { hrefFor } from '../router.ts';
 import { useOrderText } from './orderViews.tsx';
 
+// VI-2B (AUTH-VI-2B): the same projection fields as before, reordered and weighted so the activity, the
+// requester's proposed price, the duration and schedule and the approximate area read at a glance.
+const CATEGORY_ICON: Record<string, IconName> = { chat: 'chat', mahjong: 'tiles', park_walk: 'leaf', smartphone: 'phone', reading: 'book', errand: 'bag' };
+export const categoryIcon = (code: string): IconName => CATEGORY_ICON[code] ?? 'compass';
+
 export function ListingCard({ item }: { item: ListingView }) {
   const { t } = useI18n();
   const text = useOrderText();
   return (
-    <a class="list-item" href={hrefFor('listing', item.ref)} data-ref={item.ref} data-testid="listing-card">
-      <span>
-        <strong>{codeLabel(t, 'category', item.category)}</strong>
-        <small>
-          {text.area(item)} · {text.place(item.place_type)}
+    <a class="list-item disc-card" href={hrefFor('listing', item.ref)} data-ref={item.ref} data-testid="listing-card">
+      <span class="disc-card-main">
+        <span class="disc-card-top">
+          <span class="disc-cat">
+            <span class="disc-cat-icon">
+              <Icon name={categoryIcon(item.category)} size={20} />
+            </span>
+            <strong>{codeLabel(t, 'category', item.category)}</strong>
+          </span>
+          <strong class="price-figure">{text.price(item.price_fen)}</strong>
+        </span>
+        <small class="disc-price-note">{t('vi2b.price.proposed')}</small>
+        <small class="disc-meta">
+          <Icon name="clock" size={18} />
+          <span>
+            {text.duration(item.duration_min)} · {text.schedule(item)}
+          </span>
         </small>
-        <small>
-          {text.duration(item.duration_min)} · {text.schedule(item)}
+        <small class="disc-meta">
+          <Icon name="pin" size={18} />
+          <span>
+            {text.area(item)} · {text.place(item.place_type)}
+          </span>
         </small>
-        <small>{item.price_fen === null ? t('common.notSet') : t('disc.price', { price: text.price(item.price_fen) })}</small>
       </span>
       <span class="chevron">{t('disc.view')} ›</span>
     </a>
+  );
+}
+
+/** VI-2B (D-VI-2B-2): a temporary first-character avatar, from the already-public alias only. */
+export function AliasAvatar({ alias, large = false }: { alias: string; large?: boolean }) {
+  return (
+    <span class={large ? 'm9-avatar large' : 'm9-avatar'} aria-hidden="true">
+      {[...alias][0] ?? ''}
+    </span>
+  );
+}
+
+/**
+ * VI-2B (D-VI-2B-3): placeholders while a request is genuinely pending. Plain blocks shaped like the final
+ * cards (no text, no price, no link), hidden from assistive technology; the existing loading text is announced
+ * instead. No delay is added: they disappear as soon as the answer arrives.
+ */
+export function DiscoverSkeleton({ rows = 3, detail = false }: { rows?: number; detail?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div class={detail ? 'skeleton-group detail' : 'skeleton-group'} data-testid="discover-skeleton">
+      <p class="visually-hidden" role="status">
+        {t('disc.loading')}
+      </p>
+      {Array.from({ length: rows }, (_, i) => (
+        <div class="skeleton-card" key={i} aria-hidden="true">
+          <span class="skeleton-line wide" />
+          <span class="skeleton-line" />
+          <span class="skeleton-line short" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -62,42 +115,76 @@ export function rateText(t: ReturnType<typeof useI18n>['t'], p: Pick<ProfileView
 export function ProfileCard({ p }: { p: ProfileView }) {
   const { t } = useI18n();
   return (
-    <a class="list-item" href={hrefFor('companion', p.profile_id)} data-profile={p.profile_id} data-testid="profile-card">
-      <span>
-        <strong data-testid="profile-alias">{p.display_name}</strong>
-        <small>{p.headline}</small>
-        <small>{p.activities.map((a) => codeLabel(t, 'category', a)).join(' · ')}</small>
-        <small>{rateText(t, p)}</small>
+    <a class="list-item disc-card profile-card" href={hrefFor('companion', p.profile_id)} data-profile={p.profile_id} data-testid="profile-card">
+      <AliasAvatar alias={p.display_name} />
+      <span class="disc-card-main">
+        <span class="disc-card-top">
+          <span class="disc-alias">
+            <strong data-testid="profile-alias">{p.display_name}</strong>
+            {p.eligibility === 'simulated_verified' && (
+              <span class="verified-mark">
+                <Icon name="check" size={16} />
+                {t('vi2b.verified')}
+              </span>
+            )}
+          </span>
+          <strong class="price-figure">{t('price.yuan', { yuan: yuanOf(p.rate_fen) })}</strong>
+        </span>
+        <small class="disc-price-note">{t('vi2b.rate.caption')}</small>
+        <small class="disc-headline">{p.headline}</small>
+        <span class="chip-list">
+          {p.activities.map((a) => (
+            <span class="tag-chip" key={a}>
+              {codeLabel(t, 'category', a)}
+            </span>
+          ))}
+        </span>
       </span>
       <span class="chevron">{t('disc.view')} ›</span>
     </a>
   );
 }
 
-/** C05 profile body (requester view and the owner's read-only view share it). */
-export function ProfileBody({ p }: { p: ProfileView }) {
+function ChipGroup({ label, values }: { label: string; values: string[] }) {
+  return (
+    <div class="chip-group">
+      <span class="chip-group-label">{label}</span>
+      <span class="chip-list">
+        {values.map((v) => (
+          <span class="tag-chip" key={v}>
+            {v}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * C05 profile body (requester view and the owner's read-only view share it). VI-2B: a header (initial avatar,
+ * alias, eligibility, headline), then `children` (the requester's favourite control, D-VI-2B-4), then the
+ * activities, areas and availability as labelled chips, then the reference rate (text unchanged).
+ */
+export function ProfileBody({ p, children }: { p: ProfileView; children?: ComponentChildren }) {
   const { t } = useI18n();
   return (
     <>
-      {/* The vetted public alias; never the persona's private name (refinement a). */}
-      <h2 data-testid="profile-alias">{p.display_name}</h2>
-      <p>
-        <EligibilityBadge eligibility={p.eligibility} />
-      </p>
+      <div class="profile-head">
+        <AliasAvatar alias={p.display_name} large />
+        <div class="profile-head-text">
+          {/* The vetted public alias; never the persona's private name (refinement a). */}
+          <h2 data-testid="profile-alias">{p.display_name}</h2>
+          <p>
+            <EligibilityBadge eligibility={p.eligibility} />
+          </p>
+        </div>
+      </div>
       <p class="bio">{p.headline}</p>
-      <div class="row wrap">
-        <span>{t('comp.activities')}</span>
-        <strong>{p.activities.map((a) => codeLabel(t, 'category', a)).join(' · ')}</strong>
-      </div>
-      <div class="row wrap">
-        <span>{t('comp.areas')}</span>
-        <strong>{p.service_areas.map((a) => codeLabel(t, 'area', a)).join(' · ')}</strong>
-      </div>
-      <div class="row wrap">
-        <span>{t('comp.availability')}</span>
-        <strong>{p.availability.map((a) => codeLabel(t, 'avail', a)).join(' · ')}</strong>
-      </div>
-      <p data-testid="profile-rate">
+      {children}
+      <ChipGroup label={t('comp.activities')} values={p.activities.map((a) => codeLabel(t, 'category', a))} />
+      <ChipGroup label={t('comp.areas')} values={p.service_areas.map((a) => codeLabel(t, 'area', a))} />
+      <ChipGroup label={t('comp.availability')} values={p.availability.map((a) => codeLabel(t, 'avail', a))} />
+      <p class="profile-rate" data-testid="profile-rate">
         <strong>{rateText(t, p)}</strong>
       </p>
     </>
@@ -109,6 +196,9 @@ export function DiscoverDenied({ title, body, testId }: { title: string; body: s
   const { t } = useI18n();
   return (
     <div class="card empty" data-testid={testId}>
+      <span class="empty-icon">
+        <Icon name="compass" size={28} />
+      </span>
       <h2>{title}</h2>
       <p>{body}</p>
       <a class="btn secondary" href="#/discover">
