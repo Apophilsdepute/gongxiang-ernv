@@ -1,5 +1,30 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — VI-2C ACCEPTED (ACC-VI-2C, at `39d5be3`); NOTIFICATION READ CORRECTION ACCEPTED (ACC-VI-2C-FIX-1, at `d8df9bd`); ONE CONSOLIDATED PUSH AUTHORIZED; VI-2D T0 (ORDERS, NEGOTIATIONS AND BOOKINGS) AUTHORIZED (AUTH-VI-2D-T0, 2026-12-08, Beijing time).**
+
+- **ACC-VI-2C:** accepted at `39d5be3` (`39d5be3673ce932dc17b6109a0e00068de61a93d`).
+  - Visual review: the Chinese mobile review is complete and satisfactory. The remaining English desktop visual evidence is collected during subsequent review or VI-5.
+  - Approved: the inbox, conversation layout, bubbles, date separators, composer, notification centre, booking-chat warnings and send-outcome presentation.
+  - D-VI-2C-1…5 approved; D-VI-2C-4 is resolved by FIX-1.
+  - The shared `refused` outcome is approved for definite local refusals and authoritative server rejections, with their distinct explanations kept. Uncertain-outcome handling and exact manual retry are preserved.
+- **ACC-VI-2C-FIX-1:** accepted at `d8df9bd` (`d8df9bd8242e642a10734b14b77eb4d5172f2431`).
+- **No further VI-2C implementation and no local full-suite rerun.**
+- **Evidence preserved:**
+  - Vitest 2642/2642; the original Playwright 728/728; the 40 VI-2C tests; 6 mutation detections;
+  - FIX-1: 12/12 new tests, 236/236 focused, 8 pre-fix detections;
+  - every documented failed run and test-harness correction;
+  - the thirteen hosted Windows failures and every unresolved concurrency finding. No concurrency problem is claimed resolved.
+- OD-VI-ASSETS stays closed.
+- **Consolidated push (authorized once):** `1cd568c`, `39d5be3`, `d8df9bd` and this record, after verifying ancestry, the changed-file inventory and a clean tree.
+  - Normal hosted CI once; expected Vitest 2642, Playwright 740 (728 + 12), audit 0. Every result is recorded as it is.
+  - No rerun, dispatch, timeout, worker or database-policy change; no merge or deployment.
+- **AUTH-VI-2D-T0:** a T0 for orders, negotiations and bookings, with Order Detail Option A as the preferred visual reference. No implementation.
+- **Still binding:** the thirteen hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** VI-2D implementation; VI-3–VI-5 and VI-4R; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** the hosted CI result, the VI-2D T0, then AUTH-VI-2D.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2C PRELIMINARY ENGINEERING REVIEW RECORDED; NOTIFICATION READ CORRECTION IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-2C-FIX-1, 2026-12-08, Beijing time); COMMITTED SEPARATELY, LOCALLY, NOT PUSHED; `39d5be3` PRESERVED; ACC-VI-2C PENDING.**
 
 - **Decisions:**

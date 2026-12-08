@@ -221,3 +221,19 @@ From `Conversation.tsx` (`deliverOnce`) over the unchanged `mutate` contract in 
 
 Unchanged from §7 (the correction does not alter the rendering). Prioritized sheets: `vi2c-screenshots/contact/after-mobile-zh-CN.png` and `after-desktop-en.png` (inbox, conversations, notifications, booking chat and the pending, uncertain and refused send states).
 
+## 11. ACC-VI-2C and ACC-VI-2C-FIX-1 (owner, 2026-12-08, Beijing time)
+
+- **Accepted:**
+  - VI-2C at `39d5be3` (`39d5be3673ce932dc17b6109a0e00068de61a93d`);
+  - FIX-1 at `d8df9bd` (`d8df9bd8242e642a10734b14b77eb4d5172f2431`).
+- **Visual review:** the Chinese mobile review is complete and satisfactory. The English desktop visual evidence is collected during subsequent review or VI-5.
+- **Approved:** the inbox, conversation layout, bubbles, date separators, composer, notification centre, booking-chat warnings and send-outcome presentation; D-VI-2C-1…5 (D-VI-2C-4 resolved by FIX-1).
+- **Send outcomes:** the shared `refused` classification is approved for definite local refusals and authoritative server rejections (§10.3), with their distinct explanations kept. Uncertain-outcome handling and exact manual retry are preserved.
+- **No further VI-2C implementation and no local full-suite rerun.**
+- **Evidence preserved:**
+  - Vitest 2642/2642; Playwright 728/728; the 40 VI-2C tests; 6 mutation detections;
+  - FIX-1: 12/12, 236/236 focused, 8 pre-fix detections;
+  - every documented failed run and test-harness correction;
+  - the thirteen hosted Windows failures and every unresolved concurrency finding, none of which is claimed resolved.
+- **Consolidated push:** one push of `1cd568c`, `39d5be3`, `d8df9bd` and this record. The hosted CI result is recorded in `VI_2D_T0.md` §0.
+
