@@ -10,7 +10,7 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'zh-CN';
 
 const zh = {
-  'app.title': '[演示] 共享儿女 · 虚构数据',
+  'app.title': '[演示] 青助助 · 虚构数据',
   'banner.text': '演示环境 · 虚构数据 · 不涉及真实交易',
   'banner.aria': '演示环境提示',
   'lang.switch': 'English',
@@ -1579,7 +1579,7 @@ type Dictionary = Record<MessageKey, string>;
 
 // A missing or extra key here is a TypeScript error: English must cover every key.
 const en: Dictionary = {
-  'app.title': '[Demo] Gongxiang Ernv · Fictional data',
+  'app.title': '[Demo] Qingzhuzhu · Fictional data',
   'banner.text': 'Demo environment · Fictional data · No real transactions',
   'banner.aria': 'Demo environment notice',
   'lang.switch': '中文',

@@ -1,5 +1,16 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — VI-1 GLOBAL VISUAL FOUNDATION IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-1, 2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-1; NOT ACCEPTED.**
+
+- **Report:** `docs/engineering/VI_1_REPORT.md`; screenshots and gallery in `docs/engineering/vi1-screenshots/` (zh/en × 375/1280, before and after, real app).
+- **Delivered:** the supplied tokens with the approved semantic mapping; restyled shared primitives, shell, banner, nav and tab bars; a global focus ring; safe-area padding; reduced motion; the title `[演示] 青助助 · 虚构数据` / `[Demo] Qingzhuzhu · Fictional data`; `theme-color` `#1F7A4E`; four local icons, byte-identical to the manifest. 18 px body, inputs and instructions; 48 px shell targets; four tabs, routes, the 430 px frame and every disclaimer unchanged.
+- **Evidence (local):** typecheck and build pass; audit 0; Vitest **2642/2642** (2635 accepted + 7 new); Playwright **540/540** (516 accepted + 24 new) on a clean second full run. No accepted test edited. Rendered contrast: all text pairs 4.57 or more, boundaries and the focus ring 4.75 or more.
+- **For owner decision (ACC-VI-1):** D-VI-1-1 (20 px nav-bar title); the pre-existing screen items proposed for VI-2 (report §6).
+- **Publication blocker (unchanged):** the icon derivatives are not pushed until the owner confirms the exact attribution and publication permission.
+- **Still binding:** everything in the paragraphs below; the eleven hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open.
+- **NOT authorized:** a push; VI-2–VI-5; mascot, animation, lockup or slogan integration; a merge or any change to `main`; deployment; automatic CI reruns.
+- **Next:** ACC-VI-1 (a separate owner decision).
+
 **CURRENT STATUS — VI-1 T0 APPROVED (ACC-VI-1-T0, 2026-12-07, Beijing time); STOPPED FOR AUTH-VI-1 IMPLEMENTATION. ACC-RW-B3 RECORDED (below).**
 
 - **T0:** `docs/engineering/VI_1_T0.md`. Visual source of truth: the owner's private handoff package (SHA-256 `d628a600…7ac68`, 40/40 manifest entries verified), kept outside the repository.

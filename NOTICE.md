@@ -30,6 +30,15 @@ Artwork, mascot designs and branding created by the project's artist are **not**
 
 This permission does not cover photographs or any other photographic assets, which remain unresolved.
 
+### App icon (VI-1)
+
+- **Files:** `src/client/assets/brand/favicon.ico`, `icon-32.png`, `icon-192.png` and `icon-512.png`.
+- **What they are:** byte-identical runtime derivatives of the owner-approved app icon. They are proportional resizes, never redrawn or altered.
+- **Status:** the icon is the approved generated adaptation. It is the owner's documented exception to the original-artwork-only rule.
+- **Attribution:** pending. The exact attribution wording and the publication permission will be recorded here in the owner's own words. No credit is invented in the meantime.
+- **Publication gate:** these files are not to be pushed publicly until that confirmation is recorded.
+- **Not included:** the mascot, the animations, the lockups and wordmarks, the master icon, the PSD and the design studio files. None of them is in this repository.
+
 ## Status
 
 This repository contains a fictional, local-only classroom prototype that uses synthetic data.
