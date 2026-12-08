@@ -1,5 +1,34 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — ACC-VI-2E-T0 AND AUTH-VI-2E GRANTED; VI-2E PERSONAL DASHBOARD AND SECONDARY SCREENS IMPLEMENTED AND VERIFIED LOCALLY (2026-12-08, Beijing time); COMMITTED LOCALLY, NOT PUSHED; PRESENTED FOR ACC-VI-2E; NOT ACCEPTED.**
+
+- **Baseline:** remote `c0bf0b3`; T0 `6946613`; hosted CI `48143446158` accepted as recorded.
+- **Owner decisions applied:**
+  - D-VI-2E-1: first-character avatars from the display name;
+  - D-VI-2E-2: no derived verification mark; the served status is shown;
+  - D-VI-2E-3: 我的陪伴主页 to the existing read-only own profile;
+  - D-VI-2E-4: option A, a rewards card with no figures and no rewards request, with a VI-3 mascot slot;
+  - D-VI-2E-5: the section order, with the banner directly below the header;
+  - D-VI-2E-6: Family, Policy and restriction presentation in scope; the rest deferred;
+  - D-VI-2E-7: one group;
+  - D-VI-2E-8: compared with the supplied reference (no material conflict; the sample statistics, income, verification chip, view switch and unsupported settings are not copied).
+- **Commits (local):**
+  - implementation `41cbe5b` (client only, within the T0 allowlist, plus the new `tests/e2e/vi2e-me.spec.ts`);
+  - the documentation commit that adds this paragraph.
+  - Report: `docs/engineering/VI_2E_REPORT.md`; screenshots: `docs/engineering/vi2e-screenshots/`.
+- **Evidence (local):**
+  - typecheck and build pass; audit 0; Vitest **2642/2642**;
+  - focused Playwright 538/538; full Playwright **826/826** (790 + 36 new) in one run; accepted tests unchanged;
+  - mutation checks 8/8 detected;
+  - one failed first run of the new spec (2 of 36; a test-design locator error, corrected) is recorded in report §3.1.
+- **For owner decision (ACC-VI-2E):** D-VI-2E-R1…R3 and observations O-1, O-2 (report §5).
+- **VI-5 checklist:** VI5-2E-1…6 (recurring plans, reviews, appeals, media authorization, operator and moderator screens, stale copy) in `08_ROADMAP_OPEN_ITEMS.md` §8.10.
+- **Still binding:** OD-VI-ASSETS closed; VI5-2D-1…5; the thirteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a push; VI-3–VI-5 and VI-4R; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-2E (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2D ACCEPTED AND PUSHED (`26e0b27..c0bf0b3`); HOSTED CI `48143446158` PASSED; VI-2E T0 (PERSONAL DASHBOARD AND SECONDARY SCREENS) PRESENTED (`docs/engineering/VI_2E_T0.md`); STOPPED FOR AUTH-VI-2E (2026-12-08, Beijing time).**
 
 - **Push (the one authorized):** `4e89284`, `82bcc8e`, `3e09147`, `3d94a7f`, `6af4ea1` and `c0bf0b3` (the ACC-VI-2D record), after checking ancestry, a clean tree and the changed-file inventory (no server, store, domain, schema, fixture, package or CI file).
@@ -1805,3 +1834,16 @@ Each item is reviewed before the final classroom release. No item may change act
 | VI5-2D-3 | Uncertain-outcome notices visually distinct from positive confirmations |
 | VI5-2D-4 | Reachability and prominence of the safety and emergency actions on long booking pages |
 | VI5-2D-5 | The operator-specific order of the consent and administrative controls (D-VI-2D-R1) |
+
+## 8.10 VI-5 checklist items recorded at AUTH-VI-2E (2026-12-08; not implementation authorization)
+
+Deferred from VI-2E (D-VI-2E-6). Each is reviewed in VI-5 without changing behaviour, authority or consent semantics. The dedicated rewards screen stays with VI-3.
+
+| ID | Item |
+|---|---|
+| VI5-2E-1 | Recurring plans (`RecurringPlan.tsx`) |
+| VI5-2E-2 | Reviews (`Review.tsx`) |
+| VI5-2E-3 | Appeals (`Appeal.tsx`) |
+| VI5-2E-4 | Media authorization (`MediaAuth.tsx`) |
+| VI5-2E-5 | Operator and moderator interfaces (with VI5-2D-5) |
+| VI5-2E-6 | Stale milestone wording in accepted copy (for example `rcp.canAct`, `family.distinct`) |

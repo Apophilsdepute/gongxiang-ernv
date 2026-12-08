@@ -1,0 +1,196 @@
+# VI-2E report — Personal dashboard (我的) and secondary screens
+
+Status: **implemented and verified locally under AUTH-VI-2E (2026-12-08, Beijing time). Committed locally, not pushed. Presented for ACC-VI-2E; not accepted.**
+
+- **Baseline:**
+  - remote checkpoint `c0bf0b3`;
+  - local T0 commit `6946613`;
+  - hosted CI `48143446158` accepted as recorded (Linux Vitest 2642/2642 and Playwright 790/790; Windows Vitest 2642/2642; audit 0; smoke skipped).
+- **Implementation commit:** `41cbe5b`.
+- **Documentation commit:** the one that adds this report.
+
+## 1. Comparison with the historical reference (D-VI-2E-8)
+
+The supplied `Design_Reference_v0.7.html` was read in place, outside the repository; nothing from it is committed. Its DESIGN-007F renderer (`me`) has:
+- a student/customer view switch;
+- a personal hero: a large avatar, the name, a "real-name and student verified" chip, the university or district, follower, fan and like counts, and "view my homepage";
+- a 我的预约 card with four status tiles (to confirm, to serve, in progress, to complete);
+- a student income card (¥680.00) or a family menu (我的家人 · 已授权管理, 我的需求);
+- a 福利中心 card marked as a future feature (coupons, invite, growth rewards) with a rewards-demo link;
+- a menu: favourites, follows, 认证中心, 长辈模式, help and support, settings and privacy.
+
+**No material conflict with the approved T0**, so implementation went ahead (§B).
+
+**Adopted direction:**
+- a prominent profile header;
+- capability-adaptive content;
+- grouped booking and companionship shortcuts;
+- a separate family area;
+- a prominent, warm rewards card;
+- an organized account and safety list.
+
+**Not adopted, as instructed:**
+- the sample statistics, the income figure, the verification chip, the university;
+- the view switch (role switching);
+- the four booking status tiles (no per-status counts or filters exist, so they would imply data the app does not have);
+- coupons, invites and growth tiles; follows; 长辈模式; help and support; settings and privacy;
+- the "view my homepage" button, and obsolete branding.
+
+## 2. What changed
+
+Client only, within the approved allowlist (`VI_2E_T0.md` §7).
+
+| File | Change |
+|---|---|
+| `screens/Me.tsx` | Regrouped presentation; the same data reads (`/api/me`, `/api/me/recipients` twice as before, `/api/me/enforcement`). The bio flow is unchanged except for a spinner and `aria-busy` on the real pending save. |
+| `screens/meViews.tsx` (new) | `ProfileHeader`, `Section`, `ShortcutTile`, `MenuRow`, `RewardsCard`: presentation only, reusable for VI-4R |
+| `screens/Family.tsx` | A header with the recipient's first-character avatar; the same three served fields as facts (`Fact` from VI-2D); an icon on the authorization card. Same states, same texts, no buttons. |
+| `screens/Policy.tsx` | A decorative line icon before each section title |
+| `screens/Enforcement.tsx` | A static shield icon in the restriction banner and on the status card; text, link and behaviour unchanged |
+| `components/Icon.tsx` | Four line icons: `gift`, `shield`, `image`, `repeat` |
+| `i18n.ts` | New `vi2e.*` keys only (group titles, 我的陪伴主页 and its hint, the family facts label) |
+| `styles.css` | A scoped VI-2E block: approved tokens only, 18 px primary text, 48 px or larger targets, reduced motion |
+| `tests/e2e/vi2e-me.spec.ts` (new) | 9 tests × zh/en × mobile/desktop = 36 |
+
+`Notices.tsx` is unchanged. It was already restyled in VI-2C and is consistent with this batch.
+
+### 2.1 Dashboard order (D-VI-2E-5)
+
+1. **Identity header:**
+   - a first-character avatar of `display_name` (D-VI-2E-1);
+   - the name (the page's only name heading), `role_label`, then age and area;
+   - the served account status badge (D-VI-2E-2; no verification mark);
+   - the fictional-person note.
+2. **Restriction banner** (restricted accounts only), directly below the header.
+3. **Rewards card** (D-VI-2E-4, option A): title and the existing hint, no figures, no rewards request, and an empty decorative slot (`vi2e-mascot-slot`) for the VI-3 mascot.
+4. **陪伴与预约** (tiles, `m05-entries`):
+   - 我的陪伴需求, only when a served recipient has `can_act`;
+   - 我的协商, 我的预约, 我的收藏, 定期陪伴;
+   - **我的陪伴主页** (D-VI-2E-3), only when `discovery.orders` is true. This is the same server flag under which 发现 already shows its own-profile link, and it leads to the existing read-only `#/companion-profile`.
+5. **消息与社区** (`vi2e-social`): messages and the block list, simulated notices, my posts, media authorization.
+6. **服务对象** (`recipients`): always shown, with its accepted empty state; the rows link to `#/family/<id>`.
+7. **个人简介.**
+8. **账号与安全** (`m10-entries`): account status, my appeals, platform rules.
+9. **认证状态（模拟）** (`verification`): unchanged content.
+10. **审核工作** (`m03-entries`): moderators only.
+
+- Every entry keeps its accepted condition, `href`, `data-testid` and visible title.
+- Guests and operators without a persona keep their accepted cards.
+
+## 3. Verification (local, final code `41cbe5b`)
+
+| Check | Result |
+|---|---|
+| Typecheck | Pass |
+| Production build | Pass |
+| `npm audit` | 0 vulnerabilities |
+| Vitest | **2642/2642** (148 files, 115.26 s) |
+| New spec, final run | 36/36 |
+| Focused Playwright (the new spec plus `m02`, `m03`, `m05`, `m06`, `m08`, `m09`, `m10`, `rw`, `demo`, `vi1-foundation`, `vi2a-community`) | **538/538** (14.5 min) |
+| Full Playwright | **826/826** (790 accepted + 36 new; 19.5 min), one run |
+| Accepted tests | Unchanged: no file under `tests/` was modified; one file was added |
+
+- The screenshot servers (port 8824) were stopped during every regression run.
+- **Mutation checks** (temporary, reverted; logs in the scratchpad), run together:
+  - the 订单 entry rendered without its `can_act` condition;
+  - the restriction banner moved below the rewards card.
+  - Result: **8 of 8** targeted tests failed (the shortcut test and the restricted test, zh/en × mobile/desktop). With the code restored, all pass.
+
+### 3.1 Failed run, preserved
+
+- **First run of the new spec: 34 passed, 2 failed.** The failures were `bio save` [en], mobile and desktop.
+- Cause: a test-design error, not an application fault. `getByText('Saved')` is a case-insensitive substring match, and it also matched the English favourites hint "Companions you saved", which is visible on the dashboard. The Chinese runs passed.
+- Correction: that locator uses `{ exact: true }` (two lines). There was no application change.
+- Second run: 36/36.
+
+### 3.2 What the new spec checks
+
+- **Guest and operator without a persona:** the accepted cards only; no header, entries or rewards card.
+- **Each persona** (王阿姨, 李女士, 小陈, 小周, 小林, 赵老师):
+  - the rendered entries equal the set computed from that persona's own `/api/me` and `/api/me/recipients`;
+  - each `href` is the accepted route;
+  - no other dashboard link leaves the authorized set;
+  - no horizontal overflow;
+  - the fixture facts are stated explicitly.
+- **Restricted (小周, through the OPS account-status route):**
+  - the header shows the served restricted status;
+  - the banner is the header's next sibling and links to `#/enforcement`;
+  - an active account shows no banner.
+- **我的陪伴主页:**
+  - opens the existing own profile, with its read-only notice;
+  - no input and no write request;
+  - not offered to 小林.
+- **Family:**
+  - 李女士's row opens the detail, with the served authorization label and the 家属授权 ≠ 来访同意 note, and no buttons;
+  - 王阿姨 has no row for 李奶奶 and is refused the detail.
+- **Identity change** (王阿姨 → 赵老师 in the same browser): only the new name and avatar, and the new persona's entry set.
+- **Rewards:**
+  - no request to `/api/rewards/*` during at least one poll cycle;
+  - no digit in the card;
+  - the slot is decorative.
+- **Keyboard and layout:**
+  - Tab reaches 我的预约 with a visible focus outline, and Enter opens it;
+  - every entry and family row is at least 48 px tall;
+  - no transition under reduced motion.
+- **Bio save:**
+  - while the request is held before it reaches the server, the button shows "saving", is disabled and has `aria-busy`, and "Saved" is absent;
+  - after release, "Saved" and the new text appear;
+  - exactly one request.
+
+## 4. Screenshots (§H)
+
+- **Location:** `docs/engineering/vi2e-screenshots/`. It contains `index.html`, `before/` (`6946613`, built in a temporary worktree), `after/` (`41cbe5b`) and `contact/` (8 sheets: before and after × mobile-zh, desktop-en, mobile-en, desktop-zh).
+- **Data:** the real app on a throwaway e2e fixture server (port 8824), reset first. 小周 was restricted through the OPS account-status route for states 08 and 13. The presentation dataset was not used or changed.
+- **Capture:** each shot uses a viewport as tall as the page, so the docked bars sit at the end rather than over the content.
+
+| # | State |
+|---|---|
+| 01 | Guest |
+| 02 | Operator, no persona |
+| 03 | Self-requester (王阿姨) |
+| 04 | Family manager (李女士) |
+| 05 | Verified companion (小陈) |
+| 06 | Unselected student (小周) |
+| 07 | Community member (小林) |
+| 08 | Restricted account (小周) |
+| 09 | Moderator (赵老师) |
+| 10 | Family management (`#/family/r-li`) |
+| 11 | Platform rules |
+| 12 | Simulated notices |
+| 13 | Account status, restricted |
+
+## 5. Deviations and observations
+
+| ID | Item |
+|---|---|
+| D-VI-2E-R1 | **Container ids:** `m03-entries`, `m05-entries`, `m10-entries` and `rw-entries` are kept, but now sit on the regrouped sections (moderation, companionship, account and safety, rewards), so their membership changed. Only the visibility of `m10-entries` is asserted by an accepted test (`m10.spec.ts:271`), and it holds. The other three are asserted by no test (checked with grep). |
+| D-VI-2E-R2 | **服务对象 always shown:** the T0 proposed the family group only when there are recipients. It stays always visible because its empty state is accepted behaviour (`m02.spec.ts` asserts `rcp.empty`). |
+| D-VI-2E-R3 | **No edit-bio shortcut in the header:** the T0 proposed one; it was left out because the bio card sits directly below the shortcuts and the extra control added nothing. |
+| O-1 | **小周 gets 我的陪伴主页:** the server reports `discovery.orders` true for 小周 (an active account with the companion capability), and `GET /api/me/companion-profile` returns 200 with an existing profile. The same entry already appears on 小周's 发现. When restricted, the capability is false and the entry disappears. |
+| O-2 | **Stale accepted copy, left unchanged:** existing strings still describe features "opening in M03" or "a later stage", for example `rcp.canAct` and `family.distinct`. Changing their wording is outside this batch, so they are proposed as a VI-5 copy review. |
+
+## 6. Deferred to VI-5 (D-VI-2E-6)
+
+These are recorded in the VI-5 checklist (`08_ROADMAP_OPEN_ITEMS.md` §8.10). They are not authorization.
+
+| ID | Item |
+|---|---|
+| VI5-2E-1 | Recurring plans (`RecurringPlan.tsx`) |
+| VI5-2E-2 | Reviews (`Review.tsx`) |
+| VI5-2E-3 | Appeals (`Appeal.tsx`) |
+| VI5-2E-4 | Media authorization (`MediaAuth.tsx`) |
+| VI5-2E-5 | Operator and moderator interfaces (with VI5-2D-5) |
+| VI5-2E-6 | The stale milestone wording in accepted copy (O-2) |
+
+The dedicated rewards screen stays with VI-3.
+
+## 7. Remaining decisions
+
+- ACC-VI-2E, including D-VI-2E-R1, R2 and R3.
+- **Still binding:**
+  - OD-VI-ASSETS closed;
+  - VI5-2D-1…5;
+  - the thirteen hosted Windows failures and every unresolved concurrency finding;
+  - FC-B2-1, N51, L-M8-16, L-B2-2 and the M05 exception;
+  - CR-012 open.
+- **Not authorized:** a push; VI-3 to VI-5 and VI-4R; reruns or dispatches; a merge or any change to `main`; deployment. **STOP for ACC-VI-2E.**
