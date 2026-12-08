@@ -1,6 +1,6 @@
 # VI-2A report: navigation and community (AUTH-VI-2A)
 
-**Status:** implemented and verified locally; committed locally, **not pushed**; presented for **ACC-VI-2A**; not accepted.
+**Status:** **accepted (ACC-VI-2A, 2026-12-08, Beijing time)** at `410f3e3`, with the bounded English-slogan correction recorded separately in §10. Originally presented for ACC-VI-2A as implemented and verified locally.
 **Authorization:** ACC-VI-2A-T0 / AUTH-VI-2A (2026-12-08, Beijing time), on the T0 `docs/engineering/VI_2A_T0.md`.
 **Base:** local `c9b83c1` (the twelfth-failure record, kept for the next consolidated authorized push), on the remote checkpoint `234e731`; VI-1 `afc1bcd`.
 
@@ -64,7 +64,7 @@ Only the T0 allowlist (§6) was touched. No server, store, domain, database, sch
 
 ## 5. Community screens
 
-- **Hero:** 两代一带 (20/700, deep jade; marked `lang="zh-CN"` in both languages), the welcome line, and the unchanged `community-label` simulation pill. **In English the slogan is followed by its pinyin, "Liǎng dài yí dài", because English strings may not contain Chinese characters (accepted i18n test). An English gloss is an owner choice (§9).**
+- **Hero:** 两代一带, the official slogan (20/700, deep jade; marked `lang="zh-CN"`), shown in both languages. In English it is followed by the owner-approved English rendering, "Two generations, one bond." (16/600, deep jade). This replaced an earlier pinyin line after the preliminary review (§10). Then the welcome line, and the unchanged `community-label` simulation pill.
 - **Filters:** 全部 / 关注 as underline tabs (the same buttons, test ids and `aria-pressed`); 关注 is members only, as before. The member actions 我的动态 and 发布动态 (`compose-link`, a pen icon) sit in the same row, at least 48 px. Guests keep the guest hint and have no `compose-link`.
 - **Cards:** one chronological column (no ranking is implied or added). Header: an initial avatar (a decorative letter, no image), the name, the level badge and the time. Then the authorized media, then the excerpt (clamped to four lines; the full text is on the detail page), then the like and comment counts with icons.
   - **Media keep their own aspect ratio and are never cropped** (`height: auto`, `object-fit: contain`; tested: rendered ratio = natural ratio). Several media share a two-column grid, each still uncropped. Every image keeps the same authorized same-origin media route and caption; no new image source.
@@ -90,7 +90,7 @@ All in this container (Linux, 4 CPUs; local Chromium 1243 via `PW_CHROMIUM_PATH`
 - run alone it takes 3669 ms with VI-2A and 3637 ms with VI-2A stashed;
 - a full run on the baseline `c9b83c1` in the same container passed 2642/2642, and the next two full runs with VI-2A (including the final code) passed 2642/2642.
 
-It is recorded as a load-dependent timing of an accepted server test in this 4-CPU container, not caused by VI-2A. The cause is not otherwise established; no timeout, worker or test change was made. It is distinct from the hosted Windows findings.
+**The cause is not established.** No dependence on VI-2A was found. Load in this 4-CPU container is a possible factor, not a proven explanation. No timeout, worker or test change was made. It is distinct from the hosted Windows findings.
 
 **What the 64 new tests cover (each in zh/en at 375 and 1280):**
 - the tab bar: four tab links plus a 发布 `<button>` with `aria-haspopup` and `aria-expanded`, the 16 px / 13 px labels, decorative icons, 48 px targets, no overflow;
@@ -122,7 +122,7 @@ The accepted suites that pin the shell and community (`client-shell`, `i18n`, `v
 
 | Pair | Ratio |
 |---|---|
-| hero slogan and pinyin: deep jade on mist | 5.05 |
+| hero slogan and English rendering: deep jade on mist | 5.05 |
 | hero welcome: ink on mist | 14.09 |
 | operator strip: deep jade on mist | 5.05 |
 | inactive tab label: muted on paper | 4.75 |
@@ -154,8 +154,42 @@ Vibrant jade is used only for the decorative underline and indicator marks; peac
 ## 9. For owner decision (ACC-VI-2A)
 
 1. **ACC-VI-2A**: accept the implementation at the commit named in the status records.
-2. **The English hero slogan:** 两代一带 is shown in Chinese in both languages, with the pinyin "Liǎng dài yí dài" beneath it in English (English strings may not contain Chinese characters). Option: an English gloss instead of, or beside, the pinyin (new copy; no invention here).
+2. **The English hero slogan:** decided at the preliminary review: "Two generations, one bond." replaces the pinyin (§10).
 3. **The sheet's backdrop and the banner:** the sheet dims the page below the demo banner, while the banner itself stays undimmed and readable (the sheet sits in the docked footer's layer). Proposed: keep it, since the disclaimer stays visible. A click on the banner while the sheet is open does not close the sheet; Escape and the close button do.
 4. **The docked footer while scrolling:** at the end of a page the strip covers nothing (tested). While scrolling, the dock (strip + tab bar, about 113 px for an operator) stays at the bottom over the scrolling content, as the accepted tab bar always did. Proposed: keep it.
 5. **Initial avatars:** a decorative first character on soft jade in place of a photo (no image, no new data). Proposed: keep it until the mascot or avatar work in a later batch.
 6. **Departures from the T0's proposed values, by owner instruction:** media are not cropped to 16:10 (the T0 suggested 16:10; AUTH-VI-2A requires no cropping of meaningful content), so they keep their natural ratio. The liked heart uses deep jade, as the T0 proposed.
+
+## 10. After the preliminary review: the English-slogan correction and footer checks
+
+**Owner decisions (preliminary engineering review, then ACC-VI-2A, 2026-12-08):**
+- English slogan "Two generations, one bond." (with 两代一带 kept as the official Chinese slogan);
+- the demo banner stays visible above the sheet backdrop;
+- the docked footer is accepted subject to access checks;
+- temporary initial-character avatars;
+- natural media aspect ratios, with media authorization, withdrawal and visibility semantics unchanged.
+- OD-VI-ASSETS remains closed.
+
+**The correction** (a bounded copy change; no other redesign). Commit: `c634e1e` (`c634e1e08d5b0cfa6c9a990bc99beb178cb56a9d`).
+- `src/client/i18n.ts`: the English value of the VI-2A key `vi2a.hero.slogan` is now "Two generations, one bond." instead of the pinyin; the Chinese value 两代一带 is unchanged.
+- `src/client/screens/Community.tsx`: the English line gains `data-testid="hero-slogan-en"`. `src/client/styles.css`: that line is upright 600 instead of italic.
+- `tests/e2e/vi2a-community.spec.ts` (new VI-2A tests only; no accepted test edited):
+  - the hero test now checks the English line, and its absence in Chinese;
+  - two new tests (× zh/en × mobile/desktop = 8):
+    - **no operator strip for an ordinary persona.** In this prototype a persona can act only through an operator session (`/api/ops/switch` requires operator rights), so the only real non-operator session is a guest, already covered. The test answers the session read as a persona without operator rights and checks every tab, a post and compose: no strip. The visibility condition (`session.operator`, non-console routes) is unchanged from before VI-2A.
+    - **reachability with a viewport-shrinking on-screen keyboard** (the worst case; 375 × 460, as an operator, so the strip is docked):
+      - the focused compose and comment text areas keep at least 48 px visible between the banner and the dock;
+      - the compose text area, media choices and submit, and the comment text area, send, like and report controls can each be scrolled clear of the dock (hit-tested);
+      - at the end of the page the last content sits above the dock.
+- Screenshots: the English `after` images and contact sheets retaken (the Chinese images are byte-identical).
+
+**Focused verification of the correction** (no full regression rerun, as instructed):
+- typecheck and build pass;
+- Vitest `i18n` and `client-shell`: 21/21;
+- Playwright `vi2a-community`, `m09` and `vi1-foundation`: **140/140**, which includes the 72 VI-2A tests (the original 64 plus the 8 new).
+- **The original implementation evidence stands unchanged and separate:** Vitest 2642/2642 and Playwright 604/604 at `410f3e3`.
+
+**Not established here, carried into VI-5:**
+- real-device on-screen keyboard behaviour (default Chrome Android and iOS Safari overlay the keyboard without shrinking the layout viewport, which this container cannot reproduce);
+- safe-area insets on notched devices;
+- assistive-technology checks on devices.

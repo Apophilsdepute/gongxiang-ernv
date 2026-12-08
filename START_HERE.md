@@ -1,5 +1,28 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — VI-2A ACCEPTED (ACC-VI-2A, at `410f3e3`, 2026-12-08, Beijing time), WITH THE BOUNDED ENGLISH-SLOGAN CORRECTION `c634e1e`; ONE CONSOLIDATED PUSH AUTHORIZED; VI-2B T0 (DISCOVERY AND COMPANION PROFILES) AUTHORIZED (AUTH-VI-2B-T0).**
+
+- **ACC-VI-2A (visual):** accepted at `410f3e3` (`410f3e3b5dab8ae984b12a1789bbe23fd0c76477`):
+  - the five-item navigation composition with four functional routes; the central publishing action and sheet;
+  - the community hero and editorial feed; the post detail and comment layout; the member profile header;
+  - natural media aspect ratios; temporary first-character avatars; the docked operator strip; the demo banner kept visible above the sheet backdrop.
+  - VI-2A is not reopened for general aesthetic refinement.
+- **Correction `c634e1e`** (`c634e1e08d5b0cfa6c9a990bc99beb178cb56a9d`, recorded separately from the implementation evidence): the English hero shows "Two generations, one bond."; 两代一带 stays the official Chinese slogan.
+  - Focused verification: typecheck and build; Vitest `i18n` + `client-shell` 21/21; Playwright `vi2a-community` + `m09` + `vi1-foundation` 140/140, including 8 new tests.
+  - The new tests check that an ordinary (non-operator) persona gets no strip, and reachability with a viewport-shrinking keyboard (focused fields visible; every composer control can be scrolled clear of the dock).
+  - Real-device keyboard, safe-area and assistive-technology verification are carried into VI-5. Report `VI_2A_REPORT.md` §10.
+- **ACC-VI-2A (engineering), preserved:**
+  - Vitest 2642/2642; Playwright 604/604; the 64 new browser tests; the successful duplicate-submission mutation checks;
+  - both earlier local Vitest timeouts of `m08-social-privacy.test.ts:31`: the cause is not established, and container load is **not** a proven explanation;
+  - the intentionally interrupted Playwright run; all twelve hosted Windows failures and the unresolved concurrency findings.
+  - This scoped classroom-development disposition is not a general CI waiver or final release approval.
+- **Consolidated push (authorized once):** `c9b83c1`, `410f3e3`, `055fe99`, `c634e1e` and this record, after verifying ancestry, the changed-file inventory and a clean tree. Normal hosted CI once, results recorded as they are. No automatic rerun, manual dispatch, timeout, worker or database-policy change; no merge or deployment.
+- **Deferred:** fictional profile photography and prepared media (VI-4); mascot and brand personality (VI-3); media-picker thumbnails (VI-4, under the existing authorization semantics); real-device keyboard, safe-area and accessibility verification (VI-5).
+- **AUTH-VI-2B-T0:** a compact T0 for discovery and companion profiles; no implementation.
+- **Still binding:** OD-VI-ASSETS closed; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** VI-2B implementation or other screen families; VI-3–VI-5; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** the VI-2B T0, then AUTH-VI-2B.
+
 **CURRENT STATUS — VI-2A T0 APPROVED (ACC-VI-2A-T0); VI-2A NAVIGATION AND COMMUNITY IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-2A, 2026-12-08, Beijing time); COMMITTED LOCALLY AS `410f3e3`, NOT PUSHED; PRESENTED FOR ACC-VI-2A; NOT ACCEPTED.**
 
 - **Implementation:** `410f3e3` (`410f3e3b5dab8ae984b12a1789bbe23fd0c76477`), client only, within the T0 allowlist. Report: `docs/engineering/VI_2A_REPORT.md`; screenshots, gallery and contact sheets in `docs/engineering/vi2a-screenshots/` (zh/en × 375/1280, before and after, real app, the accepted presentation dataset used read-only), including the VI-1 Chinese mobile and English desktop contact sheets.
@@ -12,7 +35,7 @@
   - publishing: a spinner on the real request; the notice derived from the returned post state (published, held for review, saved), scoped to the post, operation and identity generation;
   - stale completions discarded after identity changes, resets or navigation; reduced motion; keyboard, focus and localized status announcements.
 - **Evidence (local):** typecheck, build and audit 0; Vitest **2642/2642** on the final code; Playwright **604/604** (540 accepted + 64 new) in one clean run. No accepted test edited.
-  - Two intermediate full Vitest runs each timed out one accepted server test, `m08-social-privacy.test.ts:31` (5535 ms against 5000 ms). It imports no client code; it takes the same time with and without VI-2A; the baseline and the next two VI-2A runs passed. Recorded in the report §6 as load-dependent in this 4-CPU container; no test or timeout change.
+  - Two intermediate full Vitest runs each timed out one accepted server test, `m08-social-privacy.test.ts:31` (5535 ms against 5000 ms). It imports no client code; it takes the same time with and without VI-2A; the baseline and the next two VI-2A runs passed. Recorded in the report §6; the cause is not established (container load is not a proven explanation); no test or timeout change.
 - **Preserved:** VI-1 `afc1bcd`; remote checkpoint `234e731`; the local record `c9b83c1` (with `410f3e3` and this record, kept for the next consolidated authorized push); the twelve hosted Windows failures and the concurrency inventory (the twelfth: diagnostic evidence, not a complete root-cause determination; the eighth is not inferred to share its cause); OD-VI-ASSETS closed, not reopened.
 - **Still binding:** FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement in the paragraphs below. Hosted CI for VI-2A has not run.
 - **For owner decision (ACC-VI-2A):** report §9 (the English slogan line, the banner above the sheet backdrop, the docked footer while scrolling, initial avatars).
