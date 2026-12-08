@@ -1,5 +1,17 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — VI-2B ACCEPTED (ACC-VI-2B, at `c4e5e9e`); KEYBOARD CORRECTION ACCEPTED (ACC-VI-2B-FIX-1, at `8080f94`); ONE CONSOLIDATED PUSH AUTHORIZED; VI-2C T0 (MESSAGING AND NOTIFICATIONS) AUTHORIZED (AUTH-VI-2C-T0, 2026-12-08, Beijing time).**
+
+- **ACC-VI-2B:** accepted at `c4e5e9e` (`c4e5e9e70cd024b0aa0a858f8addfb714a1fd683`); the visual review is complete. Preserved decisions: horizontal category scrolling; the full eligibility badge on profiles and the short mark on cards; district-map refinement deferred to VI-5. Evidence preserved: Vitest 2642/2642; Playwright 676/676; the 64 new tests; 4/4 mutation detections; the 11 focused failures and their corrections.
+- **ACC-VI-2B-FIX-1:** accepted at `8080f94`: 12/12 new accessibility tests; focused Playwright 306/306; all 8 keyboard tests detected the original defects; the ring-only intermediate still detected the horizontal clipping; touch scrolling and filter behaviour preserved; typecheck, build and audit pass; no accepted test modified. Physical-device and cross-browser verification stay with VI-5. No further VI-2B implementation or local full-suite run.
+- **Consolidated push (authorized once):** `66150f5`, `6ea7684`, `c4e5e9e`, `2120bef`, `8080f94` and this record, after verifying ancestry, a clean tree and the changed-file inventory. Normal hosted CI once; expected Vitest 2642, Playwright 688 (676 + 12), audit 0; every result recorded as it is. No rerun, dispatch, timeout, worker or database-policy change; no merge or deployment.
+- **AUTH-VI-2C-T0:** a compact T0 for messaging and notifications (DESIGN-007D, hybrid messaging interface); no implementation.
+- **Still binding:** OD-VI-ASSETS closed; the twelve hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; no general CI waiver; every agreement below.
+- **NOT authorized:** VI-2C implementation; VI-3–VI-5 and VI-4R; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** the hosted CI result, the VI-2C T0, then AUTH-VI-2C.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — AUTH-VI-2B-FIX-1 (CATEGORY-CHIP KEYBOARD FOCUS) IMPLEMENTED AND VERIFIED LOCALLY (2026-12-08, Beijing time); COMMITTED SEPARATELY, LOCALLY, NOT PUSHED; `c4e5e9e` AND `2120bef` PRESERVED; ACC-VI-2B PENDING.**
 
 - **Correction:** the local commit that adds this paragraph. `Discover.tsx`: a chip that receives keyboard focus (`:focus-visible`) is scrolled fully inside its row, inside the row's padding; only the row scrolls; nothing is selected; pointer and touch focus are left alone; instant under reduced motion. `styles.css`: the chip focus ring offset is 1 px, so the 3 px ring fits inside the row's 4 px padding (the 2 px offset had clipped it by 1 px). Report `VI_2B_REPORT.md` §11.

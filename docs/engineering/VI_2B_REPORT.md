@@ -143,3 +143,10 @@ Corrects the §9 finding. Committed separately and locally; `c4e5e9e` and `2120b
 **Verification (local):** typecheck, build and `npm audit` 0. Focused Playwright **306/306**: `vi2b-chip-focus` (12), `vi2b-discovery` (64), `vi1-foundation`, `m04`, `m05`, `demo` and `vi2a-community` (the discovery, focus-ring and shell suites). No full Vitest or Playwright run (not required for this bounded correction); full hosted verification remains part of the next authorized consolidated push. No accepted test edited; no server, store, schema, fixture, dependency or CI change.
 
 Limits: checked in headless Chromium only; other browsers, real devices and assistive technology remain with VI-5.
+
+## 12. Acceptance (2026-12-08)
+
+- **ACC-VI-2B:** VI-2B accepted at `c4e5e9e` (`c4e5e9e70cd024b0aa0a858f8addfb714a1fd683`). The visual review is complete. Horizontal category scrolling, the full profile eligibility badge and the deferred district-map refinement are preserved.
+- **ACC-VI-2B-FIX-1:** the keyboard correction accepted at `8080f94`, with the §11 evidence as recorded.
+- Physical-device and cross-browser verification remain with VI-5. No further VI-2B implementation or local full-suite run is required.
+- One consolidated push of the five local commits and this record is authorized; hosted CI runs once and is recorded as it is.
