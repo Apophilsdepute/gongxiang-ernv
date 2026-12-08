@@ -1,5 +1,20 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — CONSOLIDATED VI-2A PUSH DONE (`24462bf`); HOSTED CI `48057243226` PASSED ON ATTEMPT 1; VI-2B T0 PRESENTED (`docs/engineering/VI_2B_T0.md`), STOPPED FOR AUTH-VI-2B (2026-12-08, Beijing time).**
+
+- **Push (the one authorized):** `234e731..24462bf` on `claude/nice-wright-j9l9zl` (`c9b83c1`, `410f3e3`, `055fe99`, `c634e1e`, `24462bf`), after verifying ancestry, the changed-file inventory (no server, store, schema, fixture, package or CI file) and a clean tree.
+- **Hosted CI `48057243226`** (push, head `24462bf`, attempt 1): **success.**
+  - linux (job `147445816968`): audit 0; Vitest 2642/2642 (148 files, 95.12 s); Playwright **612/612** (604 + the 8 tests of `c634e1e`), 13.6 min.
+  - windows-unit (job `147445817312`): Vitest 2642/2642 (148 files, 696.23 s).
+  - windows-e2e-smoke: skipped on push, as configured.
+  - No rerun or dispatch. This passing run does not resolve any of the twelve hosted Windows failures, FC-B2-1, N51, L-M8-16, L-B2-2 or the M05 finding; they stay as recorded.
+- **VI-2B T0:** inventory, layouts, functional mapping (category chips set only the existing `category` / `activity` filter values), micro-interaction placement, the exact allowlist, verification criteria and owner decisions D-VI-2B-1…5. No implementation.
+- **Local, not pushed:** the T0 commit `66150f5` and this record. A further push is not authorized.
+- **NOT authorized:** VI-2B implementation; other screen families; VI-3–VI-5; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** AUTH-VI-2B (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2A ACCEPTED (ACC-VI-2A, at `410f3e3`, 2026-12-08, Beijing time), WITH THE BOUNDED ENGLISH-SLOGAN CORRECTION `c634e1e`; ONE CONSOLIDATED PUSH AUTHORIZED; VI-2B T0 (DISCOVERY AND COMPANION PROFILES) AUTHORIZED (AUTH-VI-2B-T0).**
 
 - **ACC-VI-2A (visual):** accepted at `410f3e3` (`410f3e3b5dab8ae984b12a1789bbe23fd0c76477`):
