@@ -1,5 +1,24 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — HOSTED CI `48120143157` PASSED (PUSH `536966d..26e0b27`); VI-2D T0 (ORDERS, NEGOTIATIONS AND BOOKINGS) PRESENTED (`docs/engineering/VI_2D_T0.md`); STOPPED FOR AUTH-VI-2D (2026-12-08, Beijing time).**
+
+- **Push (the one authorized):** `1cd568c`, `39d5be3`, `d8df9bd`, `26e0b27` on `claude/nice-wright-j9l9zl`. Checked before pushing: ancestry, a clean tree and the changed-file inventory (no server, store, domain, schema, fixture, package or CI file).
+- **Hosted CI `48120143157`** (push, head `26e0b27`, attempt 1): **success.**
+  - linux (job `147668179197`): audit 0; Vitest 2642/2642 (148 files, 117.87 s); Playwright **740/740** (728 + 12), 15.3 min.
+  - windows-unit (job `147668178884`): Vitest 2642/2642 (148 files), 917.77 s.
+  - windows-e2e-smoke: skipped on push.
+  - No rerun or dispatch. This passing run resolves none of the thirteen hosted Windows failures or the concurrency findings; they stay as recorded.
+- **VI-2D T0:** reference status, the screen and route inventory, proposed layouts, contracts, micro-interaction placement, the exact allowlist, verification criteria, the split recommendation, and owner decisions D-VI-2D-1…8.
+  - **Gap reported:** Order Detail Option A is not identifiable. The private reference has no "Option A" label; its only order-detail screen is DESIGN-007G 需求详情, and the handoff names Option A without containing it. No approval is reconstructed (D-VI-2D-1).
+  - Not adopted: the reference's linear six-step visit tracker, its success screen and mascot, its photographs and sample identities, its status filter tabs, and chat bubbles inside the negotiation.
+  - Proposed: one AUTH-VI-2D, two implementation groups (orders and negotiations; bookings and the visit), one full suite and one ACC-VI-2D.
+- **Local, not pushed:** the T0 commit that adds this paragraph. A further push is not authorized.
+- **Still binding:** OD-VI-ASSETS closed; the thirteen hosted Windows failures; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** VI-2D implementation; VI-3–VI-5 and VI-4R; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** AUTH-VI-2D (a separate owner decision), with D-VI-2D-1…8.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-2C ACCEPTED (ACC-VI-2C, at `39d5be3`); NOTIFICATION READ CORRECTION ACCEPTED (ACC-VI-2C-FIX-1, at `d8df9bd`); ONE CONSOLIDATED PUSH AUTHORIZED; VI-2D T0 (ORDERS, NEGOTIATIONS AND BOOKINGS) AUTHORIZED (AUTH-VI-2D-T0, 2026-12-08, Beijing time).**
 
 - **ACC-VI-2C:** accepted at `39d5be3` (`39d5be3673ce932dc17b6109a0e00068de61a93d`).
