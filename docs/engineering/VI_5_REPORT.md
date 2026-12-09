@@ -1,6 +1,6 @@
 # VI-5 report and release-readiness review — final polish and consolidated QA (AUTH-VI-5, 2026-12-09, Beijing time)
 
-**Status: implemented and verified locally; committed locally, NOT pushed; stopped for ACC-VI-5 and the classroom deployment authorization.** Fictional classroom prototype only. No merge, no deployment, no rerun or dispatch. Physical-device verification has **not** been performed (checklist: `VI_5_DEVICE_CHECKLIST.md`).
+**Status: implemented and verified locally (commits after `87f449a`, listed in §11); committed locally, NOT pushed; stopped for ACC-VI-5 and the classroom deployment authorization.** Fictional classroom prototype only. No merge, no deployment, no rerun or dispatch. Physical-device verification has **not** been performed (checklist: `VI_5_DEVICE_CHECKLIST.md`).
 
 ## 1. What changed
 
@@ -12,6 +12,7 @@ All changes are client presentation, the presentation builder's ordinary-API ste
 | Stale milestone wording (VI5-2E-6) | `rcp.canAct`, `comp.own.readOnly`, `family.distinct` no longer name M03/M04/M07. Four unused keys still contain milestone names; they are never rendered (a test lists them) |
 | Desktop sidebar | The approved app icon (`icon-192.png`, already committed and hash-tested) beside 青助助 · 两代一带, as a decorative background |
 | Desktop whitespace | 我的: the closing verification card spans the width with its rows in two columns, instead of a half-empty row |
+| Media authorization list | Each detail of an authorization on its own line (the name, the types and scope, the status had run together) |
 | Disabled-control explanations | Media authorization: a visible reason, linked by `aria-describedby`, while 授权（模拟） is disabled. The reserved 奖励 notification chip: a tooltip (the visible link below it already explains) |
 | Readability | Level badges 12 → 13 px (the metadata minimum) |
 | Dialog (a VI-4R defect shown by hosted CI) | The 发布 dialog moves focus in before its first paint and closes on Escape wherever focus is (§3) |
@@ -42,9 +43,10 @@ All changes are client presentation, the presentation builder's ordinary-API ste
 
 | Check | Result |
 |---|---|
-| Typecheck, build, `npm audit` | PENDING |
-| Vitest | PENDING |
-| Playwright (consolidated full run) | PENDING |
+| Typecheck, build, `npm audit` | pass; 0 vulnerabilities |
+| Vitest | **2668/2668** (153 files: the accepted 2664 + 4 new) |
+| Playwright (consolidated full run, at `d342edc`) | **954 passed, 0 failed, 20 skipped by design** (974: the accepted 962 + 12 new; 14 + 6 desktop-only tests skip in the mobile project) |
+| After the full run: one CSS rule separating the lines of a media authorization (§1) | `m09.spec.ts` + `vi5-polish.spec.ts` **50 passed**, 6 skipped |
 | Presentation dataset (`rw-b3-presentation.test.ts`) | 20/20; outcomes unchanged (小陈 302 / 502 / level 2) |
 
 ## 5. VI-5 review items
@@ -102,7 +104,7 @@ All changes are client presentation, the presentation builder's ordinary-API ste
 
 1. **演示入口:** the fictional-data banner and the 演示 labels. Choose 小陈.
 2. **社区:** the hero with 两代一带 and the mascot. The feed in columns.
-   - The photo posts are on 小陈's profile: tap 小陈 on any of his posts. The first two posts there have photographs, and the feed order is unchanged.
+   - The photo posts: tap 小陈's name on any of his posts. His profile lists only his five posts; the last two have photographs (the park walk with 王阿姨; tea with 李奶奶). The feed order is unchanged; on the feed itself they are near the end.
    - Like a post (the pop follows the server's confirmation).
 3. **消息:** the inbox beside the open conversation with 小林 (the seeded request, accepted; four messages). Send a short message.
 4. **我的 → 我的奖励:** Greeting plays once; then the level (社区探索家, level 2), 302 points, the flower worn and the shell goal. 积分商城 and 卡包.
@@ -113,3 +115,8 @@ All changes are client presentation, the presentation builder's ordinary-API ste
 7. **Moderation:** 审核员 → 审核台: the queues and the restriction screens (empty is expected).
 8. **English:** the language switch on the same screen. The text wraps; plurals read "1 like" and "2 likes".
 9. **Reset** (optional, at the end): 演示控制台 → reset, then `presentation:build` before the next class.
+
+## 11. Screenshots and commits
+
+- Screenshots (`docs/engineering/vi5-screenshots/`, from the presentation dataset, zh and en): the desktop conversation split pane, 社区 with the sidebar icon, 我的 (full page), 小陈's profile, the 发布 dialog, and media authorization at 375 px (full page; the fixed bars appear once, mid-page, in a full-page capture).
+- Local commits (not pushed): `a4060f0` (polish), `6b10eed` (the icon as a background), `d342edc` (the dialog correction), `c24230d` (the report draft), and the closing commit with this report, the screenshots and the status records.

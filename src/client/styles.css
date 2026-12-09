@@ -1458,3 +1458,6 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
   :is([data-testid='listing-list'], [data-testid='profile-list'], [data-testid='favorites-list']) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   main.content { max-width: 1320px; }
 }
+
+/* VI-5: each detail of a media authorization on its own line (they ran together: "小林Photo · …"). */
+.m9-auth > span > small.muted { display: block; margin-top: 2px; }

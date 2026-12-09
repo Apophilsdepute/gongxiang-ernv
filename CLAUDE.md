@@ -1,5 +1,34 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — HOSTED CI `48317812901` (THE AUTHORIZED PUSH `ed2ecff..87f449a`) FAILED IN LINUX PLAYWRIGHT ONLY (946/948, A GENUINE VI-4R DIALOG DEFECT, NOW CORRECTED); VI-5 FINAL POLISH AND CONSOLIDATED QA IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-5, 2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-5 AND THE CLASSROOM DEPLOYMENT AUTHORIZATION.**
+
+- **Hosted CI `48317812901`** (push, head `87f449a`, attempt 1): **failure.** Not rerun or dispatched.
+  - linux: audit 0; Vitest 2664/2664; Playwright **946/948**. Both failures were `vi4r-responsive.spec.ts:88` (zh and en, desktop): the 发布 dialog stayed open after Escape.
+  - windows-unit: Vitest 2664/2664. windows-e2e-smoke: skipped on push.
+  - **Cause, reproduced:** focus moved into the dialog in a deferred effect, and Escape was handled only inside the dialog.
+  - **Corrected in `d342edc`:** focus now moves in a layout effect, and Escape is handled at document level while the dialog is open. A new test fails on the old code. No accepted test changed.
+  - Distinct from the fifteen hosted Windows failures.
+- **VI-5** (report and release-readiness review: `docs/engineering/VI_5_REPORT.md`; device checklist: `VI_5_DEVICE_CHECKLIST.md`; screenshots: `docs/engineering/vi5-screenshots/`):
+  - English plural agreement (`{n|one|other}`, 14 strings);
+  - stale milestone wording removed from rendered copy;
+  - the approved app icon in the desktop sidebar;
+  - the 我的 verification card across the desktop width;
+  - reasons shown for disabled controls (media authorization; the 奖励 chip);
+  - 13 px level badges; media-authorization lines separated;
+  - presentation dataset S7: an active conversation through the ordinary messaging API, with the summary and rewards unchanged.
+  - No server, store, schema, fixture, migration, authorization, consent, payment or moderation change; no accepted test edited.
+- **Evidence (local, final code):**
+  - typecheck, build and audit 0; Vitest **2668/2668**; presentation dataset 20/20;
+  - Playwright **954 passed, 0 failed, 20 skipped by design** (974), plus a focused 50/50 after one final CSS rule.
+  - Kept in the record: the first full run (4 failures in the accepted `rw.spec.ts:165`, caused by the new icon's `<img>`, corrected in code); one transient local publishing failure; the QA sweep (no overflow, no broken image).
+- **Not performed:** physical-device, projector, screen-reader and mascot-playback checks (the owner's checklist).
+- **Proposed for owner decision:** the classroom-release disposition of the historical Windows findings (report §7).
+- **Still binding:** the fifteen hosted Windows failures and every unresolved concurrency finding; OD-M9-42; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a push of VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-5 and the classroom deployment authorization (owner).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-4R ACCEPTED (ACC-VI-4R, 2026-12-09, Beijing time); ONE CONSOLIDATED PUSH AUTHORIZED; VI-5 FINAL POLISH AND CONSOLIDATED QA AUTHORIZED FOR IMPLEMENTATION (AUTH-VI-5; no separate T0).**
 
 - **ACC-VI-4R:** accepted for the classroom prototype.

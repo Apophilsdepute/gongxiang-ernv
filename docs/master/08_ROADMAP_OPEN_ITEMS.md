@@ -2068,3 +2068,5 @@ The owner reviewed static previews only. Actual motion playback has not been rev
 | VI5-3-4 | Small-screen rendering |
 | VI5-3-5 | Reduced-motion behaviour |
 | VI5-3-6 | Animation performance on physical devices |
+
+**VI-5 outcome (2026-12-09, not yet accepted):** VI5-2D-1…5 and VI5-2E-1…5 reviewed, with the corrections and dispositions in `VI_5_REPORT.md` §5; VI5-2E-6 corrected. VI5-3-1…5 are covered by the accepted automated specs, which pass. **VI5-3-6 and every physical-device item stay open** for the owner's checklist (`VI_5_DEVICE_CHECKLIST.md`).
