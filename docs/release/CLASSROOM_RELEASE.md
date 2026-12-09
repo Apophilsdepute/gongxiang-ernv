@@ -58,9 +58,13 @@ It contains **no** data folder. Do not run `npm ci` or `npm run build` for this 
 Create `C:\qzz-classroom\.env.local`. It is never committed or shared.
 
 ```powershell
-Set-Content -Encoding ascii .env.local "DEMO_MODE=1`nOPERATOR_PASSCODE=<choose-a-new-classroom-passcode>"
-Get-Content .env.local
+$passcode = Read-Host "New classroom operator passcode (12+ characters, no spaces)"
+@("DEMO_MODE=1", ("OPERATOR_PASSCODE" + "=" + $passcode)) | Set-Content -Path .\.env.local -Encoding ascii
+Remove-Variable passcode
+(Get-Content .env.local).Count                        # must print 2
 ```
+
+The passcode is typed at the prompt, so it never appears in the command history or in this guide.
 
 The presentation server uses port **8803** by default. To use another port, add a line `PORT=8804`.
 

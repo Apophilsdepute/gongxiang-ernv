@@ -60,3 +60,5 @@ The numbered rows are the list in `WINDOWS_CI_STABILIZATION_1.md` §6.3. "Earlie
 5. CR-012: an independent human review before real public operation, as already required.
 
 Note (2026-12-09): the fifteenth hosted Windows failure (`48259157413`, `vi3-assets.test.ts:73`) is a deterministic path-separator defect in a test, **not** a concurrency or timing finding. It is listed in `WINDOWS_CI_STABILIZATION_1.md` §6.3 item 15 only for continuity of numbering. No entry in this inventory changes. Corrected locally in `cf4583b` (AUTH-VI-3-PORTABILITY-FIX-1); not yet verified on hosted Windows.
+
+Note (2026-12-09): the sixteenth hosted Windows failure (`48336386260`, push on `6d6157b`) has three timeouts in the L-B2-2 class (RW-B3 part-way rebuild, MIG-10, M07 N33) and one documentation-hygiene defect, not a concurrency finding (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 16). No entry in this inventory changes; every finding stays open.

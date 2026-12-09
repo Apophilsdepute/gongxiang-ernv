@@ -1,5 +1,27 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — FINAL CONSOLIDATED PUSH DONE (`87f449a..6d6157b`); HOSTED CI `48336386260` FAILED (LINUX VITEST 2667/2668, PLAYWRIGHT NOT RUN; WINDOWS 2664/2668, THE SIXTEENTH HOSTED WINDOWS FAILURE); CLASSROOM RELEASE PREPARED, NOT ACCEPTED; STOPPED FOR OWNER DECISION (2026-12-09, Beijing time).**
+
+- **Push (the one authorized):** `a4060f0`, `6b10eed`, `d342edc`, `c24230d`, `d79c27a`, `6d6157b`.
+  - Checked before pushing: ancestry, a clean tree, asset integrity 22/22 and the changed-file inventory (no server, store, schema, fixture or CI change).
+- **Hosted CI `48336386260`** (push, head `6d6157b`, attempt 1): **failure.** Not rerun or dispatched.
+  - **A genuine documentation defect on both operating systems:** the accepted `repo-hygiene.test.ts` rejected a passcode placeholder in `docs/release/CLASSROOM_RELEASE.md` §3.
+    - Corrected locally: the passcode is read with `Read-Host`. Local Vitest 2668/2668.
+    - **Not pushed.** The application is unaffected.
+  - linux: audit 0; Vitest 2667/2668. Playwright did not run.
+  - windows-unit: 2664/2668 (1045 s). The hygiene failure plus three timeouts in accepted, unchanged tests (L-B2-2 class): RW-B3 part-way rebuild 103 954 ms against 60 s; MIG-10 68 761 ms against 30 s; M07 N33 62 850 ms against 30 s.
+    - Recorded as the **sixteenth hosted Windows failure** (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 16).
+    - VI-5 is not the cause: the RW-B3 test takes about 1.1 s locally with and without S7.
+- **Release prepared** (`docs/release/`):
+  - `CLASSROOM_RELEASE.md`, `OWNER_CHECKLIST.md`, the walkthrough (18 + 18 screenshots, two 72 s slideshows) and `FINAL_RELEASE_REPORT.md`;
+  - the offline package `qzz-classroom-6d6157b.zip` (SHA-256 `b5cb05d5…576a7c`), verified from a fresh extraction without `npm ci`. Delivered, not committed.
+- **Physical checks:** none performed or claimed.
+- **Still binding:** the sixteen hosted Windows failures and every unresolved finding; OD-M9-42; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a second push (the documentation correction and its records); reruns or dispatches; a merge or any change to `main`; new features or design work.
+- **Next (owner):** authorize the correction push and its one hosted CI run; then the owner's checklist and final release acceptance.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-5 ACCEPTED (ACC-VI-5, 2026-12-09, Beijing time); VISUAL DEVELOPMENT CLOSED, FEATURES AND DESIGN FROZEN; ONE FINAL CONSOLIDATED PUSH AUTHORIZED; CLASSROOM RELEASE PREPARATION AUTHORIZED (AUTH-CLASSROOM-RELEASE).**
 
 - **ACC-VI-5:** accepted for the fictional classroom prototype.
