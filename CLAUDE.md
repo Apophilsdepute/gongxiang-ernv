@@ -1,5 +1,24 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — CONSOLIDATED ACC-VI-4 PUSH DONE (`de36743..ed2ecff`); HOSTED CI `48280300338` PASSED (THE FIRST CLEAN FULL 934/934); VI-4R RESPONSIVE DESKTOP AND TABLET INTEGRATION IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-4R, 2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-4R.**
+
+- **Hosted CI `48280300338`** (push, head `ed2ecff`, attempt 1): **success.**
+  - linux: audit 0; Vitest 2664/2664; Playwright **934/934** (21.2 min).
+  - windows-unit: Vitest 2664/2664 (725.09 s). windows-e2e-smoke: skipped on push.
+  - No rerun or dispatch. The local 911/934 run and its corrections stay on record. The fifteen hosted Windows failures and the concurrency findings are unresolved.
+- **VI-4R** (report `docs/engineering/VI_4R_REPORT.md`; screenshots `docs/engineering/vi4r-screenshots/`):
+  - **Layout:** below 768 px unchanged. 768–1023 px: no phone frame; centred content; the bottom tab bar. From 1024 px: a sidebar (the same tab-bar DOM, restyled), with the operator strip docked above the tabs and the banner across the top.
+  - **Screens:** a 2- or 3-column feed; discovery cards in columns, the map beside its selection and wrapping chips; a messaging split pane that reuses the existing screen; a 2-column 我的; reward tiles; 720 px forms and 880 px detail pages.
+  - **Unchanged:** one set of business logic. No server, store, schema, fixture, media-route, authorization or consent change.
+  - **D-VI-4R-1 (for ratification):** bounded desktop-width adaptations in `vi2a-community.spec.ts` (operator strip) and `vi2b-chip-focus.spec.ts` (run at 375 px). Nothing was weakened at mobile width.
+  - **Evidence:** typecheck, build and audit 0; Vitest **2664/2664**; Playwright **948 passed, 14 skipped by design** (962; the new spec runs in the desktop project only), in one consolidated run. Earlier focused failures and their corrections are in the report §2–§3.
+- **Recorded for final polish:** the frozen fixture dialogue; the low-resolution avatar sources; the six wardrobe artworks; the motion-playback review (VI5-3-1…6).
+- **Still binding:** the fifteen hosted Windows failures and every unresolved concurrency finding; OD-M9-42; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a push; VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-4R (owner).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-4 ACCEPTED (ACC-VI-4, through `c346113`, 2026-12-09, Beijing time); ONE CONSOLIDATED PUSH AUTHORIZED; VI-4R RESPONSIVE INTEGRATION AUTHORIZED FOR IMPLEMENTATION (AUTH-VI-4R; no separate T0).**
 
 - **ACC-VI-4:** accepted for the classroom prototype.
