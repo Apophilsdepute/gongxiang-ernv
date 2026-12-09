@@ -1157,6 +1157,9 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
 .vi2e-head-text h2 { margin: 0; font-size: var(--fs-page); }
 .card .vi2e-head-line { margin: 0; font-size: var(--fs-secondary); color: var(--text); }
 .vi2e-head-status { margin: var(--space-1) 0 0; }
+/* AUTH-VI-2E-FIX-1: the served status may wrap inside the header text column (hosted CI 48159033740: the no-wrap
+   badge reached 400 px at 375 px under wider fonts). The whole text stays visible; nothing is clipped or ellipsized. */
+.vi2e-head .badge { white-space: normal; max-width: 100%; }
 .card .vi2e-head-note { margin: var(--space-1) 0 0; font-size: var(--fs-meta); color: var(--muted); }
 
 /* The restriction banner: restrained and static, directly below the header. */
