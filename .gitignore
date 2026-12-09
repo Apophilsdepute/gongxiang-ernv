@@ -8,3 +8,4 @@ playwright-report/
 data-presentation/
 data-audience/
 .env.audience
+release-packages/
