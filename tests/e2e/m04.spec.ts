@@ -26,7 +26,11 @@ const PRIVATE_TEXT = [
   '想找年轻人一起读报纸，聊聊每天的新闻。',
   '天气好的时候想在公园里慢慢散步，聊聊天。',
   '想学用手机拍照，再学会发语音消息。',
-  ...PERSONAS.map((p) => p.display_name),
+  // VI-4 owner decision (unified public identity): the companions' own public names (小陈, 小周) are shown on their
+  // profiles; every other persona name stays private, and the retired aliases never appear.
+  ...PERSONAS.filter((p) => p.id !== 'p-chen' && p.id !== 'p-zhou').map((p) => p.display_name),
+  '晨光同学',
+  '星河同学',
   ...PERSONAS.map((p) => p.bio),
 ];
 
