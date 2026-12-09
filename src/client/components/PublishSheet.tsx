@@ -6,7 +6,7 @@
 // Identity: the capabilities answer is applied only while the identity generation it was requested under
 // is current and it names the session's acting persona; the TabBar remounts this sheet (closing it) on
 // every identity, session or reset change, and closes it on navigation.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { useI18n } from '../i18n.ts';
 import { capture, isCurrent } from '../identity.ts';
@@ -36,15 +36,21 @@ export function PublishSheet({ session, onClose }: { session: SessionInfo; onClo
   }, [persona]);
 
   // Focus moves into the sheet; Tab and Shift+Tab stay inside it; Escape closes it.
-  useEffect(() => {
+  // VI-5: focus moves before the first paint (a layout effect), and Escape is handled for the whole document while
+  // the sheet is open, so a key pressed before focus arrives (or after a click outside the controls) still closes it.
+  const close = useRef(onClose);
+  close.current = onClose;
+  useLayoutEffect(() => {
     box.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      close.current(true);
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
   }, []);
   function onKeyDown(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose(true);
-      return;
-    }
     if (e.key !== 'Tab' || !box.current) return;
     const items = [...box.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)')];
     if (items.length === 0) return;

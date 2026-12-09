@@ -33,6 +33,22 @@ for (const lang of LANGS) {
       await noOverflow(page);
     });
 
+    test('publishing: Escape closes the dialog even when focus is not inside it, and focus returns to 发布', async ({ page, baseURL }) => {
+      await actAs(page, baseURL!, 'p-chen');
+      for (const w of [375, 1280]) {
+        await page.setViewportSize({ width: w, height: w < 768 ? 800 : 900 });
+        await page.goto(url(lang, 'community'));
+        await page.getByTestId('publish-open').click();
+        const sheet = page.locator('.publish-sheet');
+        await expect(sheet).toBeVisible();
+        await expect(page.getByTestId('publish-close')).toBeFocused(); // focus moved in on opening
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // focus leaves the dialog
+        await page.keyboard.press('Escape');
+        await expect(sheet).toHaveCount(0);
+        await expect(page.getByTestId('publish-open')).toBeFocused();
+      }
+    });
+
     test('我的: the verification card spans the desktop width with its rows in two columns; one column on mobile', async ({ page, baseURL }) => {
       await actAs(page, baseURL!, 'p-chen');
       await page.setViewportSize({ width: 1280, height: 900 });
