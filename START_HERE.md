@@ -1,5 +1,23 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — VI-3 ACCEPTED (ACC-VI-3) AND THE ASSET-TEST CORRECTION ACCEPTED (ACC-VI-3D-FIX-1, at `7aa7dc5`); ONE CONSOLIDATED PUSH AUTHORIZED; VI-4 T0 (PHOTOGRAPHY, AVATARS AND MEDIA) AUTHORIZED (AUTH-VI-4-T0, 2026-12-09, Beijing time).**
+
+- **ACC-VI-3:** accepted for the fictional classroom prototype.
+  - Preserved: `7e1ea38` (VI-3A runtime), `f09cb03` (VI-3A report), `2b483bb` (lifecycle correction), `91d0f18` (VI-3B), `1a4dc1f` (VI-3C), `50dc254` (VI-3D report and materials), `7aa7dc5` (asset-test amendment), `00e812c` (supplementary records).
+  - The Chinese mobile and English desktop visual composition is accepted. Every previously approved deviation stays approved.
+  - The wardrobe presentation is accepted **temporarily**; the six accessory artworks remain outstanding creative deliverables.
+  - **The owner received static previews, not playable motion files. Actual motion-playback review has NOT occurred** and is a mandatory VI-5 item (VI5-3-1…6, `08_ROADMAP_OPEN_ITEMS.md` §8.11).
+  - No further VI-3 application change is authorized.
+- **ACC-VI-3D-FIX-1** at `7aa7dc5`: exact normalized-path exemptions, the 18 artist hashes, the four brand-icon hashes, every unauthorized-asset prohibition, Windows and Linux normalization and the seven new tests are preserved. It is the only accepted-test amendment in VI-3 and authorizes no broad relaxation during VI-4.
+- **Evidence preserved:** Vitest 2659/2659; Playwright 922/922; focused 24/24, 440/440, 188/188; the runtime fidelity and lifecycle evidence; the original 2651/2652; every mutation result and correction; the fourteen hosted Windows failures; every unresolved concurrency finding. OD-VI-ASSETS stays closed. No general CI waiver or final-release approval.
+- **Consolidated push (authorized once):** the eight local commits plus this record, after verifying ancestry, a clean tree, the changed-file inventory, the asset hashes and the absence of private creative material. Normal hosted CI once; expected Vitest 2659, Playwright 922, audit 0. No rerun, dispatch, timeout, worker or database-policy change; no merge or deployment.
+- **AUTH-VI-4-T0:** a T0 for photography, avatars and media: an inventory of the actual files, mappings, placement, the media-authorization analysis, the allowlist and verification. No implementation, asset generation or asset publication.
+- **Still binding:** OD-VI-ASSETS closed; D-VI-3-1…9; the six wardrobe artworks outstanding; VI5-2D-1…5; VI5-2E-1…6; VI5-3-1…6; the fourteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** VI-4 implementation or asset publication; a further push; accepted-test edits; VI-4R and VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** the hosted CI result, the VI-4 T0, then AUTH-VI-4.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-3 PRELIMINARY ENGINEERING REVIEW AND INTEGRATED CHINESE MOBILE VISUAL REVIEW RECORDED; AUTH-VI-3D-FIX-1 IMPLEMENTED AND VERIFIED (`7aa7dc5`); FULL VITEST 2659/2659 (2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-3.**
 
 - **Preserved:** `7e1ea38`, `f09cb03`, `2b483bb`, `91d0f18`, `1a4dc1f`, `50dc254`. The remote checkpoint stays at `73944a1`.

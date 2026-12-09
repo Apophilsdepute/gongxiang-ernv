@@ -260,6 +260,14 @@ Deferred refinements, not authorized:
 - removing the temporary missing-artwork copy once the accessories are integrated;
 - rendering the equipped accessories after their artwork is approved.
 
+## 10. Formal acceptance (ACC-VI-3, ACC-VI-3D-FIX-1; 2026-12-09)
+
+VI-3 is accepted for the fictional classroom prototype at the commits listed in §1, `7aa7dc5` and `00e812c`. The Chinese mobile and English desktop composition is accepted; every approved deviation stays approved; the wardrobe is accepted temporarily and the six accessory artworks remain outstanding.
+
+**The owner reviewed static previews, not playable motion. Motion playback has not been reviewed.** It is mandatory in VI-5 (VI5-3-1…6): the Greeting and Celebrate endings, the split-foot Walk, animation frequency, small-screen rendering, reduced motion and physical-device performance.
+
+FIX-1 is accepted at `7aa7dc5` as the only accepted-test amendment of VI-3; it authorizes no broad relaxation of asset restrictions in VI-4.
+
 ## 7. Not done (not authorized)
 
 - No push, merge or deployment.
