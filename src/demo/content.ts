@@ -4,7 +4,8 @@
 // describes a real person or a real event. The text avoids the screening phrases (care, medical, payment and
 // contact-information rules), so nothing is held for review; the builder still checks every outcome.
 //
-// Times: `t` is the hour (0–40) after the start of the enrichment at which the action happens; the builder moves
+// Times: `t` is the hour (0–40) after the start of the enrichment at which the action happens (comments, likes and
+// the lines of a conversation follow in quarter-hour steps); the builder moves
 // the demo clock forward through the ordinary OPS clock (forward only) so the feed and the inbox read naturally.
 import type { AREA_CODES, ORDER_CATEGORIES } from '../domain/orders.ts';
 import type { AVAILABILITY_SLOTS, PROFILE_ACTIVITIES } from '../domain/companions.ts';

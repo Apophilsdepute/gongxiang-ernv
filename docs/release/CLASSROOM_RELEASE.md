@@ -93,6 +93,7 @@ node --env-file=.env.local src/presentation/cli.ts serve
 
 | Situation | Action |
 |---|---|
+| Build the accepted RW-B3 dataset WITHOUT the demonstration enrichment (AUTH-DEMO-POLISH candidate only) | `node src/presentation/cli.ts build-plain` |
 | Start the walkthrough from the beginning | Stop the server (Ctrl+C), run `npm run presentation:build` (about 2 s; it resets first, then rebuilds), then `npm run presentation:serve` |
 | Return to the plain fixture during class | 演示控制台 → 重置为初始测试数据, then type the word shown and 确认重置. The presentation banner stays. Rebuild as above to get the dataset back |
 | `serve` says the dataset is incomplete | Run `npm run presentation:build` again |

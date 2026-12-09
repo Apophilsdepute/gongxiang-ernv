@@ -126,7 +126,7 @@ Ubuntu 22.04/24.04, as a normal user with sudo.
 
 ## 3. On the day (12-17)
 
-1. **Build the world on the morning of the presentation.** The fresh requests are dated 1–7 days ahead.
+1. **Build the world on the morning of the presentation.** The fresh requests are dated 1–7 days ahead; the enrichment layer's 24 NPC requests are dated 3–24 days ahead (AUTH-DEMO-POLISH: 38 fictional NPC accounts, posts, comments, likes, conversations; `docs/release/DEMO_POLISH_REPORT.md`).
    ```bash
    cd ~/qzz-audience && npm run audience:build
    ```

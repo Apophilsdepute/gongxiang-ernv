@@ -42,6 +42,9 @@ import {
 import type { ScreenProps } from '../session.ts';
 import { beijingTime } from '../visit.ts';
 import { Mascot } from '../mascot/Mascot.tsx';
+
+/** AUTH-DEMO-POLISH: the wardrobe slot symbols (text glyphs, decorative; the item artwork is still being drawn). */
+const SLOT_GLYPH: Record<(typeof SLOTS)[number], string> = { head: '🧢', neck: '🧣', hand: '🌼', shell: '🐚' };
 import { Loading } from './Community.tsx';
 import { useOwnEnforcement } from './Enforcement.tsx';
 
@@ -489,8 +492,9 @@ function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
             const item = me.equipped[slot] ?? null;
             return (
               <li key={slot} class="rw-slot" data-testid="rw-slot" data-slot={slot} data-item={item ?? ''}>
-                <span class="rw-placeholder" aria-hidden="true">
-                  {t('rw.placeholderShort')}
+                {/* AUTH-DEMO-POLISH: a slot icon (a symbol, not item artwork; nothing is drawn on the character). */}
+                <span class={item ? 'rw-placeholder rw-slot-icon is-filled' : 'rw-placeholder rw-slot-icon'} aria-hidden="true">
+                  {SLOT_GLYPH[slot]}
                 </span>
                 <span class="rw-row-main">
                   <small class="muted">{t(rwKey('slot', slot))}</small>

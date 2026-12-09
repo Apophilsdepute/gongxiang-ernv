@@ -186,9 +186,9 @@ export async function enrichDemo(store: Store, config: Config, opts: { passcode:
     if (r.status !== 200 || typeof r.body.demo_time !== 'string') throw new EnrichError(`clock: HTTP ${r.status}`);
     return r.body.demo_time;
   };
-  const advanceHour = async () => {
-    const r = await call(opSid, 'POST', '/api/ops/clock', { advance: '1h' });
-    if (r.status !== 200) throw new EnrichError(`clock +1h: HTTP ${r.status} ${JSON.stringify(r.body)}`);
+  const advanceQuarter = async () => {
+    const r = await call(opSid, 'POST', '/api/ops/clock', { advance: '15m' });
+    if (r.status !== 200) throw new EnrichError(`clock +15m: HTTP ${r.status} ${JSON.stringify(r.body)}`);
   };
 
   freshApp();
@@ -200,10 +200,13 @@ export async function enrichDemo(store: Store, config: Config, opts: { passcode:
     return row.handle;
   };
 
-  // ---- The timeline: posts, comments, likes and conversations over simulated hours ----
+  // ---- The timeline: posts, comments, likes and conversations over simulated quarter-hours ----
+  // `t` in the content is in hours; the timeline runs in 15-minute slots (the OPS clock's smallest step).
+  const Q = 4;
+  const LAST = 41 * Q;
   type Ev = { t: number; order: number; run: () => Promise<void> };
   const events: Ev[] = [];
-  const add = (t: number, run: () => Promise<void>) => events.push({ t, order: events.length, run });
+  const add = (slot: number, run: () => Promise<void>) => events.push({ t: Math.min(LAST, slot), order: events.length, run });
   const postIds: string[] = [];
   let comments = 0;
   let likes = 0;
@@ -214,7 +217,7 @@ export async function enrichDemo(store: Store, config: Config, opts: { passcode:
   const everyone = [...Object.keys(PRINCIPALS), ...NPCS.map((x) => x.key)];
 
   POSTS.forEach((p, i) => {
-    add(p.t, async () => {
+    add(p.t * Q, async () => {
       const r = await act(p.by, 'POST', '/api/community/posts', { client_id: randomUUID(), body: p.body, media: p.media ? [p.media] : [] }, `post ${i}`);
       const post = r.post as Json;
       if (post.own_status !== 'visible') throw new EnrichError(`post ${i}: not published (${String(post.own_status)})`);
@@ -223,7 +226,7 @@ export async function enrichDemo(store: Store, config: Config, opts: { passcode:
     });
     const made: string[] = [];
     (p.comments ?? []).forEach((c, j) => {
-      add(Math.min(40, p.t + (c.lag ?? 1 + Math.floor(j / 2))), async () => {
+      add(p.t * Q + (c.lag === undefined ? 2 + 3 * j : c.lag * Q), async () => {
         const parent = c.reply === undefined ? null : made[c.reply];
         if (c.reply !== undefined && !parent) throw new EnrichError(`post ${i} comment ${j}: reply target missing`);
         const r = await act(c.by, 'POST', `/api/community/posts/${postIds[i]}/comments`, { client_id: randomUUID(), body: c.body, ...(parent ? { parent_id: parent } : {}) }, `post ${i} comment ${j}`);
@@ -236,48 +239,50 @@ export async function enrichDemo(store: Store, config: Config, opts: { passcode:
     const pool = everyone.filter((x) => x !== p.by);
     for (let k = 0; k < wanted && pool.length > 0; k++) {
       const who = pool.splice(rand(pool.length), 1)[0]!;
-      add(Math.min(40, p.t + 1 + rand(3)), async () => {
+      add(p.t * Q + 1 + rand(12), async () => {
         await act(who, 'POST', `/api/community/posts/${postIds[i]}/like`, {}, `post ${i} like`);
         likes++;
       });
     }
   });
 
+  // A conversation unfolds one line per quarter-hour: the request, then the acceptance with the first reply, …
   for (const cv of CONVERSATIONS) {
-    add(cv.t, async () => {
-      const [first, ...rest] = cv.lines;
-      if (!first || first[0] !== cv.from) throw new EnrichError('conversation: the first line must be the requester');
+    const [first, ...rest] = cv.lines;
+    if (!first || first[0] !== cv.from) throw new EnrichError('conversation: the first line must be the requester');
+    let thread = '';
+    add(cv.t * Q, async () => {
       const r = await act(cv.from, 'POST', '/api/messages/requests', { to: handleOf(cv.to), body: first[1], client_msg_id: randomUUID() }, `request ${cv.from}→${cv.to}`);
-      const thread = String(r.thread_id);
+      thread = String(r.thread_id);
       messages++;
       conversations++;
-      if (cv.pending) {
-        pending++;
-        return;
-      }
-      await act(cv.to, 'POST', `/api/messages/threads/${thread}/accept`, { expected_version: 1 }, `accept ${cv.to}`);
-      for (const [who, body] of rest) {
+      if (cv.pending) pending++;
+    });
+    if (cv.pending) continue;
+    rest.forEach(([who, body], k) =>
+      add(cv.t * Q + 1 + k, async () => {
+        if (k === 0) await act(cv.to, 'POST', `/api/messages/threads/${thread}/accept`, { expected_version: 1 }, `accept ${cv.to}`);
         await act(who, 'POST', `/api/messages/threads/${thread}/messages`, { client_msg_id: randomUUID(), body }, `message ${who}`);
         messages++;
-      }
-    });
+      }),
+    );
   }
 
   let follows = 0;
   FOLLOWS.forEach(([a, b], i) =>
-    add(i % 20, async () => {
+    add((i % 20) * Q, async () => {
       await act(a, 'POST', `/api/community/members/${handleOf(b)}/follow`, {}, `follow ${a}→${b}`);
       follows++;
     }),
   );
 
   events.sort((x, y) => x.t - y.t || x.order - y.order);
-  let hour = 0;
+  let slot = 0;
   for (const ev of events) {
-    while (hour < ev.t) {
-      await advanceHour();
-      hour++;
-      freshApp(); // a new simulated hour: the in-memory limiters start over
+    while (slot < ev.t) {
+      await advanceQuarter();
+      slot++;
+      freshApp(); // a new simulated quarter-hour: the in-memory limiters start over
       await opLogin();
     }
     await ev.run();

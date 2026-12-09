@@ -111,7 +111,7 @@ if (import.meta.main) {
     try {
       const s = await buildAudience(config!);
       console.log(`观众体验数据已生成 / Audience dataset built: ${config!.dataDir}`);
-      console.log(JSON.stringify(s.audience, null, 2));
+      console.log(JSON.stringify({ enrichment: s.enrichment, audience: s.audience }, null, 2));
       console.log('报名入口仍关闭 / Admission is CLOSED. Open it with: npm run audience:admission -- open');
     } catch (e) {
       fail(e);

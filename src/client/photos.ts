@@ -36,7 +36,20 @@ export const portraitOf = (name: string | null | undefined): string | undefined 
 /** Inline style for an initial avatar that carries a portrait (the initial stays in the DOM, hidden by CSS). */
 export const portraitStyle = (name: string | null | undefined) => {
   const url = portraitOf(name);
-  return url ? { backgroundImage: `url("${url}")` } : undefined;
+  return url ? { backgroundImage: `url("${url}")` } : initialTint(name);
+};
+
+/**
+ * AUTH-DEMO-POLISH: an initial avatar (no portrait) gets a soft tint that is stable for the name, so a populated
+ * community is easier to tell apart. Colour only: no face, no photograph. Dark text on a light tint (contrast > 7:1).
+ */
+const TINT_HUES = [150, 200, 28, 265, 340, 95, 185, 48] as const;
+export const initialTint = (name: string | null | undefined) => {
+  if (!name) return undefined;
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  const hue = TINT_HUES[h % TINT_HUES.length]!;
+  return { backgroundColor: `hsl(${hue} 52% 90%)`, color: `hsl(${hue} 48% 24%)` };
 };
 /** The avatar class with the portrait modifier when a portrait exists. */
 export const withPortrait = (cls: string, name: string | null | undefined) => (portraitOf(name) ? `${cls} has-portrait` : cls);

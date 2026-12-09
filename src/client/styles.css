@@ -401,9 +401,12 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--brand); }
 .field input[type='date'] { min-height: var(--tap); padding: 8px 12px; border: 1px solid var(--control-line); border-radius: var(--radius-control); background: var(--card); color: var(--text); font: inherit; }
 .district-map { margin: 0; }
 .district-map svg { width: 100%; height: auto; display: block; }
-.district rect { fill: var(--qzz-mist); stroke: var(--control-line); stroke-width: 1.5; }
+.district rect, .district path { fill: var(--card); stroke: var(--control-line); stroke-width: 1.5; stroke-linejoin: round; }
 .district { cursor: pointer; outline: none; }
-.district:focus-visible rect, .district.selected rect { fill: var(--brand-soft); stroke: var(--brand); stroke-width: 3; }
+.district:focus-visible rect, .district.selected rect, .district:focus-visible path, .district.selected path { fill: var(--brand-soft); stroke: var(--brand); stroke-width: 3; }
+.district:hover path { fill: var(--brand-soft); }
+.map-north path { fill: var(--muted); }
+.map-north text { font-size: 12px; fill: var(--muted); text-anchor: middle; }
 .district-label { font-size: 15px; fill: var(--text); text-anchor: middle; }
 .bubble { fill: var(--brand); }
 .bubble.empty { fill: var(--muted); }
@@ -519,6 +522,9 @@ a.seg-item { text-align: center; text-decoration: none; color: inherit; }
 .rw-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .rw-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--card); min-width: 0; }
 .rw-placeholder { width: 40px; height: 40px; min-width: 40px; border-radius: 50%; border: 1px dashed var(--muted); color: var(--muted); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+/* AUTH-DEMO-POLISH: slot symbols; an occupied slot is solid, an empty one stays dashed and faded. */
+.rw-slot-icon { width: 48px; height: 48px; min-width: 48px; font-size: 24px; line-height: 1; opacity: 0.55; }
+.rw-slot-icon.is-filled { border: 2px solid var(--brand); background: var(--qzz-mist); opacity: 1; }
 .rw-sync { align-items: center; flex-wrap: wrap; }
 .rw-tabs { margin-bottom: 0; }
 .rw-tabs > .seg-item { flex: 1 1 auto; overflow-wrap: normal; word-break: keep-all; }
@@ -1433,6 +1439,9 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
   .split-pane { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--gap); align-items: start; }
   .split-list, .split-detail { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
   .split-list { position: sticky; top: calc(var(--banner-h) + var(--space-3)); max-height: calc(100dvh - var(--banner-h) - 2 * var(--space-3)); overflow-y: auto; }
+  /* AUTH-DEMO-POLISH: the chip row's negative side margins (its focus-ring room) overflowed the scrollable list column by 4 px and
+     produced a horizontal scrollbar; inside the list column the row keeps its padding and drops the negative margins. */
+  .split-list .chip-row { margin-left: 0; margin-right: 0; }
   .split-hint { padding: var(--space-5, 32px); border: 1px dashed var(--line); border-radius: var(--radius-card, 16px); text-align: center; }
 
   /* 我的: an organised two-column dashboard; the header, rewards entry and warnings span the width. */
