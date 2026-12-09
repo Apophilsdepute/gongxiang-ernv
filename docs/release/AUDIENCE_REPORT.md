@@ -107,7 +107,7 @@ Message requests to characters are stored and never answered.
   - Fix: a fixed neutral internal label, plus validation of the stored profile inside the creating transaction (roll back on failure), plus a 400-profile test.
 
 ### 3.1 Full Playwright regression
-PLAYWRIGHT_RESULT
+**970 passed, 0 failed, 20 skipped by design** (22.6 min, one full run): the accepted 954 passed + 20 intentional skips unchanged, plus the 16 new audience tests. Local Chromium 1243 via `PW_CHROMIUM_PATH` (the same substitution as earlier local runs; not the pinned hosted build).
 
 ### 3.2 Load test (`scripts/audience-load.mjs`, `audience/load-test-60x10min.txt`)
 

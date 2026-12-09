@@ -1,5 +1,14 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — AUTH-AUDIENCE-MVP IMPLEMENTED AND VERIFIED LOCALLY (2026-12-09, Beijing time); COMMITTED LOCALLY ON `claude/funny-mendel-seigo3` (from exactly `1b98db6`), NOT PUSHED, NOT DEPLOYED; HOSTING RECOMMENDATION PRESENTED FOR OWNER APPROVAL.**
+
+- A separate multiplayer audience instance: server-generated temporary fictional visitor accounts (student, family, older adult); no operator or moderator routes; event code, owner admission CLI, global cap; no schema change. Report `docs/release/AUDIENCE_REPORT.md`; runbook `docs/release/AUDIENCE_RUNBOOK.md`.
+- Evidence (local): Vitest 2692/2692 (2668 accepted + 24 new); Playwright 970 passed, 20 skipped (954 accepted + 16 new); load test 60 visitors from one IP for 10 min, 0 × 5xx.
+- The presenter release `1b98db6`, `C:\qzz-classroom` and the presenter dataset are untouched.
+- NOT authorized: push, purchase, deployment, public exposure (owner decision on hosting first). Every earlier finding stays binding.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — AUTH-CLASSROOM-RELEASE-FINAL-PUSH (2026-12-09, Beijing time): THE RELEASE-GUIDE CORRECTION ACCEPTED; A SECOND CONSOLIDATED PUSH AUTHORIZED, WITH ONE NORMAL HOSTED CI RUN.**
 
 - **Preserved:** the failure of `48336386260` (the hygiene failure and all three Windows timeouts). The sixteenth hosted Windows failure is recorded; its cause is not resolved.
