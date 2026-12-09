@@ -11,6 +11,7 @@ import type { ScreenProps } from '../session.ts';
 import { beijingTime } from '../visit.ts';
 import { levelName } from '../rewards.ts';
 import { Icon } from '../components/Icon.tsx';
+import { Mascot } from '../mascot/Mascot.tsx';
 
 export const modeOf = (session: ScreenProps['session']) => (session.actingPersonaId ? ('member' as const) : ('guest' as const));
 
@@ -139,18 +140,22 @@ export function Community({ session }: ScreenProps) {
       {/* VI-2A: the community hero carries the official slogan 两代一带 (in both languages), its approved English
           rendering in English, and the unchanged simulation label. */}
       <section class="community-hero" data-testid="community-hero">
-        <p class="hero-slogan" lang="zh-CN">
-          {translate('zh-CN', 'vi2a.hero.slogan')}
-        </p>
-        {locale === 'en' && (
-          <p class="hero-slogan-sub" data-testid="hero-slogan-en">
-            {t('vi2a.hero.slogan')}
+        <div class="hero-text">
+          <p class="hero-slogan" lang="zh-CN">
+            {translate('zh-CN', 'vi2a.hero.slogan')}
           </p>
-        )}
-        <p class="hero-welcome">{t('vi2a.hero.welcome')}</p>
-        <p class="sim-badge" data-testid="community-label">
-          {t('m9.label')}
-        </p>
+          {locale === 'en' && (
+            <p class="hero-slogan-sub" data-testid="hero-slogan-en">
+              {t('vi2a.hero.slogan')}
+            </p>
+          )}
+          <p class="hero-welcome">{t('vi2a.hero.welcome')}</p>
+          <p class="sim-badge" data-testid="community-label">
+            {t('m9.label')}
+          </p>
+        </div>
+        {/* VI-3B (VI_3_T0.md §5): the decorative mascot beside the slogan, Idle (static under reduced motion). */}
+        <Mascot animation="idle" size={96} class="hero-mascot" />
       </section>
       <div class="feed-tabs">
         <button type="button" aria-pressed={filter === 'all'} class={filter === 'all' ? 'feed-tab active' : 'feed-tab'} data-testid="feed-all" onClick={() => setFilter('all')}>

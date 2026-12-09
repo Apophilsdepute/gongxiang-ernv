@@ -9,6 +9,7 @@
 // eligibility while the screen is open loses the data at once.
 import { useEffect, useState } from 'preact/hooks';
 import { DistrictMap } from '../components/DistrictMap.tsx';
+import { Mascot } from '../mascot/Mascot.tsx';
 import {
   AREA_CODES,
   cardsOfBucket,
@@ -301,7 +302,8 @@ function OrderResults({
           <h2>{t('disc.count', { n: result.total })}</h2>
           {result.items.length === 0 ? (
             <div class="disc-empty">
-              <Icon name="compass" size={28} />
+              {/* VI-3B: Think on the discovery no-results state (decorative; the text carries the message). */}
+              <Mascot animation="think" size={88} class="empty-mascot" />
               <p class="muted" data-testid="listing-empty">{t('disc.empty')}</p>
               {onClear && (
                 <button type="button" class="btn secondary compact" onClick={onClear} data-testid="empty-clear">

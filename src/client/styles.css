@@ -524,6 +524,7 @@ a.seg-item { text-align: center; text-decoration: none; color: inherit; }
 .rw-tabs > .seg-item { flex: 1 1 auto; overflow-wrap: normal; word-break: keep-all; }
 .rw-level-badge { margin-left: 6px; font-size: 12px; vertical-align: middle; }
 
+
 /* VI-2A (AUTH-VI-2A; docs/engineering/VI_2A_T0.md): navigation and community. */
 /* The docked footer: the operator strip and the tab bar together, in normal flow after the content, so at
    the end of a page nothing is covered; while scrolling it stays at the bottom like the accepted tab bar. */
@@ -647,6 +648,10 @@ a.sheet-option:hover { background: var(--qzz-mist); }
 .hero-slogan-sub { font-size: var(--fs-secondary); font-weight: 600; color: var(--brand-dark); }
 .hero-welcome { margin-top: var(--space-1) !important; color: var(--text); font-size: var(--fs-secondary); }
 .community-hero .sim-badge { margin: var(--space-3) 0 0 !important; }
+/* VI-3B: the decorative mascot beside the slogan; the text keeps its column and wraps first. */
+.community-hero { display: flex; align-items: center; gap: var(--space-3); }
+.hero-text { flex: 1 1 auto; min-width: 0; }
+.hero-mascot { flex: 0 0 auto; width: 96px; }
 
 /* 全部 / 关注 as underline tabs, with the compact member actions alongside. */
 .feed-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); border-bottom: 1px solid var(--line); }
@@ -908,6 +913,7 @@ a.sheet-option:hover { background: var(--qzz-mist); }
 .disc-empty > .icon, .empty-icon { color: var(--accent); }
 .empty-icon { display: inline-flex; }
 .disc-empty p { margin: 0; }
+.empty-mascot { width: 88px; }
 
 /* Loading placeholders (D-VI-2B-3): neutral blocks, no text, no price, no link; a gentle static tint. */
 .skeleton-group { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-2) 0 var(--gap); }
@@ -1192,6 +1198,7 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
 .vi2e-rewards-text strong { font-size: var(--fs-section); color: var(--qzz-ink); }
 .vi2e-rewards-text small { font-size: var(--fs-secondary); color: var(--qzz-warningInk); }
 .vi2e-rewards .chevron { color: var(--qzz-warningInk); }
+.vi2e-rewards-slot .mascot { width: 56px; }
 
 /* Groups: a section title, then a tile grid (companionship) or icon rows (everything else). */
 .card .vi2e-section-title { margin: 0 0 var(--space-3); font-size: var(--fs-section); }

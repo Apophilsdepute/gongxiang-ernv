@@ -201,7 +201,7 @@ function Profile({ refreshSession }: ScreenProps) {
       />
       {/* D-VI-2E-5: the restriction banner directly below the identity header, above every shortcut. */}
       <RestrictionBanner data={enforcement} />
-      <RewardsCard title={t('rw.title')} hint={t('rw.entryHint')} />
+      <RewardsCard title={t('rw.title')} hint={t('rw.entryHint')} mascot={me.status === 'active' && enforcement?.status === 'active'} />
       <Section title={t('vi2e.group.care')} testId="m05-entries" variant="grid">
         {/* M03: shown only when a served recipient has can_act; the order APIs re-check authority. */}
         {canAct && <ShortcutTile href="#/orders" testId="entry-orders" icon="list" title={t('me.entry.orders')} hint={t('me.entry.ordersHint')} />}

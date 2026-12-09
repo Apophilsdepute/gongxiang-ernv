@@ -10,6 +10,7 @@ import { type Favorite, m10ErrorKey, errOf, useM10, write } from '../m10.ts';
 import type { ScreenProps } from '../session.ts';
 import { hrefFor } from '../router.ts';
 import { Icon } from '../components/Icon.tsx';
+import { Mascot } from '../mascot/Mascot.tsx';
 import { Loading } from './Community.tsx';
 import { AliasAvatar } from './discoverViews.tsx';
 
@@ -70,9 +71,8 @@ function ScopeList({ scope }: { scope: Scope }) {
       <h2>{scope.label}</h2>
       {items.length === 0 && (
         <div class="disc-empty">
-          <span class="empty-icon" aria-hidden="true">
-            <Icon name="heart" size={28} />
-          </span>
+          {/* VI-3B: Think on the empty favourites state (decorative; the text carries the message). */}
+          <Mascot animation="think" size={88} class="empty-mascot" />
           <p class="muted" data-testid="fav-empty">
             {t('m10.fav.empty')}
           </p>

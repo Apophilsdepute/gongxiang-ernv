@@ -3,6 +3,7 @@
 // passes values that came from the server, and every link points at an existing route.
 import type { ComponentChildren } from 'preact';
 import { Icon, type IconName } from '../components/Icon.tsx';
+import { Mascot } from '../mascot/Mascot.tsx';
 
 /**
  * The identity header (D-VI-2E-1, D-VI-2E-2): a temporary first-character avatar of the authorized display
@@ -71,15 +72,16 @@ export function MenuRow({ href, testId, icon, title, hint }: { href: string; tes
 }
 
 /**
- * The rewards entry (D-VI-2E-4, option A): a static card with no figures and no request of its own. The
- * decorative slot is where the VI-3 mascot will go; until then it holds only a line icon.
+ * The rewards entry (D-VI-2E-4, option A): a static card with no figures and no request of its own.
+ * VI-3B (D-VI-3-8): the decorative slot holds the static relaxed mascot (no loop) when the caller has confirmed an
+ * active, unrestricted account; otherwise (restricted, or not yet known) it keeps the line icon.
  */
-export function RewardsCard({ title, hint }: { title: string; hint: string }) {
+export function RewardsCard({ title, hint, mascot = false }: { title: string; hint: string; mascot?: boolean }) {
   return (
     <div class="card vi2e-rewards" data-testid="rw-entries">
       <a class="vi2e-rewards-link" href="#/rewards" data-testid="entry-rewards">
-        <span class="vi2e-rewards-slot" aria-hidden="true" data-testid="vi2e-mascot-slot">
-          <Icon name="gift" size={32} />
+        <span class="vi2e-rewards-slot" aria-hidden="true" data-testid="vi2e-mascot-slot" data-mascot={String(mascot)}>
+          {mascot ? <Mascot animation="static" size={56} /> : <Icon name="gift" size={32} />}
         </span>
         <span class="vi2e-rewards-text">
           <strong>{title}</strong>
