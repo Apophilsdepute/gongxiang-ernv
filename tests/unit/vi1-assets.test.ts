@@ -1,9 +1,13 @@
 // VI-1: the committed brand assets are byte-identical to the approved runtime derivatives in the
-// owner's private handoff manifest, and no private or VI-3 material is present under src/.
+// owner's private handoff manifest, and no private or unauthorized material is present under src/.
+// AUTH-VI-3D-FIX-1: the only material VI-3A authorized under src/ is exempt by exact path (the 18 approved
+// mascot images, each while its bytes match its verified SHA-256, the two runtime source files and their two
+// parent directories); every other VI-1 prohibition is unchanged (tests/support/source-assets.ts).
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { digestUnder, forbiddenSourcePaths } from '../support/source-assets.ts';
 
 const srcDir = join(import.meta.dirname, '../../src');
 const brandDir = join(srcDir, 'client/assets/brand');
@@ -26,15 +30,9 @@ describe('VI-1 brand assets', () => {
     expect(digest).toBe(sha);
   });
 
-  it('has no mascot, PSD, lockup, studio or archive material under src/', () => {
+  it('has no PSD, lockup, studio, archive or unauthorized mascot material under src/ (only the exact VI-3A runtime inventory)', () => {
     const files = readdirSync(srcDir, { recursive: true, encoding: 'utf8' });
-    const forbidden = files.filter(
-      (f) =>
-        /\.(psd|webp|zip|gif|mp4|webm|lottie)$/i.test(f) ||
-        /mascot|lockup|wordmark|brand[-_ ]?lab|studio|app-icon-approved/i.test(f) ||
-        (/\.html$/i.test(f) && f.replace(/\\/g, '/') !== 'client/index.html'),
-    );
-    expect(forbidden).toEqual([]);
+    expect(forbiddenSourcePaths(files, digestUnder(srcDir))).toEqual([]);
   });
 
   it('references the icons only from index.html, as local relative paths', () => {
