@@ -1,5 +1,47 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — AUTH-VI-3-PORTABILITY-FIX-1 IMPLEMENTED AND VERIFIED LOCALLY (`cf4583b`); VI-4 PRELIMINARY T0 REVIEW RECORDED; THE DEDICATED PHOTO BANK `qingzhuzhu_photo_bank_v1.zip` INVENTORIED READ-ONLY (53/53 FILES MATCH THEIR MANIFEST); STOPPED FOR AUTH-VI-4 (2026-12-09, Beijing time).**
+
+- **Baseline:**
+  - remote `de36743`;
+  - local `f1fea9f` (the VI-4 T0; the earlier `f1fd0f1` reference was a reporting error, and no such commit exists) and `7e1525f` (the CI record).
+  - CI `48259157413` is preserved as recorded. The fifteenth hosted Windows failure is **a deterministic test-portability defect, distinct from the earlier timing and concurrency findings**. Every earlier unresolved finding stays open.
+- **PORTABILITY-FIX-1** (`cf4583b`, `tests/unit/vi3-assets.test.ts` only):
+  - The `path.relative()` output is normalized to forward slashes before the existing assertions. An inline assertion shows that the Windows forms normalize to exactly the expected values.
+  - Every expected path, hash and prohibition is unchanged.
+  - Focused asset tests 24/24; typecheck, build and audit 0. No full regression (not required).
+  - The Windows run itself awaits the next authorized push.
+- **Owner decisions (`VI_4_T0.md` §10.3):**
+  - D1: prefer the dedicated fictional AI-generated bank, verified first.
+  - D2: selection deferred.
+  - D3: initials and image-free fallbacks where approved assets are missing.
+  - **D4 approved:** no public mapping between community identities and companion aliases; booking-thread calendar avatars kept.
+  - **D5 approved:** circular avatar masking, cropped in the presentation layer, with the source bytes preserved.
+  - D6: all ten catalogue illustrations kept; no static bypass of media authorization.
+  - D7: exact-path and hash amendments acceptable in principle; **no further accepted-test amendment authorized.**
+  - The 28 design-reference images are an older collection: not interchangeable with the bank and not to be published.
+- **Photo bank (`VI_4_T0.md` §11):**
+  - SHA-256 `6bf9b3a9…0ba8`; extracted privately, outside the repository; nothing copied in.
+  - 53/53 files match their hash, size and dimensions; none carries metadata. The manifest records AI-generated fictional crops from four composite generations. It contains no generation terms and does not formally close OD-M9-42.
+  - **Catalogue:** P01–P05 are semantically equivalent candidates for 5 identified items. The lake and cooking images are low-resolution, and the cooking image does not match "two dishes". 3 items have no candidate.
+  - **Every catalogue item stays SVG in VI-4:** a swap needs a backend media-authorization change and two accepted-test amendments, neither authorized.
+  - **Proposed minimal set:** 5 activity illustrations (chat, mahjong, park walk, smartphone, reading; errand image-free); no persona avatars. The affected assertions are `vi1-assets` and `vi3d-fix1-assets` items 1–2.
+  - Questions for AUTH-VI-4: §11.8.
+- **Local, not pushed:** `f1fea9f`, `7e1525f`, `cf4583b` and this record.
+- **Still binding:**
+  - OD-VI-ASSETS closed (the artist permission is unchanged; photography provenance is separate); OD-M9-42 open;
+  - D-VI-3-1…9; the six wardrobe artworks outstanding; VI5-2D-1…5, VI5-2E-1…6, VI5-3-1…6;
+  - the fifteen hosted Windows failures and every unresolved concurrency finding;
+  - FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:**
+  - asset publication; VI-4 implementation; further accepted-test amendments;
+  - backend, store, database, consent, privacy, media-authorization or moderation changes; dependency or CI changes;
+  - artwork generation or photography sourcing;
+  - a push; VI-4R and VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** AUTH-VI-4 (owner), with the answers to §11.8.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — CONSOLIDATED ACC-VI-3 PUSH DONE (`73944a1..de36743`); HOSTED CI `48259157413` FAILED IN WINDOWS-UNIT ONLY (THE FIFTEENTH HOSTED WINDOWS FAILURE: A DETERMINISTIC PATH-SEPARATOR DEFECT IN THE ACCEPTED VI-3A ASSET TEST); VI-4 T0 PRESENTED (`docs/engineering/VI_4_T0.md`); STOPPED FOR AUTH-VI-4 (2026-12-09, Beijing time).**
 
 - **Push (the one authorized):** `7e1ea38`, `f09cb03`, `2b483bb`, `91d0f18`, `1a4dc1f`, `50dc254`, `7aa7dc5`, `00e812c`, `de36743`, after checking ancestry, a clean tree, the changed-file inventory, the 18 asset hashes and the absence of PSDs, studio HTML, handoff archives or other private creative files.
