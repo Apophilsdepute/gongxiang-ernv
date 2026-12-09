@@ -1,0 +1,58 @@
+{
+ "idle": {
+  "frames": 97,
+  "maxDifferingPixelsInAFrame": 27,
+  "framesWithAnyDifference": 94,
+  "maxChannelDiff": 2,
+  "allDifferencesOnEdges": false
+ },
+ "blink": {
+  "frames": 61,
+  "maxDifferingPixelsInAFrame": 0,
+  "framesWithAnyDifference": 0,
+  "maxChannelDiff": 0,
+  "allDifferencesOnEdges": true
+ },
+ "greeting": {
+  "frames": 57,
+  "maxDifferingPixelsInAFrame": 87,
+  "framesWithAnyDifference": 55,
+  "maxChannelDiff": 25,
+  "allDifferencesOnEdges": false
+ },
+ "celebrate": {
+  "frames": 53,
+  "maxDifferingPixelsInAFrame": 1155,
+  "framesWithAnyDifference": 53,
+  "maxChannelDiff": 13,
+  "allDifferencesOnEdges": false
+ },
+ "speaking": {
+  "frames": 49,
+  "maxDifferingPixelsInAFrame": 25,
+  "framesWithAnyDifference": 46,
+  "maxChannelDiff": 9,
+  "allDifferencesOnEdges": false
+ },
+ "laugh": {
+  "frames": 53,
+  "maxDifferingPixelsInAFrame": 81,
+  "framesWithAnyDifference": 50,
+  "maxChannelDiff": 7,
+  "allDifferencesOnEdges": false
+ },
+ "walk": {
+  "frames": 29,
+  "maxDifferingPixelsInAFrame": 74,
+  "framesWithAnyDifference": 26,
+  "maxChannelDiff": 64,
+  "allDifferencesOnEdges": false
+ },
+ "think": {
+  "frames": 73,
+  "maxDifferingPixelsInAFrame": 82,
+  "framesWithAnyDifference": 71,
+  "maxChannelDiff": 127,
+  "allDifferencesOnEdges": false
+ }
+}

@@ -1,5 +1,24 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — HOSTED CI `48241046093` (PUSH `5e3efc6..73944a1`, FIX-1) PASSED; VI-3A MASCOT RUNTIME IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-3A, 2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-3A-VISUAL.**
+
+- **Hosted CI `48241046093`** (push, head `73944a1`, attempt 1): **success.**
+  - linux: audit 0; Vitest 2642/2642 (139.33 s); Playwright **846/846** (826 + 20 FIX-1), 17.8 min.
+  - windows-unit: Vitest 2642/2642 (697.42 s). windows-e2e-smoke: skipped on push.
+  - No rerun or dispatch. It resolves none of the fourteen hosted Windows failures or the concurrency findings.
+- **VI-3A** (implementation `7e1ea38`; report `docs/engineering/VI_3A_REPORT.md`; review materials `docs/engineering/vi3a-review/`):
+  - `rig.ts`: a line-by-line port of Mascot Studio v0.3, composed with DOMMatrix as in the studio; drawn bit-identical to the studio at 600 × 617 (9 presets × 48 phases);
+  - `Mascot.tsx`: decorative Canvas 2D component; static originals while loading, under reduced motion, on error and after `once`; one loop, stopped when hidden, offscreen or unmounted; DPR capped at 2; one animated mascot per screen;
+  - the 18 artist WebPs, byte-identical (hashes tested); `NOTICE.md` lists them under the existing notice;
+  - a private review harness under `tests/` (no application route or control); not placed in any screen.
+  - Evidence: typecheck, build, audit 0; unit 10/10; e2e 24/24 twice; 2 mutation checks detected. Failed runs and their corrections are kept (report §3.1).
+- **For owner decision (ACC-VI-3A-VISUAL):** D-VI-3A-1…4 and observations O-1…O-5 (report §7), including the 12-unit padding that keeps Greeting unclipped and the `once` ending.
+- **Still binding:** OD-VI-ASSETS closed; D-VI-3-1…9; VI5-2D-1…5; VI5-2E-1…6; the fourteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a push of VI-3A; VI-3B placements; VI-3C; wardrobe artwork; VI-4, VI-4R and VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-3A-VISUAL (a separate owner decision).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — AUTH-VI-2E-FIX-1 (HEADER BADGE) IMPLEMENTED AND VERIFIED; ACC-VI-3-T0 (D-VI-3-1…9 APPROVED); AUTH-VI-3A (MASCOT RUNTIME ONLY) GRANTED (2026-12-09, Beijing time).**
 
 - **AUTH-VI-2E-FIX-1:** one scoped rule in `styles.css` (`.vi2e-head .badge { white-space: normal; max-width: 100%; }`) and the new `tests/e2e/vi2e-fix1-badge.spec.ts` (20 tests).

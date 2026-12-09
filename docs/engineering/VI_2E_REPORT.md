@@ -321,3 +321,12 @@ The status badge may now wrap inside the header text column, which is a flex ite
 - No local full-suite run; the consolidated push's hosted CI runs it.
 
 **Screenshots:** `docs/engineering/vi2e-screenshots/fix1/`, restricted 小周 rendered with DejaVu Sans before and after the correction, at zh 375, en 375 and en 1280 px. Before: en 375 page width 400, with the badge cut off at the right edge. After: 375, with the status on two lines inside the header.
+
+### 11.4 Hosted CI for the consolidated push
+
+Run `48241046093` (push, head `73944a1`, attempt 1): **success**.
+- linux: audit 0; Vitest 2642/2642 (148 files, 139.33 s); Playwright 846/846 (826 + the 20 FIX-1 tests), 17.8 min. The accepted `m10.spec.ts:252` and `vi2e-me.spec.ts:99` passed.
+- windows-unit: Vitest 2642/2642 (148 files, 697.42 s).
+- windows-e2e-smoke: skipped on push.
+
+No rerun or dispatch. This resolves none of the fourteen hosted Windows failures.
