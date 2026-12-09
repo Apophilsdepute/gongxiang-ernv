@@ -80,8 +80,24 @@ Then follow `CLASSROOM_RELEASE.md` §3–§4 inside that folder. Use a different
 
 ## 8. Test results
 
-(filled in below)
+Focused, during the work:
+
+- Vitest `audience` + `audience-interactions` 24/24; `demo-enrichment` + `rw-b3-presentation` 24/24.
+- Playwright `rw`, `vi3c-rewards`, `vi2c-messaging`, `vi4r-responsive`: 114 passed, 14 skipped by design.
+- Playwright `m04`, `vi2b-discovery`, `vi4-photos`, `vi4r-responsive`, `vi5-polish`, `vi2c-messaging`, `m09`: 224 passed, 20 skipped by design.
+- New `demo-polish.spec.ts`: 14 passed, 2 skipped (single-project checks).
+- Mutation check: removing the messaging split-list rule makes the scrollbar test fail (384 > 380, 2 failures); the rule was restored.
+
+Consolidated regression (one run on the final code, after a container restart interrupted the first attempt):
+
+- typecheck OK; production build OK; `npm audit --omit=dev` 0 vulnerabilities;
+- Vitest **2696/2696** (156 files; 2692 accepted + 4 new);
+- Playwright **984 passed, 22 skipped by design** (1006; 970 accepted + 14 new), 22.5 min.
+
+No accepted test was edited. Physical-device, projector and Beijing-network checks are not claimed.
 
 ## 9. Candidate and packages
 
-(filled in below)
+- Branch `claude/funny-mendel-seigo3`, local only (not pushed). Application code as of `2660561`; the packages are built from the documentation commit that adds this section, and their SHA-256 values are recorded in the next commit and in `CLAUDE.md`.
+- Packages (in `release-packages/`, not committed): `qzz-classroom-polish-<sha>.zip` (presenter) and `qzz-audience-polish-<sha>.zip` (audience), each with `RELEASE.txt` and production dependencies; no data folder and no secrets.
+- Fallbacks unchanged: presenter release `1b98db6`, its archive `qzz-classroom-6d6157b.zip` lineage, and `C:\qzz-classroom`.
