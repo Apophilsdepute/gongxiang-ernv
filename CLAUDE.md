@@ -1,5 +1,25 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — VI-4R ACCEPTED (ACC-VI-4R, 2026-12-09, Beijing time); ONE CONSOLIDATED PUSH AUTHORIZED; VI-5 FINAL POLISH AND CONSOLIDATED QA AUTHORIZED FOR IMPLEMENTATION (AUTH-VI-5; no separate T0).**
+
+- **ACC-VI-4R:** accepted for the classroom prototype.
+  - Preserved: the local commits `6ff668f`, `02619ef` and `cb3a8d1`.
+  - **D-VI-4R-1 ratified:** the two bounded responsive adaptations of the accepted tests (`vi2a-community.spec.ts` operator strip; `vi2b-chip-focus.spec.ts` at 375 px). The mobile assertions and the equivalent desktop coverage are preserved.
+- **Evidence preserved:**
+  - Hosted CI `48280300338` (independently verified by the owner): Linux and Windows Vitest 2664/2664; Linux Playwright 934/934; audit 0.
+  - VI-4R local: Playwright 948 passed, 0 failed, 14 intentionally skipped; the five earlier desktop failures and their corrections.
+- **Consolidated push (authorized once):** the accepted VI-4R work and the acceptance records. Normal hosted CI once; no automatic rerun.
+- **AUTH-VI-5:** final polish and consolidated QA, implemented directly:
+  - usability at every width; keyboard focus; scrolling, fixed navigation, dialogs and the composer; zh/en wrapping; readability for elderly users; disabled-button explanations; consistent spacing, icons and photographs; obsolete milestone references removed from user-facing text; natural fictional dialogue where safe; mascot motion and reduced motion; a complete presentation walkthrough;
+  - micro-interactions: only useful, low-risk refinements;
+  - consent, emergency, payment, restriction and moderation language kept precise; no fixture migration for copy; the wardrobe artwork and higher-resolution avatars are optional, with honest placeholders.
+  - Deliverables: one consolidated full regression; a physical-device checklist for the owner (physical-device verification is not claimed); a release-readiness report.
+- **Still binding:** the fifteen hosted Windows failures and every unresolved concurrency finding; OD-M9-42; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** new features, speculative architecture or refactoring; a push of VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** the hosted CI result, VI-5, then one consolidated ACC-VI-5 and the classroom deployment authorization.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — CONSOLIDATED ACC-VI-4 PUSH DONE (`de36743..ed2ecff`); HOSTED CI `48280300338` PASSED (THE FIRST CLEAN FULL 934/934); VI-4R RESPONSIVE DESKTOP AND TABLET INTEGRATION IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-4R, 2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-4R.**
 
 - **Hosted CI `48280300338`** (push, head `ed2ecff`, attempt 1): **success.**

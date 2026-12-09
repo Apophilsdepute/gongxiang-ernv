@@ -63,3 +63,14 @@ AUTH-VI-4R (2026-12-09, Beijing time). Implemented directly, without a separate 
 - **Keyboard order:** the sidebar follows the content in DOM order (banner, title bar, content, then navigation), as the tab bar did on mobile. Moving it first would change the accepted reading order. It is kept and recorded.
 - **Recorded for final polish:** the frozen-fixture dialogue; the low-resolution avatar sources; the six wardrobe artworks; the motion-playback review (VI5-3-1…6).
 - **Not done:** no push, merge or deployment.
+
+## 6. ACC-VI-4R (owner, 2026-12-09)
+
+- **Accepted** for the classroom prototype. Preserved: `6ff668f`, `02619ef`, `cb3a8d1`.
+- **D-VI-4R-1 ratified:** the two bounded responsive-test adaptations. The mobile assertions and the equivalent desktop coverage are preserved.
+- **Evidence preserved:**
+  - Hosted CI `48280300338`: Vitest 2664/2664 on Linux and Windows; Playwright 934/934; audit 0.
+  - VI-4R local: Playwright 948 passed, 0 failed, 14 skipped by design.
+  - The five earlier desktop failures and their corrections.
+- **Push:** one consolidated push authorized, with normal hosted CI once and no automatic rerun.
+- **Next:** AUTH-VI-5 (final polish and consolidated QA).
