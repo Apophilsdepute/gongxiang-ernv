@@ -1,5 +1,35 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — VI-5 ACCEPTED (ACC-VI-5, 2026-12-09, Beijing time); VISUAL DEVELOPMENT CLOSED, FEATURES AND DESIGN FROZEN; ONE FINAL CONSOLIDATED PUSH AUTHORIZED; CLASSROOM RELEASE PREPARATION AUTHORIZED (AUTH-CLASSROOM-RELEASE).**
+
+- **ACC-VI-5:** accepted for the fictional classroom prototype.
+  - Preserved: `a4060f0`, `6b10eed`, `d342edc`, `c24230d`, `d79c27a`.
+  - Approved: the publishing-dialog correction, the sidebar branding, the populated conversation, the localization fixes and the final visual polish.
+- **Visual development CLOSED.** Features and design are frozen; no further cosmetic expansion.
+- **Historical findings:** the fifteen hosted Windows failure runs are accepted as documented limitations **for the controlled classroom demonstration only**.
+  - Every unresolved finding and all historical evidence are preserved.
+  - Not a concurrency-resolution claim, a general CI waiver or a public-release approval.
+- **Final consolidated push (authorized once):** the accepted VI-5 implementation and the release records.
+  - Checked before pushing: ancestry, working-tree status, asset integrity and the changed-file inventory.
+  - Normal hosted CI once. Expected: Vitest 2668/2668 on both operating systems; Playwright 954 passed, 20 intentional skips; audit 0.
+  - Preserved: the earlier hosted Linux publishing-dialog failure (`48317812901`) and all local regression evidence.
+  - A genuine application defect is corrected and verified, never waived.
+- **AUTH-CLASSROOM-RELEASE:** prepare the final classroom release without further intermediate approvals:
+  - a reproducible installation and an isolated classroom installation;
+  - the populated presentation dataset;
+  - start, stop, reset and rebuild procedures;
+  - an offline recovery package;
+  - the backup walkthrough (videos and screenshots);
+  - exact Windows commands and the owner checklist.
+  - Records: `docs/release/` (`CLASSROOM_RELEASE.md`, `OWNER_CHECKLIST.md`, `FINAL_RELEASE_REPORT.md`, `walkthrough/`).
+  - Scope: one operator-controlled laptop, loopback only, fictional data, simulated transactions.
+- **Final release acceptance** requires successful hosted verification and the owner's physical-device checks. Physical checks are not claimed.
+- **Still binding:** OD-M9-42; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** new features, fixture migrations, refactoring or design batches; public hosting, real payments or real users; reruns or dispatches; a merge or any change to `main`.
+- **Next:** the hosted CI result, the final release report, then the owner's checklist and final release acceptance.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — HOSTED CI `48317812901` (THE AUTHORIZED PUSH `ed2ecff..87f449a`) FAILED IN LINUX PLAYWRIGHT ONLY (946/948, A GENUINE VI-4R DIALOG DEFECT, NOW CORRECTED); VI-5 FINAL POLISH AND CONSOLIDATED QA IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-5, 2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-5 AND THE CLASSROOM DEPLOYMENT AUTHORIZATION.**
 
 - **Hosted CI `48317812901`** (push, head `87f449a`, attempt 1): **failure.** Not rerun or dispatched.

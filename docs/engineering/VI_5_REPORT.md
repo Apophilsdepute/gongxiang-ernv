@@ -120,3 +120,12 @@ All changes are client presentation, the presentation builder's ordinary-API ste
 
 - Screenshots (`docs/engineering/vi5-screenshots/`, from the presentation dataset, zh and en): the desktop conversation split pane, 社区 with the sidebar icon, 我的 (full page), 小陈's profile, the 发布 dialog, and media authorization at 375 px (full page; the fixed bars appear once, mid-page, in a full-page capture).
 - Local commits (not pushed): `a4060f0` (polish), `6b10eed` (the icon as a background), `d342edc` (the dialog correction), `c24230d` (the report draft), and the closing commit with this report, the screenshots and the status records.
+
+## 12. ACC-VI-5 (owner, 2026-12-09)
+
+- VI-5 accepted for the fictional classroom prototype. Preserved: `a4060f0`, `6b10eed`, `d342edc`, `c24230d`, `d79c27a`.
+- Approved: the publishing-dialog correction, the sidebar branding, the populated conversation, the localization fixes and the final polish.
+- Visual development is closed; features and design are frozen.
+- The §7 disposition is adopted for the controlled classroom demonstration only. Every finding stays open.
+- **Recorded, not changed (design freeze):** the wardrobe's temporary-placeholder note still says the final artwork comes "in the visual integration phase" (`rw.wear.placeholderNote`). It is accurate that no artwork exists. Its wording can be corrected if the owner asks.
+- The classroom release continues in `docs/release/` (AUTH-CLASSROOM-RELEASE).
