@@ -96,7 +96,10 @@ export function parseProfileRow(row: CompanionProfileRow, ownerDisplayName: stri
   const service_areas = enumArray(row.service_areas, AREA_CODES);
   if (!service_areas) return bad('service_areas');
   if (!includes(LISTING_STATUSES, row.listing_status)) return bad('listing_status');
-  return { ok: true, profile: { ...row, activities, availability, service_areas } };
+  // VI-4 (owner decision, unified public identity): the stored alias is still validated above (fail closed on
+  // a malformed row; no migration), but the public name every projection shows is the owner's existing public
+  // display name, the same one used in the community. No persona id, legal identity or verification data.
+  return { ok: true, profile: { ...row, public_alias: owner, activities, availability, service_areas } };
 }
 
 /**

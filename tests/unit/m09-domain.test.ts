@@ -17,7 +17,7 @@ import {
 import { PROTECTED_RULE_IDS } from '../../src/domain/community-screening.ts';
 import { FIXTURE_TABLES, FIXTURE_VERSION, V9_TABLES, v9CommunitySeeds } from '../../src/domain/fixture.ts';
 import { canonicalKinds, grantRouteAllowed, ineligibleAssets, pinnedAssets, revocationPlan, revokeRouteAllowed } from '../../src/domain/media-auth.ts';
-import { catalogProblems, MEDIA_CATALOG, replacementProblems } from '../../src/domain/media-catalog.ts';
+import { catalogProblems, MEDIA_CATALOG, PHOTO_ASSET_IDS, replacementProblems, SVG_CATALOG } from '../../src/domain/media-catalog.ts';
 import { dedupKey, excerpt, idsToRecord, pageOfS, projectable, servicesUnread, shapeOk, throughToRecord } from '../../src/domain/notification-center.ts';
 
 describe('fixture-v9 constants', () => {
@@ -207,21 +207,42 @@ describe('synthetic catalogue (N110, §C.2a)', () => {
   it('is consistent, fictional-labelled and free of external references or active markup', () => {
     expect(catalogProblems(MEDIA_CATALOG)).toEqual([]);
     expect(MEDIA_CATALOG).toHaveLength(10);
-    for (const e of MEDIA_CATALOG) {
-      const svg = e.variant.source.inline_svg;
-      expect(svg).not.toMatch(/<script|\son\w+=|href|<image|<foreignObject|@import|url\(/i);
+    // VI-4 (owner-authorized media-format change): the SVG catalogue stays the reference and fallback; the served
+    // catalogue swaps approved photographs in under the same ids, each a compatible replacement (clarification 3).
+    expect(catalogProblems(SVG_CATALOG)).toEqual([]);
+    for (const e of SVG_CATALOG) {
+      const src = e.variant.source;
+      if (!('inline_svg' in src)) throw new Error(e.id);
+      expect(src.inline_svg).not.toMatch(/<script|\son\w+=|href|<image|<foreignObject|@import|url\(/i);
       expect(e.variant.licence_class).toBe('synthetic_original');
+    }
+    expect(PHOTO_ASSET_IDS).toHaveLength(6);
+    for (const e of MEDIA_CATALOG) {
+      const svg = SVG_CATALOG.find((x) => x.id === e.id)!;
+      if (PHOTO_ASSET_IDS.includes(e.id)) {
+        expect(e.variant).toMatchObject({ mime: 'image/webp', licence_class: 'approved_asset_bank' });
+        expect(replacementProblems(svg, e)).toEqual([]);
+      } else {
+        expect(e).toBe(svg);
+      }
     }
   });
 
   it('detects unsafe or inconsistent entries', () => {
-    const base = MEDIA_CATALOG[0]!;
-    const evil = { ...base, variant: { ...base.variant, source: { inline_svg: base.variant.source.inline_svg.replace('</svg>', '<script>alert(1)</script></svg>') } } };
+    const base = SVG_CATALOG[0]!;
+    const inline = (base.variant.source as { inline_svg: string }).inline_svg;
+    const evil = { ...base, variant: { ...base.variant, source: { inline_svg: inline.replace('</svg>', '<script>alert(1)</script></svg>') } } };
     expect(catalogProblems([evil]).join()).toMatch(/forbidden markup/);
-    const ext = { ...base, variant: { ...base.variant, source: { inline_svg: base.variant.source.inline_svg.replace('</svg>', '<a xlink:href="https://x.example/">x</a></svg>') } } };
+    const ext = { ...base, variant: { ...base.variant, source: { inline_svg: inline.replace('</svg>', '<a xlink:href="https://x.example/">x</a></svg>') } } };
     expect(catalogProblems([ext]).join()).toMatch(/external reference|forbidden markup/);
     expect(catalogProblems([base, base]).join()).toMatch(/duplicate id/);
     expect(catalogProblems([{ ...base, subjects: [] }]).join()).toMatch(/identifiability and subjects disagree/);
+    // VI-4: a raster must be a pinned approved-bank webp with a safe file name.
+    const photo = MEDIA_CATALOG.find((e) => PHOTO_ASSET_IDS.includes(e.id))!;
+    const raster = photo.variant.source as { file: string; sha256: string; bytes: number };
+    expect(catalogProblems([{ ...photo, variant: { ...photo.variant, source: { ...raster, file: '../x.webp' } } }]).join()).toMatch(/malformed raster/);
+    expect(catalogProblems([{ ...photo, variant: { ...photo.variant, licence_class: 'synthetic_original' } }]).join()).toMatch(/approved-bank webp/);
+    expect(catalogProblems([{ ...photo, variant: { ...photo.variant, source: { ...raster, bytes: 3 * 1024 * 1024 } } }]).join()).toMatch(/size out of range/);
   });
 
   it('a manifest swap keeping id, kind, subjects and depiction is compatible; a changed depiction is not', () => {

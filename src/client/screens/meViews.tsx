@@ -4,6 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { Icon, type IconName } from '../components/Icon.tsx';
 import { Mascot } from '../mascot/Mascot.tsx';
+import { portraitStyle, withPortrait } from '../photos.ts';
 
 /**
  * The identity header (D-VI-2E-1, D-VI-2E-2): a temporary first-character avatar of the authorized display
@@ -13,7 +14,7 @@ import { Mascot } from '../mascot/Mascot.tsx';
 export function ProfileHeader({ name, lines, status, note }: { name: string; lines: ComponentChildren[]; status: ComponentChildren; note: string }) {
   return (
     <section class="card vi2e-head" data-testid="vi2e-head">
-      <span class="vi2e-avatar" aria-hidden="true" data-testid="vi2e-avatar">
+      <span class={withPortrait('vi2e-avatar', name)} style={portraitStyle(name)} aria-hidden="true" data-testid="vi2e-avatar">
         {[...name][0] ?? ''}
       </span>
       <div class="vi2e-head-text">

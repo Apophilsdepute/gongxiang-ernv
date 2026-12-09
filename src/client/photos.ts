@@ -1,0 +1,55 @@
+// VI-4 (owner decisions: unified public identity; photography integration). Approved fictional photographs,
+// byte-identical copies from the private asset banks (AI-generated; every rendering is labelled as such):
+//   - six activity photographs (photo bank v2), one per order category, shown only as category illustrations;
+//   - three small generic portraits (photo bank v1) for personas whose public display name has a suitable one.
+// Persona photographs of 王阿姨 and 李奶奶 are NOT bundled: their face references are restricted to identity
+// continuity and must never bypass consent, so they keep the initial avatar (D3 fallback). No portrait exists
+// for 李女士 or the staff accounts either; they keep initials too.
+import chat from './assets/photos/activity-chat.webp';
+import errand from './assets/photos/activity-errand.webp';
+import mahjong from './assets/photos/activity-mahjong.webp';
+import parkWalk from './assets/photos/activity-park-walk.webp';
+import reading from './assets/photos/activity-reading.webp';
+import smartphone from './assets/photos/activity-smartphone.webp';
+import xiaoChen from './assets/portraits/xiao-chen.webp';
+import xiaoLin from './assets/portraits/xiao-lin.webp';
+import xiaoZhou from './assets/portraits/xiao-zhou.webp';
+
+/** The activity photograph of an order category, by catalogue value. */
+export const ACTIVITY_PHOTOS: Readonly<Record<string, string>> = {
+  chat,
+  mahjong,
+  park_walk: parkWalk,
+  smartphone,
+  reading,
+  errand,
+};
+
+/**
+ * Portraits by the persona's public display name (the one name shown on every surface since VI-4). The keys are
+ * data, not interface text, so they are written as escapes (the i18n rule keeps CJK literals out of client code):
+ * 小陈, 小周, 小林.
+ */
+const PORTRAITS: Readonly<Record<string, string>> = { '\u5c0f\u9648': xiaoChen, '\u5c0f\u5468': xiaoZhou, '\u5c0f\u6797': xiaoLin };
+export const portraitOf = (name: string | null | undefined): string | undefined => (name ? PORTRAITS[name] : undefined);
+
+/** Inline style for an initial avatar that carries a portrait (the initial stays in the DOM, hidden by CSS). */
+export const portraitStyle = (name: string | null | undefined) => {
+  const url = portraitOf(name);
+  return url ? { backgroundImage: `url("${url}")` } : undefined;
+};
+/** The avatar class with the portrait modifier when a portrait exists. */
+export const withPortrait = (cls: string, name: string | null | undefined) => (portraitOf(name) ? `${cls} has-portrait` : cls);
+
+/**
+ * The media-catalogue ids the server serves as photographs (src/domain/media-catalog.ts PHOTO_ASSET_IDS; a unit
+ * test keeps the two lists equal). Their caption says AI-generated; the SVG illustrations keep their label.
+ */
+export const PHOTO_ASSET_IDS: readonly string[] = [
+  'ma-1a2b3c4d5e6f7081',
+  'ma-2b3c4d5e6f708192',
+  'ma-3c4d5e6f708192a3',
+  'ma-4d5e6f708192a3b4',
+  'ma-5e6f708192a3b4c5',
+  'ma-a3b4c5d6e7f8091a',
+];

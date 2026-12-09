@@ -120,19 +120,21 @@ describe('profile visibility (listed AND owner currently companion-eligible)', (
 });
 
 describe('alias-only projections (approved refinement a, AC5, AC6)', () => {
-  it('public view has exactly the approved keys and shows the alias, never the persona name or id', () => {
+  // VI-4 owner decision (unified public identity): the public name is the owner's community display name.
+  it('public view has exactly the approved keys and shows the public display name, never the persona id', () => {
     const v = profileView(parsed(), chen);
     expect(Object.keys(v).sort()).toEqual([...PROFILE_KEYS].sort());
-    expect(v).toMatchObject({ profile_id: 'cp-7e2b9c4f1a08d653', display_name: '晨光同学', price_kind: 'companion_reference', eligibility: 'simulated_verified' });
+    expect(v).toMatchObject({ profile_id: 'cp-7e2b9c4f1a08d653', display_name: '小陈', price_kind: 'companion_reference', eligibility: 'simulated_verified' });
     const text = JSON.stringify(v);
-    for (const leak of ['小陈', 'p-chen', 'persona_id', 'age', 'status', 'evidence', 'updated_at']) expect(text, leak).not.toContain(leak);
+    for (const leak of ['晨光同学', 'p-chen', 'persona_id', 'age', 'status', 'evidence', 'updated_at']) expect(text, leak).not.toContain(leak);
   });
   it('the owner view adds only listing status and derived visibility (read-only; no revision or edit data)', () => {
     const own = ownProfileView(parsed(), chen);
     expect(Object.keys(own).sort()).toEqual([...OWN_PROFILE_KEYS].sort());
     expect(own).toMatchObject({ listing_status: 'listed', visible_to_requesters: true });
     expect(ownProfileView(parsed(), { ...chen, status: 'restricted' })).toMatchObject({ visible_to_requesters: false, eligibility: 'not_currently_eligible' });
-    expect(JSON.stringify(own)).not.toContain('小陈');
+    expect(own.display_name).toBe('小陈');
+    expect(JSON.stringify(own)).not.toContain('p-chen');
   });
 });
 

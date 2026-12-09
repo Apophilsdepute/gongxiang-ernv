@@ -95,11 +95,11 @@ for (const lang of LANGS) {
       await wang.page.goto(url(lang, 'order/o-wang-1'));
       const e03 = wang.page.getByTestId('e03');
       await expect(e03.locator(`[data-proposal="${id}"]`)).toBeVisible();
-      await expect(e03).toContainText('星河同学');
+      await expect(e03).toContainText('小周');
       await shot(wang.page, info, lang, 'm05-02-e03-applicants');
       await e03.locator(`[data-proposal="${id}"]`).click();
       await expect(wang.page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'awaiting_me');
-      await expect(wang.page.getByTestId('neg-counterpart')).toContainText('星河同学');
+      await expect(wang.page.getByTestId('neg-counterpart')).toContainText('小周');
       await wang.page.getByTestId('neg-accept').click();
       await confirmDialog(wang.page, T(lang, 'neg.action.accept')).click();
       await expect(wang.page.getByTestId('neg-banner')).toHaveAttribute('data-banner', 'agreed');
@@ -120,7 +120,7 @@ for (const lang of LANGS) {
       await wang.ctx.close();
     });
 
-    test('Path B convergence: a direct request to 星河同学, accepted by the companion, gives the same agreed summary', async ({ page, baseURL, browser }, info) => {
+    test('Path B convergence: a direct request to 小周, accepted by the companion, gives the same agreed summary', async ({ page, baseURL, browser }, info) => {
       await actAs(page, baseURL!, 'p-wang');
       await page.goto(url(lang, `companion/${ZHOU}`));
       await page.getByTestId('profile-request').click();

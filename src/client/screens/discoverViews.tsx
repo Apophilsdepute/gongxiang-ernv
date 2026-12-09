@@ -9,6 +9,7 @@ import { useI18n } from '../i18n.ts';
 import { codeLabel } from '../messages.ts';
 import { hrefFor } from '../router.ts';
 import { useOrderText } from './orderViews.tsx';
+import { ACTIVITY_PHOTOS, portraitStyle, withPortrait } from '../photos.ts';
 
 // VI-2B (AUTH-VI-2B): the same projection fields as before, reordered and weighted so the activity, the
 // requester's proposed price, the duration and schedule and the approximate area read at a glance.
@@ -49,12 +50,28 @@ export function ListingCard({ item }: { item: ListingView }) {
   );
 }
 
-/** VI-2B (D-VI-2B-2): a temporary first-character avatar, from the already-public alias only. */
+/** VI-2B (D-VI-2B-2): a first-character avatar from the public name; VI-4: with the persona's portrait if any. */
 export function AliasAvatar({ alias, large = false }: { alias: string; large?: boolean }) {
   return (
-    <span class={large ? 'm9-avatar large' : 'm9-avatar'} aria-hidden="true">
+    <span class={withPortrait(large ? 'm9-avatar large' : 'm9-avatar', alias)} style={portraitStyle(alias)} aria-hidden="true">
       {[...alias][0] ?? ''}
     </span>
+  );
+}
+
+/**
+ * VI-4: the illustrative photograph of an order category (natural aspect ratio, never cropped in the file), with
+ * the AI-generated label. Purely decorative context: it names no person and carries no record data.
+ */
+export function ActivityPhoto({ category, compact = false }: { category: string; compact?: boolean }) {
+  const { t } = useI18n();
+  const src = ACTIVITY_PHOTOS[category];
+  if (!src) return null;
+  return (
+    <figure class={compact ? 'vi4-activity-photo compact' : 'vi4-activity-photo'} data-testid="activity-photo" data-category={category}>
+      <img src={src} alt={t('vi4.photo.activity', { category: codeLabel(t, 'category', category) })} width={762} height={333} loading="lazy" />
+      <figcaption>{t('vi4.photo.label')}</figcaption>
+    </figure>
   );
 }
 
@@ -187,6 +204,7 @@ export function ProfileBody({ p, children }: { p: ProfileView; children?: Compon
       <p class="profile-rate" data-testid="profile-rate">
         <strong>{rateText(t, p)}</strong>
       </p>
+      {p.activities[0] !== undefined && <ActivityPhoto category={p.activities[0]} compact />}
     </>
   );
 }

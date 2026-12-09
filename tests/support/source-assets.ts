@@ -43,8 +43,34 @@ export const APPROVED_MASCOT_IMAGES: Readonly<Record<string, string>> = {
 export const APPROVED_MASCOT_SOURCES: readonly string[] = ['client/mascot/Mascot.tsx', 'client/mascot/rig.ts'];
 export const APPROVED_MASCOT_DIRS: readonly string[] = ['client/assets/mascot', 'client/mascot'];
 
-/** The exact authorized runtime inventory (22 paths). */
+/** The exact VI-3A mascot runtime inventory (22 paths). */
 export const APPROVED_MASCOT_INVENTORY: readonly string[] = [...APPROVED_MASCOT_DIRS, ...APPROVED_MASCOT_SOURCES, ...Object.keys(APPROVED_MASCOT_IMAGES)].sort();
+
+/**
+ * VI-4 (owner-authorized photography integration): the 15 approved fictional photographs, byte-identical copies from
+ * the private asset banks, by exact path with their verified SHA-256: six activity photographs and three portraits in
+ * the client bundle, and six catalogue photographs that only the authorized media route serves.
+ */
+export const APPROVED_VI4_IMAGES: Readonly<Record<string, string>> = {
+  'client/assets/photos/activity-chat.webp': 'b85faed58e94ac88034ac53a226d28f533d2809098892b8e886159671aba0dd1',
+  'client/assets/photos/activity-errand.webp': '6294c59cd89f9c635d01ad9e441b7a69107ed31f17c4299a669f870c2c4ff546',
+  'client/assets/photos/activity-mahjong.webp': '0c721da3beb579b4df928c236d6961e09fa8da6ab88402ab799d0d4f8e1c0ac2',
+  'client/assets/photos/activity-park-walk.webp': '1798d67da032519c91854a4915f88eb962fc0366e68a0235c4c9019624ac1407',
+  'client/assets/photos/activity-reading.webp': '98c4eb5b86f9fd4b800a278841a278d1b05aab40767f88b5b655a0340a2b74a0',
+  'client/assets/photos/activity-smartphone.webp': 'b8038b5761ec748dab177bc4a9bca82bfd03316be04320442bc9a730f0067c7a',
+  'client/assets/portraits/xiao-chen.webp': 'b330c6b64a3207153cb31db07e6a0b760bd14ecfa5d026cfa7c8e4a4519500de',
+  'client/assets/portraits/xiao-lin.webp': '1bd8efcb6981394597f4918a0efdb7da627006ce407f9bb937fc5c4bed1c715c',
+  'client/assets/portraits/xiao-zhou.webp': 'ef0b3246b15972d47609e20809b9915b64caab926b0dc84a4912e262ff4724cc',
+  'server/media-assets/lake.webp': 'a341d32ee0121d3ebac4be1567f08e8c376e2066737105df77b04a4201758033',
+  'server/media-assets/li-garden.webp': '86d89a9c893b171cb9d825ccd159407273ed130ba5bece5858689f6f98948296',
+  'server/media-assets/li-tea.webp': 'e3bbc7dc31634fe4dced61ecbc98871f65c9d2150f3b00d8b290dcfe18cdc176',
+  'server/media-assets/wang-mahjong.webp': 'c731d694e1652fbcf76e8cea71ef2cd61de9ef3730c6b202c923b3469ab6d7a5',
+  'server/media-assets/wang-park.webp': '94a08646ff5ec9c19d0637a4168b2a079cbec56be804d84958df0312f4e3ba61',
+  'server/media-assets/wang-taichi-poster.webp': '9135264d9c35d1d866eb37a83dbcfd39feb09e99691adb3eb3ff9735b501059c',
+};
+
+/** The whole authorized runtime inventory: the VI-3A mascot inventory and the VI-4 photographs (37 paths). */
+export const APPROVED_RUNTIME_INVENTORY: readonly string[] = [...APPROVED_MASCOT_INVENTORY, ...Object.keys(APPROVED_VI4_IMAGES)].sort();
 
 /** SHA-256 of a file under `srcDir`, by normalized relative path. */
 export const digestUnder = (srcDir: string) => (rel: string) => createHash('sha256').update(readFileSync(join(srcDir, ...rel.split('/')))).digest('hex');
@@ -58,7 +84,7 @@ export function forbiddenSourcePaths(files: readonly string[], digest: (rel: str
     const f = normalize(raw);
     if (!originallyForbidden(f)) return false;
     if (APPROVED_MASCOT_DIRS.includes(f) || APPROVED_MASCOT_SOURCES.includes(f)) return false;
-    const sha = APPROVED_MASCOT_IMAGES[f];
+    const sha = APPROVED_MASCOT_IMAGES[f] ?? APPROVED_VI4_IMAGES[f];
     if (sha !== undefined) return digest(f) !== sha;
     return true;
   });

@@ -3,6 +3,7 @@
 // uploads, no external fetch). Every request re-checks LIVE authorization, including moderator evidence
 // (`?mod=`): an asset that depicts a fictional recipient is served only while every depicted recipient has an
 // active, covering authorization naming the post's author. Every refusal is the same neutral 404.
+import { rasterBytes } from '../media-files.ts';
 import { Hono } from 'hono';
 import { COMMENT_ID_RE, POST_ID_RE } from '../../domain/community.ts';
 import { catalogEntry } from '../../domain/media-catalog.ts';
@@ -54,13 +55,17 @@ export function mediaRoutes({ store, sessions }: AppServices) {
     // (d) an asset that depicts nobody is always servable from the catalogue.
     if (!ok && !facts.identifiable && facts.subjects.length === 0) ok = true;
     if (!ok) return notFound();
+    // VI-4: a photograph is served from its pinned server-only file; a missing or altered file fails closed.
+    const src = entry.variant.source;
+    const raster = 'file' in src ? rasterBytes(src) : null;
+    if ('file' in src && raster === null) return notFound();
 
     c.header('Content-Type', entry.variant.mime);
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Vary', 'Cookie');
     // D-M9-B2-1: Cache-Control and the CSP come from the unchanged global middleware (`no-store`; default-src
     // 'self' with no inline script), which runs after this handler and would override per-route values.
-    return c.body(entry.variant.source.inline_svg);
+    return 'inline_svg' in src ? c.body(src.inline_svg) : c.body(new Uint8Array(raster!));
   });
 
   return routes;

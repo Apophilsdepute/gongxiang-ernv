@@ -156,7 +156,9 @@ describe('N28–N31, N92–N93: sending, labels and projections', () => {
     expect(msg.status).toBe(201);
     expect(keysOf(msg.body.message)).toEqual(['at', 'body', 'id', 'mine', 'sender_label', 'seq']);
     expect(msg.body.message).toMatchObject({ seq: 1, mine: true, sender_label: 'requester_self', body: '周六见（虚构）' });
-    const alias = t.store.getCompanionProfileByPersona('p-chen')!.public_alias;
+    // VI-4 owner decision (unified public identity): the requester sees the companion's public display name.
+    const alias = t.store.getPersona('p-chen')!.display_name;
+    const names = (m: unknown) => NAMES.filter((n) => !(m === wang && n === alias));
     for (const [m, title] of [
       [wang, alias],
       [chen, '2026-12-19T10:00'],
@@ -166,12 +168,12 @@ describe('N28–N31, N92–N93: sending, labels and projections', () => {
       expect(keysOf(r.body.thread)).toEqual(['booking_id', 'id', 'kind', 'title', 'version']);
       expect(r.body.thread).toEqual({ id, kind: 'booking', booking_id: bookingId, title, version: 1 });
       expect(r.body.counterpart_read_seq).toBeNull(); // no booking read receipts (OD-M8-21)
-      leaksNothing(r.body, m.viewer, ['p-wang', 'p-chen', ...NAMES]);
+      leaksNothing(r.body, m.viewer, ['p-wang', 'p-chen', ...names(m)]);
       const inbox = await get(m, '/inbox');
       const conv = (inbox.body.conversations as Record<string, unknown>[]).find((c) => c.kind === 'booking')!;
       expect(keysOf(conv)).toEqual(CONV_KEYS);
       expect(conv).toMatchObject({ thread_id: id, booking_id: bookingId, title, last_seq: 1, unread: m === chen ? 1 : 0 });
-      leaksNothing(conv, m.viewer, ['p-wang', 'p-chen', ...NAMES]);
+      leaksNothing(conv, m.viewer, ['p-wang', 'p-chen', ...names(m)]);
     }
     expect((await get(chen, '/summary')).body).toEqual({ viewer: HANDLE['p-chen'], unread_total: 1, requests_incoming: 1 }); // the seeded social request
     expect((await markRead(chen, id, 1)).body).toEqual({ viewer: HANDLE['p-chen'], last_read_seq: 1 });

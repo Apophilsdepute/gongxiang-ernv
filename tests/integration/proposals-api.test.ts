@@ -91,14 +91,14 @@ describe('AT-07 / AT-14 over HTTP: ¥80 → ¥100, identical revision accepted b
 });
 
 describe('convergence (PR-008, AT-07): Path B produces the same agreed shape', () => {
-  it('王阿姨 → 星河同学 direct request, 小周 accepts; agreed views have identical key sets per side', async () => {
+  it('王阿姨 → 小周 direct request (VI-4 unified public name), 小周 accepts; agreed views have identical key sets per side', async () => {
     app();
     const wang = await actingAs('p-wang');
     const zhou = await actingAs('p-zhou');
     const b = await json(await wang.post(`/api/companions/${zhouProfile()}/proposals`, directBody()));
     expect(b.status).toBe(201);
     expect(Object.keys(b.body).sort()).toEqual(REQUESTER_KEYS);
-    expect(b.body).toMatchObject({ origin: 'profile', order_id: null, reference_price_kind: 'companion_reference', companion: { display_name: '星河同学' } });
+    expect(b.body).toMatchObject({ origin: 'profile', order_id: null, reference_price_kind: 'companion_reference', companion: { display_name: '小周' } });
     const agreedB = await json(await zhou.post(`/api/proposals/${b.body.proposal_id}/accept`, { expectedRevision: 1 }));
     expect(agreedB).toMatchObject({ status: 200, body: { status: 'agreed', agreed_revision: 1, listing_ref: null } });
 
@@ -215,7 +215,7 @@ describe('HTTP authorization matrix (§3.3/§3.4; B2-IC3, B2-IC4)', () => {
     expect(e03.status).toBe(200);
     expect(e03.body.total).toBe(1);
     expect(Object.keys(e03.body.items[0]).sort()).toEqual(REQUESTER_KEYS);
-    expect(e03.body.items[0].companion.display_name).toBe('晨光同学');
+    expect(e03.body.items[0].companion.display_name).toBe('小陈'); // VI-4 unified public name
     for (const who of ['p-wang', 'p-chen', 'p-zhou', 'p-moderator', 'p-community']) {
       const c = await actingAs(who);
       expect(await noWrite(async () => json(await c.get('/api/orders/o-li-1/proposals'))), who).toEqual({ status: 404, body: { error: 'not_found' } });

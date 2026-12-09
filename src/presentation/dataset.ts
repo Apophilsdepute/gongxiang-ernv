@@ -113,6 +113,7 @@ function sessionFor(send: Send, origin: string) {
   return {
     get: async (path: string) => json(await raw('GET', path)),
     post: async (path: string, body: unknown = {}) => json(await raw('POST', path, body)),
+    patch: async (path: string, body: unknown = {}) => json(await raw('PATCH', path, body)),
     /** A write bound to the session generation and the caller's own viewer handle (M08 Option B; RW-B1). */
     bound: async (method: 'POST' | 'PUT', path: string, body: Json = {}) => {
       const generation = (await raw('GET', '/api/session')).headers.get('x-session-generation') ?? '';
@@ -148,7 +149,7 @@ const plusDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T00:00:0
 // ---- The scenario script (fictional content only) ----------------------------------------------------------------
 
 type Requester = 'wang' | 'li';
-/** S1: ten weekday visits with 晨光同学, alternating requesters; categories within the profile's activities. */
+/** S1: ten weekday visits with 小陈, alternating requesters; categories within the profile's activities. */
 const VISITS: { by: Requester; category: string }[] = [
   { by: 'wang', category: 'smartphone' },
   { by: 'li', category: 'chat' },
@@ -165,26 +166,37 @@ const VISITS: { by: Requester; category: string }[] = [
 type Who = 'wang' | 'li' | 'chen' | 'zhou' | 'lin';
 /** S2: community activity after the visit of the same day (posts by index; comments refer to a post index). */
 const COMMUNITY: { day: number; posts?: { by: Who; body: string }[]; comments?: { by: Who; post: number; body: string }[]; likes?: { by: Who; post: number }[] }[] = [
-  { day: 0, posts: [{ by: 'wang', body: '今天和晨光同学在公园里练习用手机视频通话，学会了，很开心。' }], comments: [{ by: 'chen', post: 0, body: '王阿姨学得很快，下次我们练习发语音消息吧！' }], likes: [{ by: 'lin', post: 0 }] },
-  { day: 1, posts: [{ by: 'li', body: '感谢晨光同学陪我母亲聊天，老人家今天心情特别好。' }], comments: [{ by: 'wang', post: 1, body: '真好，晨光同学很有耐心。' }, { by: 'chen', post: 1, body: '李奶奶讲的老故事特别有意思。' }] },
-  { day: 2, posts: [{ by: 'chen', body: '这周的陪伴心得：耐心倾听，比说很多话更重要。' }], comments: [{ by: 'zhou', post: 2, body: '说得对，我也有同样的体会。' }, { by: 'lin', post: 2, body: '欢迎更多同学分享陪伴心得。' }] },
-  { day: 3, posts: [{ by: 'zhou', body: '周末在公园陪长辈散步打太极，欢迎同学们一起交流经验。' }], comments: [{ by: 'chen', post: 3, body: '周末有空我也想去学一学太极。' }], likes: [{ by: 'wang', post: 3 }] },
-  { day: 4, posts: [{ by: 'lin', body: '社区小提示：天气转凉，出门散步请注意保暖。' }], comments: [{ by: 'wang', post: 4, body: '谢谢提醒，出门会多穿一件。' }, { by: 'li', post: 4, body: '已经转告家里老人了，谢谢。' }] },
-  { day: 7, posts: [{ by: 'wang', body: '第二周了，现在我自己会用手机看新闻和天气了。' }], comments: [{ by: 'chen', post: 5, body: '太棒了，王阿姨进步真大！' }, { by: 'li', post: 5, body: '王阿姨真厉害，向您学习。' }] },
-  { day: 8, posts: [{ by: 'li', body: '家人在外地工作，有同学陪伴老人，我们放心很多。' }], comments: [{ by: 'zhou', post: 6, body: '能帮上忙我们也很高兴。' }], likes: [{ by: 'chen', post: 6 }] },
-  { day: 9, posts: [{ by: 'chen', body: '第十次陪伴快到了，谢谢各位长辈和家人的信任。' }], comments: [{ by: 'wang', post: 7, body: '也谢谢你，下周见。' }, { by: 'li', post: 7, body: '辛苦了，晨光同学。' }] },
-  { day: 10, posts: [{ by: 'zhou', body: '分享一个小经验：陪长辈散步时，走慢一点，多停下来聊聊天。' }], comments: [{ by: 'lin', post: 8, body: '很实用的经验，谢谢分享。' }, { by: 'wang', post: 8, body: '这个建议好，我们老人走不快。' }] },
+  { day: 0, posts: [{ by: 'wang', body: '学会视频通话了！在公园石凳上练了好几遍，刚给孙子打过去，小家伙一接通就喊奶奶 😄' }], comments: [{ by: 'chen', post: 0, body: '阿姨按键比上周稳多了～下回咱们练发语音，按住说话就行' }], likes: [{ by: 'lin', post: 0 }] },
+  { day: 1, posts: [{ by: 'li', body: '这周在上海连着加班。下午妈妈来电话，说小陈陪她聊了一下午，胡同里的老事儿讲得停不下来——听声音就知道她心情不错。' }], comments: [{ by: 'wang', post: 1, body: '老姐姐有人陪着唠唠，比啥都强。' }, { by: 'chen', post: 1, body: '奶奶讲的什刹海滑冰那段，我记了满满一页，下次还想接着听 📝' }] },
+  { day: 2, posts: [{ by: 'chen', body: '陪伴第三天的小总结：少说，多听。长辈讲到一半停下来想词的时候，别急着替她接话，等一等就好。' }], comments: [{ by: 'zhou', post: 2, body: '“等一等”这个太对了，我以前总忍不住替人把话说完。' }, { by: 'lin', post: 2, body: '收藏了，回家跟老人聊天也试试。' }] },
+  { day: 3, posts: [{ by: 'zhou', body: '周六早上去公园，跟着一群叔叔阿姨打了半套太极，动作全靠模仿，腿到现在还是酸的。下周有一起去的同学吗？' }], comments: [{ by: 'chen', post: 3, body: '带我一个！不过我可能连半套都撑不下来哈哈' }], likes: [{ by: 'wang', post: 3 }] },
+  { day: 4, posts: [{ by: 'lin', body: '降温了，明早只有3度 🧣 出门遛弯的街坊记得戴好帽子围巾。' }], comments: [{ by: 'wang', post: 4, body: '得嘞，我那条红围巾该拿出来了。' }, { by: 'li', post: 4, body: '刚打电话跟我妈说了，她说棉坎肩早就翻出来了。' }] },
+  { day: 7, posts: [{ by: 'wang', body: '现在早上起来，自己点开手机看天气、刷新闻，不用再去问楼下邻居了。字也调大了，看着一点不费劲 👍' }], comments: [{ by: 'chen', post: 5, body: '连字号都会调了！这个我还没教呢，阿姨自己摸索出来的吧' }, { by: 'li', post: 5, body: '王阿姨真行，我妈看了也说要学。' }] },
+  { day: 8, posts: [{ by: 'li', body: '人在外地，最怕的就是妈妈一个人在家闷着。现在每周有人上门陪她说说话，周末视频的时候，她的话都比以前多了。' }], comments: [{ by: 'zhou', post: 6, body: '能听到这样的反馈，挺受鼓励的。' }], likes: [{ by: 'chen', post: 6 }] },
+  { day: 9, posts: [{ by: 'chen', body: '数了一下，再过两次就满十次陪伴了。从第一次紧张到忘词，到现在被长辈们拉着“再坐会儿”，挺感慨的。' }], comments: [{ by: 'wang', post: 7, body: '下周还来啊，麻将桌给你留个位置 😄' }, { by: 'li', post: 7, body: '这几周辛苦啦小陈，我妈常念叨你。' }] },
+  { day: 10, posts: [{ by: 'zhou', body: '陪长辈散步的一点体会：走慢点，看到长椅就坐一会儿。很多话题都是坐下来以后才聊开的。' }], comments: [{ by: 'lin', post: 8, body: '长椅这个细节好，我们小区门口那几张正合适。' }, { by: 'wang', post: 8, body: '可不是，我这腿走两站地就得歇歇。' }] },
 ];
 /** The visit day offsets from W1 Monday: W1 Mon–Fri, then W2 Mon–Fri. */
 const VISIT_DAYS = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11];
 /** S2b (OD-RW-B3-1 follow-up): one post by 小陈 on the Monday of a third Beijing week (an ordinary post plus that week's participation). */
-const W3_POST = '新的一周开始了，这周也会按时陪伴长辈们，大家一起加油！';
+const W3_POST = '第三周开始啦。这周课排得满，时间有点挤，不过约好的陪伴一个都不会挪。';
+/**
+ * VI-4 (natural fictional content): presentation-only biographies, set through the ordinary own-bio API (M02) so the
+ * frozen fixture is untouched; an ordinary reset restores the fixture biographies. Every one keeps （虚构人物）.
+ */
+const BIOS: Record<Who, string> = {
+  wang: '退休前在副食店干了三十年。爱打麻将，最近在跟手机较劲。（虚构人物）',
+  li: '在上海上班，妈妈在北京。周末一定视频。（虚构人物）',
+  chen: '大三，学计算机。爱听老北京的故事，手机问题尽管问。（虚构人物）',
+  zhou: '研一，周末常去公园，太极还在入门阶段。（虚构人物）',
+  lin: '在这片儿住了好几年，天冷天热都会提醒一声。（虚构人物）',
+};
 /** S6 (OD-RW-B3-1): double-blind M10 reviews on the second-week visits (indices 5–9, all inside the 7-day window). */
 const REVIEWS: { visit: number; client: { stars: number; tags: string[]; text: string }; companion: { stars: number; tags: string[] } }[] = [
-  { visit: 5, client: { stars: 5, tags: ['patient', 'good_listener'], text: '聊天很愉快，老人家很喜欢。' }, companion: { stars: 5, tags: ['welcoming', 'clear_arrangements'] } },
-  { visit: 6, client: { stars: 5, tags: ['punctual', 'helpful'], text: '教得很耐心，一步一步讲清楚。' }, companion: { stars: 5, tags: ['welcoming', 'punctual'] } },
-  { visit: 7, client: { stars: 4, tags: ['friendly'], text: '准时到达，陪伴很用心。' }, companion: { stars: 5, tags: ['respectful'] } },
-  { visit: 8, client: { stars: 5, tags: ['patient', 'respectful'], text: '下次还想一起练习用手机。' }, companion: { stars: 5, tags: ['clear_arrangements'] } },
+  { visit: 5, client: { stars: 5, tags: ['patient', 'good_listener'], text: '聊得特别投机，老人家这两天还一直念叨。' }, companion: { stars: 5, tags: ['welcoming', 'clear_arrangements'] } },
+  { visit: 6, client: { stars: 5, tags: ['punctual', 'helpful'], text: '讲得慢，一步一步教，忘了再问也不嫌烦 👍' }, companion: { stars: 5, tags: ['welcoming', 'punctual'] } },
+  { visit: 7, client: { stars: 4, tags: ['friendly'], text: '提前到了，陪老人读了半份报纸，走前还把下次的安排说得清清楚楚。' }, companion: { stars: 5, tags: ['respectful'] } },
+  { visit: 8, client: { stars: 5, tags: ['patient', 'respectful'], text: '聊得真痛快，下回还约！' }, companion: { stars: 5, tags: ['clear_arrangements'] } },
 ];
 
 export type PersonaSummary = {
@@ -202,9 +214,9 @@ export type DatasetSummary = {
   kind: string;
   fixture_version: string;
   visits_completed: number;
-  /** Released client → companion reviews in 晨光同学's public projection, and their stars (M10). */
+  /** Released client → companion reviews in 小陈's public projection, and their stars (M10). */
   public_reviews: number[];
-  /** Active favourites of 晨光同学's profile, by persona (M10). */
+  /** Active favourites of 小陈's profile, by persona (M10). */
   favorites: string[];
   posts: number;
   comments: number;
@@ -235,6 +247,9 @@ export async function buildPresentationDataset(send: Send, opts: { origin: strin
 
   const clock = ok(await op.get('/api/ops/clock'), 'clock');
   const w1 = firstMondayAfter(String(clock.demo_time));
+
+  // S0 (VI-4): the presentation biographies.
+  for (const k of Object.keys(BIOS) as Who[]) ok(await p[k]!.patch('/api/me/bio', { bio: BIOS[k] }), `bio ${k}`);
 
   const posts: string[] = [];
   const bookings: string[] = [];
@@ -306,10 +321,10 @@ export async function buildPresentationDataset(send: Send, opts: { origin: strin
     const id = bookings[r.visit]!;
     const by = p[VISITS[r.visit]!.by]!;
     ok(await by.bound('POST', `/api/bookings/${id}/review`, { client_id: randomUUID(), ...r.client }), `review of visit ${r.visit + 1} by the requester`, [201]);
-    ok(await p.chen!.bound('POST', `/api/bookings/${id}/review`, { client_id: randomUUID(), ...r.companion }), `review of visit ${r.visit + 1} by 晨光同学`, [201]);
+    ok(await p.chen!.bound('POST', `/api/bookings/${id}/review`, { client_id: randomUUID(), ...r.companion }), `review of visit ${r.visit + 1} by 小陈`, [201]);
   }
-  ok(await p.wang!.bound('PUT', `/api/favorites/${CHEN_PROFILE}`), 'wang favourites 晨光同学');
-  ok(await p.li!.bound('PUT', `/api/favorites/${CHEN_PROFILE}?recipient=r-li`), 'li favourites 晨光同学 for 李奶奶');
+  ok(await p.wang!.bound('PUT', `/api/favorites/${CHEN_PROFILE}`), 'wang favourites 小陈');
+  ok(await p.li!.bound('PUT', `/api/favorites/${CHEN_PROFILE}?recipient=r-li`), 'li favourites 小陈 for 李奶奶');
 
   // S2b: the operator moves the demo clock forward into the third Beijing week (forward only, one day at a time);
   // 小陈 posts once. The ordinary rules then grant a post and that week's participation (no special grant).

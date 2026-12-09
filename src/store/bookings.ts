@@ -743,7 +743,9 @@ function viewContext(store: Store, bookingId: string, now: Date) {
   const place = getMeetingPlace(store, l.booking.meeting_place_id);
   const recipient = store.getRecipient(l.booking.recipient_id);
   const recipientName = recipient ? store.getPersona(recipient.persona_id)?.display_name : undefined;
-  const companionAlias = store.getCompanionProfileByPersona(l.booking.companion_account_id)?.public_alias;
+  // VI-4 unified public identity: the companion's existing public display name (the profile must still exist).
+  const companionProfile = store.getCompanionProfileByPersona(l.booking.companion_account_id);
+  const companionAlias = companionProfile ? store.getPersona(companionProfile.persona_id)?.display_name : undefined;
   if (!place || !recipient || recipientName === undefined || companionAlias === undefined) return undefined;
   const ledger = listLedger(store, l.booking.id);
   return {

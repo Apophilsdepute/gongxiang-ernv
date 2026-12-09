@@ -10,6 +10,8 @@ import { IMAGE_IDS } from '../../src/client/mascot/rig.ts';
 import {
   APPROVED_MASCOT_IMAGES,
   APPROVED_MASCOT_INVENTORY,
+  APPROVED_RUNTIME_INVENTORY,
+  APPROVED_VI4_IMAGES,
   digestUnder,
   forbiddenSourcePaths,
   normalize,
@@ -20,24 +22,26 @@ const srcDir = join(import.meta.dirname, '../../src');
 const realFiles = () => readdirSync(srcDir, { recursive: true, encoding: 'utf8' });
 const realDigest = digestUnder(srcDir);
 /** A digest that answers the approved hash for approved images (bytes unchanged) and never matches otherwise. */
-const goodDigest = (rel: string) => APPROVED_MASCOT_IMAGES[rel] ?? 'not-approved';
+const goodDigest = (rel: string) => APPROVED_MASCOT_IMAGES[rel] ?? APPROVED_VI4_IMAGES[rel] ?? 'not-approved';
 
 describe('AUTH-VI-3D-FIX-1 source-tree asset policy', () => {
   it('1. the original VI-1 assertion flags exactly the approved VI-3A runtime inventory', () => {
     const flagged = realFiles().filter(originallyForbidden).map(normalize).sort();
-    expect(flagged).toEqual([...APPROVED_MASCOT_INVENTORY]);
-    expect(flagged).toHaveLength(22);
+    // VI-4 (owner-authorized photography): the inventory is the 22 VI-3A paths plus the 15 VI-4 photographs.
+    expect(flagged).toEqual([...APPROVED_RUNTIME_INVENTORY]);
+    expect(APPROVED_MASCOT_INVENTORY).toHaveLength(22);
+    expect(flagged).toHaveLength(37);
   });
 
   it('2. the amended assertion accepts exactly the authorized inventory, and nothing else is exempted', () => {
     const files = realFiles();
     expect(forbiddenSourcePaths(files, realDigest)).toEqual([]);
     const exempted = files.filter(originallyForbidden).filter((f) => !forbiddenSourcePaths([f], realDigest).length).map(normalize).sort();
-    expect(exempted).toEqual([...APPROVED_MASCOT_INVENTORY]);
+    expect(exempted).toEqual([...APPROVED_RUNTIME_INVENTORY]);
     // The inventory is the runtime's own image list (rig.ts) and the two source files with their two directories.
     expect(Object.keys(APPROVED_MASCOT_IMAGES).sort()).toEqual(IMAGE_IDS.map((id) => `client/assets/mascot/tortue_${id}.webp`).sort());
     // Every approved image under src/ matches its verified SHA-256.
-    for (const [rel, sha] of Object.entries(APPROVED_MASCOT_IMAGES)) expect(realDigest(rel), rel).toBe(sha);
+    for (const [rel, sha] of Object.entries({ ...APPROVED_MASCOT_IMAGES, ...APPROVED_VI4_IMAGES })) expect(realDigest(rel), rel).toBe(sha);
   });
 
   it('3. unexpected mascot files stay prohibited (no directory, prefix or case exemption)', () => {
@@ -103,7 +107,7 @@ describe('AUTH-VI-3D-FIX-1 source-tree asset policy', () => {
   });
 
   it('7. Windows and Linux path forms are judged identically', () => {
-    for (const rel of APPROVED_MASCOT_INVENTORY) {
+    for (const rel of APPROVED_RUNTIME_INVENTORY) {
       const win = rel.replace(/\//g, '\\');
       expect(forbiddenSourcePaths([win], goodDigest), win).toEqual([]);
       expect(forbiddenSourcePaths([rel], goodDigest), rel).toEqual([]);

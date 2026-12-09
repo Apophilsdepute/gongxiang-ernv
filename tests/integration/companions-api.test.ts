@@ -134,7 +134,8 @@ describe('public visibility: listed AND owner currently eligible', () => {
 });
 
 describe('alias-only projections (approved refinement a, AC5, AC6)', () => {
-  it('list and detail expose exactly the approved keys and the vetted aliases, never persona names, ids or evidence', async () => {
+  // VI-4 owner decision (unified public identity): the companion's own public display name is shown; no other persona name.
+  it('list and detail expose exactly the approved keys and the public display names, never other persona names, ids or evidence', async () => {
     app();
     const wang = await actingAs('p-wang');
     const list = await json(await wang.get('/api/companions'));
@@ -149,16 +150,15 @@ describe('alias-only projections (approved refinement a, AC5, AC6)', () => {
       texts.push(JSON.stringify(d.body));
     }
     expect(list.body.items.find((i: { profile_id: string }) => i.profile_id === CHEN)).toMatchObject({
-      display_name: '晨光同学', rate_fen: 6000, rate_unit: 'per_hour', price_kind: 'companion_reference', eligibility: 'simulated_verified',
+      display_name: '小陈', rate_fen: 6000, rate_unit: 'per_hour', price_kind: 'companion_reference', eligibility: 'simulated_verified',
       activities: ['smartphone', 'chat', 'reading'], availability: ['weekday_afternoon'], service_areas: ['bj-haidian', 'bj-xicheng'],
     });
-    expect(list.body.items.find((i: { profile_id: string }) => i.profile_id === ZHOU)).toMatchObject({ display_name: '星河同学', rate_fen: 5000 });
+    expect(list.body.items.find((i: { profile_id: string }) => i.profile_id === ZHOU)).toMatchObject({ display_name: '小周', rate_fen: 5000 });
     const all = texts.join('\n');
-    for (const leak of [...PERSONAS.map((p) => p.display_name), ...PERSONAS.map((p) => p.id), ...PERSONAS.map((p) => p.bio), 'mock-ev-', 'evidence', 'r-wang', 'r-li']) {
+    for (const leak of [...PERSONAS.filter((p) => p.id !== 'p-chen' && p.id !== 'p-zhou').map((p) => p.display_name), '晨光同学', '星河同学', ...PERSONAS.map((p) => p.id), ...PERSONAS.map((p) => p.bio), 'mock-ev-', 'evidence', 'r-wang', 'r-li']) {
       expect(all, leak).not.toContain(leak);
     }
     expect(all).not.toMatch(/"[^"]*(persona|age|status|reason|evidence|phone|contact|address|email|wechat|updated|bio)[^"]*":/i);
-    for (const alias of ['晨光同学', '星河同学']) for (const p of PERSONAS) expect(alias.includes(p.display_name) || p.display_name.includes(alias)).toBe(false);
   });
 
   it('the owner’s read-only view adds only listing status and derived visibility; eligibility follows the checks', async () => {
@@ -167,8 +167,8 @@ describe('alias-only projections (approved refinement a, AC5, AC6)', () => {
     const own = await json(await chen.get('/api/me/companion-profile'));
     expect(own.status).toBe(200);
     expect(Object.keys(own.body).sort()).toEqual([...OWN_PROFILE_KEYS].sort());
-    expect(own.body).toMatchObject({ profile_id: CHEN, display_name: '晨光同学', listing_status: 'listed', visible_to_requesters: true, eligibility: 'simulated_verified' });
-    expect(JSON.stringify(own.body)).not.toMatch(/小陈|p-chen|revision/);
+    expect(own.body).toMatchObject({ profile_id: CHEN, display_name: '小陈', listing_status: 'listed', visible_to_requesters: true, eligibility: 'simulated_verified' });
+    expect(JSON.stringify(own.body)).not.toMatch(/晨光同学|p-chen|revision/);
     setCheck('p-chen', 'student', 'pending');
     expect((await json(await chen.get('/api/me/companion-profile'))).body).toMatchObject({ visible_to_requesters: false, eligibility: 'not_currently_eligible' });
     expect(await json(await chen.get(`/api/companions/${CHEN}`))).toMatchObject({ status: 200, body: { eligibility: 'not_currently_eligible' } });

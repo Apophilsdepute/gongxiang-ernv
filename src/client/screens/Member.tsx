@@ -10,6 +10,7 @@ import { mutate } from '../messaging.ts';
 import { navigate } from '../router.ts';
 import type { ScreenProps } from '../session.ts';
 import { Loading, modeOf, PostCardView, usePaged } from './Community.tsx';
+import { portraitStyle, withPortrait } from '../photos.ts';
 
 export function Member({ session, handle }: ScreenProps & { handle: string }) {
   const { t } = useI18n();
@@ -31,7 +32,7 @@ export function Member({ session, handle }: ScreenProps & { handle: string }) {
   return (
     <>
       <div class="card member-head" data-testid="member-profile" data-handle={m.handle}>
-        <span class="m9-avatar large" aria-hidden="true">
+        <span class={withPortrait('m9-avatar large', m.display_name)} style={portraitStyle(m.display_name)} aria-hidden="true">
           {[...m.display_name][0] ?? ''}
         </span>
         <h2 data-testid="member-name">{m.display_name}</h2>

@@ -1290,3 +1290,24 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
 }
 .mascot-static { display: block; width: 100%; height: 100%; }
 .mascot-canvas { position: absolute; top: 0; left: -2%; width: 104%; height: 100%; }
+
+/* VI-4: a portrait on an initial avatar (the initial stays in the DOM for assistive and fallback use, hidden here),
+   and the category activity photographs at their natural aspect ratio with the AI-generated label. */
+.has-portrait {
+  background-color: var(--qzz-mist);
+  background-size: cover;
+  background-position: center 28%;
+  background-repeat: no-repeat;
+  color: transparent !important;
+  text-shadow: none;
+}
+.vi4-activity-photo { margin: var(--space-2) 0 var(--space-3); }
+.vi4-activity-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-control);
+  background: var(--qzz-mist);
+}
+.vi4-activity-photo figcaption { margin-top: 4px; font-size: var(--fs-meta); color: var(--muted); }
+.vi4-activity-photo.compact { margin: var(--space-3) 0 0; }

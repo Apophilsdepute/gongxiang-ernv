@@ -45,6 +45,18 @@ This permission does not cover photographs or any other photographic assets, whi
 - **Permission:** as for the app icon above (OD-VI-ASSETS, 2026-12-08). The existing attribution notices above are kept; no further attribution wording is added.
 - **Not included:** the PSD, the design studio files, the motion sheet and the handoff archive. None of them is in this repository.
 
+### Fictional photographs (VI-4)
+
+- **Files:**
+  - `src/client/assets/photos/`: six activity photographs (`activity-chat.webp`, `activity-mahjong.webp`, `activity-park-walk.webp`, `activity-smartphone.webp`, `activity-reading.webp`, `activity-errand.webp`);
+  - `src/client/assets/portraits/`: three small generic portraits (`xiao-chen.webp`, `xiao-zhou.webp`, `xiao-lin.webp`);
+  - `src/server/media-assets/`: six media-catalogue photographs, served only by the authorized media route (never part of the client bundle).
+- **What they are:** AI-generated fictional imagery (ChatGPT image generation), cropped from composite generations into the owner's private photo banks v1 and v2. The copies here are byte-identical to the banks, which record their hashes, sizes and crop provenance. No person depicted is real; nothing is a real user, visit, identity or testimonial.
+- **Disclosure:** every rendered photograph is labelled AI生成 · 虚构示意图 / AI-generated · fictional illustration.
+- **Use:** the owner authorized the photography integration (VI-4, 2026-12-09). The face references of the fictional recipients are not included: their recorded constraint is identity continuity only, never a public avatar or a consent bypass.
+- **Not included:** the rest of both banks, the source composites, galleries, manifests and archives.
+- **Open item:** OD-M9-42 (photographic rights and model consent for any real photography) is unchanged; these images depict no real person.
+
 ## Status
 
 This repository contains a fictional, local-only classroom prototype that uses synthetic data.

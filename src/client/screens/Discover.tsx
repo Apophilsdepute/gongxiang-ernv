@@ -32,7 +32,7 @@ import { useLive } from '../live.ts';
 import { codeLabel } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
 import { Icon } from '../components/Icon.tsx';
-import { categoryIcon, DiscoverSkeleton, ListingCard, ProfileCard } from './discoverViews.tsx';
+import { ActivityPhoto, categoryIcon, DiscoverSkeleton, ListingCard, ProfileCard } from './discoverViews.tsx';
 
 type Mode = 'orders' | 'companions';
 
@@ -205,6 +205,7 @@ function OrderDiscovery({ refreshSession }: Pick<ScreenProps, 'refreshSession'>)
     <>
       <p class="sim-badge">{t('disc.sim')}</p>
       <CategoryChips value={filter.category} values={ORDER_CATEGORIES} onChange={set('category')} label={t('vi2b.chips.aria')} testId="category-chips" />
+      <ActivityPhoto category={filter.category} />
       <div class="disc-toolbar">
         <details class="card filters" data-testid="order-filters">
           <FilterSummary active={activeCount(filter)} />
@@ -348,6 +349,7 @@ function CompanionDirectory({ refreshSession }: Pick<ScreenProps, 'refreshSessio
     <>
       <p class="sim-badge">{t('comp.sim')}</p>
       <CategoryChips value={filter.activity} values={PROFILE_ACTIVITIES} onChange={set('activity')} label={t('vi2b.chips.activityAria')} testId="activity-chips" />
+      <ActivityPhoto category={filter.activity} />
       <div class="disc-toolbar">
         <details class="card filters" data-testid="companion-filters">
           <FilterSummary active={activeCount(filter)} />

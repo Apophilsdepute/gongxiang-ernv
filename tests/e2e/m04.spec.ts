@@ -178,13 +178,13 @@ for (const lang of LANGS) {
       await op.dispose();
     });
 
-    test('@smoke requester browses C05 profiles by public alias; the booking request only opens the form', async ({ page, baseURL }, info) => { // M05 baseline (B3-D2): superseded disabled-M05-button expectation
+    test('@smoke requester browses C05 profiles by public display name (VI-4 unified public identity); the booking request only opens the form', async ({ page, baseURL }, info) => { // M05 baseline (B3-D2): superseded disabled-M05-button expectation
       await actAs(page, baseURL!, 'p-wang');
       await page.goto(url(lang, 'discover'));
       const list = page.getByTestId('profile-list');
       await expect(list).toHaveAttribute('data-total', '2');
-      await expect(list.getByText('晨光同学')).toBeVisible();
-      await expect(list.getByText('星河同学')).toBeVisible();
+      await expect(list.getByText('小陈')).toBeVisible();
+      await expect(list.getByText('小周')).toBeVisible();
       await expect(page.getByTestId('listing-list')).toHaveCount(0);
       await expectNoPrivateText(page);
       await shot(page, info, lang, 'm04-06-c05-directory');
@@ -195,7 +195,7 @@ for (const lang of LANGS) {
       await page.locator(`[data-profile="${ZHOU}"]`).click();
       const detail = page.getByTestId('profile-detail');
       await expect(detail).toHaveAttribute('data-profile', ZHOU);
-      await expect(detail.getByTestId('profile-alias')).toHaveText('星河同学');
+      await expect(detail.getByTestId('profile-alias')).toHaveText('小周');
       await expect(page.getByTestId('profile-rate')).toHaveText(T(lang, 'comp.rate', { price: T(lang, 'price.yuan', { yuan: '50' }) }));
       await expect(detail.locator('[data-eligibility="simulated_verified"]')).toBeVisible();
       await expectNoPrivateText(page);
@@ -218,7 +218,7 @@ for (const lang of LANGS) {
       await page.getByTestId('own-profile-link').click();
       const own = page.getByTestId('own-profile');
       await expect(own).toHaveAttribute('data-profile', CHEN);
-      await expect(own.getByTestId('profile-alias')).toHaveText('晨光同学');
+      await expect(own.getByTestId('profile-alias')).toHaveText('小陈');
       await expect(own.locator('[data-listing="listed"]')).toHaveText(T(lang, 'listingStatus.listed'));
       await expect(page.getByTestId('own-profile-visibility')).toHaveAttribute('data-visible', 'true');
       await expect(page.getByTestId('own-profile-readonly')).toHaveText(T(lang, 'comp.own.readOnly'));

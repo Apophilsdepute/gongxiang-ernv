@@ -86,7 +86,8 @@ describe('companion-side responses leak no requester/recipient identity, order i
     }
   });
 
-  it('the requester side names the companion only by public alias', async () => {
+  // VI-4 owner decision (unified public identity): the companion is named by their public display name.
+  it('the requester side names the companion only by public display name', async () => {
     app();
     const zhou = await actingAs('p-zhou');
     const wang = await actingAs('p-wang');
@@ -98,8 +99,8 @@ describe('companion-side responses leak no requester/recipient identity, order i
       await (await wang.post(`/api/proposals/${id}/accept`, { expectedRevision: 1 })).text(),
     ];
     for (const text of texts) {
-      expect(text).toContain('星河同学');
-      for (const f of ['小周', 'p-zhou', 'evidence_ref', 'account_id', 'proposed_by_account']) expect(text, f).not.toContain(f);
+      expect(text).toContain('小周');
+      for (const f of ['星河同学', 'p-zhou', 'evidence_ref', 'account_id', 'proposed_by_account']) expect(text, f).not.toContain(f);
     }
   });
 });

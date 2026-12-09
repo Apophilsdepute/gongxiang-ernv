@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { catalogEntry } from '../../src/domain/media-catalog.ts';
 // M09 Batch 2 (AUTH-M09-B2; M09_PLAN.md §C.2, §C.2a, §D I-4, §D.1; AT-19, P-14; N40–N59, N96–N104, N105–N114):
 // simulated standing media authorization, atomic takedown, the live media route (moderator evidence included)
 // and the operator-generation guard. Scratch databases only.
@@ -164,7 +166,20 @@ describe('N48–N52, N105: revocation and atomic takedown', () => {
 describe('N53–N55: the media route (§C.2a, I-4)', () => {
   it('headers: manifest MIME, nosniff, Vary, media CSP; the bytes are the inline SVG with no script', async () => {
     const t = makeBookingApp();
-    const r = await media(t, guest(t), A.wangPark, `?post=${P.chenPark}`);
+    // VI-4 (owner-authorized media-format change): an approved photograph is served by the same route, after the
+    // same live authorization, as its pinned server-only WebP bytes.
+    const p = await media(t, guest(t), A.wangPark, `?post=${P.chenPark}`);
+    expect(p.status).toBe(200);
+    expect(p.headers.get('content-type')).toBe('image/webp');
+    expect(p.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(p.headers.get('vary')).toMatch(/Cookie/);
+    expect(p.headers.get('cache-control')).toMatch(/no-store/);
+    const bytes = Buffer.from(await p.arrayBuffer());
+    const pin = catalogEntry(A.wangPark)!.variant.source as { sha256: string; bytes: number };
+    expect(bytes.subarray(0, 4).toString('latin1') + bytes.subarray(8, 12).toString('latin1')).toBe('RIFFWEBP');
+    expect({ n: bytes.length, h: createHash('sha256').update(bytes).digest('hex') }).toEqual({ n: pin.bytes, h: pin.sha256 });
+    // An asset without an approved photograph keeps its inline SVG.
+    const r = await media(t, guest(t), A.cooking);
     expect(r.status).toBe(200);
     expect(r.headers.get('content-type')).toBe('image/svg+xml');
     expect(r.headers.get('x-content-type-options')).toBe('nosniff');

@@ -200,12 +200,15 @@ describe('the approved rules over the seeded data (T1 × T2)', () => {
     });
     const text = JSON.stringify({ result, profiles });
     const descriptions = store.dumpFixtureTables().orders.map((o) => o.description).filter((d) => d.length > 0);
-    for (const leak of [...descriptions, '我母亲姓张', '阿芳', ...PERSONAS.map((p) => p.display_name), ...PERSONAS.map((p) => p.area_label)]) {
+    // VI-4 owner decision (unified public identity): companion profiles show their owner's public display name.
+    const companionNames = new Set(store.listCompanionProfiles().map((r) => store.getPersona(r.persona_id)!.display_name));
+    for (const leak of [...descriptions, '我母亲姓张', '阿芳', ...PERSONAS.map((p) => p.display_name).filter((n) => !companionNames.has(n)), ...PERSONAS.map((p) => p.area_label)]) {
       expect(text, leak).not.toContain(leak);
     }
     expect(text).not.toMatch(/"(o|r|p)-[a-z0-9-]+"/);
     expect(text).not.toMatch(/"[^"]*(address|phone|contact|lat|lng|coord|evidence|description|persona|recipient|requester|age)[^"]*":/i);
-    expect(text).toContain('晨光同学');
+    expect(text).toContain('小陈');
+    expect(text).not.toContain('晨光同学');
   });
 });
 

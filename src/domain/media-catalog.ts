@@ -14,10 +14,16 @@ export const MEDIA_MAX_BYTES = 2 * 1024 * 1024;
 export const SYNTHETIC_LABEL = { zh: '虚构示意图', en: 'Fictional illustration' } as const;
 export const VIDEO_LABEL = { zh: '模拟视频 · 无真实播放', en: 'Simulated video · no playback' } as const;
 
+/**
+ * VI-4 (owner-authorized media-format change): a bundled server-only raster file under src/server/media-assets/,
+ * pinned by its SHA-256 and size. It is never part of the client bundle and is served only by the authorized
+ * media route, after the same live authorization as an SVG.
+ */
+export type RasterFile = { file: string; sha256: string; bytes: number };
 export type MediaVariant = {
   mime: MediaMime;
-  /** M09: an inline synthetic SVG string. Visual integration may use a bundled server-only file. */
-  source: { inline_svg: string };
+  /** M09: an inline synthetic SVG string. VI-4: or a bundled server-only raster file. */
+  source: { inline_svg: string } | RasterFile;
   licence_class: LicenceClass;
   provenance_ref: string;
   /** The depicted activity or scene; a replacement must keep it substantively equivalent. */
@@ -52,8 +58,18 @@ const variant = (inline: string, note: string): MediaVariant => ({
   depiction_note: note,
 });
 
+/** VI-4: an approved fictional photograph from the private asset bank; the depiction note stays the SVG's. */
+const photo = (prev: MediaVariant, file: string, sha256: string, bytes: number, provenance: string): MediaVariant => ({
+  mime: 'image/webp',
+  source: { file, sha256, bytes },
+  licence_class: 'approved_asset_bank',
+  provenance_ref: provenance,
+  depiction_note: prev.depiction_note,
+});
+
 /** The M09 catalogue. Ids are stable: authorizations, posts and takedowns bind to them. */
-export const MEDIA_CATALOG: readonly CatalogEntry[] = [
+/** The M09 SVG catalogue (kept as the fallback and as the reference for every replacement check). */
+export const SVG_CATALOG: readonly CatalogEntry[] = [
   {
     id: 'ma-1a2b3c4d5e6f7081',
     kind: 'photo',
@@ -136,6 +152,28 @@ export const MEDIA_CATALOG: readonly CatalogEntry[] = [
   },
 ];
 
+/**
+ * VI-4: the photographs that replace an SVG under the same id (final clarification 3: same kind, identifiability,
+ * depicted recipients and depiction). Ids without an approved photograph keep their SVG (fallback).
+ */
+const PHOTOS: Readonly<Record<string, readonly [file: string, sha256: string, bytes: number, provenance: string]>> = {
+  'ma-1a2b3c4d5e6f7081': ['wang-park.webp', '94a08646ff5ec9c19d0637a4168b2a079cbec56be804d84958df0312f4e3ba61', 49472, 'qzz-photo-bank-v1:catalog/wang_park.webp'],
+  'ma-2b3c4d5e6f708192': ['wang-mahjong.webp', 'c731d694e1652fbcf76e8cea71ef2cd61de9ef3730c6b202c923b3469ab6d7a5', 44396, 'qzz-photo-bank-v1:catalog/wang_mahjong.webp'],
+  'ma-3c4d5e6f708192a3': ['li-tea.webp', 'e3bbc7dc31634fe4dced61ecbc98871f65c9d2150f3b00d8b290dcfe18cdc176', 34884, 'qzz-photo-bank-v1:catalog/li_tea.webp'],
+  'ma-4d5e6f708192a3b4': ['li-garden.webp', '86d89a9c893b171cb9d825ccd159407273ed130ba5bece5858689f6f98948296', 62702, 'qzz-photo-bank-v1:catalog/li_garden.webp'],
+  'ma-5e6f708192a3b4c5': ['lake.webp', 'a341d32ee0121d3ebac4be1567f08e8c376e2066737105df77b04a4201758033', 37838, 'qzz-photo-bank-v2:catalog/lake.webp'],
+  'ma-a3b4c5d6e7f8091a': ['wang-taichi-poster.webp', '9135264d9c35d1d866eb37a83dbcfd39feb09e99691adb3eb3ff9735b501059c', 52036, 'qzz-photo-bank-v1:catalog/wang_taichi_poster.webp'],
+};
+
+/** The catalogue as served: the M09 SVG entries, with the approved photographs swapped in under the same ids. */
+export const MEDIA_CATALOG: readonly CatalogEntry[] = SVG_CATALOG.map((e) => {
+  const p = PHOTOS[e.id];
+  return p ? { ...e, variant: photo(e.variant, ...p) } : e;
+});
+
+/** The ids whose served variant is a photograph (the client labels those as AI-generated). */
+export const PHOTO_ASSET_IDS: readonly string[] = MEDIA_CATALOG.filter((e) => 'file' in e.variant.source).map((e) => e.id);
+
 const FORBIDDEN_MARKUP = [/<script/i, /\son[a-z]+\s*=/i, /href\s*=/i, /<foreignobject/i, /<image/i, /url\s*\(/i, /@import/i, /javascript:/i];
 
 /**
@@ -156,7 +194,15 @@ export function catalogProblems(catalog: readonly CatalogEntry[]): string[] {
     if (!(MEDIA_MIME_TYPES as readonly string[]).includes(v.mime)) problems.push(`${e.id}: mime not allowed`);
     if (!(LICENCE_CLASSES as readonly string[]).includes(v.licence_class)) problems.push(`${e.id}: licence class not allowed`);
     if (v.provenance_ref.length === 0 || v.depiction_note.length === 0) problems.push(`${e.id}: missing provenance or depiction note`);
-    const body = v.source.inline_svg;
+    const src = v.source;
+    if ('file' in src) {
+      // VI-4: a pinned server-only WebP photograph from the approved asset bank.
+      if (v.mime !== 'image/webp' || v.licence_class !== 'approved_asset_bank') problems.push(`${e.id}: raster must be an approved-bank webp`);
+      if (!/^[a-z0-9-]+\.webp$/.test(src.file) || !/^[0-9a-f]{64}$/.test(src.sha256)) problems.push(`${e.id}: malformed raster reference`);
+      if (!Number.isInteger(src.bytes) || src.bytes <= 0 || src.bytes > MEDIA_MAX_BYTES) problems.push(`${e.id}: raster size out of range`);
+    }
+    const body = 'inline_svg' in src ? src.inline_svg : '';
+    if ('inline_svg' in src && v.mime !== 'image/svg+xml') problems.push(`${e.id}: inline source must be svg`);
     if (v.mime === 'image/svg+xml') {
       if (!body.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')) problems.push(`${e.id}: not an inline svg`);
       const rest = body.replace('xmlns="http://www.w3.org/2000/svg"', '');

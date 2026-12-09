@@ -13,6 +13,7 @@ import { beijingTime } from '../visit.ts';
 import { Icon } from '../components/Icon.tsx';
 import { LevelBadge, Loading, MediaView, modeOf, reasonKey } from './Community.tsx';
 import { takePublishNotice } from './Compose.tsx';
+import { portraitStyle, withPortrait } from '../photos.ts';
 
 type Target = { kind: 'post' | 'comment'; id: string };
 
@@ -208,7 +209,7 @@ export function PostDetail({ session, postId }: ScreenProps & { postId: string }
       <article class="card m9-post m9-post-detail" data-testid="post-detail" data-post={p.id}>
         <header class="m9-post-head">
           <a href={hrefFor('member', p.author.handle)} data-testid="post-author" class="m9-author">
-            <span class="m9-avatar" aria-hidden="true">
+            <span class={withPortrait('m9-avatar', p.author.display_name)} style={portraitStyle(p.author.display_name)} aria-hidden="true">
               {[...p.author.display_name][0] ?? ''}
             </span>
             <strong>{p.author.display_name}</strong>

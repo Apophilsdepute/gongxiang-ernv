@@ -12,6 +12,7 @@ import { beijingTime } from '../visit.ts';
 import { levelName } from '../rewards.ts';
 import { Icon } from '../components/Icon.tsx';
 import { Mascot } from '../mascot/Mascot.tsx';
+import { PHOTO_ASSET_IDS, portraitStyle, withPortrait } from '../photos.ts';
 
 export const modeOf = (session: ScreenProps['session']) => (session.actingPersonaId ? ('member' as const) : ('guest' as const));
 
@@ -30,7 +31,12 @@ export function MediaView({ m, ctx }: { m: MediaItem; ctx: { post: string } | { 
   return (
     <figure class="m9-media" data-testid="m9-media" data-asset={m.asset_id}>
       {src && <img src={src} alt={titleOf(m.title, locale)} width={320} height={200} loading="lazy" />}
-      <figcaption>{[...new Set([titleOf(m.title, locale), t(m.kind === 'video' ? 'm9.media.video' : 'm9.media.synthetic')])].filter(Boolean).join(' · ')}</figcaption>
+      {/* VI-4: an approved photograph says AI-generated; the SVG illustrations keep their label. */}
+      <figcaption>
+        {[...new Set([titleOf(m.title, locale), t(m.kind === 'video' ? 'm9.media.video' : 'm9.media.synthetic'), PHOTO_ASSET_IDS.includes(m.asset_id) ? t('vi4.photo.label') : ''])]
+          .filter(Boolean)
+          .join(' · ')}
+      </figcaption>
     </figure>
   );
 }
@@ -59,7 +65,7 @@ export function PostCardView({ p }: { p: PostCard }) {
     <article class={p.media.length > 0 ? 'card m9-post has-media' : 'card m9-post text-only'} data-testid="post-card" data-post={p.id}>
       <header class="m9-post-head">
         <a href={hrefFor('member', p.author.handle)} data-testid="post-author" class="m9-author">
-          <span class="m9-avatar" aria-hidden="true">
+          <span class={withPortrait('m9-avatar', p.author.display_name)} style={portraitStyle(p.author.display_name)} aria-hidden="true">
             {[...p.author.display_name][0] ?? ''}
           </span>
           <strong>{p.author.display_name}</strong>

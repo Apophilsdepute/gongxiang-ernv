@@ -16,7 +16,7 @@ import { useLive } from '../live.ts';
 import { codeLabel } from '../messages.ts';
 import type { ScreenProps } from '../session.ts';
 import { Icon } from '../components/Icon.tsx';
-import { categoryIcon, DiscoverDenied, DiscoverSkeleton } from './discoverViews.tsx';
+import { ActivityPhoto, categoryIcon, DiscoverDenied, DiscoverSkeleton } from './discoverViews.tsx';
 import { datesBetween, listingStartOptions, ownLiveProposalForListing, parseYuan, type ProposalList } from '../negotiation.ts';
 import { hrefFor } from '../router.ts';
 import { DurationPrice, TermsFormShell, UncertainNotice, useCreateFlow, startText } from './negotiationViews.tsx';
@@ -62,6 +62,7 @@ export function Listing({ listingRef, refreshSession }: ScreenProps & { listingR
             <h2>{codeLabel(t, 'category', o.category)}</h2>
           </div>
         </div>
+        <ActivityPhoto category={o.category} compact />
         <div class="listing-price">
           <span class="visually-hidden">{t('order.price')}</span>
           {o.price_fen === null ? (

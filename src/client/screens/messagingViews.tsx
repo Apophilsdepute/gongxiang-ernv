@@ -7,6 +7,7 @@ import { useRef, useState } from 'preact/hooks';
 import { Icon, type IconName } from '../components/Icon.tsx';
 import { useI18n } from '../i18n.ts';
 import { beijingDate } from '../m10.ts';
+import { portraitStyle, withPortrait } from '../photos.ts';
 
 /**
  * A synchronous in-flight guard for one control (VI-MICRO-1 B): a second activation while the first request is
@@ -61,7 +62,7 @@ export function PillRow({ label, children, testId }: { label: string; children: 
 /** A first-character avatar from an authorized display name, or a neutral icon (booking threads, notices). */
 export function ThreadAvatar({ name, icon }: { name?: string | null; icon?: IconName }) {
   return (
-    <span class={icon ? 'm9-avatar msg-avatar is-icon' : 'm9-avatar msg-avatar'} aria-hidden="true">
+    <span class={icon ? 'm9-avatar msg-avatar is-icon' : withPortrait('m9-avatar msg-avatar', name)} style={icon ? undefined : portraitStyle(name)} aria-hidden="true">
       {icon ? <Icon name={icon} size={22} /> : ([...(name ?? '')][0] ?? '')}
     </span>
   );
