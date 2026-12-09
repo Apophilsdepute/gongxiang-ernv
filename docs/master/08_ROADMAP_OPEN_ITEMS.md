@@ -1,5 +1,26 @@
 # 8. Development roadmap, dependencies and unresolved decisions
 
+**CURRENT STATUS — VI-3 PRELIMINARY ENGINEERING REVIEW AND INTEGRATED CHINESE MOBILE VISUAL REVIEW RECORDED; AUTH-VI-3D-FIX-1 IMPLEMENTED AND VERIFIED (`7aa7dc5`); FULL VITEST 2659/2659 (2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-3.**
+
+- **Preserved:** `7e1ea38`, `f09cb03`, `2b483bb`, `91d0f18`, `1a4dc1f`, `50dc254`. The remote checkpoint stays at `73944a1`.
+- **Deviations (owner):**
+  - D-VI-3B-1 approved; D-VI-3B-2 approved.
+  - D-VI-3C-1 approved **temporarily**: the neutral placeholders, the ownership and equipment labels and the text equip confirmation stay. The six wardrobe artworks remain outstanding; the visual wardrobe is not complete.
+  - D-VI-3C-2 approved subject to motion review: the static ending after Greeting; no unapproved transition.
+- **AUTH-VI-3D-FIX-1** (`7aa7dc5`; an explicit, single exception to the accepted-test prohibition):
+  - `tests/unit/vi1-assets.test.ts` now exempts, by exact normalized path, only the 18 approved mascot images (each while its SHA-256 matches), `client/mascot/Mascot.tsx`, `client/mascot/rig.ts` and their two directories. Every other VI-1 prohibition and the four brand-icon hashes are unchanged.
+  - New `tests/support/source-assets.ts` and `tests/unit/vi3d-fix1-assets.test.ts` (7 tests): the original predicate flags exactly the 22 paths; the amendment exempts exactly them; other mascot, WebP, PSD, archive and studio paths stay forbidden; a changed byte is detected; Windows and Linux path forms agree.
+  - Evidence: focused asset tests 24/24; **Vitest 2659/2659** (2652 + 7); typecheck, build and audit 0. Playwright 922/922 kept (no new browser run).
+  - Preserved as recorded: the original Vitest 2651/2652; focused 440/440 and 188/188; the mutation results; the detached-canvas defect and its correction; every failed run.
+- **Integrated visual review (owner):** the Chinese mobile design is approved: the community hero, the 我的 mascot placement, the rewards overview, progression, shop, wallet, temporary wardrobe, friendly empty states and the restricted-account exclusion. The original artwork is preserved.
+  - Static screenshots establish composition approval only, not motion playback. The motion review and the English desktop review stay outstanding.
+  - **Deferred refinements (not authorized):** greater mascot prominence on the rewards screen where appropriate; removing the temporary missing-artwork copy once accessories are integrated; rendering equipped accessories after their artwork is approved.
+- **Still binding:** OD-VI-ASSETS closed; D-VI-3-1…9; the six wardrobe artworks outstanding; VI5-2D-1…5; VI5-2E-1…6; the fourteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a push; further accepted-test edits; application changes; wardrobe artwork; the deferred refinements; VI-4, VI-4R and VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** formal ACC-VI-3 (owner).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — ACC-VI-2E-FIX-1 AND ACC-VI-3A-VISUAL RECORDED; VI-3B PLACEMENTS AND VI-3C REWARDS PRESENTATION IMPLEMENTED; VI-3D INTEGRATED VERIFICATION DONE (AUTH-VI-3B/C/D, 2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-3. FULL VITEST IS 2651/2652: ONE ACCEPTED TEST CONFLICTS WITH ACCEPTED VI-3A (OWNER DECISION D-VI-3D-1).**
 
 - **Accepted (owner):**

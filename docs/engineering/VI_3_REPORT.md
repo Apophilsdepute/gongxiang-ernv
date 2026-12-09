@@ -226,6 +226,40 @@ These are screen captures at about 10 frames per second with real timing, so the
 
 **This is not the completed visual wardrobe.**
 
+## 8. Preliminary engineering review and AUTH-VI-3D-FIX-1 (2026-12-09)
+
+**Owner decisions:** D-VI-3B-1 and D-VI-3B-2 approved; D-VI-3C-1 approved temporarily (the six wardrobe artworks remain outstanding; the visual wardrobe is not complete); D-VI-3C-2 approved subject to motion review.
+
+**FIX-1 (`7aa7dc5`).** The accepted `vi1-assets.test.ts:29` (D-VI-3D-1) now exempts, by exact normalized relative path, only:
+
+- the 18 approved images `client/assets/mascot/tortue_*.webp`, each only while its bytes match its verified SHA-256;
+- `client/mascot/Mascot.tsx` and `client/mascot/rig.ts`;
+- the directories `client/assets/mascot` and `client/mascot`.
+
+There is no directory, prefix, extension or case exemption. The PSD, archive, studio, Brand Lab, lockup, wordmark, other-WebP and other-HTML prohibitions and the four brand-icon hash tests are unchanged. The policy is in `tests/support/source-assets.ts`.
+
+| Item | Demonstration (`tests/unit/vi3d-fix1-assets.test.ts`) | Result |
+|---|---|---|
+| 1 | The original predicate, applied to the real `src/`, flags exactly the 22 inventory paths | pass |
+| 2 | The amendment returns no forbidden path and exempts exactly the inventory; the image list equals the runtime's `IMAGE_IDS`; every image matches its hash | pass |
+| 3 | Extra, nested, renamed and differently cased mascot paths stay forbidden | pass |
+| 4 | WebP files elsewhere stay forbidden | pass |
+| 5 | PSD, ZIP, studio HTML, motion sheet, Brand Lab, lockup, wordmark, master icon, other HTML, Lottie, MP4 stay forbidden; `client/index.html` stays allowed | pass |
+| 6 | A real copy of the 18 images passes; flipping one byte of `tortue_tete.webp` flags exactly that file | pass |
+| 7 | Backslash and slash forms give identical results, including the hash check | pass |
+
+**Verification:** focused asset tests (`vi1-assets`, `vi3-assets`, `vi3-mascot-rig`, the new file) 24/24; **full Vitest 2659/2659** (151 files; 2652 + 7 new); typecheck, build and audit 0. One typecheck error in the first draft of the new test (an index access on a `Buffer`) was corrected before the full run. Playwright 922/922 is kept; no browser run was needed. The original 2651/2652 stays on record.
+
+## 9. Integrated visual review (owner, 2026-12-09)
+
+The integrated Chinese mobile visual design is approved: the community hero, the 我的 mascot placement, the rewards overview, progression, shop, wallet, temporary wardrobe, friendly empty states and the restricted-account exclusion. The original artwork is preserved. The static screenshots establish composition approval, not motion-playback verification; **the motion review and the English desktop review stay outstanding.**
+
+Deferred refinements, not authorized:
+
+- greater mascot prominence on the rewards screen where appropriate;
+- removing the temporary missing-artwork copy once the accessories are integrated;
+- rendering the equipped accessories after their artwork is approved.
+
 ## 7. Not done (not authorized)
 
 - No push, merge or deployment.
