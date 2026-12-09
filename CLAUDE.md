@@ -1,5 +1,30 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — AUTH-VI-2E-FIX-1 (HEADER BADGE) IMPLEMENTED AND VERIFIED; ACC-VI-3-T0 (D-VI-3-1…9 APPROVED); AUTH-VI-3A (MASCOT RUNTIME ONLY) GRANTED (2026-12-09, Beijing time).**
+
+- **AUTH-VI-2E-FIX-1:** one scoped rule in `styles.css` (`.vi2e-head .badge { white-space: normal; max-width: 100%; }`) and the new `tests/e2e/vi2e-fix1-badge.spec.ts` (20 tests).
+  - Detection: 6/20 fail on the uncorrected code; 20/20 pass with the correction.
+  - The accepted E8 and `vi2e-me:99` reproduce the hosted "400 > 375" under DejaVu Sans and pass after the correction (100/100).
+  - Focused 156/156 with the default fonts; typecheck, build and audit 0.
+  - Report `VI_2E_REPORT.md` §11.
+- **Hosted CI `48159033740`:** recorded as it is (Linux 824/826; the fourteenth hosted Windows failure). No general CI waiver; no rerun, dispatch, timeout, worker or database-policy change.
+- **One consolidated push (authorized once):** `795416c` plus the FIX-1 commit and its documentation; normal hosted CI once. No VI-3 work is pushed.
+- **ACC-VI-3-T0:**
+  - D-VI-3-1: the studio pivots, layer order and motion are reproduced exactly.
+  - D-VI-3-2: temporary; the six wardrobe artworks remain outstanding deliverables.
+  - D-VI-3-3: the split-foot walk is reproduced; its placement is subject to review.
+  - D-VI-3-4: "HA!" is kept.
+  - D-VI-3-5: no automatic Laugh placement.
+  - D-VI-3-6: Greeting frequency (applies after VI-3B).
+  - D-VI-3-7: the group order.
+  - D-VI-3-8: a static mascot on 我的.
+  - D-VI-3-9: FIX-1 first.
+- **AUTH-VI-3A:** the runtime only, with the 18 verified artist images, Canvas 2D and no dependency, plus a private review harness. Committed locally, not pushed. STOP for ACC-VI-3A-VISUAL.
+- **Still binding:** OD-VI-ASSETS closed; VI5-2D-1…5; VI5-2E-1…6; the fourteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** VI-3B placements; the VI-3C rewards redesign; wardrobe artwork generation; VI-4, VI-4R and VI-5; a further push; reruns or dispatches; a merge or any change to `main`; deployment.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — HOSTED CI `48159033740` (PUSH `c0bf0b3..5e3efc6`) FAILED: A VI-2E HEADER-BADGE OVERFLOW ON LINUX AND THE FOURTEENTH HOSTED WINDOWS FAILURE; VI-3 T0 (MASCOT, ANIMATION AND REWARDS INTEGRATION) PRESENTED (`docs/engineering/VI_3_T0.md`); STOPPED FOR AUTH-VI-3 (2026-12-08, Beijing time).**
 
 - **Hosted CI `48159033740`** (push, head `5e3efc6`, attempt 1): **failure.** Not rerun or dispatched.

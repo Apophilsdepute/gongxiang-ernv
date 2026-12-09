@@ -275,3 +275,49 @@ The one authorized consolidated push (`c0bf0b3..5e3efc6`) ran normal hosted CI o
   - verified with the focused specs and the accepted E8;
   - no accepted test changed.
 - **Verification-method finding:** overflow checks that depend on local fonts can pass where hosted fonts fail. A later VI batch could add a forced-wide-font overflow pass to its own new tests (proposal only).
+
+## 11. AUTH-VI-2E-FIX-1 — the header status badge (owner, 2026-12-09, Beijing time)
+
+**Authorization:** AUTH-VI-2E-FIX-1 approved the one-rule correction proposed in §10.1, the new focused regression coverage and this record. Accepted assertions are unchanged.
+
+### 11.1 Correction
+
+`src/client/styles.css`, one scoped rule, directly after `.vi2e-head-status`:
+
+```css
+.vi2e-head .badge { white-space: normal; max-width: 100%; }
+```
+
+The status badge may now wrap inside the header text column, which is a flex item with `min-width: 0`.
+- Nothing is clipped, hidden or ellipsized.
+- The text, `badge warn` / `badge ok` classes, colours, border, semantics and visibility conditions are unchanged.
+- The banner stays directly below the header.
+- Other badges in the application keep the global no-wrap rule.
+
+### 11.2 Wide-font strategy (deterministic) and detection
+
+- **New spec `tests/e2e/vi2e-fix1-badge.spec.ts`**: 5 tests × zh/en × mobile/desktop = 20.
+  - Covers restricted 小周, 小陈 and 李女士; active 王阿姨; and the moderator header.
+  - **The stress:** the app's own font variable is set through the CSSOM (allowed by the CSP) to `"DejaVu Sans", sans-serif`, with body letter spacing `0.06em`. The spacing widens text even on a machine without DejaVu Sans.
+  - **A probe checks the stress is effective:** for English at 375 px it requires the served status, measured on one line, to be wider than the header text column.
+  - **What it asserts:**
+    - the whole served status is visible: `overflow: visible`, no ellipsis, no clipped content, and the badge inside the text column and the header;
+    - the `badge` and `warn` / `ok` classes;
+    - the banner is the header's next sibling;
+    - no page-level horizontal overflow.
+- **Detection:**
+  - On the uncorrected code, **6 of 20 fail**: every English restricted case on both projects. Mobile: badge right edge 432.7 px against a 375 px viewport. Desktop: 857.7 px against an 822.5 px column.
+  - With the correction, **20/20 pass**.
+- **Reproduction of the hosted failure with the unchanged accepted tests:** a scratch fontconfig file, outside the repository, maps `sans-serif` and `system-ui` to DejaVu Sans and rejects Inter, matching the hosted Ubuntu runner.
+  - On the uncorrected code, the accepted `m10.spec.ts:252` E8 and `vi2e-me.spec.ts:99` fail exactly as on CI ("horizontal overflow 400 > 375"; 2 failed, 6 passed).
+  - With the correction, `m10.spec.ts`, `vi2e-me.spec.ts` and the new spec pass **100/100** under DejaVu Sans.
+
+### 11.3 Verification (local)
+
+- Typecheck and build pass; audit 0.
+- Focused Playwright, default fonts: `vi2e-me`, `vi2e-fix1-badge`, `m10`, `vi1-foundation` and `rw`, **156/156**.
+- Focused Playwright, DejaVu Sans: `m10`, `vi2e-me` and `vi2e-fix1-badge`, **100/100**.
+- No accepted test edited. No server, store, domain, schema, fixture, dependency or CI change.
+- No local full-suite run; the consolidated push's hosted CI runs it.
+
+**Screenshots:** `docs/engineering/vi2e-screenshots/fix1/`, restricted 小周 rendered with DejaVu Sans before and after the correction, at zh 375, en 375 and en 1280 px. Before: en 375 page width 400, with the badge cut off at the right edge. After: 375, with the status on two lines inside the header.
