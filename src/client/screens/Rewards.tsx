@@ -5,7 +5,10 @@
 // - Reads: identity-bound polls; writes: generation- and viewer-bound (rewards.ts). The server decides everything.
 // - Opening the screen runs one generation-bound sync for the current identity (D-RW-B2-3); GET stays pure.
 // - No checkout, payment, cash, referral registration or new reward mechanism: coupons are never applied anywhere.
-// - Placeholders only: no mascot or artist assets (they wait for visual integration).
+// - VI-3C (AUTH-VI-3C): the approved mascot runtime in a rewards hero, the level ladder, labelled equipped chips and a
+//   text-only wardrobe preview. The mascot never wears a cosmetic (no approved wardrobe artwork exists, D-VI-3-2)
+//   and is not shown in the wardrobe (D-VI-3C-1). It is decorative, shown only for a confirmed active account, and
+//   celebrates only after the server's confirmed 2xx for a shop purchase.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useM9Live } from '../community.ts';
 import { usePresentationDataset } from '../demoInfo.ts';
@@ -19,6 +22,7 @@ import {
   type Coupon,
   endShopAttempt,
   LEVEL_EXCLUSIVES,
+  levelLadder,
   levelName,
   levelProgress,
   type RewardsMe,
@@ -37,7 +41,9 @@ import {
 } from '../rewards.ts';
 import type { ScreenProps } from '../session.ts';
 import { beijingTime } from '../visit.ts';
+import { Mascot } from '../mascot/Mascot.tsx';
 import { Loading } from './Community.tsx';
+import { useOwnEnforcement } from './Enforcement.tsx';
 
 type Section = 'overview' | 'shop' | 'wallet' | 'wardrobe' | 'notices';
 const SECTIONS: readonly { id: Section; key: MessageKey }[] = [
@@ -64,6 +70,82 @@ function useNote() {
       </p>
     ),
   };
+}
+
+/**
+ * D-VI-3-6: Greeting plays once per identity per page session. Held in memory only (never stored, never sent);
+ * a reload forgets it. Later visits in the same session open on Idle.
+ */
+const greeted = new Set<string>();
+
+/**
+ * The rewards hero: the decorative mascot beside the authoritative level name and the equipped items as text.
+ * `mascot` is true only for a confirmed active account. `celebration` counts confirmed purchases and equips: each new
+ * value plays Celebrate once (then the accepted static ending). Nothing here is drawn onto the character.
+ */
+function RewardsHero({ me, mascot, celebration }: { me: RewardsMe; mascot: boolean; celebration: number }) {
+  const { t, locale } = useI18n();
+  const opening = useRef<'greeting' | 'idle' | null>(null);
+  if (mascot && opening.current === null) {
+    opening.current = greeted.has(me.viewer) ? 'idle' : 'greeting';
+    greeted.add(me.viewer);
+  }
+  const worn = SLOTS.flatMap((slot) => {
+    const item = me.equipped[slot];
+    return item ? [{ slot, item }] : [];
+  });
+  return (
+    <section class="card vi3-hero" data-testid="vi3-hero" data-mascot={String(mascot)}>
+      {mascot &&
+        (celebration > 0 ? (
+          <Mascot key={`celebrate-${celebration}`} animation="celebrate" mode="once" size={112} class="vi3-hero-mascot" />
+        ) : (
+          <Mascot key="opening" animation={opening.current ?? 'idle'} mode={opening.current === 'greeting' ? 'once' : 'loop'} size={112} class="vi3-hero-mascot" />
+        ))}
+      <div class="vi3-hero-text">
+        <small class="muted">{t('vi3.hero.level')}</small>
+        <strong class="vi3-hero-level" data-testid="vi3-hero-level">
+          {levelName(locale, me.level) ?? '—'}
+        </strong>
+        <ul class="vi3-chips" aria-label={t('vi3.equipped.title')}>
+          {worn.length === 0 ? (
+            <li class="vi3-chip muted" data-testid="vi3-equipped-none">
+              {t('vi3.equipped.none')}
+            </li>
+          ) : (
+            worn.map((w) => (
+              <li key={w.slot} class="vi3-chip" data-testid="vi3-equipped-chip" data-slot={w.slot} data-item={w.item}>
+                {t('vi3.equipped.chip', { slot: t(rwKey('slot', w.slot)), item: t(rwKey('item', w.item)) })}
+              </li>
+            ))
+          )}
+        </ul>
+        <small class="muted" data-testid="vi3-art-pending">
+          {t('vi3.art.pending')}
+        </small>
+      </div>
+    </section>
+  );
+}
+
+/** While the first rewards read is genuinely pending for longer than 400 ms: Walk (decorative), never a delay. */
+function RewardsLoading({ status, mascot }: { status: number | 'neutral' | null; mascot: boolean }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (status !== null) return;
+    const id = setTimeout(() => setSlow(true), 400);
+    return () => clearTimeout(id);
+  }, [status]);
+  return (
+    <>
+      {status === null && slow && mascot && (
+        <div class="vi3-loading" data-testid="vi3-loading-walk">
+          <Mascot animation="walk" size={96} />
+        </div>
+      )}
+      <Loading status={status} />
+    </>
+  );
 }
 
 function Overview({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
@@ -115,6 +197,14 @@ function Overview({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
         <p class="muted" data-testid="rw-next">
           {progress.remaining === null || nextName === null ? t('rw.levelTop') : t('rw.levelNext', { n: progress.remaining, name: nextName })}
         </p>
+        <ol class="vi3-ladder" aria-label={t('vi3.ladder.title')} data-testid="vi3-ladder">
+          {levelLadder(locale).map((l) => (
+            <li key={l.level} class={l.level === me.level ? 'current' : l.level < me.level ? 'reached' : undefined} data-testid="vi3-ladder-step" data-level={String(l.level)} aria-current={l.level === me.level ? 'step' : undefined}>
+              <span>{l.name}</span>
+              <small>{t('vi3.ladder.min', { n: l.min })}</small>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <div class="card" data-testid="rw-goal">
@@ -225,7 +315,7 @@ function Overview({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
   );
 }
 
-function Shop({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
+function Shop({ me, onChanged, onConfirmed }: { me: RewardsMe; onChanged: () => void; onConfirmed: () => void }) {
   const { t } = useI18n();
   const note = useNote();
   const [pending, setPending] = useState<string | null>(null);
@@ -246,8 +336,10 @@ function Shop({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
       return onChanged(); // the purchase may have committed: show the server's balance
     }
     endShopAttempt(item);
-    if (r.status === 200 || r.status === 201) note.ok('rw.shop.bought', { item: t(rwKey('item', item)), n: r.data?.points ?? 0 });
-    else note.fail(rwErrorKey(r.status, errorOf(r.data)));
+    if (r.status === 200 || r.status === 201) {
+      note.ok('rw.shop.bought', { item: t(rwKey('item', item)), n: r.data?.points ?? 0 });
+      onConfirmed(); // VI-3C: Celebrate only after the server's confirmed success for this identity
+    } else note.fail(rwErrorKey(r.status, errorOf(r.data)));
     onChanged();
   }
 
@@ -369,7 +461,10 @@ function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
   const { t } = useI18n();
   const note = useNote();
   const [pending, setPending] = useState(false);
+  // VI-3C: a local, text-only preview of an owned item. It never calls equip and never changes what is worn.
+  const [preview, setPreview] = useState<string | null>(null);
   const mine = wearable(me);
+  const previewing = preview !== null && mine.includes(preview) ? preview : null;
   async function equip(slot: string, item: string | null) {
     if (pending) return;
     setPending(true);
@@ -412,6 +507,21 @@ function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
         </ul>
       </div>
       {note.view}
+      {previewing && (
+        <div class="card vi3-preview" data-testid="vi3-preview" data-item={previewing} role="status">
+          <span class="badge">{t('vi3.preview.badge')}</span>{' '}
+          <strong>{t(rwKey('item', previewing))}</strong>
+          <p class="muted">
+            {t(me.equipped[slotOfItem(previewing)!] === previewing ? 'vi3.preview.isWorn' : 'vi3.preview.notWorn', { slot: t(rwKey('slot', slotOfItem(previewing)!)) })}
+          </p>
+          <p class="muted">
+            <small>{t('vi3.preview.noArt')}</small>
+          </p>
+          <button type="button" class="btn secondary small" data-testid="vi3-preview-close" onClick={() => setPreview(null)}>
+            {t('vi3.preview.close')}
+          </button>
+        </div>
+      )}
       <div class="card" data-testid="rw-owned-list">
         <h2>{t('rw.wear.mine')}</h2>
         {mine.length === 0 ? (
@@ -431,13 +541,21 @@ function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
                       {t(rwKey('slot', slot))} · {t('rw.placeholder')}
                     </small>
                   </span>
-                  {worn ? (
-                    <span class="badge ok">{t('rw.wear.worn')}</span>
-                  ) : (
-                    <button type="button" class="btn small" data-testid="rw-equip" disabled={pending} onClick={() => void equip(slot, item)}>
-                      {t('rw.wear.put')}
+                  <span class="rw-row-side">
+                    <span class="badge" data-testid="vi3-owned-badge">
+                      {t('vi3.owned')}
+                    </span>
+                    <button type="button" class="btn secondary small" data-testid="vi3-preview-open" aria-pressed={previewing === item} onClick={() => setPreview(previewing === item ? null : item)}>
+                      {t('vi3.preview.open')}
                     </button>
-                  )}
+                    {worn ? (
+                      <span class="badge ok">{t('rw.wear.worn')}</span>
+                    ) : (
+                      <button type="button" class="btn small" data-testid="rw-equip" disabled={pending} onClick={() => void equip(slot, item)}>
+                        {t('rw.wear.put')}
+                      </button>
+                    )}
+                  </span>
                 </li>
               );
             })}
@@ -532,8 +650,18 @@ function Notices({ onRead }: { onRead: () => void }) {
 
 export function Rewards({ session, initial = 'overview' }: ScreenProps & { initial?: Section }) {
   const { t } = useI18n();
-  const member = Boolean(session.actingPersonaId);
-  const live = useM9Live<RewardsMe>(member ? '/api/rewards/me' : null, 'member');
+  if (!session.actingPersonaId) return <p class="muted" data-testid="rw-sign-in">{t('rw.signIn')}</p>;
+  return <MemberRewards initial={initial} />;
+}
+
+function MemberRewards({ initial }: { initial: Section }) {
+  const { t } = useI18n();
+  const live = useM9Live<RewardsMe>('/api/rewards/me', 'member');
+  // VI-3B/C: the mascot appears only once the account is confirmed active (never in a restricted presentation).
+  const enforcement = useOwnEnforcement();
+  const mascot = enforcement?.status === 'active';
+  const [celebration, setCelebration] = useState(0);
+  const celebrate = () => setCelebration((n) => n + 1);
   const [section, setSection] = useState<Section>(initial);
   const [syncState, setSyncState] = useState<'idle' | 'running' | 'failed'>('idle');
   const [synced, setSynced] = useState(false);
@@ -557,14 +685,16 @@ export function Rewards({ session, initial = 'overview' }: ScreenProps & { initi
     void sync();
   }, [ready]);
 
-  if (!member) return <p class="muted" data-testid="rw-sign-in">{t('rw.signIn')}</p>;
-  if (live.status !== 200 || !live.data) return <Loading status={live.status} />;
+  if (live.status !== 200 || !live.data) return <RewardsLoading status={live.status} mascot={mascot} />;
   const me = live.data;
   return (
     <>
       <p class="muted" data-testid="rw-demo">
         <small>{t('rw.demoNote')}</small>
       </p>
+      {/* D-VI-3C-1: no hero in the wardrobe: no wardrobe artwork exists, so the character is not shown beside the
+          items (and the accepted RW-B2 wardrobe check of no artist assets stays as accepted). */}
+      {section !== 'wardrobe' && <RewardsHero me={me} mascot={mascot} celebration={celebration} />}
       <div class="seg rw-tabs">
         {SECTIONS.map((s) => (
           <button key={s.id} type="button" aria-pressed={section === s.id} class={section === s.id ? 'seg-item active' : 'seg-item'} data-testid={`rw-sec-${s.id}`} onClick={() => setSection(s.id)}>
@@ -595,7 +725,7 @@ export function Rewards({ session, initial = 'overview' }: ScreenProps & { initi
       </div>
       <section data-testid={`rw-section-${section}`}>
         {section === 'overview' && <Overview me={me} onChanged={live.reload} />}
-        {section === 'shop' && <Shop me={me} onChanged={live.reload} />}
+        {section === 'shop' && <Shop me={me} onChanged={live.reload} onConfirmed={celebrate} />}
         {section === 'wallet' && <Wallet me={me} />}
         {section === 'wardrobe' && <Wardrobe me={me} onChanged={live.reload} />}
         {section === 'notices' && <Notices onRead={live.reload} />}

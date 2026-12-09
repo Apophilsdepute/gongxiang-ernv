@@ -1636,6 +1636,20 @@ const zh = {
   "vi2e.companionProfile": "我的陪伴主页",
   "vi2e.companionProfileHint": "只读，此处不能编辑",
   "vi2e.family.facts": "服务对象信息",
+  "vi3.hero.level": "当前等级",
+  "vi3.equipped.title": "已穿戴的装扮",
+  "vi3.equipped.chip": "已穿戴（{slot}）：{item}",
+  "vi3.equipped.none": "暂未穿戴装扮",
+  "vi3.art.pending": "装扮的正式图稿尚未提供：角色暂不显示任何装扮，已穿戴的物品以文字标注。",
+  "vi3.ladder.title": "七个等级",
+  "vi3.ladder.min": "成长值 {n}",
+  "vi3.owned": "已拥有",
+  "vi3.preview.open": "预览",
+  "vi3.preview.badge": "预览",
+  "vi3.preview.close": "关闭预览",
+  "vi3.preview.isWorn": "已穿戴在“{slot}”位置。",
+  "vi3.preview.notWorn": "仅预览，未穿戴：穿戴需点“穿戴”（“{slot}”位置）。",
+  "vi3.preview.noArt": "这件装扮的图稿尚未提供，因此预览只显示文字，不会画在角色身上。",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -3269,6 +3283,20 @@ const en: Dictionary = {
   "vi2e.companionProfile": "My companion page",
   "vi2e.companionProfileHint": "Read-only; it cannot be edited here",
   "vi2e.family.facts": "Recipient details",
+  "vi3.hero.level": "Current level",
+  "vi3.equipped.title": "Items you are wearing",
+  "vi3.equipped.chip": "Wearing ({slot}): {item}",
+  "vi3.equipped.none": "No items worn",
+  "vi3.art.pending": "Artwork for the items is not available yet: the character is shown without them, and worn items are listed as text.",
+  "vi3.ladder.title": "The seven levels",
+  "vi3.ladder.min": "Growth {n}",
+  "vi3.owned": "Owned",
+  "vi3.preview.open": "Preview",
+  "vi3.preview.badge": "Preview",
+  "vi3.preview.close": "Close preview",
+  "vi3.preview.isWorn": "Worn in the {slot} slot.",
+  "vi3.preview.notWorn": "Preview only, not worn: choose Wear to put it on ({slot} slot).",
+  "vi3.preview.noArt": "This item's artwork is not available yet, so the preview is text only and nothing is drawn on the character.",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { 'zh-CN': zh, en };

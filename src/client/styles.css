@@ -524,6 +524,30 @@ a.seg-item { text-align: center; text-decoration: none; color: inherit; }
 .rw-tabs > .seg-item { flex: 1 1 auto; overflow-wrap: normal; word-break: keep-all; }
 .rw-level-badge { margin-left: 6px; font-size: 12px; vertical-align: middle; }
 
+/* VI-3C: the rewards hero (decorative mascot beside the authoritative level and the worn items as text). */
+.vi3-hero { display: flex; align-items: center; gap: var(--space-4); background: var(--qzz-mist); border: 1px solid var(--qzz-soft); }
+.vi3-hero-mascot { flex: 0 0 auto; width: 112px; }
+.vi3-hero-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1 1 auto; }
+.vi3-hero-level { font-size: var(--fs-section); font-weight: 700; color: var(--brand-dark); overflow-wrap: anywhere; }
+.vi3-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.vi3-chip { padding: 2px 10px; border-radius: 999px; background: var(--qzz-paper); border: 1px solid var(--qzz-soft); color: var(--qzz-ink); font-size: var(--fs-secondary); overflow-wrap: anywhere; min-width: 0; }
+.vi3-chip.muted { color: var(--qzz-muted); }
+.vi3-loading { display: flex; justify-content: center; padding: var(--space-4) 0 var(--space-2); }
+.vi3-loading .mascot { width: 96px; }
+/* The level ladder: the server's level is marked; earlier levels are shown as reached. Display only. */
+.vi3-ladder { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--space-1); }
+.vi3-ladder > li { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: var(--radius-small); border: 1px solid var(--line); background: var(--card); min-width: 0; overflow-wrap: anywhere; }
+.vi3-ladder > li small { color: var(--muted); }
+.vi3-ladder > li.reached { background: var(--brand-soft); border-color: var(--brand-soft); }
+.vi3-ladder > li.current { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+.vi3-ladder > li.current small { color: #fff; }
+.vi3-preview { border: 1px dashed var(--qzz-muted); }
+.vi3-preview p { margin: var(--space-1) 0; }
+/* Restyled rewards rows: points and growth as two separate tiles; coupons as tickets. */
+.rw-summary .rw-figure { padding: var(--space-3); border-radius: var(--radius-control); background: var(--qzz-mist); }
+.rw-summary .rw-figure + .rw-figure { background: var(--qzz-peachSoft); }
+[data-testid="rw-coupon"] { border-left: 4px solid var(--accent); padding-left: var(--space-2); }
+[data-testid="rw-coupon"][data-status="expired"] { border-left-color: var(--line); }
 
 /* VI-2A (AUTH-VI-2A; docs/engineering/VI_2A_T0.md): navigation and community. */
 /* The docked footer: the operator strip and the tab bar together, in normal flow after the content, so at

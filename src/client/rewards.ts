@@ -55,6 +55,14 @@ export function levelProgress(growth: number, next: number | null): { percent: n
   return { percent: Math.max(0, Math.min(100, Math.floor(((growth - floor) * 100) / span))), remaining: Math.max(0, next - growth) };
 }
 
+/**
+ * VI-3C: the seven levels for display only: the localized name and the growth needed, from the domain constants.
+ * The current level is never derived here; the screen marks the one the server reported.
+ */
+export function levelLadder(locale: Locale): { level: number; name: string; min: number }[] {
+  return LEVEL_THRESHOLDS.map((min, i) => ({ level: i + 1, name: levelName(locale, i + 1) ?? '—', min }));
+}
+
 // ---- Catalogue labels ------------------------------------------------------------------------------------------
 
 /** A dictionary key for a code, with a generic fallback (an unknown code never breaks the screen). */
