@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import { DemoBanner } from './components/DemoBanner.tsx';
+import { AudienceCoach } from './components/AudienceCoach.tsx';
+import { AudienceWelcome, captureEventCode } from './screens/AudienceWelcome.tsx';
 import { Icon } from './components/Icon.tsx';
 import { NavBar } from './components/NavBar.tsx';
 import { TabBar } from './components/TabBar.tsx';
@@ -306,6 +308,10 @@ function useLocale() {
   return { locale, setLocale };
 }
 
+// AUTH-AUDIENCE-MVP: an event code arriving in the QR link's fragment is taken into memory before the router reads
+// the hash (no effect on any other link).
+if (typeof location !== 'undefined') captureEventCode();
+
 export function App() {
   const { route, param } = useRoute();
   const { locale, setLocale } = useLocale();
@@ -402,15 +408,46 @@ export function App() {
     return () => clearInterval(timer);
   }, [messaging, identity, syncs]);
 
+  // AUTH-AUDIENCE-MVP: the audience instance (the server says so). The tutorial's progress is component state only.
+  const audience = session?.audience === true;
+  const [coach, setCoach] = useState(false);
+  const isConsoleRoute = route === 'demo' || route.startsWith('ops');
+  useEffect(() => {
+    if (audience && isConsoleRoute) navigate('community'); // no operator console exists on the audience instance
+  }, [audience, isConsoleRoute]);
+  const onJoined = useCallback(async () => {
+    await refreshSession();
+    setGeneration((g) => g + 1);
+    setCoach(true);
+    navigate('community');
+  }, [refreshSession]);
+
   const unread = useUnread(Boolean(session?.actingPersonaId));
   const wide = useWide();
   const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm' || route === 'ops-visit-consent' || route === 'ops-visits' || route === 'ops-media';
+  if (audience && !session?.actingPersonaId) {
+    return (
+      <I18nContext.Provider value={i18n}>
+        <div class="app aud-app" data-route="welcome">
+          <DemoBanner />
+          <main class="content">
+            <AudienceWelcome onJoined={onJoined} />
+          </main>
+        </div>
+      </I18nContext.Provider>
+    );
+  }
   return (
     <I18nContext.Provider value={i18n}>
       <div class="app" data-route={route}>
         <DemoBanner />
         <NavBar title={t(TITLES[route])} back={BACK[route]} brand={route === 'community' ? t('vi2a.brand') : undefined} />
         <main class="content route-in">
+          {audience && (
+            <div class="aud-strip" role="note" data-testid="aud-strip">
+              {t('aud.notice.short')}
+            </div>
+          )}
           {resetNotice && route === 'ops' && (
             <div class="notice" role="status">
               {t('notice.reset')}
@@ -479,6 +516,7 @@ export function App() {
             />
           </div>
         )}
+        {audience && coach && <AudienceCoach onClose={() => setCoach(false)} />}
       </div>
     </I18nContext.Provider>
   );

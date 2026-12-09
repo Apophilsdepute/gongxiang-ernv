@@ -17,6 +17,19 @@ export const sameOriginJson: MiddlewareHandler = async (c, next) => {
   return next();
 };
 
+/**
+ * AUTH-AUDIENCE-MVP: the same check for the audience instance behind its HTTPS reverse proxy, where the browser's
+ * Origin is the configured public origin (the request URL the app sees is the loopback one). Exact match only.
+ */
+export function sameOriginJsonFixed(expectedOrigin: string): MiddlewareHandler {
+  return async (c, next) => {
+    if (c.req.method === 'GET' || c.req.method === 'HEAD') return next();
+    if (c.req.header('origin') !== expectedOrigin) return c.json({ error: 'cross_origin_rejected' }, 403);
+    if (!(c.req.header('content-type') ?? '').startsWith('application/json')) return c.json({ error: 'json_required' }, 415);
+    return next();
+  };
+}
+
 export const MIN_PASSCODE_LENGTH = 12;
 
 /** Constant-time comparison of a submitted passcode with the configured one. */
@@ -69,9 +82,11 @@ export function isAllowedHost(host: string | undefined, ports: readonly number[]
  * still sends its own name in Host. Every request (API and static files) must be
  * addressed to this machine by name, on the server's own port or the dev proxy port.
  */
-export function allowedHostsOnly(configPort: number): MiddlewareHandler {
+export function allowedHostsOnly(configPort: number, publicHost?: string): MiddlewareHandler {
   return async (c, next) => {
     const host = c.req.header('host') ?? new URL(c.req.url).host;
+    // AUTH-AUDIENCE-MVP: the audience instance also answers exactly its public host (via its loopback-only proxy).
+    if (publicHost !== undefined && host.toLowerCase() === publicHost.toLowerCase()) return next();
     const env = c.env as { incoming?: { socket?: { localPort?: number } } } | undefined;
     const actualPort = env?.incoming?.socket?.localPort;
     const ports = actualPort ? [configPort, DEV_PROXY_PORT, actualPort] : [configPort, DEV_PROXY_PORT];

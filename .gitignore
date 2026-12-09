@@ -6,3 +6,5 @@ data/
 test-results/
 playwright-report/
 data-presentation/
+data-audience/
+.env.audience

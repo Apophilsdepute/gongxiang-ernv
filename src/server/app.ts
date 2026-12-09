@@ -8,7 +8,8 @@ import { secureHeaders } from 'hono/secure-headers';
 import { readDemoNow } from '../store/clock.ts';
 import type { Store } from '../store/db.ts';
 import type { Config } from './config.ts';
-import { allowedHostsOnly, sameOriginJson } from './guards.ts';
+import { allowedHostsOnly, sameOriginJson, sameOriginJsonFixed } from './guards.ts';
+import { audienceGate, audienceRoutes } from './routes/audience.ts';
 import { meRoutes } from './routes/me.ts';
 import { messageRoutes } from './routes/messages.ts';
 import { companionRoutes } from './routes/companions.ts';
@@ -48,6 +49,11 @@ function setSessionCookie(c: Context, sid: string): void {
   setCookie(c, COOKIE, sid, { httpOnly: true, sameSite: 'Strict', path: '/' });
 }
 
+/** AUTH-AUDIENCE-MVP: behind HTTPS the audience session cookie is also `Secure` (presenter cookie unchanged). */
+function setSecureSessionCookie(c: Context, sid: string): void {
+  setCookie(c, COOKIE, sid, { httpOnly: true, secure: true, sameSite: 'Strict', path: '/' });
+}
+
 export type AppServices = {
   config: Config;
   store: Store;
@@ -61,11 +67,13 @@ export type AppServices = {
 
 export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   const sessions = new SessionStore();
-  const services: AppServices = { config, store, sessions, setSessionCookie, now: () => readDemoNow(store, wall()), realNow: wall };
+  const audience = config.audience;
+  const sessionCookie = audience?.publicOrigin.startsWith('https://') ? setSecureSessionCookie : setSessionCookie;
+  const services: AppServices = { config, store, sessions, setSessionCookie: sessionCookie, now: () => readDemoNow(store, wall()), realNow: wall };
   const app = new Hono<AppEnv>();
 
   // First check on every request, before anything else runs (DNS-rebinding protection).
-  app.use('*', allowedHostsOnly(config.port));
+  app.use('*', allowedHostsOnly(config.port, audience ? new URL(audience.publicOrigin).host : undefined));
 
   app.use(
     secureHeaders({
@@ -86,7 +94,7 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
     c.header('X-Demo-Epoch', store.meta('reset_epoch') ?? '0');
   });
   app.use('/api/*', bodyLimit({ maxSize: 16 * 1024 }));
-  app.use('/api/*', sameOriginJson);
+  app.use('/api/*', audience ? sameOriginJsonFixed(audience.publicOrigin) : sameOriginJson);
 
   // Session: an unknown or missing cookie always yields a fresh, non-operator session.
   app.use('/api/*', async (c, next) => {
@@ -95,12 +103,19 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
     if (!sid || !session) {
       sid = sessions.create();
       session = sessions.get(sid)!;
-      setSessionCookie(c, sid);
+      sessionCookie(c, sid);
     }
     c.set('sid', sid);
     c.set('session', session);
     await next();
   });
+
+  // AUTH-AUDIENCE-MVP: every audience API call needs this session's own joined visitor account (server-enforced);
+  // seeded NPCs and privileged accounts can never be acted as.
+  if (audience) {
+    app.use('/api/*', audienceGate(services));
+    app.route('/api/audience', audienceRoutes(services));
+  }
 
   app.get('/api/health', (c) =>
     c.json({
@@ -120,6 +135,7 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
     // identity this response reports (JSON contract unchanged).
     const generation = sessions.generationToken(s);
     if (generation) c.header('X-Session-Generation', generation);
+    if (audience) return c.json({ operator: false, actingPersonaId: s.actingPersonaId, audience: true });
     return c.json({ operator: s.operator, actingPersonaId: s.actingPersonaId });
   });
 
@@ -127,9 +143,11 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   app.route('/api/me/notification-center', notificationCenterRoutes(services));
   // M10 Batch 2 (AUTH-M10-B2): mounted before /api/mod and the accepted /api/bookings and /api/companions routers;
   // no path overlaps an accepted route.
-  app.route('/api/mod/enforcement', modEnforcementRoutes(services));
-  app.route('/api/mod/reviews', modReviewRoutes(services));
-  app.route('/api/mod/appeals', modAppealRoutes(services));
+  if (!audience) {
+    app.route('/api/mod/enforcement', modEnforcementRoutes(services));
+    app.route('/api/mod/reviews', modReviewRoutes(services));
+    app.route('/api/mod/appeals', modAppealRoutes(services));
+  }
   app.route('/api/favorites', favoriteRoutes(services));
   app.route('/api/recurring-plans', recurringRoutes(services));
   app.route('/api/reviews', reviewReportRoutes(services));
@@ -139,11 +157,11 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   app.route('/api/companions', publicReviewRoutes(services));
   // RW-B1 (AUTH-RW-B1): the rewards API; no path overlaps an accepted route.
   app.route('/api/rewards', rewardsRoutes(services));
-  app.route('/api/mod/community', modCommunityRoutes(services));
+  if (!audience) app.route('/api/mod/community', modCommunityRoutes(services));
   app.route('/api/community', communityRoutes(services));
   app.route('/api/media', mediaRoutes(services));
   app.route('/api/media-authorizations', mediaAuthRoutes(services));
-  if (config.demoMode) app.route('/api/ops/media-authorizations', opsMediaRoutes(services));
+  if (config.demoMode && !audience) app.route('/api/ops/media-authorizations', opsMediaRoutes(services));
   app.route('/api/me', meRoutes(services));
   // M08 (AUTH-M08-B1, AUTH-M08-B2): social and booking messaging, reports; moderator review is mounted below.
   app.route('/api/messages', messageRoutes(services));
@@ -151,9 +169,12 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   // M05 Batch 2 (B2-D1): E03 applicant list, behind the exact M03 canReadOrder gate.
   app.get('/api/orders/:id/proposals', orderProposalsHandler(services.store, services.now));
   app.route('/api/orders', orderRoutes(services));
-  app.route('/api/mod', modRoutes(services));
-  app.route('/api/mod', modVisitRoutes(services)); // M07 Batch 3 (queue, V8p/V8r, V15)
-  app.route('/api/mod/message-reports', modMessageRoutes(services)); // M08 Batch 2 (message reports)
+  // AUTH-AUDIENCE-MVP: no moderator routes exist on the audience instance.
+  if (!audience) {
+    app.route('/api/mod', modRoutes(services));
+    app.route('/api/mod', modVisitRoutes(services)); // M07 Batch 3 (queue, V8p/V8r, V15)
+    app.route('/api/mod/message-reports', modMessageRoutes(services)); // M08 Batch 2 (message reports)
+  }
   app.route('/api/discover', discoverRoutes(services));
   app.route('/api/companions', companionRoutes(services));
   app.route('/api/proposals', proposalRoutes(services));
@@ -161,7 +182,7 @@ export function createApp({ config, store, now: wall = Date.now }: AppDeps) {
   app.route('/api/bookings', visitRoutes(services)); // M07 Batch 2 (POST /:id/visit/*)
 
   // Operator routes exist only in demo mode (M00 D3); otherwise they are 404.
-  if (config.demoMode) app.route('/api/ops', opsRoutes(services));
+  if (config.demoMode && !audience) app.route('/api/ops', opsRoutes(services));
 
   // Classroom mode: serve the built client (only files inside dist/client).
   app.use('*', serveStatic({ root: config.clientDir }));

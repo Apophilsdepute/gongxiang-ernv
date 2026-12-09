@@ -15,7 +15,10 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "presentation:build": "node src/presentation/cli.ts build",
-    "presentation:serve": "node --env-file-if-exists=.env.local src/presentation/cli.ts serve"
+    "presentation:serve": "node --env-file-if-exists=.env.local src/presentation/cli.ts serve",
+    "audience:build": "node --env-file-if-exists=.env.audience src/audience/cli.ts build",
+    "audience:serve": "node --env-file-if-exists=.env.audience src/audience/cli.ts serve",
+    "audience:admission": "node --env-file-if-exists=.env.audience src/audience/cli.ts admission"
   },
   "dependencies": {
     "@hono/node-server": "2.1.9",

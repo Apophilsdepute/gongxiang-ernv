@@ -1,5 +1,5 @@
 // Shape of the server's session report. The client only displays it; the server decides.
-export type SessionInfo = { operator: boolean; actingPersonaId: string | null };
+export type SessionInfo = { operator: boolean; actingPersonaId: string | null; /** AUTH-AUDIENCE-MVP: set only by the audience instance. */ audience?: true };
 
 export const GUEST: SessionInfo = { operator: false, actingPersonaId: null };
 
