@@ -1,5 +1,24 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — CR-VI-4-CREATIVE-REFRESH T0 PRESENTED (`docs/engineering/VI_4_CONTENT_REFRESH_T0.md`): PHOTO BANK V2 VERIFIED (15/15) AND PROPOSED TO SUPERSEDE THE V1 ACTIVITY SET; 29 PRESENTATION-DATASET COPY REPLACEMENTS DRAFTED AND DRY-RUN VERIFIED; STOPPED FOR OWNER APPROVAL (2026-12-09, Beijing time).**
+
+- **VI-4A:** not started; nothing to preserve.
+- **Photo bank v2:**
+  - SHA-256 `919b2a46…7831`; extracted privately; nothing copied into the repository.
+  - 15/15 files match the manifest; no metadata.
+  - Proposed runtime set: six activity photographs (chat, mahjong, park walk, smartphone, reading; grocery for errand).
+  - The eight lifestyle images are candidates only. `lake` is deferred (a raster would need a media-route change). The five identifiable catalogue items are unchanged. OD-M9-42 stays open.
+  - Required test amendments (NOT authorized): `source-assets.ts` +6 entries; `vi3d-fix1-assets` items 1–2, 22 → 28.
+- **Copy:**
+  - `qingzhuzhu_npc_copy_v2.csv` was not received; the 29 replacements are drafts.
+  - All 29 pass screening, length and uniqueness. A disposable-worktree run of `rw-b3-presentation.test.ts` passed 20/20 with the persona summaries unchanged.
+  - **D4 finding:** three accepted dataset strings name 晨光同学 in community content; the drafts remove them.
+  - Fixture copy is checksum-frozen: deferral is recommended (decision C). Account bios can be changed through the existing `PATCH /api/me/bio` (decision P-B).
+- **NOT authorized:** implementation; asset publication; accepted-test amendments; backend, fixture or policy changes; a push; a merge; deployment.
+- **Next:** owner answers to T0 §7.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — AUTH-VI-3-PORTABILITY-FIX-1 IMPLEMENTED AND VERIFIED LOCALLY (`cf4583b`); VI-4 PRELIMINARY T0 REVIEW RECORDED; THE DEDICATED PHOTO BANK `qingzhuzhu_photo_bank_v1.zip` INVENTORIED READ-ONLY (53/53 FILES MATCH THEIR MANIFEST); STOPPED FOR AUTH-VI-4 (2026-12-09, Beijing time).**
 
 - **Baseline:**
