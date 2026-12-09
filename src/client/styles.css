@@ -1240,3 +1240,22 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
   .vi2e-tile { transition: none; }
   .vi2e-tile:active { transform: none; }
 }
+
+/* ============================================================================================
+   VI-3A (AUTH-VI-3A): the mascot runtime. A fixed 600:617 box (the artwork's own canvas), decorative and inert.
+   The drawing surface extends 12 studio units (2 %) beyond each side so Greeting's wave is not cut; nothing
+   is clipped and the box never moves. The static original fills the box exactly.
+   ============================================================================================ */
+.mascot {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  aspect-ratio: 600 / 617;
+  vertical-align: top;
+  line-height: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mascot-static { display: block; width: 100%; height: 100%; }
+.mascot-canvas { position: absolute; top: 0; left: -2%; width: 104%; height: 100%; }

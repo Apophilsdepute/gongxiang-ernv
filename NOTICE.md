@@ -36,7 +36,14 @@ This permission does not cover photographs or any other photographic assets, whi
 - **What they are:** byte-identical runtime derivatives of the owner-approved app icon. They are proportional resizes, never redrawn or altered.
 - **Status:** the icon is the approved generated adaptation. It is the owner's documented exception to the original-artwork-only rule.
 - **Permission (OD-VI-ASSETS, 2026-12-08):** the owner confirms that the artist has repeatedly and explicitly granted permission to use the approved artwork. The publication and attribution gate for the approved runtime assets and their authorized derivatives is closed. The existing attribution notices above are kept; no further attribution wording is added. The owner will report any change in permissions.
-- **Not included:** the mascot, the animations, the lockups and wordmarks, the master icon, the PSD and the design studio files. None of them is in this repository.
+- **Not included:** the lockups and wordmarks, the master icon, the PSD and the design studio files. None of them is in this repository.
+
+### Mascot (VI-3A)
+
+- **Files:** `src/client/assets/mascot/`: `tortue_bandeau.webp`, `tortue_bd.webp`, `tortue_bg.webp`, `tortue_full_body.webp`, `tortue_fullbod2.webp`, `tortue_pd.webp`, `tortue_pg.webp`, `tortue_qcasquette.webp`, `tortue_queue.webp`, `tortue_sac.webp`, `tortue_shell.webp`, `tortue_tete.webp`, `tortue_v1.webp`, `tortue_v2.webp`, `tortue_v3.webp`, `tortue_v4.webp`, `tortue_ventre.webp` and `tortue_ventre2.webp`.
+- **What they are:** the artist's original mascot layers and the two original full illustrations, byte-identical to the approved files. They are not redrawn or altered; the animations move these layers without changing them.
+- **Permission:** as for the app icon above (OD-VI-ASSETS, 2026-12-08). The existing attribution notices above are kept; no further attribution wording is added.
+- **Not included:** the PSD, the design studio files, the motion sheet and the handoff archive. None of them is in this repository.
 
 ## Status
 
