@@ -5,7 +5,7 @@
 - fictional data and simulated transactions only;
 - no public hosting, no real payments, no real users.
 
-The release commit, its hosted CI result and the offline package's SHA-256 are recorded in `FINAL_RELEASE_REPORT.md`. It is written after hosted CI and delivered with the release; it is not in the release commit itself.
+The release commit, its hosted CI result and the offline package's SHA-256 are recorded in `FINAL_RELEASE_REPORT.md`. The copy delivered with the package is authoritative: the package's own SHA-256 cannot be written into the commit it is built from.
 
 Commands are for **PowerShell**. Paths are examples: use a **new** folder, and do not reuse an earlier sandbox or any original installation.
 
@@ -16,6 +16,7 @@ Commands are for **PowerShell**. Paths are examples: use a **new** folder, and d
    node --version
    ```
    It must print `v24.x` (24.15 or later). Keep the Node 24 installer on a USB stick as part of the recovery kit (§6).
+   **If PowerShell refuses `npm`** with "running scripts is disabled on this system", type `npm.cmd` wherever this guide says `npm` (for example `npm.cmd run presentation:serve`). Do not change the execution policy for this.
 2. **Chrome** (or Edge), current version.
 3. **Choose one installation path:**
    - **A. From GitHub** (§1). Needs internet once, for `npm ci`.
@@ -103,17 +104,21 @@ The ordinary `data\` folder is never used by these commands.
 
 1. The **Node 24 installer**.
 2. The **offline package** `qzz-classroom-<SHORT_SHA>.zip`, with its SHA-256 written down.
-3. The **backup walkthrough**:
-   - videos: `docs\release\walkthrough-zh.mp4`, `walkthrough-en.mp4` (72 s each, 18 steps);
-   - screenshots: `docs\release\walkthrough\zh\` and `\en\`.
+3. The **backup walkthrough**, also inside the offline package:
+   - videos: `docs\release\walkthrough-zh.mp4`, `walkthrough-en.mp4` (72 s each, 18 steps; screenshot slideshows);
+   - screenshots: `docs\release\walkthrough\zh\` and `\en\` (18 each).
 4. **If the laptop fails:** on any Windows laptop with Chrome, install Node 24 (2 min), then follow §2, §3 and §4 (about 3 min). No internet is needed.
 5. **If nothing can run:** play the backup video, or step through the screenshots.
 
-## 7. Rollback
+## 7. Rollback and recovery
 
-Each release is a separate folder. To fall back:
-- stop the server;
-- start the previous folder's `presentation:serve` instead;
-- or install the previous accepted commit (`87f449a`) by §1 into a new folder.
+**Preferred: reinstall the final verified release from the offline package**, into a new folder:
+- stop the server (Ctrl+C);
+- check the package's SHA-256, then follow §2 with a new folder name (for example `C:\qzz-classroom-2`), then §3 and §4;
+- the broken folder can be deleted after class.
+
+**Second choice:** install the same release commit from GitHub by §1, into a new folder. This needs internet.
+
+**Not recommended: `87f449a`** (ACC-VI-4R, the previous accepted commit). It contains the known publishing-dialog defect, found in hosted CI `48317812901` and corrected in `d342edc`: the 发布 dialog may stay open after Escape. Use it only if neither release copy can run, and close that dialog with its close button.
 
 No step changes the database format, so no migration is involved.

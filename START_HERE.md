@@ -1,5 +1,19 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — AUTH-CLASSROOM-RELEASE-FINAL-PUSH (2026-12-09, Beijing time): THE RELEASE-GUIDE CORRECTION ACCEPTED; A SECOND CONSOLIDATED PUSH AUTHORIZED, WITH ONE NORMAL HOSTED CI RUN.**
+
+- **Preserved:** the failure of `48336386260` (the hygiene failure and all three Windows timeouts). The sixteenth hosted Windows failure is recorded; its cause is not resolved.
+- **Unchanged:** accepted tests, timeout budgets, worker counts and database settings. Another historical timing failure is recorded and reported, with no rerun cycle.
+- **In parallel:**
+  - the offline package is rebuilt from the corrected release commit, including the guide and the walkthrough media;
+  - its SHA-256 is recalculated;
+  - Windows commands; Node 24 for the owner's verification; the checklist.
+- **Rollback:** prefer the offline package. `87f449a` contains the publishing-dialog defect and is a last resort only.
+- **Final release acceptance:** subject to the final verification results and the owner's physical laptop checks.
+- **NOT authorized:** cosmetic work, features or refactoring; a merge or any change to `main`; public deployment.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — FINAL CONSOLIDATED PUSH DONE (`87f449a..6d6157b`); HOSTED CI `48336386260` FAILED (LINUX VITEST 2667/2668, PLAYWRIGHT NOT RUN; WINDOWS 2664/2668, THE SIXTEENTH HOSTED WINDOWS FAILURE); CLASSROOM RELEASE PREPARED, NOT ACCEPTED; STOPPED FOR OWNER DECISION (2026-12-09, Beijing time).**
 
 - **Push (the one authorized):** `a4060f0`, `6b10eed`, `d342edc`, `c24230d`, `d79c27a`, `6d6157b`.

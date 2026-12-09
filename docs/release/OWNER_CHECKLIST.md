@@ -8,6 +8,7 @@
 
 ## 1. Start (`CLASSROOM_RELEASE.md` §1–§4)
 
+1.0 `node --version` prints `v24.` followed by 15 or later (the supported runtime; record it). Install from the offline package (`CLASSROOM_RELEASE.md` §2) into a new folder; Windows compatibility has not been checked by the implementing agent.
 1.1 `npm run presentation:build` prints the summary; 小陈 shows `"points": 302` and `"level": 2`.
 1.2 `npm run presentation:serve` prints `http://127.0.0.1:8803`.
 1.3 `Test-Path C:\qzz-classroom\data` prints `False`.

@@ -2,7 +2,7 @@
 
 A fictional classroom prototype. It runs on one operator-controlled laptop, on loopback only, with fictional data and simulated transactions. This is not a public release, not production readiness and not a security certification.
 
-**Status: prepared, NOT yet accepted; hosted CI on the release commit FAILED (§2).** Final release acceptance needs successful hosted verification (§2, not yet achieved) and the owner's physical-device checks (`OWNER_CHECKLIST.md`). **None of the physical checks has been performed or is claimed.**
+**Status: prepared, NOT yet accepted.** Hosted CI on `6d6157b` failed (§2). AUTH-CLASSROOM-RELEASE-FINAL-PUSH (2026-12-09) accepted the guide correction and authorized a second push; its CI result, the corrected release commit and the rebuilt package are in §8. Final release acceptance needs successful hosted verification (§2, not yet achieved) and the owner's physical-device checks (`OWNER_CHECKLIST.md`). **None of the physical checks has been performed or is claimed.**
 
 ## 1. Release commit
 
@@ -13,7 +13,7 @@ A fictional classroom prototype. It runs on one operator-controlled laptop, on l
 | Branch | `claude/nice-wright-j9l9zl` (pushed; `main` unchanged) |
 | Push | the single authorized final push, `87f449a..6d6157b` |
 | Commits in the push | `a4060f0`, `6b10eed`, `d342edc`, `c24230d`, `d79c27a` (VI-5, accepted under ACC-VI-5) and `6d6157b` (the release records) |
-| Previous accepted commit (rollback) | `87f449a` (ACC-VI-4R) |
+| Previous accepted commit | `87f449a` (ACC-VI-4R); not the preferred rollback: it contains the publishing-dialog defect |
 
 **Checks made before the push:**
 - **Ancestry:** `origin/claude/nice-wright-j9l9zl` was `87f449a`, an ancestor of the release commit; a fast-forward push.
@@ -74,7 +74,7 @@ Full steps, with exact Windows PowerShell commands: **`docs/release/CLASSROOM_RE
   - `npm run presentation:build`, then `npm run presentation:serve`;
   - open `http://127.0.0.1:8803` in Chrome; stop with Ctrl+C.
 - **Reset and rebuild:** stop, then `npm run presentation:build` (it resets first), then serve again (§5 of the guide).
-- **Rollback:** `87f449a` (§7 of the guide). No schema changed, so no migration is involved.
+- **Recovery and rollback:** prefer reinstalling the final verified offline package into a new folder (§7 of the guide). `87f449a` contains the known publishing-dialog defect (`48317812901`, corrected in `d342edc`) and is a last resort only. No schema changed, so no migration is involved.
 
 ## 4. Offline recovery package
 
@@ -134,3 +134,18 @@ Files sit at the zip root, so `Expand-Archive … -DestinationPath C:\qzz-classr
 3. Final release acceptance, a separate owner decision.
 
 Not authorized: a merge or any change to `main`; public hosting, real payments or real users; new features, fixture migrations, refactoring or design batches; reruns or dispatches.
+
+## 8. Second push (AUTH-CLASSROOM-RELEASE-FINAL-PUSH, 2026-12-09)
+
+- **Owner decision:**
+  - the release-guide correction is accepted;
+  - the original CI failure stays on record, including the hygiene failure and all three Windows timeouts;
+  - the sixteenth hosted Windows failure is recorded without claiming its cause is resolved;
+  - one normal hosted CI run; no change to accepted tests, timeout budgets, worker counts or database settings;
+  - another historical timing failure is recorded and reported, with no rerun cycle.
+- **Added to this push:**
+  - the rollback guidance: prefer the offline package; `87f449a` is a last resort;
+  - a PowerShell note: use `npm.cmd` if scripts are disabled;
+  - checklist step 1.0 (the Node 24 version);
+  - the walkthrough media inside the offline package.
+- **Hosted CI, the corrected release commit and the package SHA-256:** recorded in the delivered copy of this report, after the run completes.
