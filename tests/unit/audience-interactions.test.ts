@@ -148,6 +148,28 @@ describe('visitor-to-visitor interaction', () => {
     expect(JSON.stringify((await student.get(`/api/bookings/${bid}`)).body)).toContain('confirmed');
   });
 
+  it('family journey: agreement and booking work; the relative\'s consent cannot be given by the family visitor', async () => {
+    const fam = await visitor().join('family');
+    const student = await visitor().join('student');
+    const rec = (await fam.get('/api/me/recipients')).body as { id: string; can_act: boolean }[];
+    const recipientId = rec.find((r) => r.can_act)!.id;
+    const day = new Date(Date.now() + 61 * 86_400_000).toISOString().slice(0, 10);
+    const order = await fam.post('/api/orders', {
+      recipientId, category: 'reading', duration_min: 60, price_fen: 6000, schedule_kind: 'fixed', fixed_start: `${day}T10:00`, place_type: 'public', area_code: 'bj-xicheng',
+    });
+    expect((await fam.post(`/api/orders/${order.body.id}/submit`, { expectedRevision: 1 })).body.status).toBe('published');
+    const ref = ((await student.get('/api/discover/orders')).body.items as { ref: string; fixed_start: string }[]).find((i) => i.fixed_start === `${day}T10:00`)!.ref;
+    const pid = (await student.post(`/api/discover/orders/${ref}/proposals`, { startLocal: `${day}T10:00`, durationMin: 60, priceFen: 6000 })).body.proposal_id as string;
+    expect((await fam.post(`/api/proposals/${pid}/accept`, { expectedRevision: 1 })).body.status).toBe('agreed');
+    const venue = (await fam.get(`/api/proposals/${pid}/booking-options`)).body.venues[0].meeting_place_id;
+    const bid = (await fam.post(`/api/proposals/${pid}/booking`, { expectedRevision: 1, meetingPlaceId: venue })).body.booking_id as string;
+    expect((await student.post(`/api/bookings/${bid}/venue`, { expectedVersion: 1, decision: 'accept' })).status).toBe(200);
+    const consent = await fam.post(`/api/bookings/${bid}/consent`, { expectedVersion: 2, decision: 'grant' });
+    expect(consent.status).toBeGreaterThanOrEqual(400);
+    expect(consent.status).toBeLessThan(500);
+    expect((await fam.post('/api/ops/visit-consent', { bookingId: bid, expectedVersion: 2, decision: 'grant' })).status).toBe(404);
+  });
+
   it('rewards are independent per visitor', async () => {
     const a = await visitor().join('elder');
     const b = await visitor().join('student');

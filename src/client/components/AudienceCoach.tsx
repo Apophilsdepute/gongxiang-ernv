@@ -1,6 +1,6 @@
 // AUTH-AUDIENCE-MVP: the short, skippable tutorial after joining. Four coach cards over the REAL app (no
 // simulation): each names a tab, 试一试 opens it, 下一步 moves on, 跳过 is always visible. Progress lives in this
-// component's state only (no localStorage, sessionStorage or other browser storage): a reload simply skips it.
+// component's state only (no browser storage of any kind): a reload simply skips it.
 import { useState } from 'preact/hooks';
 import { type MessageKey, useI18n } from '../i18n.ts';
 import { Mascot } from '../mascot/Mascot.tsx';
