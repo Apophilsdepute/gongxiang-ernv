@@ -1,5 +1,24 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — CONSOLIDATED ACC-VI-3 PUSH DONE (`73944a1..de36743`); HOSTED CI `48259157413` FAILED IN WINDOWS-UNIT ONLY (THE FIFTEENTH HOSTED WINDOWS FAILURE: A DETERMINISTIC PATH-SEPARATOR DEFECT IN THE ACCEPTED VI-3A ASSET TEST); VI-4 T0 PRESENTED (`docs/engineering/VI_4_T0.md`); STOPPED FOR AUTH-VI-4 (2026-12-09, Beijing time).**
+
+- **Push (the one authorized):** `7e1ea38`, `f09cb03`, `2b483bb`, `91d0f18`, `1a4dc1f`, `50dc254`, `7aa7dc5`, `00e812c`, `de36743`, after checking ancestry, a clean tree, the changed-file inventory, the 18 asset hashes and the absence of PSDs, studio HTML, handoff archives or other private creative files.
+- **Hosted CI `48259157413`** (push, head `de36743`, attempt 1): **failure.** Not rerun or dispatched.
+  - linux: audit 0; Vitest 2659/2659; Playwright **922/922** (19.6 min).
+  - windows-unit: **2658/2659**. The accepted VI-3A `vi3-assets.test.ts:73` compares `path.relative()` output with forward-slash paths and receives backslashes on Windows. A deterministic test defect, not a timeout or a concurrency finding; the application is unaffected. Recorded as the **fifteenth hosted Windows failure** (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 15). A one-line separator normalization is proposed for owner decision (`VI_4_T0.md` §9); not applied.
+  - windows-e2e-smoke: skipped on push.
+- **VI-4 T0:**
+  - The only photo bank found is the 28 images embedded in the private design reference (3 obsolete brand variants, 25 photographs; hashes and dimensions recorded; nothing copied into the repository).
+  - **No provenance, licence or model-consent record exists; OD-M9-42 and BRAND_LOCK §4 block publication.**
+  - Also: none of the 10 consent-governed catalogue items has a substantively equivalent photograph; portraits on companion surfaces would link public aliases to persona names; 小周 and mahjong have no image.
+  - Owner decisions D1–D7.
+- **Local, not pushed:** the T0 commit and this record.
+- **Still binding:** OD-VI-ASSETS closed; D-VI-3-1…9; the six wardrobe artworks outstanding; VI5-2D-1…5; VI5-2E-1…6; VI5-3-1…6; the fifteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** VI-4 implementation or asset publication; the `vi3-assets.test.ts` correction; a further push; VI-4R and VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** AUTH-VI-4 with D1–D7, and a decision on the fifteenth failure (owner).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-3 ACCEPTED (ACC-VI-3) AND THE ASSET-TEST CORRECTION ACCEPTED (ACC-VI-3D-FIX-1, at `7aa7dc5`); ONE CONSOLIDATED PUSH AUTHORIZED; VI-4 T0 (PHOTOGRAPHY, AVATARS AND MEDIA) AUTHORIZED (AUTH-VI-4-T0, 2026-12-09, Beijing time).**
 
 - **ACC-VI-3:** accepted for the fictional classroom prototype.

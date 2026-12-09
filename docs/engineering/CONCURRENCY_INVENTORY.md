@@ -58,3 +58,5 @@ The numbered rows are the list in `WINDOWS_CI_STABILIZATION_1.md` §6.3. "Earlie
 3. Whether to instrument the FC-B2-1 HTTP path (the server-side 500 is not logged in test output) before any multi-user deployment.
 4. Whether the concurrency design (busy timeout, journal mode, transaction policy) needs a reviewed change before real multi-user operation. **This is a design decision, not a test change.**
 5. CR-012: an independent human review before real public operation, as already required.
+
+Note (2026-12-09): the fifteenth hosted Windows failure (`48259157413`, `vi3-assets.test.ts:73`) is a deterministic path-separator defect in a test, **not** a concurrency or timing finding. It is listed in `WINDOWS_CI_STABILIZATION_1.md` §6.3 item 15 only for continuity of numbering. No entry in this inventory changes.

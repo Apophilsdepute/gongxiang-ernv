@@ -217,4 +217,18 @@ A swap would need exact amendments, separately approved. None is proposed.
 - **Regression:** typecheck, build, audit 0; full Vitest and Playwright with every accepted test unchanged; zh/en × 375/1280 screenshots.
 - **Performance:** the total photo payload on first load of each screen is under 300 KB at 375 px, measured from the network log.
 
+## 9. Hosted CI for the consolidated ACC-VI-3 push
+
+Run `48259157413` (push, head `de36743`, attempt 1): **failure.** Not rerun or dispatched.
+
+- **linux** (job `148148310584`): **success.** Audit 0; Vitest 2659/2659 (101.36 s); Playwright **922/922** (19.6 min).
+- **windows-unit** (job `148148310452`): **failure, 2658/2659** (150/151 files, 683.34 s): the **fifteenth hosted Windows failure** (`WINDOWS_CI_STABILIZATION_1.md` §6.3 item 15).
+  - The only failure is the accepted VI-3A `tests/unit/vi3-assets.test.ts:73`: `expected [ 'src\client\index.html', … ] to deeply equal [ 'src/client/index.html', … ]`.
+  - It is a **deterministic path-separator defect in the test** (`path.relative()` gives backslashes on Windows), not a timeout or a concurrency finding. The application is unaffected.
+  - VI-3A was verified on Linux only, so this was not caught before the push. The FIX-1 tests, including the Windows-form path test, passed on Windows.
+  - The FC-B2-1 concurrency tests printed their usual stderr and passed in this run, which resolves nothing.
+- **windows-e2e-smoke:** skipped on push.
+
+**Proposed correction (not applied; the test is accepted):** in `vi3-assets.test.ts:71`, normalize the separators before comparing: `.map((f) => relative(root, f).replace(/\\/g, '/'))`. That one line makes both assertions in the test platform-independent and changes nothing else. It needs a separate owner authorization (an accepted-test amendment).
+
 STOP for AUTH-VI-4. Nothing in this T0 is implemented or published.
