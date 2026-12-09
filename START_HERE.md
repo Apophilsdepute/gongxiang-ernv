@@ -1,5 +1,30 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — VI-4 IMPLEMENTED AND VERIFIED LOCALLY AS ONE INTEGRATED BATCH (OWNER FINAL DECISION "SIMPLIFICATION AND ACCELERATION", 2026-12-09, Beijing time): UNIFIED PUBLIC IDENTITY, PHOTOGRAPHY, NATURAL FICTIONAL CONTENT; COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-4.**
+
+- **Owner decision (binding):**
+  - The separate companion alias is revoked: one public display name per persona on every surface.
+  - Portraits are allowed where suitable assets exist.
+  - Complete VI-4 as one batch, with media-format and serving changes authorized.
+  - Natural NPC content.
+  - Accelerated workflow: inspect, implement, verify, one consolidated report.
+  - Supersedes D4, D7 and the CR-VI-4-CREATIVE-REFRESH questions.
+- **Report:** `docs/engineering/VI_4_REPORT.md`; screenshots in `docs/engineering/vi4-screenshots/`.
+- **Identity:** `parseProfileRow` outputs the owner's display name. Contract field names, the stored column, the fixture and the migrations are unchanged. No other privacy, authorization or consent rule changed.
+- **Photography:**
+  - Six v2 activity photographs.
+  - Six catalogue photographs through the authorized media route: server-only, SHA-pinned, failing closed.
+  - Four SVG fallbacks.
+  - Portraits for 小陈, 小周 and 小林. Initials for 王阿姨 and 李奶奶 (their face references are restricted to identity continuity), for 李女士 and for staff.
+  - AI-generated label on every photograph.
+- **Content:** the 29 presentation posts, comments and reviews rewritten, and five bios set through the own-bio API. Reward outcomes unchanged (rw-b3 20/20). The frozen fixture copy is deferred: changing it is checksum-bound and would break persisted v11 databases.
+- **Evidence:** Vitest 2664/2664; Playwright 934 (911 in the full run, plus the 23 failures in three VI-4-affected specs, corrected and rerun 144/144); presentation 20/20; typecheck, build and audit 0.
+- **Still binding:** the fifteen hosted Windows failures and every unresolved concurrency finding; OD-M9-42; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a push; VI-4R and VI-5 before ACC-VI-4; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-4 (owner), then VI-4R, VI-5 and controlled classroom deployment.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — CR-VI-4-CREATIVE-REFRESH T0 PRESENTED (`docs/engineering/VI_4_CONTENT_REFRESH_T0.md`): PHOTO BANK V2 VERIFIED (15/15) AND PROPOSED TO SUPERSEDE THE V1 ACTIVITY SET; 29 PRESENTATION-DATASET COPY REPLACEMENTS DRAFTED AND DRY-RUN VERIFIED; STOPPED FOR OWNER APPROVAL (2026-12-09, Beijing time).**
 
 - **VI-4A:** not started; nothing to preserve.

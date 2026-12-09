@@ -73,12 +73,18 @@ The rule "no Chinese literals in client code" caught the portrait keys. They are
 
 ## 3. Verification
 
-- Typecheck, build: pass. Audit: PLACEHOLDER_AUDIT.
-- **Vitest:** PLACEHOLDER_VITEST.
-- **Playwright:** PLACEHOLDER_PW.
+- Typecheck, build: pass. Audit: 0 vulnerabilities.
+- **Vitest:** 2664/2664 (152 files): the earlier 2659 plus 5 new.
+- **Playwright:** the full run finished at 911/934, with 23 failures in three specs (`m04` 8, `vi2b-discovery` 12, `vi3b-placement` 3). Every failure followed from VI-4:
+  - `m04` and `vi2b-discovery` expected the retired aliases or their initials. They were updated to the unified display name; every other privacy assertion is kept.
+  - `vi3b-placement:139`: the discovery activity photo pushed the no-results clear button below the mobile fold, so the accepted reachability check failed. This was corrected in the application, not the test: the photo now sits below the results.
+  - Those three specs plus `vi4-photos` were then rerun: 144/144. So all 934 browser tests have passed, but not in one single run.
+  - After the caption change below, `vi4-photos`, `m09` and `vi2a-community` were rerun: 128/128.
+- **Caption:** community photos first read "虚构示意图 · AI生成 · 虚构示意图", repeating "fictional illustration". Community captions now add only "AI生成" / "AI-generated"; discovery photos keep the full label.
 - **Presentation dataset:** `rw-b3-presentation.test.ts` 20/20 with the unchanged expected summary for every persona (points, growth, level, journal, coupons, items, goal, badge; posts 10, comments 15, likes 3, public reviews `[4, 5, 5, 5]`).
 - **Failed runs kept:**
   - The first run of the new browser spec failed 12/12 at launch: the pinned Chromium build is absent in this container. It was rerun with the preinstalled headless shell 1243 (as in earlier batches), 12/12.
+  - The first screenshot run failed: the operator passcode was shorter than the 12-character minimum. It was retaken with a valid one. Lazily loaded photos further down came out blank in full-page screenshots, so the page is now scrolled through before each capture.
   - The first full Vitest run failed 1/2664: the CJK-literal rule, on the portrait keys. Corrected as above.
 - **Screenshots:** `docs/engineering/vi4-screenshots/`, from the real app with the presentation dataset; zh/en × 375/1280.
   - Screens: community, post detail, discovery with the chat photograph, the companion directory, profile, messages, 我的, member profile.

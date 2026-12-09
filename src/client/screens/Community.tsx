@@ -33,7 +33,7 @@ export function MediaView({ m, ctx }: { m: MediaItem; ctx: { post: string } | { 
       {src && <img src={src} alt={titleOf(m.title, locale)} width={320} height={200} loading="lazy" />}
       {/* VI-4: an approved photograph says AI-generated; the SVG illustrations keep their label. */}
       <figcaption>
-        {[...new Set([titleOf(m.title, locale), t(m.kind === 'video' ? 'm9.media.video' : 'm9.media.synthetic'), PHOTO_ASSET_IDS.includes(m.asset_id) ? t('vi4.photo.label') : ''])]
+        {[...new Set([titleOf(m.title, locale), t(m.kind === 'video' ? 'm9.media.video' : 'm9.media.synthetic'), PHOTO_ASSET_IDS.includes(m.asset_id) ? t('vi4.photo.ai') : ''])]
           .filter(Boolean)
           .join(' · ')}
       </figcaption>
