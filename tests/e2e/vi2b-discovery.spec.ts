@@ -235,7 +235,7 @@ for (const lang of LANGS) {
       await expect(selfToggle(page)).toBeVisible();
       const order = await detail.evaluate((d) => [...d.querySelectorAll('.profile-head, .bio, [data-testid="fav-toggles"], .chip-group')].map((e) => e.className || e.getAttribute('data-testid')));
       expect(order.slice(0, 3)).toEqual(['profile-head', 'bio', 'fav-toggles']);
-      await expect(detail.locator('.profile-head .m9-avatar')).toHaveText('晨');
+      await expect(detail.locator('.profile-head .m9-avatar')).toHaveText('小'); // VI-4 unified public identity: the initial of 小陈
       await expect(page.getByTestId('profile-rate')).toHaveText(T(lang, 'comp.rate', { price: T(lang, 'price.yuan', { yuan: '60' }) }));
       await atLeast48(page, '[data-testid="fav-toggle"]');
       await expectNoOverflow(page);
@@ -325,7 +325,7 @@ for (const lang of LANGS) {
       await expect(selfToggle(page)).toHaveAttribute('data-on', 'true');
       await page.goto(url(lang, 'favorites'));
       const item = page.locator(`[data-testid="fav-list"][data-scope="self"] [data-testid="fav-item"][data-profile="${CHEN_PROFILE}"]`);
-      await expect(item.locator('.m9-avatar')).toHaveText('晨');
+      await expect(item.locator('.m9-avatar')).toHaveText('小'); // VI-4 unified public identity
       const held = await hold(page, `**/api/favorites/${CHEN_PROFILE}`, 'DELETE');
       await item.getByTestId('fav-remove').evaluate((el) => {
         (el as HTMLElement).click();
@@ -348,7 +348,7 @@ for (const lang of LANGS) {
       await actAs(page, baseURL!, 'p-chen');
       await page.goto(url(lang, 'companion-profile'));
       const own = page.getByTestId('own-profile');
-      await expect(own.locator('.profile-head .m9-avatar')).toHaveText('晨');
+      await expect(own.locator('.profile-head .m9-avatar')).toHaveText('小'); // VI-4 unified public identity
       await expect(own.locator('[data-listing="listed"]')).toHaveText(T(lang, 'listingStatus.listed'));
       await expect(page.getByTestId('own-profile-readonly')).toHaveText(T(lang, 'comp.own.readOnly'));
       await expect(page.locator('main input, main textarea, main select')).toHaveCount(0);
