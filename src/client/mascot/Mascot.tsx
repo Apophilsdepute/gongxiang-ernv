@@ -136,8 +136,10 @@ export function Mascot({ animation, mode = 'loop', pose, size, exclusive = true,
         canvas.height = h;
       }
     };
+    // Preact 11 runs a removed component's effect cleanup after paint, so a frame or a resize callback can still
+    // arrive once the element has left the document: a detached canvas is never drawn and the loop ends there.
     const paint = () => {
-      if (!images) return;
+      if (!images || !canvas.isConnected) return;
       fit();
       const k = canvas.width / SURFACE_W;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -146,7 +148,7 @@ export function Mascot({ animation, mode = 'loop', pose, size, exclusive = true,
     };
     const frame = (now: number) => {
       raf = 0;
-      if (disposed || !images) return;
+      if (disposed || !images || !canvas.isConnected) return;
       const dt = prev ? Math.min(0.05, (now - prev) / 1000) : 0;
       prev = now;
       if (mode === 'once' && t + dt >= dur) {
