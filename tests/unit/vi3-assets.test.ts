@@ -68,7 +68,9 @@ describe('VI-3A mascot assets', () => {
   });
 
   it('no private source (PSD, studio or Brand Lab HTML, motion sheet, archive) is under src/ or tests/', () => {
-    const all = [...walk(join(root, 'src')), ...walk(join(root, 'tests'))].map((f) => relative(root, f));
+    // AUTH-VI-3-PORTABILITY-FIX-1: path.relative() uses backslashes on Windows; normalize before the existing assertions.
+    const all = [...walk(join(root, 'src')), ...walk(join(root, 'tests'))].map((f) => relative(root, f).replace(/\\/g, '/'));
+    expect(['src\\client\\index.html', 'tests\\mascot-harness\\index.html'].map((f) => f.replace(/\\/g, '/'))).toEqual(['src/client/index.html', 'tests/mascot-harness/index.html']);
     expect(all.filter((f) => /\.(psd|zip|jpe?g)$/i.test(f) || /(studio|brand_?lab|motion_sheet|handoff)[^/]*\.(html?|png|webp)$/i.test(f))).toEqual([]);
     expect(all.filter((f) => /\.html$/i.test(f))).toEqual(['src/client/index.html', 'tests/mascot-harness/index.html']);
   });
