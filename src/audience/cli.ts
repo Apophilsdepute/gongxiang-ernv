@@ -13,6 +13,7 @@ import { buildPresentationDataset, type DatasetSummary, type Send } from '../pre
 import { createApp } from '../server/app.ts';
 import { AUDIENCE_DIR, audienceConfig, type Config } from '../server/config.ts';
 import { startServer } from '../server/main.ts';
+import { enrichDemo } from '../demo/enrich.ts';
 import { admissionOpen, countVisitors, setAdmission } from '../store/audience.ts';
 import { openStore } from '../store/db.ts';
 import { type AudienceSeedSummary, seedAudienceActivity } from './seed.ts';
@@ -81,9 +82,11 @@ export async function buildAudience(config: Config, wall?: () => number) {
     const send: Send = (url, init) => app.request(url, init);
     const origin = `http://localhost:${buildConfig.port}`;
     const presentation = await buildPresentationDataset(send, { origin, passcode });
+    // AUTH-DEMO-POLISH: the same fictional population and activity as the enriched presenter dataset.
+    const enrichment = await enrichDemo(store, buildConfig, { passcode, ...(wall ? { wall } : {}) });
     const audience = await seedAudienceActivity(send, { origin, passcode });
     setAdmission(store, 'closed');
-    const summary = { presentation, audience };
+    const summary = { presentation, enrichment, audience };
     writeFileSync(join(config.dataDir, AUDIENCE_MARKER_FILE), `${JSON.stringify(marker(summary, new Date().toISOString()), null, 2)}\n`);
     return summary;
   } finally {
