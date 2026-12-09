@@ -1,5 +1,15 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — AUTH-DEMO-POLISH IMPLEMENTED AND VERIFIED LOCALLY (2026-12-09, Beijing time); COMMITTED ON `claude/funny-mendel-seigo3`, NOT PUSHED, NOT DEPLOYED.**
+
+- A separate demonstration enrichment layer (`src/demo/`), built through the public API after the accepted dataset: 38 fictional NPC accounts, 16 published student companions, 24 open requests dated from the demo clock (12 in Haidian), 64 posts, 252 likes, 113 comments, 35 social conversations, 213 messages; 小陈 owns and wears an earned scarf. `presentation:build` and `audience:build` include it; `presentation:build-plain` is the accepted dataset alone. Fixture-v11, schema and accepted tests unchanged.
+- Polish: the desktop messaging scrollbar fixed; wardrobe slot symbols and accurate artwork copy; a labelled stylized district schematic; tinted initials where no portrait exists.
+- Blocked and documented (report §3, §6): no approved portraits for 王阿姨 and 李女士 or a cooking photograph; the wardrobe mascot preview conflicts with accepted D-VI-3C-1 tests (owner decision); the Tianditu standard map was unreachable from this environment.
+- Evidence: Vitest 2696/2696; Playwright 984 passed, 22 skipped by design; audit 0. Report `docs/release/DEMO_POLISH_REPORT.md`; screenshots `docs/release/polish/`. Packages from `b4f9ba2`: presenter `1d6bd171…6017289`, audience `d57d86d0…ff1d85` (not committed).
+- Fallbacks untouched: `1b98db6`, its archive and `C:\qzz-classroom`. NOT authorized: push, deployment, purchase.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — AUTH-AUDIENCE-MVP IMPLEMENTED AND VERIFIED LOCALLY (2026-12-09, Beijing time); COMMITTED LOCALLY ON `claude/funny-mendel-seigo3` (from exactly `1b98db6`), NOT PUSHED, NOT DEPLOYED; HOSTING RECOMMENDATION PRESENTED FOR OWNER APPROVAL.**
 
 - A separate multiplayer audience instance: server-generated temporary fictional visitor accounts (student, family, older adult); no operator or moderator routes; event code, owner admission CLI, global cap; no schema change. Report `docs/release/AUDIENCE_REPORT.md`; runbook `docs/release/AUDIENCE_RUNBOOK.md`.

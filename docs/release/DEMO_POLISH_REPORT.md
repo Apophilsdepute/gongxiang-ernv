@@ -101,3 +101,12 @@ No accepted test was edited. Physical-device, projector and Beijing-network chec
 - Branch `claude/funny-mendel-seigo3`, local only (not pushed). Application code as of `2660561`; the packages are built from the documentation commit that adds this section, and their SHA-256 values are recorded in the next commit and in `CLAUDE.md`.
 - Packages (in `release-packages/`, not committed): `qzz-classroom-polish-<sha>.zip` (presenter) and `qzz-audience-polish-<sha>.zip` (audience), each with `RELEASE.txt` and production dependencies; no data folder and no secrets.
 - Fallbacks unchanged: presenter release `1b98db6`, its archive `qzz-classroom-6d6157b.zip` lineage, and `C:\qzz-classroom`.
+
+**Packages built from `b4f9ba2`** (verified from a fresh extraction without `npm ci`: dataset build, serve, discovery 24 open requests with area counts summing to the total and matching the filters, 18 companions, populated inboxes, 小陈 with scarf and flower equipped):
+
+| Package | SHA-256 |
+|---|---|
+| `qzz-classroom-polish-b4f9ba2.zip` (presenter) | `1d6bd171703c04cf47b3aa972c0148af52b897d6fd3a8735a60f042dc6017289` |
+| `qzz-audience-polish-b4f9ba2.zip` (audience) | `d57d86d05cb38b7e814e434e6e413ddc3d16d98e5f3813533621840f05ff1d85` |
+
+About 300 MB each, almost entirely the walkthrough media under `docs/`.
