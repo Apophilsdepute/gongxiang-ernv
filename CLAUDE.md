@@ -1,5 +1,46 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — ACC-VI-2E-FIX-1 AND ACC-VI-3A-VISUAL RECORDED; VI-3B PLACEMENTS AND VI-3C REWARDS PRESENTATION IMPLEMENTED; VI-3D INTEGRATED VERIFICATION DONE (AUTH-VI-3B/C/D, 2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-3. FULL VITEST IS 2651/2652: ONE ACCEPTED TEST CONFLICTS WITH ACCEPTED VI-3A (OWNER DECISION D-VI-3D-1).**
+
+- **Accepted (owner):**
+  - ACC-VI-2E-FIX-1 at `da11bd4` (record `73944a1`);
+  - VI-3A preliminary review, then **ACC-VI-3A-VISUAL** at `7e1ea38` (materials `f09cb03`): D-VI-3A-1…4; the padding differences and the relaxed-arm clip edge; the original artwork unretouched; the once ending kept; all eight animations kept, with no automatic Laugh.
+  - The padded component is not described as pixel-identical to the studio.
+- **Commits (local):**
+  - `2b483bb`: a runtime lifecycle guard (D-VI-3B-2, below);
+  - `91d0f18`: VI-3B;
+  - `1a4dc1f`: VI-3C;
+  - the VI-3D documentation commit.
+  - Report: `docs/engineering/VI_3_REPORT.md`; review materials: `docs/engineering/vi3-screenshots/` (screens zh/en × 375/1280 and motion GIFs, from the accepted presentation dataset).
+- **VI-3B:**
+  - the community hero (Idle);
+  - 我的 rewards card (static, only for a confirmed active account);
+  - Think on discovery no-results and on empty favourites;
+  - exclusions tested on safety, consent, payment, moderation, enforcement and OPS screens.
+- **VI-3C:**
+  - the rewards hero: the server's level and worn items as text; no item is drawn; shown only for a confirmed active account;
+  - Greeting once per identity per page session, then Idle;
+  - Celebrate only after the confirmed 2xx of a purchase;
+  - Walk only while the first read is genuinely pending beyond 400 ms;
+  - the level ladder; a text-only preview that never equips;
+  - no character in the wardrobe (D-VI-3C-1).
+- **VI-3D evidence (at `1a4dc1f`):**
+  - typecheck, build and audit 0;
+  - **Vitest 2651/2652**: the accepted `vi1-assets.test.ts:29` forbids mascot files under `src/`, and **it already fails at accepted `7e1ea38`** (VI-3A ran no full Vitest). It is not edited.
+  - **Playwright 922/922** (846 + 24 VI-3A + 24 VI-3B + 28 VI-3C);
+  - focused 440/440 and 188/188; 3 mutation checks detected; failed runs kept (report §3.5).
+- **Deviations and decisions:**
+  - D-VI-3B-1: one line in `Me.tsx`, outside the allowlist.
+  - **D-VI-3B-2:** Preact 11 defers effect cleanup after paint, so the accepted runtime painted one frame onto a detached canvas. Fixed with a connectedness guard.
+  - D-VI-3C-1: no wardrobe hero or equip Celebrate; the accepted `rw.spec.ts:165` requires no images in the wardrobe.
+  - D-VI-3C-2: Greeting ends on the static original.
+  - **D-VI-3D-1:** the accepted-test conflict; a narrowed assertion is proposed.
+- **Still binding:** OD-VI-ASSETS closed; D-VI-3-1…9; the six wardrobe artworks outstanding (the temporary wardrobe is not the completed visual wardrobe); VI5-2D-1…5; VI5-2E-1…6; the fourteen hosted Windows failures and every unresolved concurrency finding; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a push; accepted-test edits (including `vi1-assets.test.ts`); wardrobe artwork; VI-4, VI-4R and VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** ACC-VI-3 and a decision on D-VI-3D-1 (owner).
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — HOSTED CI `48241046093` (PUSH `5e3efc6..73944a1`, FIX-1) PASSED; VI-3A MASCOT RUNTIME IMPLEMENTED AND VERIFIED LOCALLY (AUTH-VI-3A, 2026-12-09, Beijing time); COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-3A-VISUAL.**
 
 - **Hosted CI `48241046093`** (push, head `73944a1`, attempt 1): **success.**
