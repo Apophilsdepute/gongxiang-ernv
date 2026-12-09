@@ -486,7 +486,7 @@ button.list-item { width: 100%; text-align: left; background: none; border: 0; f
 .m9-comment { padding: 6px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .m9-replies { list-style: none; padding-left: 16px; margin: 4px 0 0; border-left: 2px solid var(--line); }
 .m9-check { display: flex; gap: 6px; align-items: center; overflow-wrap: anywhere; }
-.m9-pick { gap: 8px; }
+.m9-pick { gap: 8px; flex-wrap: wrap; } /* VI-4R: at 320 px the badge wraps below the title rather than overflowing */
 .m9-report { margin-top: 8px; }
 .m9-chips { flex-wrap: wrap; }
 .m9-count { font-weight: 600; }
@@ -1311,3 +1311,139 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
 }
 .vi4-activity-photo figcaption { margin-top: 4px; font-size: var(--fs-meta); color: var(--muted); }
 .vi4-activity-photo.compact { margin: var(--space-3) 0 0; }
+
+/* ------------------------------------------------------------------------------------------------
+   VI-4R (AUTH-VI-4R): responsive integration. Mobile (< 768 px) is unchanged. Tablet (768–1023 px):
+   the phone frame is gone; a centred reading column and the same bottom tab bar. Desktop (>= 1024 px):
+   a sidebar holds the same navigation element, the content uses the width, and screens adapt. One DOM,
+   one business logic; only arrangement changes (the messaging split pane, layout.ts, uses the same
+   breakpoint). The fictional-data banner stays on top at every width.
+   ------------------------------------------------------------------------------------------------ */
+.side-brand { display: none; }
+
+@media (min-width: 768px) {
+  body { background: var(--bg); }
+  .app { max-width: none; box-shadow: none; }
+  main.content { width: 100%; max-width: 760px; margin: 0 auto; }
+  .tab-bar { justify-content: center; }
+  .tab-bar > .tab, .tab-bar > .tab-publish { flex: 0 1 150px; }
+  /* The publishing sheet and dialogs become centred dialogs rather than full-width sheets. */
+  .sheet-backdrop { align-items: center; padding: var(--gap); }
+  .publish-sheet { max-width: 480px; border-radius: var(--radius-hero); padding-bottom: var(--gap); }
+  .dialog { max-width: 480px; }
+}
+
+@media (min-width: 1024px) {
+  .app {
+    --side-w: 248px;
+    --banner-h: 41px;
+    display: grid;
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'banner banner' 'side nav' 'side main';
+    min-height: 100dvh;
+  }
+  .app > .demo-banner { grid-area: banner; }
+  .app > .nav-bar { grid-area: nav; padding-inline: var(--space-4, 24px); }
+  .app > main.content { grid-area: main; }
+  /* Routes without navigation (the demo and operator console) use the full width. */
+  .app:not(:has(> .bottom-dock)) { grid-template-areas: 'banner banner' 'nav nav' 'main main'; }
+
+  /* The sidebar: the same docked element as on mobile, placed at the side. */
+  .app > .bottom-dock {
+    grid-area: side;
+    position: sticky;
+    top: var(--banner-h);
+    align-self: start;
+    height: calc(100dvh - var(--banner-h));
+    overflow-y: auto;
+    z-index: 4;
+    padding: var(--space-4, 24px) var(--space-3) var(--space-3);
+    gap: var(--space-3);
+    background: var(--card);
+    border-right: 1px solid var(--line);
+  }
+  .side-brand { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-2) var(--space-2); order: 0; }
+  .side-brand-name { font-size: 24px; font-weight: 800; color: var(--brand); letter-spacing: 0.02em; }
+  .side-brand-slogan { font-size: var(--fs-meta); color: var(--muted); }
+  .bottom-dock .tab-bar {
+    order: 1;
+    flex-direction: column;
+    gap: 4px;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+  }
+  .tab-bar > .tab, .tab-bar > .tab-publish { flex: none; }
+  .bottom-dock .tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: 48px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+  }
+  .bottom-dock .tab:hover { background: var(--qzz-mist); }
+  .bottom-dock .tab.active { background: var(--brand-soft); color: var(--brand-dark); }
+  .bottom-dock .tab.active::before { top: 10px; bottom: 10px; left: 0; right: auto; width: 4px; height: auto; border-radius: 0 3px 3px 0; }
+  .bottom-dock .tab-label, .bottom-dock .tab-bar.lang-en .tab-label { font-size: var(--fs-secondary); }
+  .bottom-dock .tab .tab-badge { position: static; margin-left: auto; }
+  .bottom-dock .tab-publish {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: 48px;
+    margin: var(--space-2) 0;
+    padding: 0 var(--space-3) 0 6px;
+    border-radius: 999px;
+    background: var(--brand);
+    color: var(--on-action);
+  }
+  .bottom-dock .tab-publish .tab-publish-mark { width: 36px; height: 36px; margin: 0; box-shadow: none; background: transparent; }
+  .bottom-dock .tab-publish .tab-label { color: var(--on-action); font-weight: 700; }
+  .bottom-dock .floating-ops { order: 2; margin-top: auto; border: 1px solid var(--line); border-radius: var(--radius-control); }
+
+  /* Content widths: wide screens for browsing, a reading width for details, a form width for forms. */
+  main.content { max-width: 1180px; padding: var(--space-4, 24px) 32px 48px; }
+  .app:is([data-route='post'], [data-route='listing'], [data-route='companion'], [data-route='companion-profile'], [data-route='member'], [data-route='order'], [data-route='proposal'], [data-route='booking'], [data-route='plan'], [data-route='policy'], [data-route='enforcement'], [data-route='notices'], [data-route='family'], [data-route='notifications']) main.content { max-width: 880px; }
+  .app:is([data-route='compose'], [data-route='post-edit'], [data-route='order-new'], [data-route='order-edit'], [data-route='review'], [data-route='appeal']) main.content { max-width: 720px; }
+
+  /* Community: a hero across the top and a two-column feed. */
+  [data-testid='feed-list'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+  [data-testid='feed-list'] > :not([data-testid='post-card']) { grid-column: 1 / -1; }
+  [data-testid='feed-list'] > [data-testid='post-card'] { margin: 0; }
+
+  /* Discovery: cards in columns; the map beside its selected district. */
+  :is([data-testid='listing-list'], [data-testid='profile-list'], [data-testid='favorites-list']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: stretch; }
+  :is([data-testid='listing-list'], [data-testid='profile-list'], [data-testid='favorites-list']) > :not(.disc-card) { grid-column: 1 / -1; }
+  :is([data-testid='listing-list'], [data-testid='profile-list'], [data-testid='favorites-list']) > .disc-card { border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--space-3); }
+  [data-testid='listing-map'] { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-2) var(--gap); align-items: start; }
+  [data-testid='listing-map'] > :not(.district-map, svg, [data-testid='district-map']) { grid-column: 2; }
+  [data-testid='listing-map'] > :first-child { grid-row: 1 / span 4; grid-column: 1; }
+  .vi4-activity-photo { max-width: 560px; }
+
+  /* Messaging: the inbox beside the open thread. */
+  .split-pane { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .split-list, .split-detail { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+  .split-list { position: sticky; top: calc(var(--banner-h) + var(--space-3)); max-height: calc(100dvh - var(--banner-h) - 2 * var(--space-3)); overflow-y: auto; }
+  .split-hint { padding: var(--space-5, 32px); border: 1px dashed var(--line); border-radius: var(--radius-card, 16px); text-align: center; }
+
+  /* 我的: an organised two-column dashboard; the header, rewards entry and warnings span the width. */
+  .app[data-route='me'] main.content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .app[data-route='me'] main.content > :is(.vi2e-head, .vi2e-rewards, .notice, .error, [role='alert'], [role='status'], .muted, [data-testid='m05-entries']) { grid-column: 1 / -1; }
+  .app[data-route='me'] main.content > * { min-width: 0; margin: 0; }
+
+  /* Rewards and wardrobe: lists become tiles. */
+  .rw-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-2) var(--gap); }
+  .rw-list > li { border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); }
+  .rw-list > li:last-child { border-bottom: 1px solid var(--line); }
+  [data-testid='rw-summary'] { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--gap); }
+}
+
+@media (min-width: 1440px) {
+  .app { --side-w: 272px; }
+  [data-testid='feed-list'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :is([data-testid='listing-list'], [data-testid='profile-list'], [data-testid='favorites-list']) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  main.content { max-width: 1320px; }
+}

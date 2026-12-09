@@ -50,6 +50,7 @@ import { Rewards } from './screens/Rewards.tsx';
 import { PlanDetail, Plans } from './screens/RecurringPlan.tsx';
 import { Review } from './screens/Review.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
+import { useWide } from './layout.ts';
 
 const TITLES: Record<Route, MessageKey> = {
   community: 'tab.community',
@@ -177,6 +178,8 @@ const M09_IDENTITY_ROUTES: ReadonlySet<Route> = new Set<Route>(['community', 'po
  */
 const M10_IDENTITY_ROUTES: ReadonlySet<Route> = new Set<Route>(['favorites', 'plans', 'plan', 'review', 'enforcement', 'appeal', 'appeals', 'mod-enforcement', 'mod-reviews', 'mod-appeals']);
 /** RW-B2: the rewards screens hold the viewer's own balance, coupons and code; the same identity behaviours apply. */
+/** VI-4R: routes shown in the messaging split pane on wide screens (the inbox and an open thread). */
+const SPLIT_ROUTES: ReadonlySet<Route> = new Set<Route>(['messages', 'conversation', 'booking-chat']);
 const RW_IDENTITY_ROUTES: ReadonlySet<Route> = new Set<Route>(['rewards', 'rewards-notices']);
 const identityRoute = (r: Route) => MESSAGING_ROUTES.has(r) || M09_IDENTITY_ROUTES.has(r) || M10_IDENTITY_ROUTES.has(r) || RW_IDENTITY_ROUTES.has(r);
 
@@ -399,10 +402,11 @@ export function App() {
   }, [messaging, identity, syncs]);
 
   const unread = useUnread(Boolean(session?.actingPersonaId));
+  const wide = useWide();
   const isConsole = route === 'demo' || route === 'ops' || route === 'ops-accounts' || route === 'ops-confirm' || route === 'ops-visit-consent' || route === 'ops-visits' || route === 'ops-media';
   return (
     <I18nContext.Provider value={i18n}>
-      <div class="app">
+      <div class="app" data-route={route}>
         <DemoBanner />
         <NavBar title={t(TITLES[route])} back={BACK[route]} brand={route === 'community' ? t('vi2a.brand') : undefined} />
         <main class="content route-in">
@@ -412,13 +416,36 @@ export function App() {
             </div>
           )}
           {session && !(messaging && !isSynced()) ? (
-            <Screen
-              key={`${generation}-${identityRoute(route) ? identity : ''}-${route}-${param}`}
-              route={route}
-              param={param}
-              session={session}
-              refreshSession={refreshSession}
-            />
+            wide && SPLIT_ROUTES.has(route) ? (
+              /* VI-4R: on wide screens the existing inbox sits beside the open conversation (the same
+                 components and routes; one business logic). On the inbox itself the detail pane is a hint. */
+              <div class="split-pane" data-testid="split-pane">
+                <section class="split-list" aria-label={t('vi4r.split.inbox')}>
+                  <Screen key={`${generation}-${identity}-messages-pane`} route="messages" param="" session={session} refreshSession={refreshSession} />
+                </section>
+                <section class="split-detail">
+                  {route === 'messages' ? (
+                    <p class="muted split-hint" data-testid="split-hint">{t('vi4r.split.hint')}</p>
+                  ) : (
+                    <Screen
+                      key={`${generation}-${identityRoute(route) ? identity : ''}-${route}-${param}`}
+                      route={route}
+                      param={param}
+                      session={session}
+                      refreshSession={refreshSession}
+                    />
+                  )}
+                </section>
+              </div>
+            ) : (
+              <Screen
+                key={`${generation}-${identityRoute(route) ? identity : ''}-${route}-${param}`}
+                route={route}
+                param={param}
+                session={session}
+                refreshSession={refreshSession}
+              />
+            )
           ) : (
             <p class="muted">{t('common.loading')}</p>
           )}
@@ -429,6 +456,11 @@ export function App() {
             session or reset change. */}
         {!isConsole && (
           <div class="bottom-dock">
+            {/* VI-4R: the sidebar's wordmark (desktop only; decorative, the page heading names the screen). */}
+            <div class="side-brand" aria-hidden="true">
+              <span class="side-brand-name">{t('vi2a.brand')}</span>
+              <span class="side-brand-slogan">{t('vi2a.hero.slogan')}</span>
+            </div>
             {session?.operator && (
               <a class="floating-ops" href="#/ops">
                 <span>{t('ops.floating')}</span>
