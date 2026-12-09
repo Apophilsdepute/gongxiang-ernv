@@ -459,7 +459,7 @@ export function App() {
           <div class="bottom-dock">
             {/* VI-4R: the sidebar's wordmark (desktop only; decorative, the page heading names the screen). */}
             <div class="side-brand" aria-hidden="true">
-              <img class="side-brand-logo" src={brandIcon} alt="" width={44} height={44} decoding="async" />
+              <span class="side-brand-logo" data-testid="side-brand-logo" style={{ backgroundImage: `url(${brandIcon})` }} />
               <span class="side-brand-text">
                 <span class="side-brand-name">{t('vi2a.brand')}</span>
                 <span class="side-brand-slogan">{t('vi2a.hero.slogan')}</span>

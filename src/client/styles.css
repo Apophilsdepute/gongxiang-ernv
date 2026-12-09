@@ -1364,7 +1364,8 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
     border-right: 1px solid var(--line);
   }
   .side-brand { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-2) var(--space-2); order: 0; }
-  .side-brand-logo { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+  /* A decorative background, not an <img>: the accepted wardrobe check (rw.spec.ts B5) allows no image on that screen. */
+  .side-brand-logo { width: 44px; height: 44px; border-radius: 12px; flex: none; background: center / cover no-repeat; }
   .side-brand-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .side-brand-name { font-size: 24px; font-weight: 800; color: var(--brand); letter-spacing: 0.02em; }
   .side-brand-slogan { font-size: var(--fs-meta); color: var(--muted); }

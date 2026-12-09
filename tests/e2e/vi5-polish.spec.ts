@@ -16,7 +16,13 @@ for (const lang of LANGS) {
       await page.goto(url(lang, 'community'));
       const logo = page.locator('.side-brand-logo');
       await expect(logo).toBeVisible();
-      expect(await logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth >= 192)).toBe(true);
+      const bg = await logo.evaluate((el) => getComputedStyle(el).backgroundImage);
+      const src = /url\("?([^")]+)"?\)/.exec(bg)?.[1] ?? '';
+      expect(src).toMatch(/icon-192/);
+      const res = await page.request.get(src);
+      expect(res.status()).toBe(200);
+      expect(res.headers()['content-type']).toMatch(/image\/png/);
+      await expect(page.locator('.side-brand img')).toHaveCount(0); // decorative, not an image element
       await expect(page.locator('.side-brand-name')).toHaveText(T(lang, 'vi2a.brand'));
       const l = (await logo.boundingBox())!;
       const n = (await page.locator('.side-brand-name').boundingBox())!;
