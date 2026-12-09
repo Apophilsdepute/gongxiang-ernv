@@ -1,5 +1,28 @@
 # START HERE — 共享儿女 Claude Code handoff
 
+**CURRENT STATUS — VI-4 ACCEPTED (ACC-VI-4, through `c346113`, 2026-12-09, Beijing time); ONE CONSOLIDATED PUSH AUTHORIZED; VI-4R RESPONSIVE INTEGRATION AUTHORIZED FOR IMPLEMENTATION (AUTH-VI-4R; no separate T0).**
+
+- **ACC-VI-4:** accepted for the classroom prototype.
+  - Approved: the unified public identity, the photographic integration, the refreshed NPC content, the avatar selection and the remaining SVG fallbacks.
+  - Preserved: the ten local commits `f1fea9f`, `7e1525f`, `cf4583b`, `0b491bf`, `62b9949`, `0aedc59`, `1e29843`, `30f3658`, `d94c106` and `c346113`.
+- **Actual verification (as recorded, no clean full run claimed):**
+  - Vitest 2664/2664; audit 0.
+  - Playwright: the full run ended **911/934**; its 23 failures, in three VI-4-affected specs, were corrected and those specs rerun 144/144; a later focused rerun passed 128/128.
+  - **No clean full 934/934 run has occurred yet.**
+- **Consolidated push (authorized once):** after checking ancestry, asset integrity, the changed files and the working-tree status. Expected hosted results: Vitest 2664, Playwright 934, audit 0. No automatic rerun and no test-budget change.
+- **AUTH-VI-4R:** responsive desktop and tablet integration, implemented directly:
+  - a sidebar instead of the 430 px frame;
+  - adaptive community, discovery, messaging, dashboard, rewards and form layouts;
+  - mobile patterns preserved;
+  - one set of business logic.
+  - A genuine application regression shown by hosted CI is corrected within this batch, with its evidence kept.
+- **Recorded for final polish:** the frozen fixture dialogue; the low-resolution avatar sources; the six wardrobe artworks; the motion-playback review (VI5-3-1…6).
+- **Still binding:** the fifteen hosted Windows failures and every unresolved concurrency finding; OD-M9-42; FC-B2-1, N51, L-M8-16, L-B2-2, the M05 exception; CR-012 open; every agreement below.
+- **NOT authorized:** a further push; VI-5; reruns or dispatches; a merge or any change to `main`; deployment.
+- **Next:** the hosted CI result, VI-4R, then ACC-VI-4R.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — VI-4 IMPLEMENTED AND VERIFIED LOCALLY AS ONE INTEGRATED BATCH (OWNER FINAL DECISION "SIMPLIFICATION AND ACCELERATION", 2026-12-09, Beijing time): UNIFIED PUBLIC IDENTITY, PHOTOGRAPHY, NATURAL FICTIONAL CONTENT; COMMITTED LOCALLY, NOT PUSHED; STOPPED FOR ACC-VI-4.**
 
 - **Owner decision (binding):**

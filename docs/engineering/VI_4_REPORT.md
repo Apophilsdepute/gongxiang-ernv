@@ -102,3 +102,13 @@ The rule "no Chinese literals in client code" caught the portrait keys. They are
   - The disclosure for 李奶奶 and 王阿姨 photographs still depends on their existing media authorizations; nothing about consent changed.
 - **Still binding:** the fifteen hosted Windows failures and every unresolved concurrency finding; OD-M9-42; CR-012; every inherited limitation.
 - **Next:** VI-4R (responsive desktop and tablet), then VI-5, after ACC-VI-4. No push until it is authorized.
+
+## 5. ACC-VI-4 (owner, 2026-12-09)
+
+- **Accepted** for the classroom prototype: the unified public identity, the photographic integration, the refreshed NPC content, the avatar selection and the remaining SVG fallbacks.
+- **Preserved:** the ten local commits through `c346113`.
+- **Verification record:**
+  - Playwright: the original full run was 911/934. The focused reruns that followed passed 144/144 and 128/128. **A clean full 934/934 run has not yet occurred.**
+  - Vitest 2664/2664; audit 0.
+- **Push:** one consolidated push is authorized. Expected hosted results: Vitest 2664, Playwright 934, audit 0. No automatic rerun.
+- **Recorded for final polish:** the frozen fixture dialogue; the low-resolution avatars; the wardrobe artwork; the motion-playback review.
