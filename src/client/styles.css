@@ -522,7 +522,7 @@ a.seg-item { text-align: center; text-decoration: none; color: inherit; }
 .rw-sync { align-items: center; flex-wrap: wrap; }
 .rw-tabs { margin-bottom: 0; }
 .rw-tabs > .seg-item { flex: 1 1 auto; overflow-wrap: normal; word-break: keep-all; }
-.rw-level-badge { margin-left: 6px; font-size: 12px; vertical-align: middle; }
+.rw-level-badge { margin-left: 6px; font-size: var(--fs-meta); vertical-align: middle; }
 
 /* VI-3C: the rewards hero (decorative mascot beside the authoritative level and the worn items as text). */
 .vi3-hero { display: flex; align-items: center; gap: var(--space-4); background: var(--qzz-mist); border: 1px solid var(--qzz-soft); }
@@ -1363,7 +1363,9 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
     background: var(--card);
     border-right: 1px solid var(--line);
   }
-  .side-brand { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-2) var(--space-2); order: 0; }
+  .side-brand { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-2) var(--space-2); order: 0; }
+  .side-brand-logo { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+  .side-brand-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .side-brand-name { font-size: 24px; font-weight: 800; color: var(--brand); letter-spacing: 0.02em; }
   .side-brand-slogan { font-size: var(--fs-meta); color: var(--muted); }
   .bottom-dock .tab-bar {
@@ -1436,6 +1438,11 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
   .app[data-route='me'] main.content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .app[data-route='me'] main.content > :is(.vi2e-head, .vi2e-rewards, .notice, .error, [role='alert'], [role='status'], .muted, [data-testid='m05-entries']) { grid-column: 1 / -1; }
   .app[data-route='me'] main.content > * { min-width: 0; margin: 0; }
+  /* VI-5: the closing verification card spans the width, its rows in two columns, instead of a half-empty row. */
+  .app[data-route='me'] main.content > [data-testid='verification'] { grid-column: 1 / -1; column-count: 2; column-gap: var(--space-8); }
+  .app[data-route='me'] main.content > [data-testid='verification'] > :is(h2, .sim-badge) { column-span: all; }
+  .app[data-route='me'] main.content > [data-testid='verification'] > * { break-inside: avoid; }
+  .app[data-route='me'] main.content > [data-testid='verification'] > .sub-title { break-before: column; margin-top: 0; }
 
   /* Rewards and wardrobe: lists become tiles. */
   .rw-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-2) var(--gap); }

@@ -119,7 +119,7 @@ export function NotificationCenter({ session }: ScreenProps) {
   if (!member) return <p class="muted" data-testid="m9-sign-in">{t('messages.signIn')}</p>;
   const s = summary.status === 200 ? summary.data : null;
   const chip = (c: Cat, key: MessageKey, n: number | null, disabled = false) => (
-    <button key={c} type="button" disabled={disabled} aria-pressed={cat === c} class={cat === c ? 'filter-chip selected' : 'filter-chip'} data-testid={`center-cat-${c}`} onClick={() => setCat(c)} onFocus={revealFocused}>
+    <button key={c} type="button" disabled={disabled} title={disabled ? t('m9.n.rewardsSoon') : undefined} aria-pressed={cat === c} class={cat === c ? 'filter-chip selected' : 'filter-chip'} data-testid={`center-cat-${c}`} onClick={() => setCat(c)} onFocus={revealFocused}>
       {t(key)}
       {n !== null && n > 0 && <span class="m9-count" data-testid={`center-count-${c}`}> {n > 99 ? '99+' : n}</span>}
     </button>

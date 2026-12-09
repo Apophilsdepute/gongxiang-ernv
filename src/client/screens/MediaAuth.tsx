@@ -102,7 +102,12 @@ export function GrantForm({
           </div>
         )}
       </fieldset>
-      <button type="button" class="btn" data-testid="grant-submit" disabled={!ready || pending} onClick={() => void go()}>
+      {!ready && (
+        <p class="muted" id={`grant-need-${recipient.id}`} data-testid="grant-need">
+          {t('vi5.auth.needFields')}
+        </p>
+      )}
+      <button type="button" class="btn" data-testid="grant-submit" disabled={!ready || pending} aria-describedby={ready ? undefined : `grant-need-${recipient.id}`} onClick={() => void go()}>
         {t('m9.auth.grant')}
       </button>
       {note && (

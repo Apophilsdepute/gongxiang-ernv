@@ -51,6 +51,7 @@ import { PlanDetail, Plans } from './screens/RecurringPlan.tsx';
 import { Review } from './screens/Review.tsx';
 import { GUEST, type ScreenProps, type SessionInfo } from './session.ts';
 import { useWide } from './layout.ts';
+import brandIcon from './assets/brand/icon-192.png';
 
 const TITLES: Record<Route, MessageKey> = {
   community: 'tab.community',
@@ -458,8 +459,11 @@ export function App() {
           <div class="bottom-dock">
             {/* VI-4R: the sidebar's wordmark (desktop only; decorative, the page heading names the screen). */}
             <div class="side-brand" aria-hidden="true">
-              <span class="side-brand-name">{t('vi2a.brand')}</span>
-              <span class="side-brand-slogan">{t('vi2a.hero.slogan')}</span>
+              <img class="side-brand-logo" src={brandIcon} alt="" width={44} height={44} decoding="async" />
+              <span class="side-brand-text">
+                <span class="side-brand-name">{t('vi2a.brand')}</span>
+                <span class="side-brand-slogan">{t('vi2a.hero.slogan')}</span>
+              </span>
             </div>
             {session?.operator && (
               <a class="floating-ops" href="#/ops">

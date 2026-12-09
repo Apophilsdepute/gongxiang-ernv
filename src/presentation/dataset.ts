@@ -227,6 +227,18 @@ export type DatasetSummary = {
   simulated: string[];
 };
 
+/** The two fixture-v8 social threads (the seeded request to 小陈 and the accepted 王阿姨 ↔ 小林 conversation). */
+const V8_SEED_THREADS = { request: 'th-4c9a2e7f1b6d0835', conversation: 'th-8e1d5b3a9c7f2064' } as const;
+/** S7 (VI-5): fictional social messages, in order. */
+const S7_MESSAGES: [Who, string, string][] = [
+  ['chen', V8_SEED_THREADS.request, '小林你好！视频通话其实不难，先把微信里的“视频通话”按钮找出来，放大字号，老人一眼就能看到。'],
+  ['lin', V8_SEED_THREADS.request, '太好了，谢谢！我奶奶眼睛不太好，按钮放大这个办法我今晚就试试。'],
+  ['chen', V8_SEED_THREADS.request, '再把常联系的家人设成星标，点开就能直接打。周六社区活动室见，我带上练习的小卡片～'],
+  ['lin', V8_SEED_THREADS.conversation, '王阿姨，周六上午社区活动室有手机小课堂，您要不要一起来？'],
+  ['wang', V8_SEED_THREADS.conversation, '好呀！我正想学怎么发语音，上回按住说话老是松手太早。'],
+  ['lin', V8_SEED_THREADS.conversation, '那我给您占个靠窗的位子，九点半开始，不着急慢慢来。'],
+];
+
 const PERSONAS: Record<Who | 'zhou', string> = { wang: 'p-wang', li: 'p-li-daughter', chen: 'p-chen', zhou: 'p-zhou', lin: 'p-community' };
 
 /**
@@ -348,6 +360,13 @@ export async function buildPresentationDataset(send: Send, opts: { origin: strin
   ok(await p.chen!.bound('POST', '/api/rewards/equip', { slot: 'hand', item: 'flower' }), 'chen equips the flower');
   ok(await p.chen!.bound('PUT', '/api/rewards/settings', { expected_revision: 0, goal_item: 'shell' }), 'chen sets a goal');
   ok(await p.zhou!.bound('PUT', '/api/rewards/settings', { expected_revision: 0, badge_visible: false }), 'zhou hides the badge');
+
+  // S7 (VI-5): a short, active social conversation through the ordinary messaging API (messages earn no rewards).
+  // 小陈 accepts 小林's seeded request; 王阿姨 and 小林 continue their seeded conversation.
+  ok(await p.chen!.bound('POST', `/api/messages/threads/${V8_SEED_THREADS.request}/accept`, { expected_version: 1 }), 'chen accepts the request');
+  for (const [who, thread, body] of S7_MESSAGES) {
+    ok(await p[who]!.bound('POST', `/api/messages/threads/${thread}/messages`, { client_msg_id: randomUUID(), body }), `message by ${who}`, [200, 201]);
+  }
 
   const personas: Record<string, PersonaSummary> = {};
   for (const [k, id] of Object.entries(PERSONAS)) {
