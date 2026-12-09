@@ -77,7 +77,7 @@ for (const lang of LANGS) {
         await page.keyboard.press('Tab');
         const id = await page.evaluate(() => {
           const a = document.activeElement as HTMLElement | null;
-          if (!a?.closest('.bottom-dock')) return '';
+          if (!a?.closest('.tab-bar')) return '';
           return a.getAttribute('href') ?? a.getAttribute('data-testid') ?? '';
         });
         if (id) reached.add(id);
@@ -128,6 +128,9 @@ for (const lang of LANGS) {
         const b = (await cards.nth(1).boundingBox())!;
         expect(Math.abs(a.y - b.y)).toBeLessThan(2); // side by side
       }
+      // Every category chip is fully visible at desktop width (no hidden continuation).
+      const chipRow = page.getByTestId('category-chips');
+      expect(await chipRow.evaluate((r) => r.scrollWidth <= r.clientWidth + 1)).toBe(true);
       await page.locator('[data-testid="view-toggle"] [data-view="map"]').click();
       await expect(page.getByTestId('listing-map')).toBeVisible();
       await expect(page.getByTestId('listing-list')).toHaveCount(0);

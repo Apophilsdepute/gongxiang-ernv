@@ -112,3 +112,12 @@ The rule "no Chinese literals in client code" caught the portrait keys. They are
   - Vitest 2664/2664; audit 0.
 - **Push:** one consolidated push is authorized. Expected hosted results: Vitest 2664, Playwright 934, audit 0. No automatic rerun.
 - **Recorded for final polish:** the frozen fixture dialogue; the low-resolution avatars; the wardrobe artwork; the motion-playback review.
+
+## 6. Consolidated push and hosted CI (2026-12-09)
+
+- **Push (the one authorized):** `de36743..ed2ecff`, 11 commits (the ten VI-4 commits and the ACC-VI-4 record). Checked first: ancestry, the asset hashes, the changed-file inventory and a clean working tree.
+- **Hosted CI `48280300338`** (push, head `ed2ecff`, attempt 1): **success.**
+  - linux (job `148220767918`): audit 0; Vitest **2664/2664** (152 files, 134.31 s); Playwright **934/934** (21.2 min). **This is the first clean full 934/934 run of VI-4.**
+  - windows-unit (job `148220767389`): Vitest **2664/2664** (152 files, 725.09 s).
+  - windows-e2e-smoke: skipped on push, as configured.
+- No rerun or dispatch. This run resolves none of the fifteen hosted Windows failures or the unresolved concurrency findings; the local 911/934 run and its corrections stay on record.

@@ -32,6 +32,9 @@ function focusGeometry(page: Page) {
 }
 
 async function openDiscover(page: Page, baseURL: string, lang: (typeof LANGS)[number]) {
+  // D-VI-4R-1 (bounded adaptation): from 1024 px every chip fits in its row (AUTH-VI-4R; checked in
+  // vi4r-responsive.spec.ts), so the scrolling-row behaviour is exercised at a phone width in both projects.
+  if (page.viewportSize()!.width >= 1024) await page.setViewportSize({ width: 375, height: 812 });
   await actAs(page, baseURL, 'p-chen');
   await page.goto(url(lang, 'discover'));
   await expect(page.getByTestId('listing-list')).toHaveAttribute('data-total', '5');

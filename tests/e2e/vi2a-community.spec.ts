@@ -298,7 +298,11 @@ for (const lang of LANGS) {
       expect(s.height).toBeGreaterThanOrEqual(48);
       expect(s.height).toBeLessThanOrEqual(64);
       expect(s.y + s.height).toBeLessThanOrEqual(bar.y + 1);
-      expect(last.y + last.height).toBeLessThanOrEqual(s.y + 1);
+      // D-VI-4R-1 (bounded adaptation): from 1024 px the dock is a sidebar beside the content (AUTH-VI-4R), so
+      // "never over content" is checked horizontally there; below 1024 px the original vertical check applies.
+      const main = (await page.locator('main.content').boundingBox())!;
+      if (page.viewportSize()!.width >= 1024) expect(s.x + s.width).toBeLessThanOrEqual(main.x + 1);
+      else expect(last.y + last.height).toBeLessThanOrEqual(s.y + 1);
       await noOverflow(page);
     });
 

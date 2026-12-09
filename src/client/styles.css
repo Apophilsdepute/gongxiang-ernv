@@ -1387,7 +1387,7 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
   .bottom-dock .tab:hover { background: var(--qzz-mist); }
   .bottom-dock .tab.active { background: var(--brand-soft); color: var(--brand-dark); }
   .bottom-dock .tab.active::before { top: 10px; bottom: 10px; left: 0; right: auto; width: 4px; height: auto; border-radius: 0 3px 3px 0; }
-  .bottom-dock .tab-label, .bottom-dock .tab-bar.lang-en .tab-label { font-size: var(--fs-secondary); }
+  /* D-VI-2A-1 is kept in the sidebar: 16 px in Chinese, 13 px in English. */
   .bottom-dock .tab .tab-badge { position: static; margin-left: auto; }
   .bottom-dock .tab-publish {
     flex-direction: row;
@@ -1402,7 +1402,10 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
   }
   .bottom-dock .tab-publish .tab-publish-mark { width: 36px; height: 36px; margin: 0; box-shadow: none; background: transparent; }
   .bottom-dock .tab-publish .tab-label { color: var(--on-action); font-weight: 700; }
-  .bottom-dock .floating-ops { order: 2; margin-top: auto; border: 1px solid var(--line); border-radius: var(--radius-control); }
+  /* The operator strip stays docked directly above the tabs, as on mobile; compact, never over the content. */
+  .bottom-dock .floating-ops { margin: 0 0 var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); gap: var(--space-1); border: 1px solid var(--line); border-radius: var(--radius-control); font-size: var(--fs-secondary); line-height: 1.25; }
+  /* Discovery chips wrap at desktop width: every category visible at once, no hidden continuation. */
+  .chip-row { flex-wrap: wrap; overflow-x: visible; }
 
   /* Content widths: wide screens for browsing, a reading width for details, a form width for forms. */
   main.content { max-width: 1180px; padding: var(--space-4, 24px) 32px 48px; }
