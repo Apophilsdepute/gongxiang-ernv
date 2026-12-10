@@ -1,6 +1,6 @@
 # 共享儿女 — Claude Code project instructions
 
-**CURRENT STATUS — FINAL RELEASE AUTHORIZATION APPLIED (2026-12-10, Beijing time); FINAL CANDIDATE `eacce7f` ON `claude/funny-mendel-seigo3`; PUSH AUTHORIZED AFTER PRE-PUSH CHECKS; NOT MERGED, NOT DEPLOYED; FEATURES AND VISUALS FROZEN.**
+**CURRENT STATUS — FINAL RELEASE AUTHORIZATION APPLIED (2026-12-10, Beijing time); FINAL CANDIDATE `f275280` ON `claude/funny-mendel-seigo3`; PUSH AUTHORIZED AFTER PRE-PUSH CHECKS; NOT MERGED, NOT DEPLOYED; FEATURES AND VISUALS FROZEN.**
 
 - **Cooking-class photograph:** its own new media asset `ma-b4c5d6e7f8091a2b`.
   - Its depiction note is accurate: AI-generated fictional people, no real person or dataset recipient.
@@ -9,12 +9,13 @@
   - The swap rule and all authorization, privacy, screening and access rules are unchanged.
 - **Evidence:** focused Vitest 253/253 in 19 files (one amended unit test, `m09-domain`); Playwright `vi4-photos` 12/12 and `m09` 44/44; the presenter package runs offline (loopback only).
   - The full regression was not repeated (owner instruction). The pre-existing intermittent `vi3c-rewards.spec.ts:211` remains, so the full suite is not called green.
-- **Packages** (`release-packages/`, not committed):
-  - presenter `491be0b6…ff560fc0`;
-  - audience `2d35770d…118d38d`;
-  - evidence `1627af39…6abe76685`.
+- **Attribution:** `NOTICE.md` now credits the owner's AI asset pack v1, a gap found in the pre-push audit.
+- **Packages** from `f275280` (`release-packages/`, not committed):
+  - presenter `ce914a74…21dd1d6b`;
+  - audience `fec0cee2…c2f2f26`;
+  - evidence `90bf5c20…99c46b1`.
   - Report `docs/release/FINAL_POLISH_REPORT.md` §10.
-- **Untouched:** earlier packages, `C:\qzz-classroom` and `1b98db6`.
+- **Untouched:** earlier packages (including the `eacce7f` and `a3c2a84` builds), `C:\qzz-classroom` and `1b98db6`.
 - **NOT authorized:** a merge into `main`, deployment, purchases, features, visual changes or refactoring.
 
 The status paragraphs below are historical snapshots and are superseded where they conflict with this one.

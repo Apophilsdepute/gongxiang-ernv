@@ -203,17 +203,22 @@ Under the owner's final release authorization.
 - **Compatibility:** a database built by the earlier `a3c2a84` package still opens. Its cooking post keeps the SVG until `presentation:build` is run again.
 - **Not repeated:** the full regression, as the owner instructed. The earlier result (§7) stands, including the pre-existing intermittent `vi3c-rewards.spec.ts:211` harness race. **The full suite is not described as green.**
 
+### Attribution correction during the pre-push checks
+
+The asset audit found that `NOTICE.md`, which ships in the packages, attributed the VI-4 photo banks but not the owner's AI asset pack v1. That covers the three new portraits, the cooking photograph, the six cosmetics and the source copies. A section for the pack was added, and it points to the manifest. This was a documentation-only change, and the asset and hygiene unit tests pass (17/17). The packages were rebuilt so that they carry it.
+
 ### Final candidate and packages (supersede §9)
 
-**Final candidate:** `eacce7fdc7d8572cd0280f6858bd8e37d9998063` (`eacce7f`). The packages are built from it by `scripts/package-release.sh`. The `a3c2a84` packages and every earlier package are kept unchanged.
+**Final candidate:** `f275280e4db5c6bd1204c51cd5eb8c37e354129d` (`f275280`): the media correction `eacce7f` plus the attribution. The packages are built from it by `scripts/package-release.sh`. The `eacce7f` and `a3c2a84` packages, and every earlier package, are kept unchanged.
 
 | File | Bytes | SHA-256 |
 |---|---|---|
-| `qzz-presenter-final-eacce7f.zip` (Windows presenter runtime) | 3 188 562 | `491be0b65112625c3ecf859d5202274bafed157efae0f914486514c2ff560fc0` |
-| `qzz-audience-final-eacce7f.tar.gz` (Linux audience runtime) | 2 812 188 | `2d35770dc856f9a8eca0b52e60606e2d39be59d7fc2385dc1e69ef722118d38d` |
-| `qzz-evidence-final-eacce7f.zip` (engineering evidence) | 33 433 689 | `1627af398929fe140e0fac7adb2eca5e0ac9e6f8e4742e08b058f8b9abe76685` |
+| `qzz-presenter-final-f275280.zip` (Windows presenter runtime) | 3 189 490 | `ce914a744c320f5b228c4e43d3010a0eb97d689287307342f54ac38721dd1d6b` |
+| `qzz-audience-final-f275280.tar.gz` (Linux audience runtime) | 2 813 084 | `fec0cee2b3db39dd8699af43b385ba4349d4fb2409d479e75bd10b065c2f2f26` |
+| `qzz-evidence-final-f275280.zip` (engineering evidence) | 33 434 139 | `90bf5c209e98e97ccd2f83214a251530a2b98196f95db402abf945cc599c46b1` |
 
-**Presenter verification** (fresh extraction):
-- `RELEASE.txt` names `eacce7f`. All 107 source, package, notice and documentation files are byte-identical to `git archive eacce7f`.
-- `node_modules` holds only hono, @hono/node-server and preact. There is no `.env`, database, `data-*` folder, PSD, event code or passcode.
-- **Run in a network namespace with only loopback**, with no `npm ci` and no build: `presentation:build` and `presentation:serve` work; `/` answers 200; the cooking post projects `ma-b4c5d6e7f8091a2b`; the media route serves `image/webp` with the pinned SHA-256. No external host was reachable.
+**Package verification** (fresh extraction):
+- Both runtime packages name `f275280` in `RELEASE.txt`. Their 107 source, package, notice and documentation files are byte-identical to `git archive f275280`.
+- Neither contains a `.env` file, database, `data-*` folder, PSD, `assets-source/` or test files.
+- The presenter's `node_modules` holds only hono, @hono/node-server and preact.
+- **Presenter, run in a network namespace with only loopback,** with no `npm ci` and no build: `presentation:build` and `presentation:serve` work; `/` answers 200; the cooking post projects `ma-b4c5d6e7f8091a2b`; the media route serves `image/webp` with the pinned SHA-256. No external host was reachable.
