@@ -57,6 +57,19 @@ This permission does not cover photographs or any other photographic assets, whi
 - **Not included:** the rest of both banks, the source composites, galleries, manifests and archives.
 - **Open item:** OD-M9-42 (photographic rights and model consent for any real photography) is unchanged; these images depict no real person.
 
+### Owner AI asset pack v1 (final polish, 2026-12-10)
+
+- **Files:**
+  - `src/client/assets/portraits/`: three more small portraits (`wang-ayi.webp`, `li-nvshi.webp`, `li-nainai.webp`);
+  - `src/server/media-assets/cooking-class.webp`: the cooking-class photograph, its own media-catalogue asset `ma-b4c5d6e7f8091a2b`, served only by the authorized media route;
+  - `src/client/assets/cosmetics/`: six wardrobe item pictures (`flower.webp`, `scarf.webp`, `cap.webp`, `shell.webp`, `lv5-medal.webp`, `lv7-hat.webp`);
+  - `assets-source/ai-pack-v1/`: the ten unmodified originals, kept for provenance in the repository only; they are not served or packaged.
+- **What they are:** AI-generated fictional imagery from the owner's `Qingzhuzhu_AI_Generated_Visual_Assets_Pack.zip`, whose README says that all assets are AI-generated. No person depicted is real, and nothing is a real user, visit, place, event, identity or testimonial.
+- **Separate from the mascot:** the cosmetics are drawn over the artist's 青助助 mascot at runtime. No layer of the artist's original design is redrawn, deformed, recoloured or replaced.
+- **Disclosure:** the photograph is labelled AI生成 · 虚构示意图 / AI-generated · fictional illustration, and its title says that all depicted people are fictional and AI-generated.
+- **Use:** authorized by the owner (AUTH-DEMO-FINAL-POLISH and the final release authorization, 2026-12-10).
+- **Hashes, processing and uses:** `docs/release/ASSET_MANIFEST.md`.
+
 ## Status
 
 This repository contains a fictional, local-only classroom prototype that uses synthetic data.
