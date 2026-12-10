@@ -31,9 +31,10 @@ for (const lang of LANGS) {
       expect(ratio.w).toBe(641);
       expect(Math.abs(ratio.natural - ratio.shown)).toBeLessThan(0.02);
       await expect(card.locator('figcaption')).toContainText(T(lang, 'vi4.photo.ai'));
-      // 小陈 authored this post: portrait. 王阿姨's post: initial only (her face reference is never bundled).
+      // 小陈 authored this post: portrait. AUTH-DEMO-FINAL-POLISH: 王阿姨 now has her owner-approved AI portrait (a face
+      // distinct from every other character); the initial stays in the DOM for assistive and fallback use.
       expect(await hasPortrait(page, `[data-testid="post-card"][data-post="${P.chenPark}"] .m9-avatar`)).toBe(true);
-      expect(await hasPortrait(page, `[data-testid="post-card"][data-post="${P.wangMahjong}"] .m9-avatar`)).toBe(false);
+      expect(await hasPortrait(page, `[data-testid="post-card"][data-post="${P.wangMahjong}"] .m9-avatar`)).toBe(true);
       await expect(postCard(page, P.wangMahjong).locator('.m9-avatar')).toHaveText('王');
       await noOverflow(page);
     });

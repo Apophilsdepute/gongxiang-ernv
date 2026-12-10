@@ -178,8 +178,9 @@ describe('N53–N55: the media route (§C.2a, I-4)', () => {
     const pin = catalogEntry(A.wangPark)!.variant.source as { sha256: string; bytes: number };
     expect(bytes.subarray(0, 4).toString('latin1') + bytes.subarray(8, 12).toString('latin1')).toBe('RIFFWEBP');
     expect({ n: bytes.length, h: createHash('sha256').update(bytes).digest('hex') }).toEqual({ n: pin.bytes, h: pin.sha256 });
-    // An asset without an approved photograph keeps its inline SVG.
-    const r = await media(t, guest(t), A.cooking);
+    // An asset without an approved photograph keeps its inline SVG. (AUTH-DEMO-FINAL-POLISH: the cooking item now has
+    // an owner-approved photograph, so a still-SVG, non-identifiable catalogue item stands in for it here.)
+    const r = await media(t, guest(t), 'ma-708192a3b4c5d6e7');
     expect(r.status).toBe(200);
     expect(r.headers.get('content-type')).toBe('image/svg+xml');
     expect(r.headers.get('x-content-type-options')).toBe('nosniff');
