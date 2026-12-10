@@ -12,9 +12,10 @@ import { rasterBytes } from '../../src/server/media-files.ts';
 const rasters = () => MEDIA_CATALOG.flatMap((e) => ('file' in e.variant.source ? [e.variant.source as RasterFile] : []));
 
 describe('VI-4 photography', () => {
-  it('serves six catalogue photographs from pinned server-only files; the others keep their SVG', () => {
+  it('serves seven catalogue photographs from pinned server-only files; the others keep their SVG', () => {
     expect(catalogProblems(MEDIA_CATALOG)).toEqual([]);
-    expect(rasters()).toHaveLength(6);
+    // AUTH-DEMO-FINAL-POLISH: the cooking-class photograph joins the six VI-4 photographs.
+    expect(rasters()).toHaveLength(7);
     for (const r of rasters()) expect(rasterBytes(r)?.length, r.file).toBe(r.bytes);
   });
 
@@ -32,10 +33,13 @@ describe('VI-4 photography', () => {
     expect([...CLIENT_PHOTO_IDS].sort()).toEqual([...PHOTO_ASSET_IDS].sort());
   });
 
-  it('has one activity photograph per order category, and portraits only for 小陈, 小周 and 小林', () => {
+  it('has one activity photograph per order category, and portraits only for the six named characters', () => {
     expect(Object.keys(ACTIVITY_PHOTOS).sort()).toEqual([...ORDER_CATEGORIES].sort());
-    for (const n of ['小陈', '小周', '小林']) expect(portraitOf(n), n).toBeTruthy();
-    for (const n of ['王阿姨', '李奶奶', '李女士', '审核员 赵老师', '复核员 孙老师', '', null, undefined]) expect(portraitOf(n as string)).toBeUndefined();
+    // AUTH-DEMO-FINAL-POLISH: 王阿姨, 李女士 and 李奶奶 receive the owner-supplied AI-generated portraits; each face is distinct.
+    const six = ['小陈', '小周', '小林', '王阿姨', '李女士', '李奶奶'];
+    for (const n of six) expect(portraitOf(n), n).toBeTruthy();
+    expect(new Set(six.map((n) => portraitOf(n))).size).toBe(6);
+    for (const n of ['审核员 赵老师', '复核员 孙老师', '王大爷', '', null, undefined]) expect(portraitOf(n as string)).toBeUndefined();
   });
 
   it('the presentation copy names nobody by the retired companion aliases and keeps every bio disclosure', () => {

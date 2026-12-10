@@ -291,12 +291,11 @@ export async function enrichDemo(store: Store, config: Config, opts: { passcode:
   // ---- Rewards: the ordinary reconciliation, then purchases with EARNED points through the ordinary shop ----
   const wardrobe: string[] = [];
   for (const who of Object.keys(PRINCIPALS)) await act(who, 'POST', '/api/rewards/sync', {}, `sync ${who}`);
-  for (const [who, item, slot] of [
-    ['chen', 'scarf', 'neck'],
-    ['wang', 'flower', 'hand'],
-  ] as const) {
+  // AUTH-DEMO-FINAL-POLISH: 小陈 keeps her earned points (she already owns and wears the flower from the accepted
+  // dataset), so the presenter can show a real spendable balance; only 王阿姨 buys here.
+  for (const [who, item, slot] of [['wang', 'flower', 'hand']] as const) {
     const me = (await call(sidFor(who), 'GET', '/api/rewards/me')).body;
-    const price = { scarf: 300, flower: 200 }[item];
+    const price = { flower: 200 }[item];
     if (typeof me.balance !== 'number' || me.balance < price || (me.owned as string[]).includes(item)) continue; // only with earned points
     await act(who, 'POST', '/api/rewards/shop', { client_id: randomUUID(), item }, `${who} buys ${item}`);
     await act(who, 'POST', '/api/rewards/equip', { slot, item }, `${who} equips ${item}`);

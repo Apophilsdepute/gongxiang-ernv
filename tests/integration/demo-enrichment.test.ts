@@ -45,7 +45,7 @@ describe('demo enrichment layer', () => {
     expect(e.posts).toBe(POSTS.length);
     expect(e.open_requests).toBe(REQUESTS.length);
     expect(e.conversations).toBe(CONVERSATIONS.length);
-    expect(e.wardrobe).toContain('chen:scarf');
+    expect(e.wardrobe).not.toContain('chen:scarf'); // AUTH-DEMO-FINAL-POLISH: 小陈 keeps her earned points
     const store = openStore(join(a.root, 'data-presentation')); // reopens: integrity and every coherence check
     try {
       const n = (sql: string) => (store.db.prepare(sql).get() as { n: number }).n;
@@ -67,6 +67,15 @@ describe('demo enrichment layer', () => {
     const marker = JSON.parse(readFileSync(join(a.root, 'data-presentation', MARKER_FILE), 'utf8')) as { status: string; enrichment: EnrichmentSummary };
     expect(marker.status).toBe('complete');
     expect(marker.enrichment).toEqual(a.enrichment);
+    // 小陈: a real spendable balance (earned, never set), the flower owned and worn, a level and growth from activity.
+    const chen = await viewer(openStore(join(a.root, 'data-presentation')), a.root, 'p-chen')('/api/rewards/me');
+    expect(chen.status).toBe(200);
+    const balance = chen.body.balance as number;
+    expect(balance).toBeGreaterThanOrEqual(250);
+    expect(balance).toBeLessThanOrEqual(400);
+    expect(chen.body.owned).toContain('flower');
+    expect(chen.body.equipped).toMatchObject({ hand: 'flower' });
+    expect(chen.body.level as number).toBeGreaterThanOrEqual(2);
   }, 120_000);
 
   it('gives NPCs no privilege, simulated verification only, and an internal alias that never shows their name', () => {

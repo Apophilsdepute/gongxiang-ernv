@@ -12,6 +12,7 @@ import {
   APPROVED_MASCOT_INVENTORY,
   APPROVED_RUNTIME_INVENTORY,
   APPROVED_VI4_IMAGES,
+  APPROVED_FINAL_POLISH_IMAGES,
   digestUnder,
   forbiddenSourcePaths,
   normalize,
@@ -22,15 +23,16 @@ const srcDir = join(import.meta.dirname, '../../src');
 const realFiles = () => readdirSync(srcDir, { recursive: true, encoding: 'utf8' });
 const realDigest = digestUnder(srcDir);
 /** A digest that answers the approved hash for approved images (bytes unchanged) and never matches otherwise. */
-const goodDigest = (rel: string) => APPROVED_MASCOT_IMAGES[rel] ?? APPROVED_VI4_IMAGES[rel] ?? 'not-approved';
+const goodDigest = (rel: string) => APPROVED_MASCOT_IMAGES[rel] ?? APPROVED_VI4_IMAGES[rel] ?? APPROVED_FINAL_POLISH_IMAGES[rel] ?? 'not-approved';
 
 describe('AUTH-VI-3D-FIX-1 source-tree asset policy', () => {
   it('1. the original VI-1 assertion flags exactly the approved VI-3A runtime inventory', () => {
     const flagged = realFiles().filter(originallyForbidden).map(normalize).sort();
-    // VI-4 (owner-authorized photography): the inventory is the 22 VI-3A paths plus the 15 VI-4 photographs.
+    // VI-4 (owner-authorized photography): the inventory is the 22 VI-3A paths plus the 15 VI-4 photographs;
+    // AUTH-DEMO-FINAL-POLISH adds the 10 files of the owner-supplied AI pack (47).
     expect(flagged).toEqual([...APPROVED_RUNTIME_INVENTORY]);
     expect(APPROVED_MASCOT_INVENTORY).toHaveLength(22);
-    expect(flagged).toHaveLength(37);
+    expect(flagged).toHaveLength(47);
   });
 
   it('2. the amended assertion accepts exactly the authorized inventory, and nothing else is exempted', () => {
@@ -41,7 +43,7 @@ describe('AUTH-VI-3D-FIX-1 source-tree asset policy', () => {
     // The inventory is the runtime's own image list (rig.ts) and the two source files with their two directories.
     expect(Object.keys(APPROVED_MASCOT_IMAGES).sort()).toEqual(IMAGE_IDS.map((id) => `client/assets/mascot/tortue_${id}.webp`).sort());
     // Every approved image under src/ matches its verified SHA-256.
-    for (const [rel, sha] of Object.entries({ ...APPROVED_MASCOT_IMAGES, ...APPROVED_VI4_IMAGES })) expect(realDigest(rel), rel).toBe(sha);
+    for (const [rel, sha] of Object.entries({ ...APPROVED_MASCOT_IMAGES, ...APPROVED_VI4_IMAGES, ...APPROVED_FINAL_POLISH_IMAGES })) expect(realDigest(rel), rel).toBe(sha);
   });
 
   it('3. unexpected mascot files stay prohibited (no directory, prefix or case exemption)', () => {

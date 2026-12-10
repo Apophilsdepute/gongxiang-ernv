@@ -216,7 +216,7 @@ describe('synthetic catalogue (N110, §C.2a)', () => {
       expect(src.inline_svg).not.toMatch(/<script|\son\w+=|href|<image|<foreignObject|@import|url\(/i);
       expect(e.variant.licence_class).toBe('synthetic_original');
     }
-    expect(PHOTO_ASSET_IDS).toHaveLength(6);
+    expect(PHOTO_ASSET_IDS).toHaveLength(7); // AUTH-DEMO-FINAL-POLISH: + the cooking-class photograph
     for (const e of MEDIA_CATALOG) {
       const svg = SVG_CATALOG.find((x) => x.id === e.id)!;
       if (PHOTO_ASSET_IDS.includes(e.id)) {

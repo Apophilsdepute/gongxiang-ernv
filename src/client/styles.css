@@ -526,6 +526,16 @@ a.seg-item { text-align: center; text-decoration: none; color: inherit; }
 .rw-slot-icon { width: 48px; height: 48px; min-width: 48px; font-size: 24px; line-height: 1; opacity: 0.55; }
 .rw-slot-icon.is-filled { border: 2px solid var(--brand); background: var(--qzz-mist); opacity: 1; }
 .rw-sync { align-items: center; flex-wrap: wrap; }
+/* AUTH-DEMO-FINAL-POLISH: item illustrations and the wardrobe mascot stage. */
+.rw-art { display: block; width: 56px; height: 56px; object-fit: contain; flex: none; }
+.rw-slot-art { width: 64px; height: 64px; min-width: 64px; border-radius: var(--radius-control); border: 2px solid var(--brand); background: var(--qzz-mist); display: inline-flex; align-items: center; justify-content: center; }
+.rw-list > li > span.rw-excl-art { flex: none; }
+.rw-excl-art.is-locked { filter: grayscale(1); opacity: 0.5; }
+.rw-stage { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); background: var(--qzz-mist); border: 1px solid var(--qzz-soft); }
+.rw-stage-mascot { width: min(240px, 70vw); }
+.rw-stage-note { margin: 0; text-align: center; max-width: 520px; overflow-wrap: anywhere; }
+.rw-preview-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.rw-preview-head .rw-art { width: 96px; height: 96px; }
 .rw-tabs { margin-bottom: 0; }
 .rw-tabs > .seg-item { flex: 1 1 auto; overflow-wrap: normal; word-break: keep-all; }
 .rw-level-badge { margin-left: 6px; font-size: var(--fs-meta); vertical-align: middle; }
@@ -1296,6 +1306,8 @@ a.feed-tab { display: inline-flex; align-items: center; text-decoration: none; }
 }
 .mascot-static { display: block; width: 100%; height: 100%; }
 .mascot-canvas { position: absolute; top: 0; left: -2%; width: 104%; height: 100%; }
+/* AUTH-DEMO-FINAL-POLISH: a worn accessory over the static original (a separate picture; the original unchanged). */
+.mascot-accessory { position: absolute; height: auto; aspect-ratio: 1; }
 
 /* VI-4: a portrait on an initial avatar (the initial stays in the DOM for assistive and fallback use, hidden here),
    and the category activity photographs at their natural aspect ratio with the AI-generated label. */

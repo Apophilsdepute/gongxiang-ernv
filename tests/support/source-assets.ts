@@ -69,8 +69,25 @@ export const APPROVED_VI4_IMAGES: Readonly<Record<string, string>> = {
   'server/media-assets/wang-taichi-poster.webp': '9135264d9c35d1d866eb37a83dbcfd39feb09e99691adb3eb3ff9735b501059c',
 };
 
-/** The whole authorized runtime inventory: the VI-3A mascot inventory and the VI-4 photographs (37 paths). */
-export const APPROVED_RUNTIME_INVENTORY: readonly string[] = [...APPROVED_MASCOT_INVENTORY, ...Object.keys(APPROVED_VI4_IMAGES)].sort();
+/**
+ * AUTH-DEMO-FINAL-POLISH (owner-supplied, owner-authorized AI-generated pack, ai-pack-v1): three fictional portraits,
+ * the cooking-class catalogue photograph (server-only) and the six cosmetic illustrations, by exact path and SHA-256.
+ */
+export const APPROVED_FINAL_POLISH_IMAGES: Readonly<Record<string, string>> = {
+  'client/assets/portraits/wang-ayi.webp': 'a9b8b840bbb10baa8cec5f4ff60ef501bd84393457c3cd29d13bf7f18dafdcf1',
+  'client/assets/portraits/li-nvshi.webp': '1591bdcebffa147aa340796c11604ae0009a8a7972c7c4eda1462facc5274b2c',
+  'client/assets/portraits/li-nainai.webp': '6ee6f22b6a1219a421ec4bd13497fb740c8fc625b1327195c577908ed4670308',
+  'server/media-assets/cooking-class.webp': '6f6495431837631d201dfb5f3296c1ad29b752e0b63e49de8bc7399a1355f1b9',
+  'client/assets/cosmetics/flower.webp': 'b7fc94f8835d6a7b6ce733b23abf331ff690fad9cb8c89f76aec2f8f7dc65dbe',
+  'client/assets/cosmetics/scarf.webp': '5f6f39ed343ee690c1694b0e59bd75b5ddccc907836921a4d67d08761ea5cb4f',
+  'client/assets/cosmetics/cap.webp': '6f23f2671e6ea0daab0235172f5422ac49af8d2441dbb474895acc65c835ceb9',
+  'client/assets/cosmetics/shell.webp': 'bcffae0ce6a5724aa029e0aee769d09271510002a945a179bb203c1bc16447d3',
+  'client/assets/cosmetics/lv5-medal.webp': '04b0b131d3893dcdf5cbd3cee5c9808047b478329d7f346608307d7dd14ab3a6',
+  'client/assets/cosmetics/lv7-hat.webp': '05161a773e1ee88f3837c564166567a7dbaa8768ae063c677d5429f9b524d08c',
+};
+
+/** The whole authorized runtime inventory: the VI-3A mascot inventory, the VI-4 photographs and the final-polish pack (47 paths). */
+export const APPROVED_RUNTIME_INVENTORY: readonly string[] = [...APPROVED_MASCOT_INVENTORY, ...Object.keys(APPROVED_VI4_IMAGES), ...Object.keys(APPROVED_FINAL_POLISH_IMAGES)].sort();
 
 /** SHA-256 of a file under `srcDir`, by normalized relative path. */
 export const digestUnder = (srcDir: string) => (rel: string) => createHash('sha256').update(readFileSync(join(srcDir, ...rel.split('/')))).digest('hex');
@@ -84,7 +101,7 @@ export function forbiddenSourcePaths(files: readonly string[], digest: (rel: str
     const f = normalize(raw);
     if (!originallyForbidden(f)) return false;
     if (APPROVED_MASCOT_DIRS.includes(f) || APPROVED_MASCOT_SOURCES.includes(f)) return false;
-    const sha = APPROVED_MASCOT_IMAGES[f] ?? APPROVED_VI4_IMAGES[f];
+    const sha = APPROVED_MASCOT_IMAGES[f] ?? APPROVED_VI4_IMAGES[f] ?? APPROVED_FINAL_POLISH_IMAGES[f];
     if (sha !== undefined) return digest(f) !== sha;
     return true;
   });

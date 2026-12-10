@@ -162,7 +162,11 @@ for (const lang of LANGS) {
       await page.locator('[data-testid="rw-slot"][data-slot="hand"]').getByTestId('rw-unequip').click();
       await expect(page.locator('[data-testid="rw-slot"][data-slot="hand"]')).toHaveAttribute('data-item', '');
       await expect(page.locator('[data-testid="rw-exclusive"][data-unlocked="false"]')).toHaveCount(2);
-      await expect(page.locator('img')).toHaveCount(0); // no mascot or artist assets on this screen
+      // D-VI-3C-1, amended (AUTH-DEMO-FINAL-POLISH): only the approved mascot and item illustrations, all loaded;
+      // nothing is drawn as worn once the flower is taken off.
+      const srcs = await page.locator('img').evaluateAll((els) => els.map((e) => [(e as HTMLImageElement).getAttribute('src') ?? '', (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0] as const));
+      for (const [src] of srcs) expect(src).toMatch(/\/(tortue_[a-z0-9_]+|flower|scarf|cap|shell|lv5-medal|lv7-hat)(-[\w-]+)?\.webp$/);
+      await expect(page.getByTestId('rw-stage').getByTestId('mascot')).toHaveAttribute('data-accessories', '');
       await expectNoOverflow(page);
     });
 

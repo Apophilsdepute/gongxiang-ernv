@@ -42,8 +42,10 @@ import {
 import type { ScreenProps } from '../session.ts';
 import { beijingTime } from '../visit.ts';
 import { Mascot } from '../mascot/Mascot.tsx';
+import { cosmeticArt, isOverlayable } from '../cosmetics.ts';
 
-/** AUTH-DEMO-POLISH: the wardrobe slot symbols (text glyphs, decorative; the item artwork is still being drawn). */
+/** AUTH-DEMO-POLISH: the empty wardrobe slot symbols (decorative). AUTH-DEMO-FINAL-POLISH: a filled slot shows the
+ *  item's illustration instead. */
 const SLOT_GLYPH: Record<(typeof SLOTS)[number], string> = { head: '🧢', neck: '🧣', hand: '🌼', shell: '🐚' };
 import { Loading } from './Community.tsx';
 import { useOwnEnforcement } from './Enforcement.tsx';
@@ -56,6 +58,12 @@ const SECTIONS: readonly { id: Section; key: MessageKey }[] = [
   { id: 'wardrobe', key: 'rw.sec.wardrobe' },
   { id: 'notices', key: 'rw.sec.notices' },
 ];
+/** AUTH-DEMO-FINAL-POLISH: an item's illustration (decorative; its name is always given in text beside it). */
+function ItemArt({ item, size = 48 }: { item: string; size?: number }) {
+  const src = cosmeticArt(item);
+  if (!src) return null;
+  return <img class="rw-art" data-testid="rw-art" data-item={item} src={src} alt="" width={size} height={size} loading="lazy" decoding="async" draggable={false} />;
+}
 const errorOf = (data: unknown) => (data as { error?: unknown } | null)?.error;
 
 /** One write's outcome as a note. A stale answer (another identity) shows nothing of the old screen's data. */
@@ -101,9 +109,9 @@ function RewardsHero({ me, mascot, celebration }: { me: RewardsMe; mascot: boole
     <section class="card vi3-hero" data-testid="vi3-hero" data-mascot={String(mascot)}>
       {mascot &&
         (celebration > 0 ? (
-          <Mascot key={`celebrate-${celebration}`} animation="celebrate" mode="once" size={112} class="vi3-hero-mascot" />
+          <Mascot key={`celebrate-${celebration}`} animation="celebrate" mode="once" size={112} class="vi3-hero-mascot" accessories={worn.map((w) => w.item)} />
         ) : (
-          <Mascot key="opening" animation={opening.current ?? 'idle'} mode={opening.current === 'greeting' ? 'once' : 'loop'} size={112} class="vi3-hero-mascot" />
+          <Mascot key="opening" animation={opening.current ?? 'idle'} mode={opening.current === 'greeting' ? 'once' : 'loop'} size={112} class="vi3-hero-mascot" accessories={worn.map((w) => w.item)} />
         ))}
       <div class="vi3-hero-text">
         <small class="muted">{t('vi3.hero.level')}</small>
@@ -350,6 +358,7 @@ function Shop({ me, onChanged, onConfirmed }: { me: RewardsMe; onChanged: () => 
     const short = !owned && me.balance < points;
     return (
       <li key={item} class="rw-row" data-testid="rw-shop-item" data-item={item} data-affordable={String(!short)} data-owned={String(owned)}>
+        <ItemArt item={item} size={56} />
         <span class="rw-row-main">
           <strong>{t(rwKey('item', item))}</strong>
           <small class="muted">{detail}</small>
@@ -390,7 +399,7 @@ function Shop({ me, onChanged, onConfirmed }: { me: RewardsMe; onChanged: () => 
       <div class="card" data-testid="rw-shop-cosmetics">
         <h2>{t('rw.shop.cosmetics')}</h2>
         <ul class="rw-list">
-          {COSMETICS.map((c) => row(c.item, c.points, `${t(rwKey('slot', c.slot))} · ${t('rw.placeholder')}`, me.owned.includes(c.item)))}
+          {COSMETICS.map((c) => row(c.item, c.points, t(rwKey('slot', c.slot)), me.owned.includes(c.item)))}
         </ul>
       </div>
     </>
@@ -460,7 +469,7 @@ function Wallet({ me }: { me: RewardsMe }) {
   );
 }
 
-function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
+function Wardrobe({ me, onChanged, mascot }: { me: RewardsMe; onChanged: () => void; mascot: boolean }) {
   const { t } = useI18n();
   const note = useNote();
   const [pending, setPending] = useState(false);
@@ -480,8 +489,20 @@ function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
     else note.fail(rwErrorKey(r.status, errorOf(r.data)));
     onChanged();
   }
+  const wornItems = SLOTS.flatMap((slot) => (me.equipped[slot] ? [me.equipped[slot]!] : []));
+  const offCharacter = wornItems.filter((i) => !isOverlayable(i));
   return (
     <>
+      {/* AUTH-DEMO-FINAL-POLISH (D-VI-3C-1 amended): the artist's original mascot, large, through the approved rig.
+          Only what is actually worn is drawn, and only the items that fit without covering the original design. */}
+      <section class="card rw-stage" data-testid="rw-stage" data-worn={wornItems.join(',')}>
+        {mascot ? (
+          <Mascot animation="idle" size={240} class="rw-stage-mascot" accessories={wornItems} />
+        ) : null}
+        <p class="muted rw-stage-note" data-testid="rw-stage-note">
+          <small>{t(offCharacter.length > 0 ? 'rw.stage.offCharacter' : 'rw.stage.note', { items: offCharacter.map((i) => t(rwKey('item', i))).join(t('rw.stage.sep')) })}</small>
+        </p>
+      </section>
       <div class="card" data-testid="rw-slots">
         <h2>{t('rw.wear.title')}</h2>
         <p class="muted">
@@ -492,10 +513,15 @@ function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
             const item = me.equipped[slot] ?? null;
             return (
               <li key={slot} class="rw-slot" data-testid="rw-slot" data-slot={slot} data-item={item ?? ''}>
-                {/* AUTH-DEMO-POLISH: a slot icon (a symbol, not item artwork; nothing is drawn on the character). */}
-                <span class={item ? 'rw-placeholder rw-slot-icon is-filled' : 'rw-placeholder rw-slot-icon'} aria-hidden="true">
-                  {SLOT_GLYPH[slot]}
-                </span>
+                {item && cosmeticArt(item) ? (
+                  <span class="rw-slot-art is-filled">
+                    <ItemArt item={item} size={56} />
+                  </span>
+                ) : (
+                  <span class={item ? 'rw-placeholder rw-slot-icon is-filled' : 'rw-placeholder rw-slot-icon'} aria-hidden="true">
+                    {SLOT_GLYPH[slot]}
+                  </span>
+                )}
                 <span class="rw-row-main">
                   <small class="muted">{t(rwKey('slot', slot))}</small>
                   <strong>{item ? t(rwKey('item', item)) : t('rw.wear.empty')}</strong>
@@ -513,13 +539,17 @@ function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
       {note.view}
       {previewing && (
         <div class="card vi3-preview" data-testid="vi3-preview" data-item={previewing} role="status">
-          <span class="badge">{t('vi3.preview.badge')}</span>{' '}
-          <strong>{t(rwKey('item', previewing))}</strong>
+          <div class="rw-preview-head">
+            <ItemArt item={previewing} size={96} />
+            <span>
+              <span class="badge">{t('vi3.preview.badge')}</span> <strong>{t(rwKey('item', previewing))}</strong>
+            </span>
+          </div>
           <p class="muted">
             {t(me.equipped[slotOfItem(previewing)!] === previewing ? 'vi3.preview.isWorn' : 'vi3.preview.notWorn', { slot: t(rwKey('slot', slotOfItem(previewing)!)) })}
           </p>
           <p class="muted">
-            <small>{t('vi3.preview.noArt')}</small>
+            <small>{t(isOverlayable(previewing) ? 'vi3.preview.onCharacter' : 'vi3.preview.noArt')}</small>
           </p>
           <button type="button" class="btn secondary small" data-testid="vi3-preview-close" onClick={() => setPreview(null)}>
             {t('vi3.preview.close')}
@@ -539,11 +569,10 @@ function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
               const worn = me.equipped[slot] === item;
               return (
                 <li key={item} class="rw-row" data-testid="rw-owned-item" data-item={item} data-worn={String(worn)}>
+                  <ItemArt item={item} size={56} />
                   <span class="rw-row-main">
                     <strong>{t(rwKey('item', item))}</strong>
-                    <small class="muted">
-                      {t(rwKey('slot', slot))} · {t('rw.placeholder')}
-                    </small>
+                    <small class="muted">{t(rwKey('slot', slot))}</small>
                   </span>
                   <span class="rw-row-side">
                     <span class="badge" data-testid="vi3-owned-badge">
@@ -573,6 +602,9 @@ function Wardrobe({ me, onChanged }: { me: RewardsMe; onChanged: () => void }) {
             const open = me.exclusives.includes(e.item);
             return (
               <li key={e.item} class="rw-row" data-testid="rw-exclusive" data-item={e.item} data-unlocked={String(open)}>
+                <span class={open ? 'rw-excl-art' : 'rw-excl-art is-locked'}>
+                  <ItemArt item={e.item} size={56} />
+                </span>
                 <span class="rw-row-main">
                   <strong>{t(rwKey('item', e.item))}</strong>
                   <small class="muted">{t(rwKey('slot', e.slot))}</small>
@@ -696,8 +728,8 @@ function MemberRewards({ initial }: { initial: Section }) {
       <p class="muted" data-testid="rw-demo">
         <small>{t('rw.demoNote')}</small>
       </p>
-      {/* D-VI-3C-1: no hero in the wardrobe: no wardrobe artwork exists, so the character is not shown beside the
-          items (and the accepted RW-B2 wardrobe check of no artist assets stays as accepted). */}
+      {/* D-VI-3C-1, amended (AUTH-DEMO-FINAL-POLISH): the wardrobe has its own large mascot stage instead of the hero,
+          so the one-animated-mascot rule holds. */}
       {section !== 'wardrobe' && <RewardsHero me={me} mascot={mascot} celebration={celebration} />}
       <div class="seg rw-tabs">
         {SECTIONS.map((s) => (
@@ -731,7 +763,7 @@ function MemberRewards({ initial }: { initial: Section }) {
         {section === 'overview' && <Overview me={me} onChanged={live.reload} />}
         {section === 'shop' && <Shop me={me} onChanged={live.reload} onConfirmed={celebrate} />}
         {section === 'wallet' && <Wallet me={me} />}
-        {section === 'wardrobe' && <Wardrobe me={me} onChanged={live.reload} />}
+        {section === 'wardrobe' && <Wardrobe me={me} onChanged={live.reload} mascot={mascot} />}
         {section === 'notices' && <Notices onRead={live.reload} />}
       </section>
       <p class="muted">

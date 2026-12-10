@@ -149,9 +149,11 @@ for (const lang of LANGS) {
       await page.locator('[data-testid="rw-shop-item"][data-item="flower"]').getByTestId('rw-buy').click();
       await expect(page.locator('[data-testid="rw-shop-item"][data-item="flower"]').getByTestId('rw-owned')).toBeVisible();
       await page.getByTestId('rw-sec-wardrobe').click();
-      // D-VI-3C-1: no character in the wardrobe.
+      // D-VI-3C-1, amended (AUTH-DEMO-FINAL-POLISH): no hero; one large mascot stage that draws only what is worn.
       await expect(page.getByTestId('vi3-hero')).toHaveCount(0);
-      await expect(page.getByTestId('mascot')).toHaveCount(0);
+      const stageMascot = page.getByTestId('rw-stage').getByTestId('mascot');
+      await expect(page.getByTestId('mascot')).toHaveCount(1);
+      await expect(stageMascot).toHaveAttribute('data-accessories', '');
       const own = page.locator('[data-testid="rw-owned-item"][data-item="flower"]');
       await expect(own.getByTestId('vi3-owned-badge')).toHaveText(T(lang, 'vi3.owned'));
       let equips = 0;
@@ -161,7 +163,8 @@ for (const lang of LANGS) {
       await expect(preview).toHaveAttribute('data-item', 'flower');
       await expect(preview).toContainText(T(lang, 'vi3.preview.badge'));
       await expect(preview).toContainText(T(lang, 'vi3.preview.notWorn', { slot: T(lang, 'rw.slot.hand') }));
-      await expect(preview).toContainText(T(lang, 'vi3.preview.noArt'));
+      await expect(preview).toContainText(T(lang, 'vi3.preview.onCharacter'));
+      await expect(stageMascot).toHaveAttribute('data-accessories', ''); // a preview is never drawn as worn
       await expect(own).toHaveAttribute('data-worn', 'false');
       await page.waitForTimeout(300);
       expect(equips).toBe(0);
@@ -170,7 +173,8 @@ for (const lang of LANGS) {
       await expect(own).toHaveAttribute('data-worn', 'true');
       expect(equips).toBe(1);
       await expect(preview).toContainText(T(lang, 'vi3.preview.isWorn', { slot: T(lang, 'rw.slot.hand') }));
-      await expect(page.getByTestId('mascot')).toHaveCount(0);
+      await expect(page.getByTestId('mascot')).toHaveCount(1);
+      await expect(stageMascot).toHaveAttribute('data-accessories', 'flower'); // drawn at once after the confirmed equip
       await expectNoOverflow(page);
       // The overview lists the worn item as text from the server's answer; nothing is drawn on the character.
       await page.getByTestId('rw-sec-overview').click();

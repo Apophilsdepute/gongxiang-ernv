@@ -162,6 +162,9 @@ const PHOTOS: Readonly<Record<string, readonly [file: string, sha256: string, by
   'ma-3c4d5e6f708192a3': ['li-tea.webp', 'e3bbc7dc31634fe4dced61ecbc98871f65c9d2150f3b00d8b290dcfe18cdc176', 34884, 'qzz-photo-bank-v1:catalog/li_tea.webp'],
   'ma-4d5e6f708192a3b4': ['li-garden.webp', '86d89a9c893b171cb9d825ccd159407273ed130ba5bece5858689f6f98948296', 62702, 'qzz-photo-bank-v1:catalog/li_garden.webp'],
   'ma-5e6f708192a3b4c5': ['lake.webp', 'a341d32ee0121d3ebac4be1567f08e8c376e2066737105df77b04a4201758033', 37838, 'qzz-photo-bank-v2:catalog/lake.webp'],
+  // AUTH-DEMO-FINAL-POLISH: owner-supplied AI-generated photograph (ai-pack-v1); the two cooks are fictional and
+  // are no dataset recipient (identifiability stays 0); the caption's "two home-style dishes" are the subject.
+  'ma-6f708192a3b4c5d6': ['cooking-class.webp', '6f6495431837631d201dfb5f3296c1ad29b752e0b63e49de8bc7399a1355f1b9', 89344, 'qzz-ai-pack-v1:photo-cooking-class.png'],
   'ma-a3b4c5d6e7f8091a': ['wang-taichi-poster.webp', '9135264d9c35d1d866eb37a83dbcfd39feb09e99691adb3eb3ff9735b501059c', 52036, 'qzz-photo-bank-v1:catalog/wang_taichi_poster.webp'],
 };
 

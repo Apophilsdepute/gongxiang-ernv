@@ -27,7 +27,8 @@ import v3 from '../assets/mascot/tortue_v3.webp';
 import v4 from '../assets/mascot/tortue_v4.webp';
 import ventre from '../assets/mascot/tortue_ventre.webp';
 import ventre2 from '../assets/mascot/tortue_ventre2.webp';
-import { H, IMAGE_IDS, PRESETS, RECOMMENDED_POSE, STATIC_IMAGE, W, drawRig, newMatrix, type Animation, type ImageId, type Images, type Pose } from './rig.ts';
+import { COSMETIC_ART, OVERLAYS, OVERLAY_ORDER } from '../cosmetics.ts';
+import { H, IMAGE_IDS, PRESETS, RECOMMENDED_POSE, STATIC_IMAGE, W, drawRig, layerMatrices, motion, newMatrix, type Animation, type ImageId, type Images, type Pose } from './rig.ts';
 
 export const MASCOT_URLS: Record<ImageId, string> = {
   shell, queue, bd, pd, pg, ventre, ventre2, bg, sac, bandeau, qcasquette, tete, v1, v2, v3, v4,
@@ -62,6 +63,23 @@ function loadImages(): Promise<Images> {
   return imagesPromise;
 }
 
+// ---- AUTH-DEMO-FINAL-POLISH: worn accessories (separate pictures drawn over the rig; the artist's layers unchanged) --
+const accessoryCache = new Map<string, Promise<HTMLImageElement>>();
+function loadAccessory(url: string): Promise<HTMLImageElement> {
+  let p = accessoryCache.get(url);
+  if (!p) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    p = img.decode().then(() => img);
+    p.catch(() => accessoryCache.delete(url));
+    accessoryCache.set(url, p);
+  }
+  return p;
+}
+/** The worn items that can be drawn on the character, back to front (see cosmetics.ts). */
+export const overlayItems = (items: readonly string[] | undefined) => OVERLAY_ORDER.filter((i) => items?.includes(i));
+
 // ---- one animated mascot per screen -------------------------------------------------------------------------------
 // The owner is held only while its element is in the document, so an instance removed before its cleanup ran can
 // never keep the slot.
@@ -81,11 +99,15 @@ export type MascotProps = {
   /** Default true: obey the one-animated-mascot-per-screen rule. */
   exclusive?: boolean;
   class?: string;
+  /** AUTH-DEMO-FINAL-POLISH: worn items to draw on the character (only the overlayable ones are drawn). */
+  accessories?: readonly string[];
 };
 
 type Phase = 'loading' | 'playing' | 'paused' | 'static' | 'done' | 'fallback' | 'reduced';
 
-export function Mascot({ animation, mode = 'loop', pose, size, exclusive = true, class: cls }: MascotProps) {
+export function Mascot({ animation, mode = 'loop', pose, size, exclusive = true, class: cls, accessories }: MascotProps) {
+  const worn = overlayItems(accessories);
+  const wornKey = worn.join(',');
   const rootRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>(animation === 'static' ? 'static' : 'loading');
@@ -117,6 +139,7 @@ export function Mascot({ animation, mode = 'loop', pose, size, exclusive = true,
     const dur = PRESETS[animation];
     let disposed = false;
     let images: Images | null = null;
+    let extras: { item: string; img: HTMLImageElement }[] = [];
     let raf = 0;
     let prev = 0;
     let t = 0;
@@ -144,7 +167,21 @@ export function Mascot({ animation, mode = 'loop', pose, size, exclusive = true,
       const k = canvas.width / SURFACE_W;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawRig(ctx, images, animation, t, newMatrix().scale(k, k).translate(PAD_X, 0));
+      const base = newMatrix().scale(k, k).translate(PAD_X, 0);
+      drawRig(ctx, images, animation, t, base);
+      if (extras.length) {
+        const m = motion(animation, t);
+        const mats = layerMatrices(m);
+        for (const { item, img } of extras) {
+          const o = OVERLAYS[item]!;
+          const lm = o.layer === 'bg' ? mats.bg : m.root;
+          const mm = newMatrix().multiply(base).multiply(lm);
+          ctx.save();
+          ctx.setTransform(mm.a, mm.b, mm.c, mm.d, mm.e, mm.f);
+          ctx.drawImage(img, o.x - o.ax * o.size, o.y - o.ay * o.size, o.size, o.size);
+          ctx.restore();
+        }
+      }
     };
     const frame = (now: number) => {
       raf = 0;
@@ -187,10 +224,12 @@ export function Mascot({ animation, mode = 'loop', pose, size, exclusive = true,
     ro?.observe(canvas);
     document.addEventListener('visibilitychange', sync);
 
-    loadImages().then(
-      (imgs) => {
+    const wanted = wornKey ? wornKey.split(',') : [];
+    Promise.all([loadImages(), Promise.all(wanted.map((item) => loadAccessory(COSMETIC_ART[item]!).then((img) => ({ item, img }))))]).then(
+      ([imgs, acc]) => {
         if (disposed) return;
         images = imgs;
+        extras = acc;
         paint();
         set('paused');
         sync();
@@ -207,7 +246,7 @@ export function Mascot({ animation, mode = 'loop', pose, size, exclusive = true,
       document.removeEventListener('visibilitychange', sync);
       if (animatedOwner?.id === me) animatedOwner = null;
     };
-  }, [animation, mode, reduced, exclusive, size]);
+  }, [animation, mode, reduced, exclusive, size, wornKey]);
 
   const showCanvas = phase === 'playing' || phase === 'paused';
   const staticPose: Pose =
@@ -221,9 +260,29 @@ export function Mascot({ animation, mode = 'loop', pose, size, exclusive = true,
       data-testid="mascot"
       data-animation={animation}
       data-state={phase}
+      data-accessories={wornKey}
     >
       {animation !== 'static' && <canvas ref={canvasRef} class="mascot-canvas" hidden={!showCanvas} />}
       {!showCanvas && <img class="mascot-static" src={MASCOT_URLS[STATIC_IMAGE[staticPose]]} alt="" width={W} height={H} draggable={false} />}
+      {/* The static original: the worn accessories at their rest position (the relaxed pose only, where they were
+          calibrated; the raised arm does not hold the flower). */}
+      {!showCanvas &&
+        staticPose === 'relaxed' &&
+        worn.map((item) => {
+          const o = OVERLAYS[item]!;
+          return (
+            <img
+              key={item}
+              class="mascot-accessory"
+              data-testid="mascot-accessory"
+              data-item={item}
+              src={COSMETIC_ART[item]}
+              alt=""
+              draggable={false}
+              style={{ left: `${((o.x - o.ax * o.size) / W) * 100}%`, top: `${((o.y - o.ay * o.size) / H) * 100}%`, width: `${(o.size / W) * 100}%` }}
+            />
+          );
+        })}
     </span>
   );
 }
