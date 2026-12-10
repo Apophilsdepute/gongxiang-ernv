@@ -2,7 +2,7 @@
 
 **Status:** implemented and verified locally on `claude/funny-mendel-seigo3`. Committed locally. **Not pushed, not deployed, nothing purchased.** `C:\qzz-classroom`, the presenter release `1b98db6` and its offline archive are untouched.
 
-- Final candidate: `@@SHA@@` (see §9).
+- Final candidate: the commit named in each package's `RELEASE.txt` (§9 in the repository copy of this report).
 - Earlier candidate: `cca4d19`, provisionally accepted. Its report is `DEMO_POLISH_REPORT.md`.
 
 ## 1. Corrections, one by one
@@ -152,4 +152,4 @@ No push, merge, deployment, hosting purchase or LAN exposure. No schema change, 
 
 ## 9. Final candidate and archives
 
-@@ARCHIVES@@
+Recorded in the repository copy of this report after packaging (the packages are built from the commit before that record).
