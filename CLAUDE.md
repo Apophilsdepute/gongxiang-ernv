@@ -1,5 +1,24 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — FINAL RELEASE AUTHORIZATION APPLIED (2026-12-10, Beijing time); FINAL CANDIDATE `eacce7f` ON `claude/funny-mendel-seigo3`; PUSH AUTHORIZED AFTER PRE-PUSH CHECKS; NOT MERGED, NOT DEPLOYED; FEATURES AND VISUALS FROZEN.**
+
+- **Cooking-class photograph:** its own new media asset `ma-b4c5d6e7f8091a2b`.
+  - Its depiction note is accurate: AI-generated fictional people, no real person or dataset recipient.
+  - The old id `ma-6f708192a3b4c5d6` keeps its SVG.
+  - One seed `post_media` row now points at the new asset.
+  - The swap rule and all authorization, privacy, screening and access rules are unchanged.
+- **Evidence:** focused Vitest 253/253 in 19 files (one amended unit test, `m09-domain`); Playwright `vi4-photos` 12/12 and `m09` 44/44; the presenter package runs offline (loopback only).
+  - The full regression was not repeated (owner instruction). The pre-existing intermittent `vi3c-rewards.spec.ts:211` remains, so the full suite is not called green.
+- **Packages** (`release-packages/`, not committed):
+  - presenter `491be0b6…ff560fc0`;
+  - audience `2d35770d…118d38d`;
+  - evidence `1627af39…6abe76685`.
+  - Report `docs/release/FINAL_POLISH_REPORT.md` §10.
+- **Untouched:** earlier packages, `C:\qzz-classroom` and `1b98db6`.
+- **NOT authorized:** a merge into `main`, deployment, purchases, features, visual changes or refactoring.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — AUTH-DEMO-FINAL-POLISH IMPLEMENTED AND VERIFIED LOCALLY (2026-12-10, Beijing time); FINAL CANDIDATE `a3c2a84` ON `claude/funny-mendel-seigo3`; COMMITTED LOCALLY, NOT PUSHED, NOT DEPLOYED.**
 
 - **Owner AI asset pack integrated** (`assets-source/ai-pack-v1/`; manifest `docs/release/ASSET_MANIFEST.md`):

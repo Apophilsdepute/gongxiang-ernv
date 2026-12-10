@@ -202,3 +202,18 @@ Under the owner's final release authorization.
 - **Served check** on a fresh presentation build: the post projects `ma-b4c5d6e7f8091a2b` with its new title, and the media route serves `image/webp` with the pinned SHA-256.
 - **Compatibility:** a database built by the earlier `a3c2a84` package still opens. Its cooking post keeps the SVG until `presentation:build` is run again.
 - **Not repeated:** the full regression, as the owner instructed. The earlier result (§7) stands, including the pre-existing intermittent `vi3c-rewards.spec.ts:211` harness race. **The full suite is not described as green.**
+
+### Final candidate and packages (supersede §9)
+
+**Final candidate:** `eacce7fdc7d8572cd0280f6858bd8e37d9998063` (`eacce7f`). The packages are built from it by `scripts/package-release.sh`. The `a3c2a84` packages and every earlier package are kept unchanged.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `qzz-presenter-final-eacce7f.zip` (Windows presenter runtime) | 3 188 562 | `491be0b65112625c3ecf859d5202274bafed157efae0f914486514c2ff560fc0` |
+| `qzz-audience-final-eacce7f.tar.gz` (Linux audience runtime) | 2 812 188 | `2d35770dc856f9a8eca0b52e60606e2d39be59d7fc2385dc1e69ef722118d38d` |
+| `qzz-evidence-final-eacce7f.zip` (engineering evidence) | 33 433 689 | `1627af398929fe140e0fac7adb2eca5e0ac9e6f8e4742e08b058f8b9abe76685` |
+
+**Presenter verification** (fresh extraction):
+- `RELEASE.txt` names `eacce7f`. All 107 source, package, notice and documentation files are byte-identical to `git archive eacce7f`.
+- `node_modules` holds only hono, @hono/node-server and preact. There is no `.env`, database, `data-*` folder, PSD, event code or passcode.
+- **Run in a network namespace with only loopback**, with no `npm ci` and no build: `presentation:build` and `presentation:serve` work; `/` answers 200; the cooking post projects `ma-b4c5d6e7f8091a2b`; the media route serves `image/webp` with the pinned SHA-256. No external host was reachable.
