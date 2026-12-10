@@ -945,6 +945,8 @@ export const V9_SEED = {
     liGarden: 'ma-4d5e6f708192a3b4',
     lake: 'ma-5e6f708192a3b4c5',
     cooking: 'ma-6f708192a3b4c5d6',
+    /** Final release authorization: the AI-generated cooking-class photograph, a new asset (not a swap of `cooking`). */
+    cookingPhoto: 'ma-b4c5d6e7f8091a2b',
   },
   auths: { wangToChen: 'pa-0b1c2d3e4f506172', liToChen: 'pa-1c2d3e4f50617283', wangToLinRevoked: 'pa-2d3e4f5061728394' },
   posts: {
@@ -1090,7 +1092,7 @@ export function v9CommunitySeeds(): Pick<FixtureData, (typeof V9_TABLES)[number]
       { post_id: P.chenPark, rev: 1, position: 0, asset_id: A.wangPark },
       { post_id: P.chenTea, rev: 1, position: 0, asset_id: A.liTea },
       { post_id: P.linScenery, rev: 1, position: 0, asset_id: A.lake },
-      { post_id: P.linCooking, rev: 1, position: 0, asset_id: A.cooking },
+      { post_id: P.linCooking, rev: 1, position: 0, asset_id: A.cookingPhoto },
       { post_id: P.linWithdrawn, rev: 1, position: 0, asset_id: A.wangMahjong },
     ],
     post_comments: [

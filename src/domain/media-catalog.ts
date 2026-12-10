@@ -162,17 +162,41 @@ const PHOTOS: Readonly<Record<string, readonly [file: string, sha256: string, by
   'ma-3c4d5e6f708192a3': ['li-tea.webp', 'e3bbc7dc31634fe4dced61ecbc98871f65c9d2150f3b00d8b290dcfe18cdc176', 34884, 'qzz-photo-bank-v1:catalog/li_tea.webp'],
   'ma-4d5e6f708192a3b4': ['li-garden.webp', '86d89a9c893b171cb9d825ccd159407273ed130ba5bece5858689f6f98948296', 62702, 'qzz-photo-bank-v1:catalog/li_garden.webp'],
   'ma-5e6f708192a3b4c5': ['lake.webp', 'a341d32ee0121d3ebac4be1567f08e8c376e2066737105df77b04a4201758033', 37838, 'qzz-photo-bank-v2:catalog/lake.webp'],
-  // AUTH-DEMO-FINAL-POLISH: owner-supplied AI-generated photograph (ai-pack-v1); the two cooks are fictional and
-  // are no dataset recipient (identifiability stays 0); the caption's "two home-style dishes" are the subject.
-  'ma-6f708192a3b4c5d6': ['cooking-class.webp', '6f6495431837631d201dfb5f3296c1ad29b752e0b63e49de8bc7399a1355f1b9', 89344, 'qzz-ai-pack-v1:photo-cooking-class.png'],
   'ma-a3b4c5d6e7f8091a': ['wang-taichi-poster.webp', '9135264d9c35d1d866eb37a83dbcfd39feb09e99691adb3eb3ff9735b501059c', 52036, 'qzz-photo-bank-v1:catalog/wang_taichi_poster.webp'],
 };
 
-/** The catalogue as served: the M09 SVG entries, with the approved photographs swapped in under the same ids. */
-export const MEDIA_CATALOG: readonly CatalogEntry[] = SVG_CATALOG.map((e) => {
-  const p = PHOTOS[e.id];
-  return p ? { ...e, variant: photo(e.variant, ...p) } : e;
-});
+/**
+ * AUTH-DEMO-FINAL-POLISH, final release authorization: photographs registered under their OWN new id (not a
+ * swap). Their depiction differs from every SVG, so final clarification 3 forbids reusing an existing id; each
+ * is a fresh catalogue asset with its own accurate depiction note. None depicts a dataset recipient.
+ */
+export const PHOTO_ORIGINALS: readonly CatalogEntry[] = [
+  {
+    id: 'ma-b4c5d6e7f8091a2b',
+    kind: 'photo',
+    depicts_identifiable: 0,
+    subjects: [],
+    title: { zh: '社区烹饪课（AI生成，人物均为虚构）', en: 'Community cooking class (AI-generated; all people fictional)' },
+    variant: {
+      mime: 'image/webp',
+      source: { file: 'cooking-class.webp', sha256: '6f6495431837631d201dfb5f3296c1ad29b752e0b63e49de8bc7399a1355f1b9', bytes: 89344 },
+      licence_class: 'approved_asset_bank',
+      provenance_ref: 'qzz-ai-pack-v1:photo-cooking-class.png',
+      depiction_note:
+        'community cooking class: two AI-generated fictional people (an older woman and an older man) each hold a home-style dish, ' +
+        'other AI-generated fictional people in the background; no real person and no dataset recipient',
+    },
+  },
+];
+
+/** The catalogue as served: the M09 SVG entries (with approved photographs swapped in under the same ids), then the photo originals. */
+export const MEDIA_CATALOG: readonly CatalogEntry[] = [
+  ...SVG_CATALOG.map((e) => {
+    const p = PHOTOS[e.id];
+    return p ? { ...e, variant: photo(e.variant, ...p) } : e;
+  }),
+  ...PHOTO_ORIGINALS,
+];
 
 /** The ids whose served variant is a photograph (the client labels those as AI-generated). */
 export const PHOTO_ASSET_IDS: readonly string[] = MEDIA_CATALOG.filter((e) => 'file' in e.variant.source).map((e) => e.id);

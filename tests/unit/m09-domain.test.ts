@@ -17,7 +17,7 @@ import {
 import { PROTECTED_RULE_IDS } from '../../src/domain/community-screening.ts';
 import { FIXTURE_TABLES, FIXTURE_VERSION, V9_TABLES, v9CommunitySeeds } from '../../src/domain/fixture.ts';
 import { canonicalKinds, grantRouteAllowed, ineligibleAssets, pinnedAssets, revocationPlan, revokeRouteAllowed } from '../../src/domain/media-auth.ts';
-import { catalogProblems, MEDIA_CATALOG, PHOTO_ASSET_IDS, replacementProblems, SVG_CATALOG } from '../../src/domain/media-catalog.ts';
+import { catalogProblems, MEDIA_CATALOG, PHOTO_ASSET_IDS, PHOTO_ORIGINALS, replacementProblems, SVG_CATALOG } from '../../src/domain/media-catalog.ts';
 import { dedupKey, excerpt, idsToRecord, pageOfS, projectable, servicesUnread, shapeOk, throughToRecord } from '../../src/domain/notification-center.ts';
 
 describe('fixture-v9 constants', () => {
@@ -206,7 +206,8 @@ describe('notification centre (§F)', () => {
 describe('synthetic catalogue (N110, §C.2a)', () => {
   it('is consistent, fictional-labelled and free of external references or active markup', () => {
     expect(catalogProblems(MEDIA_CATALOG)).toEqual([]);
-    expect(MEDIA_CATALOG).toHaveLength(10);
+    // Final release authorization: 10 SVG ids plus the cooking-class photograph under its own new id.
+    expect(MEDIA_CATALOG).toHaveLength(11);
     // VI-4 (owner-authorized media-format change): the SVG catalogue stays the reference and fallback; the served
     // catalogue swaps approved photographs in under the same ids, each a compatible replacement (clarification 3).
     expect(catalogProblems(SVG_CATALOG)).toEqual([]);
@@ -219,6 +220,13 @@ describe('synthetic catalogue (N110, §C.2a)', () => {
     expect(PHOTO_ASSET_IDS).toHaveLength(7); // AUTH-DEMO-FINAL-POLISH: + the cooking-class photograph
     for (const e of MEDIA_CATALOG) {
       const svg = SVG_CATALOG.find((x) => x.id === e.id)!;
+      if (PHOTO_ORIGINALS.includes(e)) {
+        // A photo original is a fresh asset, never a swap: no SVG shares its id.
+        expect(svg).toBeUndefined();
+        expect(e.variant).toMatchObject({ mime: 'image/webp', licence_class: 'approved_asset_bank' });
+        expect(e.variant.depiction_note).toMatch(/AI-generated fictional people/);
+        continue;
+      }
       if (PHOTO_ASSET_IDS.includes(e.id)) {
         expect(e.variant).toMatchObject({ mime: 'image/webp', licence_class: 'approved_asset_bank' });
         expect(replacementProblems(svg, e)).toEqual([]);
@@ -226,6 +234,14 @@ describe('synthetic catalogue (N110, §C.2a)', () => {
         expect(e).toBe(svg);
       }
     }
+  });
+
+  it('refuses the cooking-class photograph as a swap under the old cooking id (final clarification 3)', () => {
+    const oldCooking = SVG_CATALOG.find((x) => x.id === 'ma-6f708192a3b4c5d6')!;
+    const served = MEDIA_CATALOG.find((x) => x.id === 'ma-6f708192a3b4c5d6')!;
+    expect(served).toBe(oldCooking); // the old id keeps its SVG
+    const photoUnderOldId = { ...PHOTO_ORIGINALS[0]!, id: oldCooking.id };
+    expect(replacementProblems(oldCooking, photoUnderOldId).join()).toMatch(/depiction changed/);
   });
 
   it('detects unsafe or inconsistent entries', () => {

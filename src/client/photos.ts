@@ -75,6 +75,6 @@ export const PHOTO_ASSET_IDS: readonly string[] = [
   'ma-3c4d5e6f708192a3',
   'ma-4d5e6f708192a3b4',
   'ma-5e6f708192a3b4c5',
-  'ma-6f708192a3b4c5d6',
   'ma-a3b4c5d6e7f8091a',
+  'ma-b4c5d6e7f8091a2b',
 ];

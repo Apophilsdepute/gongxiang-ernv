@@ -30,7 +30,7 @@
 | `src/client/assets/portraits/wang-ayi.webp` | 256×256 WebP q82, cropped for a circle | 10 772 | `a9b8b840bbb10baa8cec5f4ff60ef501bd84393457c3cd29d13bf7f18dafdcf1` | 王阿姨: community, post detail, member page, 我的, messages |
 | `src/client/assets/portraits/li-nvshi.webp` | 256×256 WebP q82 | 8 122 | `1591bdcebffa147aa340796c11604ae0009a8a7972c7c4eda1462facc5274b2c` | 李女士: the same surfaces |
 | `src/client/assets/portraits/li-nainai.webp` | 256×256 WebP q82 | 12 490 | `6ee6f22b6a1219a421ec4bd13497fb740c8fc625b1327195c577908ed4670308` | 李奶奶: registered, rendered nowhere (see §3) |
-| `src/server/media-assets/cooking-class.webp` | 800×600 WebP q78 | 89 344 | `6f6495431837631d201dfb5f3296c1ad29b752e0b63e49de8bc7399a1355f1b9` | catalogue item `ma-6f708192a3b4c5d6` (烹饪课的菜品), through the authorized media route |
+| `src/server/media-assets/cooking-class.webp` | 800×600 WebP q78 | 89 344 | `6f6495431837631d201dfb5f3296c1ad29b752e0b63e49de8bc7399a1355f1b9` | its own new catalogue asset `ma-b4c5d6e7f8091a2b` (社区烹饪课, AI-generated, all people fictional), through the authorized media route; the old id `ma-6f708192a3b4c5d6` keeps its SVG |
 | `src/client/assets/cosmetics/flower.webp` | 384×384 WebP q88, alpha kept | 16 076 | `b7fc94f8835d6a7b6ce733b23abf331ff690fad9cb8c89f76aec2f8f7dc65dbe` | `flower` (hand) |
 | `src/client/assets/cosmetics/scarf.webp` | same | 18 450 | `5f6f39ed343ee690c1694b0e59bd75b5ddccc907836921a4d67d08761ea5cb4f` | `scarf` (neck) |
 | `src/client/assets/cosmetics/cap.webp` | same | 22 922 | `6f23f2671e6ea0daab0235172f5422ac49af8d2441dbb474895acc65c835ceb9` | `cap` (head) |
@@ -52,7 +52,10 @@
   - Every other name keeps the tinted initial avatar: NPCs, visitors, staff and the moderator. Reserved names stop visitors from taking a portrait name.
 - **李奶奶 has no account, so no surface renders her portrait.** Her portrait is registered by name only. No new surface was added, and the privacy rules for recipients are unchanged.
 - **Cooking photograph: caption and image agree.** The caption says two home-style dishes were made in a community class. The photograph shows two dishes, held by two fictional cooks.
-  - **Limitation:** the internal depiction note on the catalogue item is still the SVG's "cooking-class dishes; no person". `replacementProblems` requires the same note, and changing it would need a change to the media-authorization contract. The note is not shown to users.
+  - **Final release authorization (2026-12-10):** the photograph is registered as its own new asset `ma-b4c5d6e7f8091a2b`, not as a swap. Its depiction note is accurate: two AI-generated fictional people hold the dishes, other AI-generated fictional people are in the background, and no real person or dataset recipient is shown. Identifiability 0, no subjects.
+  - The old id `ma-6f708192a3b4c5d6` keeps its SVG drawing and its unchanged note "cooking-class dishes; no person", which is accurate for the drawing.
+  - The seeded post 小林 「参加了社区烹饪课…」 now references the new asset (one `post_media` row in the fixture seed).
+  - The swap rule (`replacementProblems`) is unchanged: a unit test shows it refuses the photograph under the old id.
 - **Cosmetics on the mascot.**
   - Only the flower (held in the relaxed fist, moving with the `bg` arm layer) and the level 5 medal (on the strap below the bandana) are drawn on the character.
   - The artist's mascot already wears a cap, a bandana and its own shell. Drawing the cap, scarf, shell or level 7 hat over them would cover the original design. These four items appear in their wardrobe slot, the shop, owned items and the exclusives, and the stage note says so.

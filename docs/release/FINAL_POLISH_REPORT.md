@@ -10,7 +10,7 @@
 | # | Item | Status |
 |---|---|---|
 | 1 | Portraits: 王阿姨, 李女士, 李奶奶 | **Done.** The three owner-supplied AI portraits are cropped for the circle. 王阿姨 and 李女士 appear on the community feed, post detail, member page, 我的 and messages. 小陈, 小周 and 小林 keep their portraits; no face is reused. Every other name keeps the tinted initial. **李奶奶** has no account, so no surface renders a recipient avatar: her portrait is registered but shown nowhere. No surface was added and no privacy rule changed. |
-| 1 | Cooking class | **Done.** The SVG is replaced by the AI photograph, through the existing SHA-pinned media route (catalogue id unchanged). The caption 「做了两道家常菜」 matches the two dishes shown. The internal depiction note keeps its SVG wording (manifest §3). |
+| 1 | Cooking class | **Done.** The AI photograph is its own new catalogue asset with an accurate depiction note, served through the existing SHA-pinned media route (corrected under the final release authorization, §10). The caption 「做了两道家常菜」 matches the two dishes shown. |
 | 1 | Asset processing | **Done.** ASCII names, WebP (transparency kept for cosmetics), sources byte-identical in `assets-source/ai-pack-v1/`. Manifest: `ASSET_MANIFEST.md`. |
 | 2 | Cosmetic artwork | **Done.** The six illustrations map to the catalogue ids `flower`, `scarf`, `cap`, `shell`, `lv5_medal` and `lv7_hat` (`src/domain/rewards.ts`). They appear in 积分商城, 我的装扮, the 装扮栏位 tiles, 等级专属 (locked items greyed out) and the preview. Prices, slots, ownership, level requirements and thresholds are unchanged. |
 | 3 | Wardrobe mascot preview | **Done, with a documented limit.** A large, centred stage shows the artist's original mascot through the approved rig (Idle; the static original under reduced motion). It redraws as soon as an equip or unequip is confirmed. The flower (in the fist, following the arm layer) and the level 5 medal (on the strap) are drawn on the character. **Not drawn:** the cap, scarf, shell and level 7 hat. The mascot already wears its own cap, bandana and shell, so drawing these would cover or alter the original design. They show in their slot tiles, and the stage note says so. A preview is never drawn as worn. No artist layer is changed. |
@@ -26,7 +26,7 @@ Screenshots: `final-polish/` (presenter) and `final-polish/audience/`. The "befo
 ## 2. Deviations for owner ratification
 
 1. **Accepted asset-inventory tests.** Updated mechanically for the authorized files: `vi3d-fix1-assets.test.ts` (37 → 47 approved runtime images), `vi4-photos.test.ts` (rasters 6 → 7; six portrait names), `m09-domain.test.ts` (`PHOTO_ASSET_IDS` 6 → 7). Every hash, prohibition and fail-closed rule is kept.
-2. **The cooking item's internal depiction note** stays "no person" (manifest §3), as explained there. It is not shown to users.
+2. **The cooking item's internal depiction note** — *superseded by §10:* the photograph now has its own new asset id and an accurate note; the old id keeps its SVG.
 3. **`m09-media-auth.test.ts` (accepted M09 media test).** The test used the cooking item as its example of "an asset without an approved photograph keeps its inline SVG". The authorized photo swap made that example obsolete.
    - Found by the consolidated regression: Vitest 2695/2696, `expected 'image/webp' to be 'image/svg+xml'`.
    - The example now uses another still-SVG, non-identifiable catalogue item (`ma-708192a3b4c5d6e7`, ginkgo leaves). Every header, MIME, CSP and no-script assertion is unchanged; the file passes 16/16.
@@ -66,6 +66,12 @@ Screenshots: `final-polish/` (presenter) and `final-polish/audience/`. The "befo
 They **exclude** tests, historical documents, recordings, `assets-source/`, data folders and databases, `.env` files, secrets and event codes. Sizes and SHA-256 are in §9.
 
 ### Windows presenter (owner, on the laptop; a NEW folder, never `C:\qzz-classroom`)
+**Internet versus offline.**
+- **Needs the internet once:** installing Node.js 24 LTS (24.15 or later, below 25), if the laptop doesn't have it.
+- **Needs nothing else installed:** the package holds the built client (`dist\`) and the production runtime packages (`node_modules\`: hono, @hono/node-server and preact, all pure JavaScript). SQLite is Node's built-in `node:sqlite`. Don't run `npm ci` or any build.
+- **Runs fully offline after that:** build, serve and use all work on loopback (`127.0.0.1`), with no network connection.
+- The earlier offline archive `qzz-classroom-6d6157b.zip` and `C:\qzz-classroom` are separate and untouched.
+
 1. Install Node 24 LTS (if absent). Copy `qzz-presenter-final-<sha>.zip` to the laptop and verify it:
    ```powershell
    Get-FileHash .\qzz-presenter-final-<sha>.zip -Algorithm SHA256
@@ -127,7 +133,6 @@ Both runtime packages were extracted fresh on Linux. The presenter build and ser
 
 - Only the flower and the level 5 medal are drawn on the mascot (§1, item 3).
 - 李奶奶's portrait is not shown anywhere: she has no account surface.
-- The cooking item's internal depiction note (§2).
 - The Tianditu map is still unreachable from this environment; the schematic stays.
 - No physical-device, projector, Windows or Beijing-network check was performed by the implementing agent.
 - Every earlier binding finding and limitation stands.
@@ -170,3 +175,30 @@ The packages are in `release-packages/`, which is gitignored and not committed.
   - Discovery shows 31 open requests; the visitor's rewards read works; a malformed second join is refused.
   - A first attempt sent the event code under the wrong field name and was correctly refused (`event_code_invalid`).
 - **Contents audit.** No `.env` file, database, `data-*` folder, `assets-source/`, test, recording, event code or passcode. The only PNGs are the approved app icons.
+
+## 10. Final release correction: the cooking-class photograph (2026-12-10)
+
+Under the owner's final release authorization.
+
+**Preflight finding.** The depiction note is not stored in the database, and no authorization, screening or privacy code reads it. It is, however, the input to the swap rule (final clarification 3): a changed depiction under an existing id needs a new id and a fresh authorization. With an accurate note, the swap under `ma-6f708192a3b4c5d6` was refused. The stale note was the only reason it passed, so it was a contract, not a description.
+
+**Correction:**
+- **New asset.** `ma-b4c5d6e7f8091a2b` (`PHOTO_ORIGINALS` in `src/domain/media-catalog.ts`): photo, identifiability 0, no subjects, approved-asset-bank WebP pinned by SHA-256 (`6f649543…5b1f9`, 89 344 B, file unchanged).
+  - Title: 社区烹饪课（AI生成，人物均为虚构） / "Community cooking class (AI-generated; all people fictional)".
+  - The depiction note states that the depicted people are AI-generated and fictional, and that no real person or dataset recipient is shown.
+- **Old id.** `ma-6f708192a3b4c5d6` keeps its SVG and its accurate "no person" note.
+- **Seed data.** The minimum amendment: a new `media_assets` row (from the catalogue) and the one `post_media` row of 小林's cooking post, which now points at the new id (`V9_SEED.assets.cookingPhoto`).
+- **Client.** The new id replaces the old one in the client's AI-label list (`src/client/photos.ts`).
+- **Fresh authorization.** The asset depicts no fictional recipient, so the media rules require no per-recipient `pa-` authorization. Under the unchanged rule (d) of the media route, an asset that depicts nobody is servable. Its approval is this owner authorization, recorded in the catalogue entry.
+- **Unchanged:** the swap rule, authorization, privacy, screening and access-control rules, the schema and every other seed row. No general exception was added.
+
+**Tests:**
+- **One amended unit test,** `tests/unit/m09-domain.test.ts`:
+  - the catalogue is 11 entries;
+  - a photo original shares no SVG id and is an approved WebP with the accurate note;
+  - a new test shows the swap rule refuses the photograph under the old id.
+- **Focused Vitest, 253/253**, in 19 files: m09 domain, media authorization, community API, listings, migration, reset, SQL guards and moderation; m10 and rewards migration, reset and schema; fixture reset; asset and photo units; the demo enrichment and the presentation dataset. Before the amendment, the only failure was the expected catalogue size (10 → 11).
+- **Focused Playwright:** `vi4-photos` 12/12; `m09` 44/44.
+- **Served check** on a fresh presentation build: the post projects `ma-b4c5d6e7f8091a2b` with its new title, and the media route serves `image/webp` with the pinned SHA-256.
+- **Compatibility:** a database built by the earlier `a3c2a84` package still opens. Its cooking post keeps the SVG until `presentation:build` is run again.
+- **Not repeated:** the full regression, as the owner instructed. The earlier result (§7) stands, including the pre-existing intermittent `vi3c-rewards.spec.ts:211` harness race. **The full suite is not described as green.**
