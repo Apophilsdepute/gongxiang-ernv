@@ -1,5 +1,30 @@
 # 共享儿女 — Claude Code project instructions
 
+**CURRENT STATUS — AUTH-DEMO-FINAL-POLISH IMPLEMENTED AND VERIFIED LOCALLY (2026-12-10, Beijing time); FINAL CANDIDATE `a3c2a84` ON `claude/funny-mendel-seigo3`; COMMITTED LOCALLY, NOT PUSHED, NOT DEPLOYED.**
+
+- **Owner AI asset pack integrated** (`assets-source/ai-pack-v1/`; manifest `docs/release/ASSET_MANIFEST.md`):
+  - portraits for 王阿姨 and 李女士; 李奶奶's portrait is registered but rendered nowhere (no account surface);
+  - the cooking-class photograph through the SHA-pinned media route;
+  - six cosmetic illustrations in the shop, wardrobe slots, owned items, exclusives and preview.
+- **Wardrobe stage:** the artist's original mascot through the approved rig.
+  - Only the flower and the lv5 medal are drawn on it, and only when worn. The cap, scarf, shell and lv7 hat would cover the original design, so they show in their slots.
+  - D-VI-3C-1 amended narrowly, as authorized.
+- **小陈:** 331 earned points, growth 531, level 2, the flower worn. The enrichment no longer buys her the scarf.
+- **Deviations for ratification** (report §2): asset-inventory counts; `m09-media-auth` (the still-SVG example); `vi4-photos:36` (王阿姨's portrait); the cooking item's internal depiction note; the medal position.
+- **Evidence:**
+  - Vitest 2696/2696, after the one correction.
+  - Playwright 979/1006 in one run, plus the 4 corrected `vi4-photos` tests passing 12/12 on rerun, 22 skipped by design. **One pre-existing intermittent test-harness race** in `vi3c-rewards.spec.ts:211`: 1/20 here, 3/20 on `cca4d19`. Not edited.
+  - Load test 60 visitors × 10 min, 0 × 5xx. Audit 0.
+- **Packages** from `a3c2a84` (not committed):
+  - presenter `459a379e…fc128c24` (3.2 MB);
+  - audience `3aef505a…8a93eb` (2.8 MB);
+  - evidence `5f338ebe…dbe6e9` (33 MB).
+  - Report: `docs/release/FINAL_POLISH_REPORT.md`.
+- **Fallbacks untouched:** `1b98db6`, `cca4d19` and `C:\qzz-classroom`.
+- **NOT authorized:** push, deployment, purchase.
+
+The status paragraphs below are historical snapshots and are superseded where they conflict with this one.
+
 **CURRENT STATUS — AUTH-DEMO-POLISH IMPLEMENTED AND VERIFIED LOCALLY (2026-12-09, Beijing time); COMMITTED ON `claude/funny-mendel-seigo3`, NOT PUSHED, NOT DEPLOYED.**
 
 - A separate demonstration enrichment layer (`src/demo/`), built through the public API after the accepted dataset: 38 fictional NPC accounts, 16 published student companions, 24 open requests dated from the demo clock (12 in Haidian), 64 posts, 252 likes, 113 comments, 35 social conversations, 213 messages; 小陈 owns and wears an earned scarf. `presentation:build` and `audience:build` include it; `presentation:build-plain` is the accepted dataset alone. Fixture-v11, schema and accepted tests unchanged.

@@ -152,4 +152,21 @@ No push, merge, deployment, hosting purchase or LAN exposure. No schema change, 
 
 ## 9. Final candidate and archives
 
-Recorded in the repository copy of this report after packaging (the packages are built from the commit before that record).
+**Final candidate:** `a3c2a845200980263b9c8ad1ca0d32f9449b060f` (`a3c2a84`). The packages are built from it by `scripts/package-release.sh`; this record is the next, documentation-only commit.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `qzz-presenter-final-a3c2a84.zip` (Windows presenter runtime) | 3 185 812 | `459a379ed25801db6db0346b048a857c2d7312177f3e1adbcc18e2e7fc128c24` |
+| `qzz-audience-final-a3c2a84.tar.gz` (Linux audience runtime) | 2 812 210 | `3aef505ae88e98adc57e8a4e2d51601b18bad4dce70885fb082f3de7ce8a93eb` |
+| `qzz-evidence-final-a3c2a84.zip` (engineering evidence: `docs/release/` with screenshots, recordings and reports) | 33 431 275 | `5f338ebefd5514cb840addb0810339b441695eea0d8d8061f49cf2dbf2dbe6e9` |
+
+The packages are in `release-packages/`, which is gitignored and not committed.
+
+**Fresh-extraction smoke tests (Linux, loopback):**
+- **Presenter.** `presentation:build`, then `presentation:serve`. The operator logs in and switches persona; feed, companions and inboxes load. 小陈 has balance 331, growth 531, level 2 and the flower equipped. The page title is labelled as a demo.
+- **Audience.** `audience:build`, `audience:admission -- open`, `audience:serve`.
+  - A student joins with a server-generated id (`p-v-…`).
+  - `/api/ops/login`, `/api/ops/switch` and `/api/mod/queue` answer **404**.
+  - Discovery shows 31 open requests; the visitor's rewards read works; a malformed second join is refused.
+  - A first attempt sent the event code under the wrong field name and was correctly refused (`event_code_invalid`).
+- **Contents audit.** No `.env` file, database, `data-*` folder, `assets-source/`, test, recording, event code or passcode. The only PNGs are the approved app icons.
